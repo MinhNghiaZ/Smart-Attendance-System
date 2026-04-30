@@ -56,6 +56,7 @@
   "dashboard": {
     "title": "Dashboard",
     "totalStudents": "Total Students",
+    "totalSessions": "Total Sessions",
     "todayAttendance": "Today's Attendance",
     "absentToday": "Absent Today",
     "totalCourses": "Total Courses",
@@ -64,6 +65,7 @@
     "attendanceTrend": "Attendance Trend",
     "recentAttendance": "Recent Attendance",
     "courseDistribution": "Course Distribution",
+    "statusDistribution": "Status Distribution",
     "weeklyOverview": "Weekly Overview"
   },
   "attendance": {
@@ -75,6 +77,7 @@
     "date": "Date",
     "time": "Time",
     "course": "Course",
+    "classSection": "Course",
     "student": "Student",
     "teacher": "Teacher",
     "takeAttendance": "Take Attendance",
@@ -92,7 +95,9 @@
     "email": "Email",
     "phone": "Phone",
     "totalStudents": "Total Students",
-    "addStudent": "Add Student"
+    "addStudent": "Add Student",
+    "subtitle": "List of all students in the university • {count} students",
+    "confirmResetPassword": "Are you sure you want to reset the password for student {name}?"
   },
   "teachers": {
     "title": "Teacher Management",
@@ -102,7 +107,9 @@
     "email": "Email",
     "phone": "Phone",
     "courses": "Teaching Courses",
-    "addTeacher": "Add Teacher"
+    "addTeacher": "Add Teacher",
+    "subtitle": "List of all teachers in the university • {count} teachers",
+    "confirmResetPassword": "Are you sure you want to reset the password for teacher {name}?"
   },
   "courses": {
     "title": "Course Management",
@@ -113,7 +120,14 @@
     "students": "Students",
     "room": "Room",
     "credits": "Credits",
-    "addCourse": "Add Course"
+    "addCourse": "Add Course",
+    "subtitle": "List of all active courses in the current semester • {count} courses"
+  },
+  "history": {
+    "title": "Attendance History",
+    "subtitle": "Search and filter all attendance data by course, date, and status.",
+    "totalRecords": "Total Records",
+    "records": "records"
   },
   "settings": {
     "title": "Settings",
@@ -129,5 +143,16 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
+  },
+  "analytics": {
+    "studentList": "Student List (by Course)",
+    "sortByRate": "Sorted by attendance rate",
+    "noStudentData": "No student data available.",
+    "noRecordData": "No attendance records available.",
+    "method": "Method",
+    "warningAbsent": "Absent ≥ 3 days",
+    "warningAbsentRule": "* Rule: 2 late = 1 absent",
+    "noWarning": "No students are in the warning list.",
+    "absentCount": "absent"
   }
 }

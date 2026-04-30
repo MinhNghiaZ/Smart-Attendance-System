@@ -1,8 +1,8 @@
 export default function Footer() {
   return (
     <div className="flex w-full flex-col items-center justify-between px-1 pb-8 pt-3 lg:flex-row xl:px-0">
-      <p className="mb-4 text-center text-sm font-medium text-gray-600 sm:!mb-0 md:text-lg">
-        <span className="mb-4 text-center text-sm text-gray-600 sm:!mb-0 md:text-base">
+      <p className="mb-4 text-center text-sm font-medium text-gray-600 dark:text-gray-400 sm:!mb-0 md:text-lg">
+        <span className="mb-4 text-center text-sm text-gray-600 dark:text-gray-400 sm:!mb-0 md:text-base">
           ©{new Date().getFullYear()} Smart Attendance System — EIU University
         </span>
       </p>
@@ -13,7 +13,7 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               href="#"
-              className="text-sm font-medium text-gray-600 hover:text-gray-600 md:text-base"
+              className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white md:text-base"
             >
               Support
             </a>
@@ -23,7 +23,7 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               href="#"
-              className="text-sm font-medium text-gray-600 hover:text-gray-600 md:text-base"
+              className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white md:text-base"
             >
               Privacy
             </a>
@@ -33,7 +33,7 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               href="#"
-              className="text-sm font-medium text-gray-600 hover:text-gray-600 md:text-base"
+              className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white md:text-base"
             >
               Terms
             </a>

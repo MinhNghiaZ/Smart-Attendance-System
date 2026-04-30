@@ -56,6 +56,7 @@
   "dashboard": {
     "title": "Tổng quan",
     "totalStudents": "Tổng sinh viên",
+    "totalSessions": "Tổng buổi học",
     "todayAttendance": "Điểm danh hôm nay",
     "absentToday": "Vắng mặt hôm nay",
     "totalCourses": "Tổng môn học",
@@ -64,6 +65,7 @@
     "attendanceTrend": "Xu hướng điểm danh",
     "recentAttendance": "Điểm danh gần đây",
     "courseDistribution": "Phân bố theo môn",
+    "statusDistribution": "Phân bố trạng thái",
     "weeklyOverview": "Tổng quan tuần"
   },
   "attendance": {
@@ -75,6 +77,7 @@
     "date": "Ngày",
     "time": "Giờ",
     "course": "Môn học",
+    "classSection": "Môn học",
     "student": "Sinh viên",
     "teacher": "Giáo viên",
     "takeAttendance": "Điểm danh",
@@ -92,7 +95,9 @@
     "email": "Email",
     "phone": "Số điện thoại",
     "totalStudents": "Tổng số sinh viên",
-    "addStudent": "Thêm sinh viên"
+    "addStudent": "Thêm sinh viên",
+    "subtitle": "Danh sách tất cả sinh viên toàn trường • {count} sinh viên",
+    "confirmResetPassword": "Bạn có chắc chắn muốn reset mật khẩu cho sinh viên {name}?"
   },
   "teachers": {
     "title": "Quản lý giáo viên",
@@ -102,7 +107,9 @@
     "email": "Email",
     "phone": "Số điện thoại",
     "courses": "Môn giảng dạy",
-    "addTeacher": "Thêm giáo viên"
+    "addTeacher": "Thêm giáo viên",
+    "subtitle": "Danh sách tất cả giảng viên toàn trường • {count} giảng viên",
+    "confirmResetPassword": "Bạn có chắc chắn muốn reset mật khẩu cho giảng viên {name}?"
   },
   "courses": {
     "title": "Quản lý môn học",
@@ -113,7 +120,14 @@
     "students": "Số sinh viên",
     "room": "Phòng",
     "credits": "Số tín chỉ",
-    "addCourse": "Thêm môn học"
+    "addCourse": "Thêm môn học",
+    "subtitle": "Danh sách tất cả các môn học đang được tổ chức giảng dạy • {count} lớp học phần"
+  },
+  "history": {
+    "title": "Lịch sử điểm danh",
+    "subtitle": "Tra cứu và lọc toàn bộ dữ liệu điểm danh theo môn học, ngày, trạng thái.",
+    "totalRecords": "Tổng bản ghi",
+    "records": "bản ghi"
   },
   "settings": {
     "title": "Cài đặt",
@@ -129,5 +143,16 @@
     "light": "Sáng",
     "dark": "Tối",
     "system": "Hệ thống"
+  },
+  "analytics": {
+    "studentList": "Danh sách sinh viên (theo môn học)",
+    "sortByRate": "Sắp xếp theo tỷ lệ điểm danh",
+    "noStudentData": "Chưa có dữ liệu sinh viên.",
+    "noRecordData": "Chưa có dữ liệu điểm danh.",
+    "method": "Phương thức",
+    "warningAbsent": "Vắng ≥ 3 ngày",
+    "warningAbsentRule": "* Quy đổi: 2 lần trễ = 1 lần vắng",
+    "noWarning": "Không có sinh viên nào rơi vào danh sách cảnh báo.",
+    "absentCount": "vắng"
   }
 }

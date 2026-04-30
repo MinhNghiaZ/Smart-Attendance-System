@@ -22,9 +22,16 @@ export default function CourseDetailPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingCell, setEditingCell] = useState<{ studentId: string; studentName: string; sessionId: string; sessionDate: string; currentStatus?: string; mockConfidence: number } | null>(null);
 
+  const getMockConfidence = (seed: string) => {
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) {
+      hash = (hash * 31 + seed.charCodeAt(i)) % 100000;
+    }
+    return 85 + (hash % 15); // 85-99
+  };
+
   // Update Data Helper
   const loadData = () => {
-    setLoading(true);
     Promise.all([
       adminService.getCourseStudents(id),
       adminService.getCourseSessions(id),
@@ -50,7 +57,7 @@ export default function CourseDetailPage() {
       sessionId: session.id,
       sessionDate: new Date(session.date).toLocaleDateString('vi-VN'),
       currentStatus,
-      mockConfidence: currentStatus ? Math.floor(Math.random() * (99 - 85 + 1) + 85) : 0
+      mockConfidence: currentStatus ? getMockConfidence(`${student.id}_${session.id}`) : 0
     });
     setIsEditModalOpen(true);
   };
@@ -59,6 +66,7 @@ export default function CourseDetailPage() {
     if (!editingCell) return;
     await adminService.updateAttendanceStatus(editingCell.sessionId, editingCell.studentId, newStatus);
     setIsEditModalOpen(false);
+    setLoading(true);
     loadData(); // Refresh data
   };
 
@@ -153,10 +161,10 @@ export default function CourseDetailPage() {
                       key={student.id}
                       className="border-b border-gray-100 transition-colors hover:bg-gray-50 dark:border-navy-700 dark:hover:bg-navy-700/50"
                     >
-                      <td className="px-4 py-3 font-bold text-navy-700 dark:text-white sticky left-0 bg-white dark:bg-navy-900 z-10">
+                      <td className="px-4 py-3 font-bold text-navy-700 dark:text-white sticky left-0 bg-white dark:bg-navy-800 z-10">
                         {student.studentId}
                       </td>
-                      <td className="px-4 py-3 font-medium text-navy-700 dark:text-white sticky left-[100px] bg-white dark:bg-navy-900 z-10">
+                      <td className="px-4 py-3 font-medium text-navy-700 dark:text-white sticky left-[100px] bg-white dark:bg-navy-800 z-10">
                         {student.name}
                       </td>
                       
@@ -187,7 +195,7 @@ export default function CourseDetailPage() {
 
       {/* Edit & History Modal */}
       {isEditModalOpen && editingCell && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-navy-900/80 backdrop-blur-sm">
           <Card className="w-full max-w-lg p-6 mx-4">
             <div className="flex justify-between items-center mb-4 border-b pb-3 dark:border-navy-600">
               <h2 className="text-xl font-bold text-navy-700 dark:text-white">Chi tiết điểm danh</h2>
@@ -209,7 +217,7 @@ export default function CourseDetailPage() {
               </div>
 
               {/* Photo Evidence Section */}
-              <div className="mt-6 p-4 rounded-xl border border-gray-200 dark:border-navy-600 bg-gray-50 dark:bg-navy-800">
+              <div className="mt-6 p-4 rounded-xl border border-gray-200 dark:border-navy-600 bg-gray-50 dark:bg-navy-900">
                 <h3 className="font-bold text-navy-700 dark:text-white mb-2 flex items-center">
                   <span className="mr-2">📸</span> Lịch sử ảnh Check-in
                 </h3>

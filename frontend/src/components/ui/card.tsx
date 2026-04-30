@@ -11,7 +11,7 @@ export default function Card({ children, className, extra }: CardProps) {
     <div
       className={cn(
         'relative flex flex-col rounded-[20px] bg-white bg-clip-border shadow-[14px_17px_40px_4px_rgba(112,144,176,0.08)]',
-        'dark:!bg-navy-800 dark:text-white dark:shadow-none',
+        'dark:bg-navy-800 dark:text-white dark:shadow-none',
         className,
         extra
       )}

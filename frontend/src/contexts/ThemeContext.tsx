@@ -12,34 +12,32 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+function getInitialTheme(): Theme {
+  if (typeof window === 'undefined') return 'light';
+
+  const stored = localStorage.getItem('theme') as Theme | null;
+  if (stored === 'dark' || stored === 'light') return stored;
+
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('light');
-  const [mounted, setMounted] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(getInitialTheme);
 
+  // Sync DOM class whenever theme changes
   useEffect(() => {
-    setMounted(true);
-    // Read from localStorage on mount
-    const stored = localStorage.getItem('theme') as Theme | null;
-    
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    
-    if (stored === 'dark' || stored === 'light') {
-      setThemeState(stored);
-      document.documentElement.classList.toggle('dark', stored === 'dark');
-    } else {
-      // Check system preference
-      const prefersDark = mediaQuery.matches;
-      setThemeState(prefersDark ? 'dark' : 'light');
-      document.documentElement.classList.toggle('dark', prefersDark);
-    }
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
 
-    // Listen for system theme changes
+  // Listen for system theme changes (only when user hasn't set a preference)
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
     const handleChange = (e: MediaQueryListEvent) => {
-      // Only auto-switch if user hasn't manually set a preference
       if (!localStorage.getItem('theme')) {
-        const newTheme = e.matches ? 'dark' : 'light';
-        setThemeState(newTheme);
-        document.documentElement.classList.toggle('dark', newTheme === 'dark');
+        setThemeState(e.matches ? 'dark' : 'light');
       }
     };
 
@@ -50,7 +48,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme);
     localStorage.setItem('theme', newTheme);
-    document.documentElement.classList.toggle('dark', newTheme === 'dark');
   };
 
   const toggleTheme = () => {

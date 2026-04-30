@@ -1,7 +1,6 @@
 'use client';
 
 import { FiAlignJustify, FiSearch } from 'react-icons/fi';
-import { BsArrowBarUp } from 'react-icons/bs';
 import { IoMdNotificationsOutline, IoMdMoon, IoMdSunny } from 'react-icons/io';
 import { useTheme } from '@/contexts/ThemeContext';
 import { usePathname, useRouter } from '@/i18n/routing';
@@ -32,8 +31,8 @@ export default function Navbar({
   return (
     <nav
       className={cn(
-        'sticky top-4 z-30 flex flex-row flex-wrap items-center justify-between rounded-xl bg-white/10 p-2 backdrop-blur-xl',
-        'dark:bg-[#0b14374d]',
+        'sticky top-4 z-30 flex flex-row flex-wrap items-center justify-between rounded-xl border border-gray-200 bg-white p-2 shadow-xl shadow-shadow-500',
+        'dark:border-navy-700 dark:bg-[#0b14374d] dark:backdrop-blur-xl dark:shadow-none',
         secondary ? 'top-4' : 'top-4'
       )}
     >
@@ -61,18 +60,6 @@ export default function Navbar({
 
       {/* Right side controls */}
       <div className="relative mt-[3px] flex h-[61px] w-auto max-w-[355px] flex-grow items-center justify-around gap-2 rounded-full bg-white px-2 py-2 shadow-xl shadow-shadow-500 dark:!bg-navy-800 dark:shadow-none md:flex-grow-0 md:gap-1 xl:gap-2">
-        {/* Search */}
-        <div className="flex h-full items-center rounded-full bg-light-primary text-navy-700 dark:bg-navy-900 dark:text-white xl:w-[225px]">
-          <p className="pl-3 pr-2 text-xl">
-            <FiSearch className="h-4 w-4 text-gray-400 dark:text-white" />
-          </p>
-          <input
-            type="text"
-            placeholder="Search..."
-            className="block h-full w-full rounded-full bg-light-primary text-sm font-medium text-navy-700 outline-none placeholder:!text-gray-400 dark:bg-navy-900 dark:text-white dark:placeholder:!text-white sm:w-fit"
-          />
-        </div>
-
         {/* Notifications */}
         <span className="flex cursor-pointer text-xl text-gray-600 dark:text-white xl:hidden">
           <FiAlignJustify className="h-5 w-5" onClick={onOpenSidenav} />

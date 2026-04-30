@@ -13,6 +13,12 @@ export const dbStudents: Student[] = [
   { id: 's1', studentId: 'SV001', name: 'Nguyễn Văn An', email: 'an.nv@eiu.edu.vn', role: 'student', major: 'Kỹ thuật phần mềm', className: 'CNTT-K20' },
   { id: 's2', studentId: 'SV002', name: 'Lê Hoàng Bách', email: 'bach.lh@eiu.edu.vn', role: 'student', major: 'Khoa học máy tính', className: 'CNTT-K20' },
   { id: 's3', studentId: 'SV003', name: 'Trần Thị Cúc', email: 'cuc.tt@eiu.edu.vn', role: 'student', major: 'Ngôn ngữ Anh', className: 'NNA-K21' },
+  { id: 's4', studentId: 'SV004', name: 'Phạm Trí Dũng', email: 'dung.pt@eiu.edu.vn', role: 'student', major: 'Kỹ thuật phần mềm', className: 'CNTT-K20' },
+  { id: 's5', studentId: 'SV005', name: 'Hoàng Ánh Ngọc', email: 'ngoc.ha@eiu.edu.vn', role: 'student', major: 'Quản trị kinh doanh', className: 'QTKD-K22' },
+  { id: 's6', studentId: 'SV006', name: 'Vũ Đức Minh', email: 'minh.vd@eiu.edu.vn', role: 'student', major: 'Kỹ thuật phần mềm', className: 'CNTT-K20' },
+  { id: 's7', studentId: 'SV007', name: 'Đặng Mai Phương', email: 'phuong.dm@eiu.edu.vn', role: 'student', major: 'Ngôn ngữ Anh', className: 'NNA-K21' },
+  { id: 's8', studentId: 'SV008', name: 'Bùi Quang Hải', email: 'hai.bq@eiu.edu.vn', role: 'student', major: 'Khoa học máy tính', className: 'CNTT-K20' },
+  { id: 's9', studentId: 'SV009', name: 'Ngô Thanh Thảo', email: 'thao.nt@eiu.edu.vn', role: 'student', major: 'Quản trị kinh doanh', className: 'QTKD-K22' },
 ];
 
 export const dbCourses: Course[] = [
@@ -22,36 +28,68 @@ export const dbCourses: Course[] = [
 ];
 
 export const dbEnrollments: Enrollment[] = [
-  // An (s1) học Nhập môn lập trình (c1) và Cấu trúc dữ liệu (c2)
   { id: 'e1', studentId: 's1', courseId: 'c1', enrolledAt: '2025-08-15T00:00:00Z' },
   { id: 'e2', studentId: 's1', courseId: 'c2', enrolledAt: '2025-08-15T00:00:00Z' },
-  // Bách (s2) học Nhập môn lập trình (c1)
   { id: 'e3', studentId: 's2', courseId: 'c1', enrolledAt: '2025-08-16T00:00:00Z' },
-  // Cúc (s3) học Tiếng Anh (c3) và Nhập môn lập trình (c1 - học ghép)
   { id: 'e4', studentId: 's3', courseId: 'c3', enrolledAt: '2025-08-17T00:00:00Z' },
   { id: 'e5', studentId: 's3', courseId: 'c1', enrolledAt: '2025-08-17T00:00:00Z' },
+  { id: 'e6', studentId: 's4', courseId: 'c1', enrolledAt: '2025-08-18T00:00:00Z' },
+  { id: 'e7', studentId: 's4', courseId: 'c2', enrolledAt: '2025-08-18T00:00:00Z' },
+  { id: 'e8', studentId: 's6', courseId: 'c1', enrolledAt: '2025-08-18T00:00:00Z' },
+  { id: 'e9', studentId: 's8', courseId: 'c1', enrolledAt: '2025-08-18T00:00:00Z' },
+  { id: 'e10', studentId: 's7', courseId: 'c3', enrolledAt: '2025-08-19T00:00:00Z' },
 ];
 
 export const dbSessions: ClassSession[] = [
-  // Sessions cho Nhập môn lập trình (c1)
-  { id: 'sess1_c1', courseId: 'c1', date: '2026-04-26', startTime: '07:30', endTime: '09:00', status: 'completed' },
-  { id: 'sess2_c1', courseId: 'c1', date: '2026-04-27', startTime: '07:30', endTime: '09:00', status: 'completed' },
-  { id: 'sess3_c1', courseId: 'c1', date: '2026-04-28', startTime: '07:30', endTime: '09:00', status: 'scheduled' },
-  // Sessions cho Tiếng Anh (c3)
-  { id: 'sess1_c3', courseId: 'c3', date: '2026-04-26', startTime: '13:00', endTime: '15:30', status: 'completed' },
+  { id: 'sess1_c1', courseId: 'c1', date: '2026-04-01', startTime: '07:30', endTime: '09:00', status: 'completed' },
+  { id: 'sess2_c1', courseId: 'c1', date: '2026-04-03', startTime: '07:30', endTime: '09:00', status: 'completed' },
+  { id: 'sess3_c1', courseId: 'c1', date: '2026-04-08', startTime: '07:30', endTime: '09:00', status: 'completed' },
+  { id: 'sess4_c1', courseId: 'c1', date: '2026-04-10', startTime: '07:30', endTime: '09:00', status: 'completed' },
+  { id: 'sess5_c1', courseId: 'c1', date: '2026-04-15', startTime: '07:30', endTime: '09:00', status: 'completed' },
+  { id: 'sess6_c1', courseId: 'c1', date: '2026-04-17', startTime: '07:30', endTime: '09:00', status: 'completed' },
+  { id: 'sess7_c1', courseId: 'c1', date: '2026-04-22', startTime: '07:30', endTime: '09:00', status: 'completed' },
+  { id: 'sess8_c1', courseId: 'c1', date: '2026-04-24', startTime: '07:30', endTime: '09:00', status: 'completed' },
+  { id: 'sess9_c1', courseId: 'c1', date: '2026-04-29', startTime: '07:30', endTime: '09:00', status: 'completed' },
+  { id: 'sess10_c1', courseId: 'c1', date: '2026-05-01', startTime: '07:30', endTime: '09:00', status: 'scheduled' },
 ];
 
-export const dbAttendanceRecords: AttendanceRecord[] = [
-  // Điểm danh buổi 1 của c1 (01/09)
-  { id: 'att1', sessionId: 'sess1_c1', studentId: 's1', status: 'present', timestamp: '2025-09-01T07:35:00Z' },
-  { id: 'att2', sessionId: 'sess1_c1', studentId: 's2', status: 'late', timestamp: '2025-09-01T07:50:00Z' },
-  { id: 'att3', sessionId: 'sess1_c1', studentId: 's3', status: 'absent', timestamp: '2025-09-01T09:00:00Z' },
-  
-  // Điểm danh buổi 2 của c1 (03/09)
-  { id: 'att4', sessionId: 'sess2_c1', studentId: 's1', status: 'present', timestamp: '2025-09-03T07:31:00Z' },
-  { id: 'att5', sessionId: 'sess2_c1', studentId: 's2', status: 'present', timestamp: '2025-09-03T07:33:00Z' },
-  { id: 'att6', sessionId: 'sess2_c1', studentId: 's3', status: 'present', timestamp: '2025-09-03T07:40:00Z' },
+export const dbAttendanceRecords: AttendanceRecord[] = [];
 
-  // Điểm danh buổi 1 của c3 (05/09)
-  { id: 'att7', sessionId: 'sess1_c3', studentId: 's3', status: 'present', timestamp: '2025-09-05T13:05:00Z' },
-];
+// Helper to auto-generate records for testing
+const generateRecords = () => {
+  const studentsInC1 = ['s1', 's2', 's3', 's4', 's6', 's8'];
+  const dates = ['2026-04-01', '2026-04-03', '2026-04-08', '2026-04-10', '2026-04-15', '2026-04-17', '2026-04-22', '2026-04-24', '2026-04-29'];
+  let idCounter = 1;
+  dates.forEach((date, index) => {
+    const sessionId = `sess${index + 1}_c1`;
+    studentsInC1.forEach(studentId => {
+      // Create some random absents/lates
+      // Make s4 absent a lot to trigger warning
+      let status: 'present' | 'late' | 'absent' = 'present';
+      let r = Math.random();
+      
+      if (studentId === 's4') {
+        if (r < 0.5) status = 'absent';
+        else if (r < 0.8) status = 'late';
+      } else if (studentId === 's2') {
+        if (r < 0.2) status = 'absent';
+        else if (r < 0.4) status = 'late';
+      } else {
+        if (r < 0.05) status = 'absent';
+        else if (r < 0.15) status = 'late';
+      }
+      
+      if (status !== 'absent' || Math.random() > 0.5) { 
+        // sometimes absent means no record, sometimes it's explicitly marked absent
+        dbAttendanceRecords.push({
+          id: `att${idCounter++}`,
+          sessionId: sessionId,
+          studentId: studentId,
+          status: status,
+          timestamp: `${date}T07:${Math.floor(Math.random() * 45 + 15)}:00Z`
+        });
+      }
+    });
+  });
+};
+generateRecords();

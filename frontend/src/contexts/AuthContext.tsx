@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import type { User, UserRole } from '@/types/auth';
 
 interface AuthContextType {
@@ -43,21 +43,21 @@ const MOCK_USERS: Record<UserRole, User> = {
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(() => {
+    if (typeof window === 'undefined') return null;
 
-  useEffect(() => {
-    // Check for stored session
     const storedUser = localStorage.getItem('auth_user');
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch {
-        localStorage.removeItem('auth_user');
-      }
+    if (!storedUser) return null;
+
+    try {
+      return JSON.parse(storedUser) as User;
+    } catch {
+      localStorage.removeItem('auth_user');
+      return null;
     }
-    setIsLoading(false);
-  }, []);
+  });
+
+  const isLoading = false;
 
   const login = async (
     email: string,

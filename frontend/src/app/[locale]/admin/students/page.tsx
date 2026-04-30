@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { Student } from '@/types/models';
+import { useTranslations } from 'next-intl';
 import Card from '@/components/ui/card';
 import Badge from '@/components/ui/badge';
 import { adminService } from '../services/adminService';
-import { HiOutlineSearch, HiOutlineX, HiOutlineKey, HiOutlineUserAdd } from 'react-icons/hi';
+import { HiOutlineSearch, HiOutlineX, HiOutlineKey, HiOutlineUserAdd, HiOutlineAcademicCap, HiOutlineMail } from 'react-icons/hi';
+import type { Student } from '@/types/models';
 
 export default function AdminStudentsPage() {
+  const tStudents = useTranslations('students');
+  const tCommon = useTranslations('common');
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -17,7 +20,6 @@ export default function AdminStudentsPage() {
   const [newStudent, setNewStudent] = useState<Partial<Student>>({ name: '', studentId: '', email: '', major: '', className: '' });
 
   const loadData = () => {
-    setLoading(true);
     import('@/services/mockDb').then(module => {
       setStudents(module.dbStudents);
       setLoading(false);
@@ -33,11 +35,12 @@ export default function AdminStudentsPage() {
     await adminService.createStudent(newStudent);
     setIsCreateModalOpen(false);
     setNewStudent({ name: '', studentId: '', email: '', major: '', className: '' });
+    setLoading(true);
     loadData();
   };
 
   const handleResetPassword = async (studentId: string, name: string) => {
-    if (confirm(`Bạn có chắc chắn muốn reset mật khẩu cho sinh viên ${name}?`)) {
+    if (confirm(tStudents('confirmResetPassword', { name }))) {
       const result = await adminService.resetStudentPassword(studentId);
       if (result.success) {
         alert(result.message);
@@ -47,20 +50,21 @@ export default function AdminStudentsPage() {
 
   const filteredStudents = students.filter(s => 
     s.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    s.studentId.toLowerCase().includes(searchTerm.toLowerCase())
+    s.studentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    s.className.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
-    <div className="p-2">
+    <div className="p-2 pt-6">
       {/* Header */}
       <Card className="mb-5 p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-xl font-bold text-navy-700 dark:text-white">
-              Quản lý Sinh Viên
+              {tStudents('title')}
             </h2>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Danh sách tất cả sinh viên toàn trường • {students.length} sinh viên
+              {tStudents('subtitle', { count: students.length })}
             </p>
           </div>
           <div className="flex gap-3">
@@ -68,8 +72,8 @@ export default function AdminStudentsPage() {
               <HiOutlineSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input 
                 type="text"
-                placeholder="Tìm kiếm..."
-                className="w-56 rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-800 dark:text-white dark:placeholder-gray-500"
+                placeholder={tCommon('search')}
+                className="w-56 rounded-lg border border-gray-200 bg-white py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-900 dark:text-white dark:placeholder-gray-500"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -78,7 +82,7 @@ export default function AdminStudentsPage() {
               onClick={() => setIsCreateModalOpen(true)}
               className="flex items-center gap-2 whitespace-nowrap rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-600 hover:shadow-md active:scale-[0.98]"
             >
-              <HiOutlineUserAdd className="h-4 w-4" /> Thêm
+              <HiOutlineUserAdd className="h-4 w-4" /> {tStudents('addStudent')}
             </button>
           </div>
         </div>
@@ -95,39 +99,47 @@ export default function AdminStudentsPage() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-gray-200 dark:border-navy-700">
-                  <th className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">Mã SV</th>
-                  <th className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">Họ và tên</th>
-                  <th className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">Email</th>
-                  <th className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">Ngành học</th>
-                  <th className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">Lớp</th>
-                  <th className="px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">Thao tác</th>
+                  <th className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{tStudents('studentId')}</th>
+                  <th className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{tStudents('name')}</th>
+                  <th className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{tStudents('department')}</th>
+                  <th className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{tStudents('class')}</th>
+                  <th className="px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">{tCommon('actions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredStudents.map((student) => (
                   <tr key={student.id} className="border-b border-gray-100 transition-colors hover:bg-gray-50 dark:border-navy-700 dark:hover:bg-navy-700/40">
                     <td className="px-4 py-3 font-mono text-xs font-semibold text-brand-500">{student.studentId}</td>
-                    <td className="px-4 py-3 font-medium text-navy-700 dark:text-white">{student.name}</td>
-                    <td className="px-4 py-3 text-gray-500 dark:text-gray-400">{student.email}</td>
-                    <td className="px-4 py-3"><Badge variant="info">{student.major}</Badge></td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-400">{student.className}</td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center justify-end">
-                        <button 
-                          onClick={() => handleResetPassword(student.id, student.name)}
-                          className="flex items-center gap-1.5 rounded-lg bg-orange-50 px-3 py-1.5 text-xs font-medium text-orange-600 transition-colors hover:bg-orange-100 dark:bg-orange-900/20 dark:text-orange-400 dark:hover:bg-orange-900/40"
-                          title="Reset mật khẩu"
-                        >
-                          <HiOutlineKey className="h-3.5 w-3.5" /> Reset PW
-                        </button>
+                      <div className="font-medium text-navy-700 dark:text-white">{student.name}</div>
+                      <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                        <HiOutlineMail className="h-3 w-3" /> {student.email}
                       </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-1.5">
+                        <HiOutlineAcademicCap className="h-4 w-4 text-brand-500" />
+                        <span className="text-gray-700 dark:text-gray-300">{student.major}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant="info">{student.className}</Badge>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button 
+                        onClick={() => handleResetPassword(student.id, student.name)}
+                        className="flex items-center gap-1.5 rounded-lg bg-orange-50 px-3 py-1.5 ml-auto text-xs font-medium text-orange-600 transition-colors hover:bg-orange-100 dark:bg-orange-900/20 dark:text-orange-400 dark:hover:bg-orange-900/40"
+                        title="Reset mật khẩu"
+                      >
+                        <HiOutlineKey className="h-3.5 w-3.5" /> Reset PW
+                      </button>
                     </td>
                   </tr>
                 ))}
                 {filteredStudents.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-gray-400 dark:text-gray-500">
-                      Không tìm thấy sinh viên nào.
+                    <td colSpan={5} className="py-10 text-center text-gray-400 dark:text-gray-500">
+                      {tCommon('noData')}
                     </td>
                   </tr>
                 )}
@@ -139,7 +151,7 @@ export default function AdminStudentsPage() {
 
       {/* Create Modal */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-navy-900/80 backdrop-blur-sm">
           <Card className="w-full max-w-md p-6 mx-4">
             <div className="flex justify-between items-center mb-6 border-b pb-3 border-gray-200 dark:border-navy-600">
               <h2 className="text-xl font-bold text-navy-700 dark:text-white">Thêm Sinh viên Mới</h2>
@@ -154,7 +166,7 @@ export default function AdminStudentsPage() {
                 <input 
                   required
                   type="text" 
-                  className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-800 dark:text-white"
+                  className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-900 dark:text-white"
                   value={newStudent.studentId}
                   onChange={(e) => setNewStudent({...newStudent, studentId: e.target.value})}
                 />
@@ -164,7 +176,7 @@ export default function AdminStudentsPage() {
                 <input 
                   required
                   type="text" 
-                  className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-800 dark:text-white"
+                  className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-900 dark:text-white"
                   value={newStudent.name}
                   onChange={(e) => setNewStudent({...newStudent, name: e.target.value})}
                 />
@@ -174,7 +186,7 @@ export default function AdminStudentsPage() {
                 <input 
                   required
                   type="email" 
-                  className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-800 dark:text-white"
+                  className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-900 dark:text-white"
                   value={newStudent.email}
                   onChange={(e) => setNewStudent({...newStudent, email: e.target.value})}
                 />
@@ -185,7 +197,7 @@ export default function AdminStudentsPage() {
                   <input 
                     required
                     type="text" 
-                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-800 dark:text-white"
+                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-900 dark:text-white"
                     value={newStudent.major}
                     onChange={(e) => setNewStudent({...newStudent, major: e.target.value})}
                   />
@@ -195,7 +207,7 @@ export default function AdminStudentsPage() {
                   <input 
                     required
                     type="text" 
-                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-800 dark:text-white"
+                    className="w-full rounded-lg border border-gray-200 px-4 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-navy-600 dark:bg-navy-900 dark:text-white"
                     value={newStudent.className}
                     onChange={(e) => setNewStudent({...newStudent, className: e.target.value})}
                   />

@@ -116,6 +116,16 @@ export const adminService = {
   },
 
   // Quản lý giảng viên
+  getTeachersWithCourses: async (): Promise<(Teacher & { courseList: string[] })[]> => {
+    return dbTeachers.map(teacher => {
+      const courses = dbCourses.filter(c => c.teacherId === teacher.id).map(c => c.name);
+      return {
+        ...teacher,
+        courseList: courses
+      };
+    });
+  },
+
   createTeacher: async (teacherData: Partial<Teacher>) => {
     const newTeacher: Teacher = {
       id: `t${dbTeachers.length + 1}`,
