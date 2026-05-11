@@ -4,7 +4,7 @@
 - **Framework**: Next.js 15 (App Router) với TypeScript để quản lý mã nguồn chặt chẽ.
 - **Styling**: Tailwind CSS kết hợp với Shadcn/UI 
   - *Admin & Teacher*: Custom theo template [Adminator](https://preview.colorlib.com/theme/adminator/index.html). Tối ưu hóa cho màn hình lớn (PC/Tablet).
-  - *Student*: Triển khai theo bản thiết kế UI Mockup có sẵn. Mặc dù là Web, nhưng phải đảm bảo trải nghiệm Responsive 100%, Mobile-first.
+  - *Student*: Triển khai theo bản thiết kế UI Mockup có sẵn tại `c:\Users\Maytinh\Desktop\Smart-Attendance-System\frontend\plans\Screen_Plan\c50264be-398f-41f8-9840-62069211edbc.png`. Phải đảm bảo trải nghiệm Responsive 100%, Mobile-first.
 - **Quản lý trạng thái**: 
   - `Zustand`: Global State (UI state, current user, theme).
   - `TanStack Query`: Server State (Fetching, caching, mutations).
