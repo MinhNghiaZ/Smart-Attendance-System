@@ -1,0 +1,67 @@
+"use client";
+import { LuMenu, LuBell, LuSearch, LuChevronDown, LuSun, LuMoon } from 'react-icons/lu';
+import { useTheme } from './AdminLayoutWrapper';
+
+interface HeaderProps {
+  toggleSidebar: () => void;
+  isSidebarOpen: boolean;
+}
+
+export default function Header({ toggleSidebar }: HeaderProps) {
+  const { theme, toggleTheme } = useTheme();
+
+  return (
+    <header className="h-[72px] bg-surface-card border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-10 sticky top-0 trans-color">
+      <div className="flex items-center gap-5">
+        <button
+          onClick={toggleSidebar}
+          className="text-text-muted hover:text-accent trans-color p-2.5 rounded-2xl hover:bg-accent/5 focus:outline-none"
+        >
+          <LuMenu size={22} />
+        </button>
+
+        {/* Search Bar */}
+        <div className="hidden md:flex items-center bg-surface-input rounded-2xl px-5 py-2.5 w-72 lg:w-96 trans-all focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-accent/30 focus-within:shadow-md border border-surface-border focus-within:border-accent/20">
+          <LuSearch className="text-text-muted mr-3 flex-shrink-0" size={18} />
+          <input
+            type="text"
+            placeholder="Tìm kiếm lớp học, sinh viên..."
+            className="bg-transparent border-none outline-none text-sm w-full text-text-primary placeholder-text-muted"
+          />
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 lg:gap-4">
+        {/* Theme Toggle */}
+        <button
+          onClick={toggleTheme}
+          className="p-2.5 rounded-2xl trans-all hover:bg-accent/5 text-text-muted hover:text-accent focus:outline-none"
+          title={theme === 'light' ? 'Chuyển sang Dark Mode' : 'Chuyển sang Light Mode'}
+        >
+          {theme === 'light' ? <LuMoon size={20} /> : <LuSun size={20} />}
+        </button>
+
+        {/* Notifications */}
+        <button className="relative p-2.5 text-text-muted hover:text-accent trans-color rounded-2xl hover:bg-accent/5">
+          <LuBell size={20} />
+          <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-sp-absent rounded-full border-2 border-surface-card animate-pulse"></span>
+        </button>
+
+        <div className="w-px h-8 bg-surface-border hidden sm:block"></div>
+
+        {/* Profile */}
+        <div className="flex items-center gap-3 cursor-pointer group hover:bg-surface-card-hover p-2 pr-4 rounded-2xl trans-color">
+          <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold shadow-md trans-all group-hover:scale-105 group-hover:shadow-lg"
+               style={{ background: 'linear-gradient(135deg, #6366f1, #4f46e5)' }}>
+            AD
+          </div>
+          <div className="hidden sm:block text-left">
+            <p className="text-sm font-semibold text-text-primary group-hover:text-accent trans-color">Admin System</p>
+            <p className="text-xs text-text-muted font-medium">Quản trị viên</p>
+          </div>
+          <LuChevronDown className="text-text-muted hidden sm:block group-hover:text-accent trans-color" />
+        </div>
+      </div>
+    </header>
+  );
+}

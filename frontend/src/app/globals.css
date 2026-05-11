@@ -1,1 +1,102 @@
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@200;300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
+
+@theme {
+  /* ============================================ */
+  /* LIGHT THEME (Default)                         */
+  /* ============================================ */
+  --color-surface-bg: #f0f4f8;
+  --color-surface-card: #ffffff;
+  --color-surface-card-hover: #f8fafc;
+  --color-surface-sidebar: #1e293b;
+  --color-surface-sidebar-hover: #334155;
+  --color-surface-border: #e2e8f0;
+  --color-surface-input: #f1f5f9;
+
+  --color-text-primary: #1e293b;
+  --color-text-secondary: #64748b;
+  --color-text-muted: #94a3b8;
+  --color-text-sidebar: #94a3b8;
+  --color-text-on-accent: #ffffff;
+
+  /* Accent colors (SmartPresence DNA) */
+  --color-accent: #6366f1;
+  --color-accent-dark: #4f46e5;
+  --color-accent-light: #818cf8;
+
+  /* Status gradients */
+  --color-sp-present: #10b981;
+  --color-sp-present-dark: #059669;
+  --color-sp-absent: #ef4444;
+  --color-sp-absent-dark: #dc2626;
+  --color-sp-late: #f59e0b;
+  --color-sp-late-dark: #d97706;
+  --color-sp-remain: #3b82f6;
+  --color-sp-remain-dark: #2563eb;
+
+  --font-heading: 'Oswald', sans-serif;
+  --font-body: 'Inter', sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-surface-bg text-text-primary antialiased;
+    font-family: var(--font-body);
+  }
+}
+
+/* ============================================ */
+/* DARK THEME (Overrides via data-theme)        */
+/* ============================================ */
+[data-theme="dark"] {
+  --color-surface-bg: #0f172a;
+  --color-surface-card: #1e293b;
+  --color-surface-card-hover: #334155;
+  --color-surface-sidebar: #0f172a;
+  --color-surface-sidebar-hover: #1e293b;
+  --color-surface-border: #334155;
+  --color-surface-input: #1e293b;
+
+  --color-text-primary: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #64748b;
+  --color-text-sidebar: #64748b;
+}
+
+/* Utility transitions */
+@layer utilities {
+  .trans-all {
+    @apply transition-all duration-300 ease-in-out;
+  }
+  .trans-color {
+    @apply transition-colors duration-200 ease-in-out;
+  }
+  .font-heading {
+    font-family: var(--font-heading);
+  }
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.5s ease-out forwards;
+}
+
+.stagger-1 { animation-delay: 0.05s; }
+.stagger-2 { animation-delay: 0.1s; }
+.stagger-3 { animation-delay: 0.15s; }
+.stagger-4 { animation-delay: 0.2s; }
+
+/* Custom scrollbar */
+.custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+[data-theme="dark"] .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
+[data-theme="dark"] .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #64748b; }
