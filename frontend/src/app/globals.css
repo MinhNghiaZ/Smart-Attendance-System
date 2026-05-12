@@ -23,6 +23,9 @@
   /* Accent colors (SmartPresence DNA) */
   --color-accent: #6366f1;
   --color-accent-dark: #4f46e5;
+  --color-sp-present: #10b981;
+  --color-sp-late: #f59e0b;
+  --color-sp-absent: #ef4444;
   --color-accent-light: #818cf8;
 
   /* Status gradients */

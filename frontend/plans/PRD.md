@@ -4,15 +4,18 @@
 Dự án tập trung vào việc xây dựng hệ thống điểm danh thông minh sử dụng xác thực hai lớp: Nhận diện khuôn mặt và Vị trí địa lý (GPS). 
 Hệ thống phân hóa rõ rệt trải nghiệm người dùng: Sinh viên ưu tiên thiết bị di động, trong khi Admin và Giáo viên tập trung vào quản lý trên máy tính (PC).
 
+**Dự án kế thừa DNA thiết kế từ [SmartPresence](https://github.com/MinhNghiaZ/SmartPresence)** — đặc biệt là hệ thống điểm danh thủ công bằng Radio Buttons (Present/Late/Absent) và cấu trúc quản lý môn học theo ngày.
+
 ## 2. Sơ đồ chức năng theo Vai trò (User Roles)
 Dựa trên cơ sở dữ liệu `smart_attendance` đã thiết lập, các tính năng được phân bổ như sau:
 
-### A. Vai trò Admin (Giao diện PC - Mẫu Adminator)
-- **Quản lý Master Data**: Thêm/Xóa/Sửa thông tin user (Giáo viên, Sinh viên).
+### A. Vai trò Admin (Giao diện PC — Thiết kế riêng SmartPresence DNA)
+- **Dashboard** ✅: Thẻ thống kê gradient (Tổng lớp, Sinh viên, Chuyên cần, Ca đang diễn ra), bảng giám sát lớp học trực tiếp.
+- **Quản lý Lớp học** ✅: Danh sách tất cả lớp, sắp xếp ưu tiên lớp đang diễn ra, hiển thị lịch học (ngày + giờ), tiến độ sĩ số.
+- **Chi tiết Lớp & Điểm danh thủ công** ✅: Danh sách sinh viên, phương thức điểm danh (AI/Thủ công/Chưa điểm danh), Radio Buttons chuyển đổi trạng thái (Có mặt/Trễ/Vắng) với hiệu ứng glow.
+- **Quản lý Người dùng** ✅: Bảng danh sách (Avatar, MSSV, Vai trò, Face Data, Chuyên cần, Trạng thái Active/Disabled), Slide-over panel chỉnh sửa (Tên, Môn học, Reset mật khẩu, Khóa tài khoản).
 - **Quản lý danh mục**: subject (Môn học), semester (Học kỳ) và room (Phòng học với tọa độ GPS).
-- **Quản trị hệ thống**: Gán quyền (user_role) và cấu hình các tham số hệ thống.
-- **Bảng phân tích (Analytics)**: Theo dõi tỷ lệ chuyên cần toàn trường thông qua các biểu đồ trực quan (Recharts).
-- **Điểm danh thủ công**: Có quyền ghi đè hoặc bổ sung dữ liệu điểm danh trong bảng `attendance` khi có sự cố.
+- **Bảng phân tích (Analytics)**: Theo dõi tỷ lệ chuyên cần toàn trường thông qua các biểu đồ trực quan.
 
 ### B. Vai trò Giáo viên (Giao diện PC - Phiên bản thứ cấp)
 - **Quản lý lớp học**: Xem danh sách các `class_section` được phân công dạy.
@@ -29,5 +32,8 @@ Dựa trên cơ sở dữ liệu `smart_attendance` đã thiết lập, các tí
 - **Lịch sử học tập**: Tra cứu lại toàn bộ quá trình điểm danh cá nhân qua bảng `attendance`.
 
 ## 3. Chiến lược & Trải nghiệm người dùng (UX)
+- **Thiết kế**: Font Oswald (Heading) + Inter (Body), bo góc 20px, Dark/Light theme.
+- **Icons**: Lucide React — đồng bộ toàn bộ giao diện, chuyên nghiệp.
 - **Hình ảnh**: Ảnh chụp từ Mobile sẽ được nén và resize về tỉ lệ vuông (Square) trước khi gửi để tối ưu băng thông.
 - **Vị trí**: Tọa độ GPS sẽ được lấy với độ chính xác cao nhất (High Accuracy) và gửi kèm theo ID của buổi học (`session_id`).
+- **Cấu trúc code**: Mỗi route được module hóa thành `_components/`, `_hooks/`, `_types/`, `_utils/` — page.tsx chỉ là orchestrator.

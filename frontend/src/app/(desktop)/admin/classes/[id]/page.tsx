@@ -1,0 +1,49 @@
+"use client";
+import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import { LuArrowLeft, LuSearch, LuSave } from 'react-icons/lu';
+
+import AttendanceTable from './_components/AttendanceTable';
+import { useAttendance } from './_hooks';
+import { MOCK_STUDENTS } from './_utils';
+
+export default function ClassDetailPage() {
+  const params = useParams();
+  const classId = params.id as string;
+  const { attendance, handleStatusChange } = useAttendance(MOCK_STUDENTS);
+
+  return (
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in-up">
+        <div className="flex items-center gap-4">
+          <Link href="/admin/classes" className="p-2 rounded-xl bg-surface-card border border-surface-border hover:bg-surface-card-hover text-text-muted hover:text-accent trans-color">
+            <LuArrowLeft size={20} />
+          </Link>
+          <div>
+            <h1 className="font-heading text-2xl font-bold text-text-primary tracking-tight">Chi tiết lớp: <span className="text-accent">{classId}</span></h1>
+            <p className="text-text-muted text-sm mt-1">Nhập môn Kỹ thuật Phần mềm • A1-203</p>
+          </div>
+        </div>
+        <div className="flex gap-3">
+          <div className="flex items-center bg-surface-card rounded-2xl px-4 py-2 border border-surface-border trans-all focus-within:border-accent">
+            <LuSearch className="text-text-muted mr-2" size={18} />
+            <input type="text" placeholder="Tìm MSSV, tên..."
+              className="bg-transparent border-none outline-none text-sm text-text-primary w-40" />
+          </div>
+          <button className="flex items-center gap-2 text-white px-4 py-2 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
+                  style={{ background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)' }}>
+            <LuSave size={18} />
+            Lưu thay đổi
+          </button>
+        </div>
+      </div>
+
+      <AttendanceTable
+        students={MOCK_STUDENTS}
+        attendance={attendance}
+        onStatusChange={handleStatusChange}
+      />
+    </div>
+  );
+}

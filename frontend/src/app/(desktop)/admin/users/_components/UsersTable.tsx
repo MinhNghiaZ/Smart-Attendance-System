@@ -1,0 +1,93 @@
+"use client";
+import { LuScanFace, LuPencil } from 'react-icons/lu';
+import clsx from 'clsx';
+import type { User } from '../_types';
+import { daysAgo, faceStatus } from '../_utils';
+
+interface Props {
+  users: User[];
+  onSelectUser: (user: User) => void;
+}
+
+export default function UsersTable({ users, onSelectUser }: Props) {
+  return (
+    <div className="bg-surface-card rounded-[20px] overflow-hidden border border-surface-border shadow-sm animate-fade-in-up stagger-1">
+      <div className="overflow-x-auto custom-scrollbar">
+        <table className="w-full text-left border-collapse min-w-[1000px]">
+          <thead>
+            <tr className="bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
+              <th className="py-4 px-6 font-semibold">Người Dùng</th>
+              <th className="py-4 px-6 font-semibold">MSSV / Mã GV</th>
+              <th className="py-4 px-6 font-semibold">Vai Trò</th>
+              <th className="py-4 px-6 font-semibold">Face Data</th>
+              <th className="py-4 px-6 font-semibold">Chuyên Cần</th>
+              <th className="py-4 px-6 font-semibold">Số Môn</th>
+              <th className="py-4 px-6 font-semibold">Hoạt Động</th>
+              <th className="py-4 px-6 font-semibold text-center">Trạng Thái</th>
+              <th className="py-4 px-6 font-semibold text-right"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.map(user => {
+              const face = faceStatus(user.faceImages, user.faceRequired);
+              return (
+                <tr key={user.id}
+                    className="border-b border-surface-border/50 last:border-0 hover:bg-surface-card-hover trans-color group cursor-pointer"
+                    onClick={() => onSelectUser(user)}>
+                  <td className="py-4 px-6">
+                    <div className="flex items-center gap-3">
+                      <img src={user.avatar} alt={user.name} className="w-9 h-9 rounded-full border border-surface-border object-cover" />
+                      <div>
+                        <p className="text-text-primary font-semibold text-sm">{user.name}</p>
+                        <p className="text-text-muted text-xs">{user.email}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="py-4 px-6 text-text-secondary font-medium text-sm font-mono">{user.mssv}</td>
+                  <td className="py-4 px-6">
+                    <span className={clsx(
+                      "text-xs font-bold px-2.5 py-1 rounded-md",
+                      user.role === 'lecturer' ? "bg-accent/10 text-accent" : "bg-blue-500/10 text-blue-600"
+                    )}>{user.role === 'lecturer' ? 'Giảng viên' : 'Sinh viên'}</span>
+                  </td>
+                  <td className="py-4 px-6">
+                    <div className="flex items-center gap-2">
+                      <LuScanFace size={16} className={face.color} />
+                      <span className={clsx("text-xs font-semibold px-2 py-0.5 rounded-md", face.bg, face.color)}>{face.label}</span>
+                    </div>
+                  </td>
+                  <td className="py-4 px-6">
+                    <div className="flex items-center gap-2">
+                      <div className="w-16 h-2 bg-surface-input rounded-full overflow-hidden">
+                        <div className="h-full rounded-full" style={{
+                          width: `${user.attendanceRate}%`,
+                          background: user.attendanceRate >= 80 ? 'linear-gradient(135deg, #10b981, #059669)' : user.attendanceRate >= 50 ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #ef4444, #dc2626)',
+                        }}></div>
+                      </div>
+                      <span className="text-xs text-text-secondary font-bold">{user.attendanceRate}%</span>
+                    </div>
+                  </td>
+                  <td className="py-4 px-6 text-text-secondary text-sm font-semibold">{user.enrolledSubjects.length} môn</td>
+                  <td className="py-4 px-6 text-text-muted text-xs">{daysAgo(user.lastActive)}</td>
+                  <td className="py-4 px-6 text-center">
+                    <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold text-white"
+                          style={{ background: user.status === 'active' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #64748b, #475569)' }}>
+                      {user.status === 'active' && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>}
+                      {user.status === 'active' ? 'Active' : 'Disabled'}
+                    </span>
+                  </td>
+                  <td className="py-4 px-6 text-right">
+                    <button className="inline-flex text-text-muted hover:text-accent trans-color p-2 rounded-xl hover:bg-accent/5"
+                            onClick={(e) => { e.stopPropagation(); onSelectUser(user); }}>
+                      <LuPencil size={16} />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
