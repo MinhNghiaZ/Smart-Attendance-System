@@ -1,0 +1,14 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}/ai-service/.venv/Scripts/python.exe",
+    "python.analysis.exclude": [
+        "**/ai-service/.venv",
+        "**/__pycache__"
+    ],
+    "python.analysis.ignore": [
+        "**/ai-service/.venv"
+    ],
+    "python.analysis.extraPaths": [
+        "${workspaceFolder}/ai-service/.venv/Lib/site-packages"
+    ],
+    "python.useEnvironmentsExtension": false
+}
