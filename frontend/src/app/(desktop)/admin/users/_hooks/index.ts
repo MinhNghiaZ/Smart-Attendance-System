@@ -12,7 +12,8 @@ export function useUserPanel() {
   const openPanel = useCallback((user: User) => {
     setSelectedUser(user);
     setEditName(user.name);
-    setEditSubjects([...user.enrolledSubjects]);
+    // For lecturers use assignedSubjects, for students use enrolledSubjects
+    setEditSubjects([...(user.role === 'lecturer' ? (user.assignedSubjects ?? user.enrolledSubjects) : user.enrolledSubjects)]);
     setPanelOpen(true);
   }, []);
 

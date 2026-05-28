@@ -16,6 +16,9 @@ Dựa trên cơ sở dữ liệu `smart_attendance` đã thiết lập, các tí
 - **Quản lý Người dùng** ✅: Bảng danh sách (Avatar, MSSV, Vai trò, Face Data, Chuyên cần, Trạng thái Active/Disabled), Slide-over panel chỉnh sửa (Tên, Môn học, Reset mật khẩu, Khóa tài khoản).
 - **Quản lý danh mục**: subject (Môn học), semester (Học kỳ) và room (Phòng học với tọa độ GPS).
 - **Bảng phân tích (Analytics)**: Theo dõi tỷ lệ chuyên cần toàn trường thông qua các biểu đồ trực quan.
+- **Nhập/Xuất dữ liệu (Import/Export Excel)**:
+  - Xuất báo cáo điểm danh của lớp học ra file Excel (.xlsx) được định dạng trực quan (màu sắc theo trạng thái Có mặt/Trễ/Vắng).
+  - Nhập (Import) danh sách người dùng (sinh viên, giảng viên) từ file Excel (.xlsx) qua backend kiểm tra tính hợp lệ (validation) trước khi ghi vào Database. Sử dụng chung một định dạng cấu trúc cột giữa Import và Export để tối ưu hóa trải nghiệm người dùng.
 
 ### B. Vai trò Giáo viên (Giao diện PC - Phiên bản thứ cấp)
 - **Quản lý lớp học**: Xem danh sách các `class_section` được phân công dạy.

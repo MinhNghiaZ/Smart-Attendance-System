@@ -39,6 +39,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# temp upload files
+/temp/
+
 # resources and archives
 *.zip
 resources/

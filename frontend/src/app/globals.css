@@ -40,6 +40,18 @@
 
   --font-heading: 'Oswald', sans-serif;
   --font-body: 'Inter', sans-serif;
+
+  /* ============================================ */
+  /* STUDENT MOBILE THEME                          */
+  /* ============================================ */
+  --color-student-primary: #2563eb;
+  --color-student-primary-dark: #1d4ed8;
+  --color-student-primary-light: #3b82f6;
+  --color-student-bg: #f0f6ff;
+  --color-student-card: #ffffff;
+  --color-student-success: #22c55e;
+  --color-student-warning: #f59e0b;
+  --color-student-danger: #ef4444;
 }
 
 @layer base {
@@ -94,6 +106,54 @@
 .stagger-2 { animation-delay: 0.1s; }
 .stagger-3 { animation-delay: 0.15s; }
 .stagger-4 { animation-delay: 0.2s; }
+
+/* ============================================ */
+/* STUDENT MOBILE ANIMATIONS                    */
+/* ============================================ */
+@keyframes slideInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+  50% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.animate-slide-in-up {
+  animation: slideInUp 0.4s ease-out forwards;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.4s ease-out forwards;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.3s ease-out forwards;
+}
+
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mobile-container {
+  max-width: 480px;
+  margin: 0 auto;
+}
 
 /* Custom scrollbar */
 .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }

@@ -1,12 +1,16 @@
 "use client";
+import { useState, useMemo } from 'react';
 import {
   LuX, LuKeyRound, LuShieldCheck, LuShieldOff,
-  LuScanFace, LuCalendarCheck, LuClock, LuBookOpenText,
-  LuPlus, LuTrash2, LuSave,
+  LuScanFace, LuCalendarCheck, LuBookOpenText,
+  LuPlus, LuTrash2, LuSave, LuSearch, LuChevronDown,
+  LuCheck, LuFileText, LuCircleAlert,
+  LuHistory, LuLogIn, LuClipboardCheck, LuSettings, LuGraduationCap, LuCamera,
+  LuUser,
 } from 'react-icons/lu';
 import clsx from 'clsx';
-import type { User } from '../_types';
-import { daysAgo, ALL_SUBJECTS } from '../_utils';
+import type { User, ActivityLog } from '../_types';
+import { ALL_SUBJECTS, SUBJECT_NAMES } from '../_utils';
 
 interface Props {
   user: User | null;
@@ -19,146 +23,540 @@ interface Props {
   onClose: () => void;
 }
 
+type TabKey = 'info' | 'subjects' | 'history';
+
+/* ─── Activity type icon & color mapping ─── */
+function activityMeta(type: ActivityLog['type']) {
+  switch (type) {
+    case 'login':      return { icon: LuLogIn, color: 'text-blue-500', bg: 'bg-blue-500/10' };
+    case 'attendance':  return { icon: LuClipboardCheck, color: 'text-sp-present', bg: 'bg-sp-present/10' };
+    case 'system':      return { icon: LuSettings, color: 'text-amber-500', bg: 'bg-amber-500/10' };
+    case 'enrollment':  return { icon: LuGraduationCap, color: 'text-violet-500', bg: 'bg-violet-500/10' };
+    case 'face':        return { icon: LuCamera, color: 'text-cyan-500', bg: 'bg-cyan-500/10' };
+    default:            return { icon: LuHistory, color: 'text-text-muted', bg: 'bg-surface-input' };
+  }
+}
+
+function formatTimestamp(ts: string) {
+  const d = new Date(ts);
+  const day = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const time = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  return { day, time };
+}
+
+/* ─── Subject assignment dropdown with search ─── */
+function SubjectDropdown({
+  assigned,
+  onAdd,
+  label,
+}: {
+  assigned: string[];
+  onAdd: (code: string) => void;
+  label?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const available = useMemo(
+    () =>
+      ALL_SUBJECTS.filter(
+        (s) =>
+          !assigned.includes(s) &&
+          (s.toLowerCase().includes(query.toLowerCase()) ||
+            SUBJECT_NAMES[s]?.toLowerCase().includes(query.toLowerCase())),
+      ),
+    [assigned, query],
+  );
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((p) => !p)}
+        className="flex items-center gap-2 px-4 py-2.5 border border-dashed border-accent/40 text-accent text-sm font-semibold rounded-2xl hover:bg-accent/5 trans-all w-full justify-center"
+      >
+        <LuPlus size={16} /> {label ?? "Thêm môn"} <LuChevronDown size={14} className={clsx("trans-all", open && "rotate-180")} />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 bottom-full mb-2 bg-surface-card border border-surface-border rounded-2xl shadow-2xl z-50 overflow-hidden animate-fade-in-up">
+          <div className="p-3 border-b border-surface-border">
+            <div className="flex items-center gap-2 bg-surface-input rounded-xl px-3 py-2">
+              <LuSearch size={14} className="text-text-muted" />
+              <input
+                type="text"
+                placeholder="Tìm mã hoặc tên môn..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="bg-transparent border-none outline-none text-sm text-text-primary flex-1"
+                autoFocus
+              />
+            </div>
+          </div>
+          <div className="max-h-48 overflow-y-auto custom-scrollbar">
+            {available.length === 0 ? (
+              <p className="px-4 py-3 text-xs text-text-muted text-center">Không tìm thấy môn phù hợp</p>
+            ) : (
+              available.map((code) => (
+                <button
+                  key={code}
+                  onClick={() => { onAdd(code); setQuery(""); }}
+                  className="flex items-center justify-between w-full px-4 py-2.5 text-left hover:bg-accent/5 trans-all group"
+                >
+                  <div>
+                    <span className="text-sm font-semibold text-text-primary">{code}</span>
+                    <span className="text-xs text-text-muted ml-2">{SUBJECT_NAMES[code]}</span>
+                  </div>
+                  <LuPlus size={14} className="text-text-muted group-hover:text-accent trans-color" />
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── Tab: Thông tin ─── */
+function TabInfo({
+  user, editName, setEditName,
+}: {
+  user: User; editName: string; setEditName: (v: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Left: Stats */}
+      <div className="space-y-4">
+        <div className={clsx("grid gap-3", user.role === "student" ? "grid-cols-2" : "grid-cols-1")}>
+          <div className="bg-surface-input rounded-2xl p-4 text-center">
+            <LuScanFace size={20} className="mx-auto text-accent mb-1" />
+            <p className="text-lg font-bold text-text-primary">{user.faceImages}/{user.faceRequired}</p>
+            <p className="text-[10px] text-text-muted uppercase font-semibold">Face Data</p>
+          </div>
+          {user.role === "student" && (
+            <div className="bg-surface-input rounded-2xl p-4 text-center">
+              <LuCalendarCheck size={20} className="mx-auto text-sp-present mb-1" />
+              <p className="text-lg font-bold text-text-primary">{user.attendanceRate}%</p>
+              <p className="text-[10px] text-text-muted uppercase font-semibold">Chuyên cần</p>
+            </div>
+          )}
+        </div>
+
+        {/* Edit Name */}
+        <div>
+          <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
+            Họ và tên
+          </label>
+          <input
+            type="text"
+            value={editName}
+            onChange={(e) => setEditName(e.target.value)}
+            className="w-full bg-surface-input border border-surface-border rounded-2xl px-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all"
+          />
+        </div>
+
+        {/* MSSV / Mã GV */}
+        <div>
+          <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
+            {user.role === "lecturer" ? "Mã giảng viên" : "Mã sinh viên"}
+          </label>
+          <div className="w-full bg-surface-input border border-surface-border rounded-2xl px-4 py-3 text-sm text-text-primary">
+            {user.mssv}
+          </div>
+        </div>
+
+        {/* Email */}
+        <div>
+          <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
+            Email
+          </label>
+          <div className="w-full bg-surface-input border border-surface-border rounded-2xl px-4 py-3 text-sm text-text-primary">
+            {user.email}
+          </div>
+        </div>
+      </div>
+
+      {/* Right: Actions */}
+      <div className="space-y-3">
+        <h3 className="text-xs uppercase text-text-muted font-semibold tracking-wider">Hành động</h3>
+        <button className="w-full flex items-center gap-3 px-4 py-3 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group">
+          <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 trans-all">
+            <LuKeyRound size={18} className="text-amber-600" />
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-semibold text-text-primary">Reset mật khẩu</p>
+            <p className="text-[11px] text-text-muted">Đặt lại về mật khẩu mặc định</p>
+          </div>
+        </button>
+        <button
+          className={clsx(
+            "w-full flex items-center gap-3 px-4 py-3 border rounded-2xl trans-all group",
+            user.status === "active"
+              ? "bg-surface-input hover:bg-sp-absent/10 border-surface-border"
+              : "bg-surface-input hover:bg-sp-present/10 border-surface-border",
+          )}
+        >
+          <div
+            className={clsx(
+              "w-9 h-9 rounded-xl flex items-center justify-center trans-all",
+              user.status === "active"
+                ? "bg-sp-absent/10 group-hover:bg-sp-absent/20"
+                : "bg-sp-present/10 group-hover:bg-sp-present/20",
+            )}
+          >
+            {user.status === "active" ? (
+              <LuShieldOff size={18} className="text-sp-absent" />
+            ) : (
+              <LuShieldCheck size={18} className="text-sp-present" />
+            )}
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-semibold text-text-primary">
+              {user.status === "active" ? "Khóa tài khoản" : "Kích hoạt lại"}
+            </p>
+            <p className="text-[11px] text-text-muted">
+              {user.status === "active"
+                ? "Chặn người dùng truy cập hệ thống"
+                : "Cho phép đăng nhập trở lại"}
+            </p>
+          </div>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Tab: Môn học ─── */
+function TabSubjects({
+  user, editSubjects, addSubject, removeSubject,
+}: {
+  user: User; editSubjects: string[]; addSubject: (c: string) => void; removeSubject: (c: string) => void;
+}) {
+  if (user.role === "student") {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <label className="text-xs uppercase text-text-muted font-semibold tracking-wider flex items-center gap-1">
+            <LuBookOpenText size={14} /> Môn học & Chuyên cần
+          </label>
+          <span className="text-xs text-text-muted font-medium">
+            {user.subjectAttendance?.length ?? 0} môn
+          </span>
+        </div>
+
+        {/* Compact subject grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {user.subjectAttendance?.map((sa) => {
+            const rate = sa.total > 0 ? Math.round((sa.present / sa.total) * 100) : 0;
+            const isLow = rate < 80;
+            return (
+              <div
+                key={sa.code}
+                className="bg-surface-input border border-surface-border rounded-2xl p-3.5 space-y-2"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="min-w-0">
+                    <span className="text-sm font-bold text-text-primary">{sa.code}</span>
+                    <p className="text-[11px] text-text-muted truncate">{sa.name}</p>
+                  </div>
+                  <span
+                    className={clsx(
+                      "text-xs font-bold px-2 py-0.5 rounded-lg shrink-0 ml-2",
+                      rate >= 80
+                        ? "bg-sp-present/10 text-sp-present"
+                        : rate >= 50
+                          ? "bg-sp-late/10 text-sp-late"
+                          : "bg-sp-absent/10 text-sp-absent",
+                    )}
+                  >
+                    {rate}%
+                  </span>
+                </div>
+
+                <div className="w-full h-1.5 bg-surface-border rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${rate}%`,
+                      background:
+                        rate >= 80
+                          ? "linear-gradient(135deg, #10b981, #059669)"
+                          : rate >= 50
+                            ? "linear-gradient(135deg, #f59e0b, #d97706)"
+                            : "linear-gradient(135deg, #ef4444, #dc2626)",
+                    }}
+                  />
+                </div>
+
+                <div className="flex items-center gap-3 text-[11px]">
+                  <span className="flex items-center gap-1 text-sp-present font-semibold">
+                    <LuCheck size={10} /> {sa.present}
+                  </span>
+                  <span className="flex items-center gap-1 text-sp-absent font-semibold">
+                    <LuX size={10} /> {sa.absent}
+                  </span>
+                  <span className="text-text-muted">/ {sa.total} buổi</span>
+                </div>
+
+                {sa.note && (
+                  <div className="flex items-start gap-1.5 bg-amber-500/5 border border-amber-500/20 rounded-lg px-2.5 py-1.5">
+                    <LuFileText size={11} className="text-amber-600 mt-0.5 shrink-0" />
+                    <p className="text-[10px] text-amber-700 dark:text-amber-400 leading-relaxed line-clamp-2">{sa.note}</p>
+                  </div>
+                )}
+
+                {isLow && !sa.note && (
+                  <div className="flex items-center gap-1.5 text-[10px] text-sp-absent/80">
+                    <LuCircleAlert size={10} />
+                    <span>Dưới 80%, cần theo dõi</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {(!user.subjectAttendance || user.subjectAttendance.length === 0) && (
+          <div className="text-center py-8 text-text-muted text-sm">
+            Chưa có dữ liệu chuyên cần
+          </div>
+        )}
+
+        {/* Assign more */}
+        <SubjectDropdown assigned={editSubjects} onAdd={addSubject} label="Đăng ký thêm môn" />
+      </div>
+    );
+  }
+
+  // Lecturer
+  return (
+    <div className="space-y-4">
+      <label className="text-xs uppercase text-text-muted font-semibold tracking-wider flex items-center gap-1">
+        <LuBookOpenText size={14} /> Môn được phân công
+      </label>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        {editSubjects.map((code) => (
+          <div
+            key={code}
+            className="flex items-center justify-between bg-surface-input border border-surface-border rounded-2xl px-4 py-3 group"
+          >
+            <div>
+              <span className="text-sm font-bold text-text-primary">{code}</span>
+              <span className="text-xs text-text-muted ml-2">{SUBJECT_NAMES[code] ?? code}</span>
+            </div>
+            <button
+              onClick={() => removeSubject(code)}
+              className="p-1.5 rounded-lg text-text-muted hover:text-sp-absent hover:bg-sp-absent/10 trans-all opacity-0 group-hover:opacity-100"
+            >
+              <LuTrash2 size={14} />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {editSubjects.length === 0 && (
+        <div className="text-center py-8 text-text-muted text-sm rounded-2xl border border-dashed border-surface-border">
+          Chưa có môn nào được phân công
+        </div>
+      )}
+
+      <SubjectDropdown assigned={editSubjects} onAdd={addSubject} label="Assign thêm môn" />
+    </div>
+  );
+}
+
+/* ─── Tab: Lịch sử ─── */
+function TabHistory({ user }: { user: User }) {
+  const logs = user.activityLogs ?? [];
+
+  if (logs.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-text-muted">
+        <LuHistory size={32} className="mb-3 opacity-40" />
+        <p className="text-sm">Chưa có hoạt động nào được ghi nhận</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-surface-input border border-surface-border rounded-2xl overflow-hidden">
+      <table className="w-full text-left">
+        <thead>
+          <tr className="border-b border-surface-border text-[11px] uppercase text-text-muted tracking-wider">
+            <th className="py-2.5 px-4 font-semibold">Hoạt động</th>
+            <th className="py-2.5 px-4 font-semibold">Chi tiết</th>
+            <th className="py-2.5 px-4 font-semibold text-right">Thời gian</th>
+          </tr>
+        </thead>
+        <tbody>
+          {logs.map((log) => {
+            const meta = activityMeta(log.type);
+            const Icon = meta.icon;
+            const ts = formatTimestamp(log.timestamp);
+            return (
+              <tr key={log.id} className="border-b border-surface-border/50 last:border-0 hover:bg-surface-card-hover/50 trans-color">
+                <td className="py-2 px-4">
+                  <div className="flex items-center gap-2">
+                    <div className={clsx("w-6 h-6 rounded-md flex items-center justify-center shrink-0", meta.bg)}>
+                      <Icon size={12} className={meta.color} />
+                    </div>
+                    <span className="text-sm font-semibold text-text-primary whitespace-nowrap">{log.action}</span>
+                  </div>
+                </td>
+                <td className="py-2 px-4 text-xs text-text-secondary">{log.detail}</td>
+                <td className="py-2 px-4 text-right whitespace-nowrap">
+                  <p className="text-xs font-semibold text-text-primary">{ts.day}</p>
+                  <p className="text-[10px] text-text-muted">{ts.time}</p>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/* ─── Tab definitions ─── */
+const TABS: { key: TabKey; label: string; icon: typeof LuUser }[] = [
+  { key: 'info', label: 'Thông tin', icon: LuUser },
+  { key: 'subjects', label: 'Môn học', icon: LuBookOpenText },
+  { key: 'history', label: 'Lịch sử', icon: LuHistory },
+];
+
+/* ─── Main Modal ─── */
 export default function UserDetailPanel({
   user, isOpen, editName, setEditName, editSubjects,
   addSubject, removeSubject, onClose,
 }: Props) {
+  const [activeTab, setActiveTab] = useState<TabKey>('info');
+
+  // Reset tab when a new user is opened
+  const handleClose = () => {
+    onClose();
+    setTimeout(() => setActiveTab('info'), 300);
+  };
+
   return (
     <>
       {/* Overlay */}
-      <div className={clsx(
-        "fixed inset-0 bg-black/40 backdrop-blur-sm z-40 trans-all",
-        isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-      )} onClick={onClose} />
-
-      {/* Panel */}
-      <div className={clsx(
-        "fixed top-0 right-0 h-full w-full max-w-[520px] bg-surface-card z-50 shadow-2xl trans-all flex flex-col border-l border-surface-border",
-        isOpen ? "translate-x-0" : "translate-x-full"
-      )}>
-        {user && (
-          <>
-            {/* Header */}
-            <div className="p-6 border-b border-surface-border flex items-start justify-between">
-              <div className="flex items-center gap-4">
-                <img src={user.avatar} alt={user.name} className="w-14 h-14 rounded-2xl border-2 border-surface-border object-cover" />
-                <div>
-                  <h2 className="font-heading text-xl font-bold text-text-primary">{user.name}</h2>
-                  <p className="text-text-muted text-sm">{user.mssv} • {user.email}</p>
-                  <span className={clsx(
-                    "text-[10px] font-bold px-2 py-0.5 rounded-md mt-1 inline-block uppercase",
-                    user.role === 'lecturer' ? "bg-accent/10 text-accent" : "bg-blue-500/10 text-blue-600"
-                  )}>{user.role === 'lecturer' ? 'Giảng viên' : 'Sinh viên'}</span>
-                </div>
-              </div>
-              <button onClick={onClose} className="p-2 rounded-xl text-text-muted hover:text-text-primary hover:bg-surface-input trans-all">
-                <LuX size={20} />
-              </button>
-            </div>
-
-            {/* Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
-              {/* Quick Stats */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="bg-surface-input rounded-2xl p-4 text-center">
-                  <LuScanFace size={22} className="mx-auto text-accent mb-1" />
-                  <p className="text-lg font-bold text-text-primary">{user.faceImages}/{user.faceRequired}</p>
-                  <p className="text-[10px] text-text-muted uppercase font-semibold">Face Data</p>
-                </div>
-                <div className="bg-surface-input rounded-2xl p-4 text-center">
-                  <LuCalendarCheck size={22} className="mx-auto text-sp-present mb-1" />
-                  <p className="text-lg font-bold text-text-primary">{user.attendanceRate}%</p>
-                  <p className="text-[10px] text-text-muted uppercase font-semibold">Chuyên cần</p>
-                </div>
-                <div className="bg-surface-input rounded-2xl p-4 text-center">
-                  <LuClock size={22} className="mx-auto text-sp-late mb-1" />
-                  <p className="text-sm font-bold text-text-primary">{daysAgo(user.lastActive)}</p>
-                  <p className="text-[10px] text-text-muted uppercase font-semibold">Hoạt động</p>
-                </div>
-              </div>
-
-              {/* Edit: Name */}
-              <div>
-                <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">Họ và tên</label>
-                <input type="text" value={editName} onChange={e => setEditName(e.target.value)}
-                       className="w-full bg-surface-input border border-surface-border rounded-2xl px-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all" />
-              </div>
-
-              {/* Edit: Subjects */}
-              <div>
-                <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                  <LuBookOpenText size={14} className="inline mr-1 -mt-0.5" />
-                  Môn học đang đăng ký
-                </label>
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {editSubjects.map(code => (
-                    <span key={code} className="inline-flex items-center gap-1 px-3 py-1.5 bg-accent/10 text-accent text-xs font-bold rounded-xl">
-                      {code}
-                      <button onClick={() => removeSubject(code)} className="hover:text-sp-absent trans-color"><LuTrash2 size={12} /></button>
-                    </span>
-                  ))}
-                </div>
-                <div className="flex gap-2 flex-wrap">
-                  {ALL_SUBJECTS.filter(s => !editSubjects.includes(s)).map(code => (
-                    <button key={code} onClick={() => addSubject(code)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 border border-dashed border-surface-border text-text-muted text-xs font-semibold rounded-xl hover:border-accent hover:text-accent trans-all">
-                      <LuPlus size={12} /> {code}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="space-y-3 pt-2">
-                <h3 className="text-xs uppercase text-text-muted font-semibold tracking-wider">Hành động</h3>
-                <button className="w-full flex items-center gap-3 px-4 py-3 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group">
-                  <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 trans-all">
-                    <LuKeyRound size={18} className="text-amber-600" />
-                  </div>
-                  <div className="text-left">
-                    <p className="text-sm font-semibold text-text-primary">Reset mật khẩu</p>
-                    <p className="text-[11px] text-text-muted">Đặt lại về mật khẩu mặc định</p>
-                  </div>
-                </button>
-
-                <button className={clsx(
-                  "w-full flex items-center gap-3 px-4 py-3 border rounded-2xl trans-all group",
-                  user.status === 'active'
-                    ? "bg-surface-input hover:bg-sp-absent/10 border-surface-border"
-                    : "bg-surface-input hover:bg-sp-present/10 border-surface-border"
-                )}>
-                  <div className={clsx(
-                    "w-9 h-9 rounded-xl flex items-center justify-center trans-all",
-                    user.status === 'active' ? "bg-sp-absent/10 group-hover:bg-sp-absent/20" : "bg-sp-present/10 group-hover:bg-sp-present/20"
-                  )}>
-                    {user.status === 'active'
-                      ? <LuShieldOff size={18} className="text-sp-absent" />
-                      : <LuShieldCheck size={18} className="text-sp-present" />}
-                  </div>
-                  <div className="text-left">
-                    <p className="text-sm font-semibold text-text-primary">
-                      {user.status === 'active' ? 'Khóa tài khoản' : 'Kích hoạt lại'}
-                    </p>
-                    <p className="text-[11px] text-text-muted">
-                      {user.status === 'active' ? 'Chặn người dùng truy cập hệ thống' : 'Cho phép đăng nhập trở lại'}
-                    </p>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div className="p-6 border-t border-surface-border flex gap-3">
-              <button onClick={onClose} className="flex-1 px-4 py-3 border border-surface-border rounded-2xl text-sm font-semibold text-text-secondary hover:bg-surface-card-hover trans-all">
-                Hủy
-              </button>
-              <button className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-semibold text-white trans-all hover:-translate-y-0.5 hover:shadow-lg"
-                      style={{ background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)' }}>
-                <LuSave size={16} /> Lưu thay đổi
-              </button>
-            </div>
-          </>
+      <div
+        className={clsx(
+          "fixed inset-0 bg-black/50 backdrop-blur-sm z-40 trans-all",
+          isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none",
         )}
+        onClick={handleClose}
+      />
+
+      {/* Centered Modal */}
+      <div
+        className={clsx(
+          "fixed inset-0 z-50 flex items-center justify-center p-4 trans-all",
+          isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none",
+        )}
+      >
+        <div
+          className={clsx(
+            "bg-surface-card w-full max-w-[820px] rounded-3xl shadow-2xl border border-surface-border flex flex-col trans-all overflow-hidden",
+            isOpen ? "scale-100 translate-y-0" : "scale-95 translate-y-4",
+          )}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {user && (
+            <>
+              {/* ─── Header ─── */}
+              <div className="px-8 pt-6 pb-0 flex items-start justify-between gap-6">
+                <div className="flex items-center gap-4">
+                  <img
+                    src={user.avatar}
+                    alt={user.name}
+                    className="w-14 h-14 rounded-2xl border-2 border-surface-border object-cover shadow-sm"
+                  />
+                  <div>
+                    <h2 className="font-heading text-xl font-bold text-text-primary">{user.name}</h2>
+                    <span
+                      className={clsx(
+                        "text-[10px] font-bold px-2 py-0.5 rounded-md mt-1 inline-block uppercase tracking-wider",
+                        user.role === "lecturer"
+                          ? "bg-accent/10 text-accent"
+                          : "bg-blue-500/10 text-blue-600",
+                      )}
+                    >
+                      {user.role === "lecturer" ? "Giảng viên" : "Sinh viên"}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={handleClose}
+                  className="p-2 rounded-xl text-text-muted hover:text-text-primary hover:bg-surface-input trans-all shrink-0"
+                >
+                  <LuX size={20} />
+                </button>
+              </div>
+
+              {/* ─── Tabs ─── */}
+              <div className="px-8 pt-4 flex gap-1 border-b border-surface-border">
+                {TABS.map(({ key, label, icon: TabIcon }) => (
+                  <button
+                    key={key}
+                    onClick={() => setActiveTab(key)}
+                    className={clsx(
+                      "flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold rounded-t-xl trans-all relative",
+                      activeTab === key
+                        ? "text-accent"
+                        : "text-text-muted hover:text-text-primary",
+                    )}
+                  >
+                    <TabIcon size={15} />
+                    {label}
+                    {/* Active indicator */}
+                    {activeTab === key && (
+                      <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-accent" />
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {/* ─── Tab Content ─── */}
+              <div className="px-8 py-6">
+                {activeTab === 'info' && (
+                  <TabInfo user={user} editName={editName} setEditName={setEditName} />
+                )}
+                {activeTab === 'subjects' && (
+                  <TabSubjects
+                    user={user}
+                    editSubjects={editSubjects}
+                    addSubject={addSubject}
+                    removeSubject={removeSubject}
+                  />
+                )}
+                {activeTab === 'history' && (
+                  <TabHistory user={user} />
+                )}
+              </div>
+
+              {/* ─── Footer ─── */}
+              <div className="px-8 py-4 border-t border-surface-border flex gap-3">
+                <button
+                  onClick={handleClose}
+                  className="flex-1 px-4 py-2.5 border border-surface-border rounded-2xl text-sm font-semibold text-text-secondary hover:bg-surface-card-hover trans-all"
+                >
+                  Hủy
+                </button>
+                <button
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold text-white trans-all hover:-translate-y-0.5 hover:shadow-lg"
+                  style={{
+                    background: "linear-gradient(135deg, #10b981, #059669)",
+                    boxShadow: "0 4px 15px rgba(16, 185, 129, 0.3)",
+                  }}
+                >
+                  <LuSave size={16} /> Lưu thay đổi
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </>
   );

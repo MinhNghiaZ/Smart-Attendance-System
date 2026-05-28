@@ -1,0 +1,102 @@
+'use client';
+
+import { LuBookOpen, LuClock, LuDoorOpen } from 'react-icons/lu';
+import { motion } from 'framer-motion';
+import type { TodaySession } from '../_types';
+import { getStatusConfig } from '../_utils';
+import { useLanguage } from '@/context/LanguageContext';
+
+interface TodayScheduleProps {
+  sessions: TodaySession[];
+}
+
+const listVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1, delayChildren: 0.5 },
+  },
+};
+
+const cardVariants: any = {
+  hidden: { opacity: 0, x: -12 },
+  show: {
+    opacity: 1,
+    x: 0,
+    transition: { duration: 0.4, ease: 'easeOut' },
+  },
+};
+
+export default function TodaySchedule({ sessions }: TodayScheduleProps) {
+  const { t } = useLanguage();
+
+  return (
+    <div className="px-5 mt-6 pb-8">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-[15px] font-bold text-gray-800">
+          {t('todaySchedule')}
+        </h3>
+        <span className="text-[12px] font-semibold text-blue-600">
+          {sessions.length} {t('sessionsCount')}
+        </span>
+      </div>
+
+      <motion.div
+        className="flex flex-col gap-3"
+        variants={listVariants}
+        initial="hidden"
+        animate="show"
+      >
+        {sessions.map((session) => {
+          const config = getStatusConfig(session.status);
+
+          return (
+            <motion.div
+              key={session.session_id}
+              variants={cardVariants}
+              className="rounded-2xl bg-white p-4 shadow-sm shadow-gray-200/60 transition-all duration-200 hover:shadow-md"
+            >
+              {/* Subject name + code */}
+              <div className="flex items-center gap-2 mb-1.5">
+                <LuBookOpen className="h-4 w-4 text-blue-500 shrink-0" />
+                <h4 className="text-[14px] font-bold text-gray-800 truncate">
+                  {session.subject_name}
+                </h4>
+              </div>
+
+              {/* Time + Room row */}
+              <div className="flex items-center gap-4 text-[12px] text-gray-400">
+                <span className="flex items-center gap-1">
+                  <LuClock className="h-3.5 w-3.5" />
+                  {session.start_time} – {session.end_time}
+                </span>
+                <span className="flex items-center gap-1">
+                  <LuDoorOpen className="h-3.5 w-3.5" />
+                  {session.room_name}
+                </span>
+              </div>
+
+              {/* Status badge */}
+              <div className="mt-2">
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: config.bgColor,
+                    color: config.color,
+                  }}
+                >
+                  <span
+                    className="inline-block h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: config.color }}
+                  />
+                  {t(`status_${session.status}` as any)}
+                </span>
+              </div>
+            </motion.div>
+          );
+        })}
+      </motion.div>
+    </div>
+  );
+}
+
