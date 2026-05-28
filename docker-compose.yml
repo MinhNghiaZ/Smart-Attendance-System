@@ -1,0 +1,17 @@
+services:
+  ai-service:
+    build: ./ai-service
+    container_name: smart-attendance-ai
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist face embeddings across container restarts
+      - ./ai-service/data:/app/data
+      # Cache InsightFace models so they don't re-download every build
+      - insightface-models:/root/.insightface
+    environment:
+      - SIMILARITY_THRESHOLD=0.4
+    restart: unless-stopped
+
+volumes:
+  insightface-models:
