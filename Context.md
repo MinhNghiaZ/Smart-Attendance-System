@@ -5,7 +5,7 @@ A modern, microservices-based Smart Attendance System utilizing facial recogniti
 
 The project utilizes a **Monorepo** structure:
 * `/frontend`: Next.js (React, TailwindCSS)
-* `/backend`: NestJS (Node.js) + PostgreSQL (with `pgvector` for embedding search)
+* `/backend`: NestJS (Node.js) + MySQL
 * `/ai-service`: Python (FastAPI) + InsightFace
 
 ---
