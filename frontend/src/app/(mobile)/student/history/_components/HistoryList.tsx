@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { LuScanFace, LuMapPin, LuPencil, LuInbox } from 'react-icons/lu';
+import { PiUserFocus, PiMapPin, PiPencilSimple, PiTray } from 'react-icons/pi';
 import type { AttendanceRecord, FilterStatus } from '../_types';
 import { getStatusConfig, filterRecords, FILTER_TABS } from '../_utils';
 
@@ -12,9 +12,9 @@ interface HistoryListProps {
 }
 
 const methodIcons: Record<AttendanceRecord['method'], { icon: React.ElementType; label: string }> = {
-  face_recognition: { icon: LuScanFace, label: 'Nhận diện khuôn mặt' },
-  location: { icon: LuMapPin, label: 'Vị trí' },
-  manual: { icon: LuPencil, label: 'Thủ công' },
+  face_recognition: { icon: PiUserFocus, label: 'Nhận diện khuôn mặt' },
+  location: { icon: PiMapPin, label: 'Vị trí' },
+  manual: { icon: PiPencilSimple, label: 'Thủ công' },
 };
 
 const listVariants = {
@@ -74,7 +74,7 @@ export default function HistoryList({ records, filter, onFilterChange }: History
             className="flex flex-col items-center justify-center py-16 text-gray-400"
           >
             <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gray-50 mb-4">
-              <LuInbox className="h-10 w-10 text-gray-300" />
+              <PiTray className="h-10 w-10 text-gray-300" />
             </div>
             <p className="text-sm font-medium text-gray-400">Không có dữ liệu</p>
             <p className="text-xs text-gray-300 mt-1">Chưa có bản ghi điểm danh nào</p>

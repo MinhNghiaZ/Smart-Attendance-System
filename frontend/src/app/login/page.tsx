@@ -4,15 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
-  LuScanFace,
-  LuShieldCheck,
-  LuUser,
-  LuLock,
-  LuEye,
-  LuEyeOff,
-  LuChrome,
-  LuArrowRight,
-} from "react-icons/lu";
+  PiScanSmiley,
+  PiShieldCheck,
+  PiUser,
+  PiLock,
+  PiEye,
+  PiEyeSlash,
+  PiGoogleLogo,
+  PiArrowRight,
+} from "react-icons/pi";
 
 import { loginSchema } from "@/lib/validators";
 import toast from "react-hot-toast";
@@ -98,7 +98,7 @@ export default function LoginPage() {
             className="relative mb-5"
           >
             <div className="w-24 h-24 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-lg shadow-blue-900/20">
-              <LuScanFace className="w-14 h-14 text-white" strokeWidth={1.5} />
+              <PiScanSmiley className="w-14 h-14 text-white" />
             </div>
             {/* Shield badge */}
             <motion.div
@@ -107,7 +107,7 @@ export default function LoginPage() {
               transition={{ type: "spring", stiffness: 300, damping: 15, delay: 0.2 }}
               className="absolute -bottom-2 -right-2 w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-600/40 border-2 border-white/30"
             >
-              <LuShieldCheck className="w-5 h-5 text-white" strokeWidth={2} />
+              <PiShieldCheck className="w-5 h-5 text-white" />
             </motion.div>
           </motion.div>
 
@@ -183,7 +183,7 @@ export default function LoginPage() {
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <LuUser className={`w-5 h-5 transition-colors duration-200 ${errors.username ? 'text-red-500' : 'text-gray-400 group-focus-within:text-blue-500'}`} />
+                <PiUser className={`w-5 h-5 transition-colors duration-200 ${errors.username ? 'text-red-500' : 'text-gray-400 group-focus-within:text-blue-500'}`} />
               </div>
               <input
                 type="text"
@@ -216,7 +216,7 @@ export default function LoginPage() {
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <LuLock className={`w-5 h-5 transition-colors duration-200 ${errors.password ? 'text-red-500' : 'text-gray-400 group-focus-within:text-blue-500'}`} />
+                <PiLock className={`w-5 h-5 transition-colors duration-200 ${errors.password ? 'text-red-500' : 'text-gray-400 group-focus-within:text-blue-500'}`} />
               </div>
               <input
                 type={showPassword ? "text" : "password"}
@@ -238,9 +238,9 @@ export default function LoginPage() {
                 className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-blue-500 transition-colors duration-200"
               >
                 {showPassword ? (
-                  <LuEyeOff className="w-5 h-5" />
+                  <PiEyeSlash className="w-5 h-5" />
                 ) : (
-                  <LuEye className="w-5 h-5" />
+                  <PiEye className="w-5 h-5" />
                 )}
               </button>
             </div>
@@ -296,7 +296,7 @@ export default function LoginPage() {
               ) : (
                 <>
                   <span>Đăng nhập</span>
-                  <LuArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
+                  <PiArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
                 </>
               )}
             </button>
@@ -324,7 +324,7 @@ export default function LoginPage() {
               type="button"
               className="w-full py-3.5 bg-white border border-gray-200 rounded-2xl text-gray-700 font-medium hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] transition-all duration-200 text-sm flex items-center justify-center gap-3 shadow-sm hover:shadow-md"
             >
-              <LuChrome className="w-5 h-5 text-blue-500" />
+              <PiGoogleLogo className="w-5 h-5 text-blue-500" />
               <span>Đăng nhập với Google</span>
             </button>
           </motion.div>

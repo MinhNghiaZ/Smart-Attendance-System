@@ -15,6 +15,7 @@ export default function CheckinPage() {
     locationResult,
     isProcessing,
     handleFaceVerify,
+    handleResetFaceVerify,
     handleLocationVerify,
   } = useCheckin();
 
@@ -34,6 +35,7 @@ export default function CheckinPage() {
               <FaceVerifyStep
                 key="face-step"
                 onVerify={handleFaceVerify}
+                onReset={handleResetFaceVerify}
                 isProcessing={isProcessing}
                 result={faceResult}
               />

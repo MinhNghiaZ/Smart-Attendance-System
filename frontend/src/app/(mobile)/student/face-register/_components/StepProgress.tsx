@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { LuCheck } from 'react-icons/lu';
+import { PiCheck } from 'react-icons/pi';
 import { REGISTER_STEPS } from '../_utils';
 
 interface StepProgressProps {
@@ -34,7 +34,7 @@ export default function StepProgress({ capturedSteps }: StepProgressProps) {
                 }`}
               >
                 {isDone ? (
-                  <LuCheck className="h-5 w-5" />
+                  <PiCheck className="h-5 w-5" />
                 ) : (
                   <span className="text-sm font-bold">{step.id}</span>
                 )}

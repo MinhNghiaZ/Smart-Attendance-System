@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { LuTriangleAlert, LuRefreshCw, LuHouse } from 'react-icons/lu';
+import { PiWarning, PiArrowClockwise, PiHouse } from 'react-icons/pi';
 
 export default function GlobalError({
   error,
@@ -25,7 +25,7 @@ export default function GlobalError({
             {/* Outer pulse effect */}
             <div className="absolute inset-0 rounded-full bg-red-200/50 animate-ping" />
             <div className="relative w-28 h-28 rounded-full bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-xl shadow-red-200/50">
-              <LuTriangleAlert className="w-14 h-14 text-white" strokeWidth={1.5} />
+              <PiWarning className="w-14 h-14 text-white" />
             </div>
           </div>
 
@@ -58,7 +58,7 @@ export default function GlobalError({
               onClick={() => reset()}
               className="flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-red-600 to-rose-600 text-white font-semibold rounded-2xl shadow-lg shadow-red-500/25 hover:shadow-xl hover:shadow-red-500/35 active:scale-[0.98] transition-all duration-200 text-sm cursor-pointer"
             >
-              <LuRefreshCw className="w-4 h-4 animate-spin-slow" />
+              <PiArrowClockwise className="w-4 h-4" />
               Thử lại
             </button>
 
@@ -66,7 +66,7 @@ export default function GlobalError({
               href="/"
               className="flex items-center justify-center gap-2 w-full py-3.5 bg-white border border-gray-200 text-gray-700 font-medium rounded-2xl hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] transition-all duration-200 text-sm shadow-sm cursor-pointer"
             >
-              <LuHouse className="w-4 h-4" />
+              <PiHouse className="w-4 h-4" />
               Về trang chủ
             </a>
           </div>

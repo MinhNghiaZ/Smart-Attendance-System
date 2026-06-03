@@ -1,5 +1,5 @@
 "use client";
-import { LuPen, LuTrash2, LuMapPin } from 'react-icons/lu';
+import { PiPencil, PiTrash, PiMapPin } from 'react-icons/pi';
 import type { Room } from '../_types';
 
 interface Props {
@@ -32,7 +32,7 @@ export default function RoomsTable({ rooms }: Props) {
                 </td>
                 <td className="py-4 px-6">
                   <div className="flex items-center gap-2 text-text-secondary text-sm">
-                    <LuMapPin className="text-accent" size={14} />
+                    <PiMapPin className="text-accent" size={14} />
                     <span>{room.latitude.toFixed(6)}, {room.longitude.toFixed(6)}</span>
                   </div>
                 </td>
@@ -47,10 +47,10 @@ export default function RoomsTable({ rooms }: Props) {
                 <td className="py-4 px-6 text-right">
                   <div className="flex justify-end gap-2">
                     <button className="p-2 text-text-muted hover:text-blue-500 hover:bg-blue-500/10 rounded-xl trans-all">
-                      <LuPen size={16} />
+                      <PiPencil size={16} />
                     </button>
                     <button className="p-2 text-text-muted hover:text-red-500 hover:bg-red-500/10 rounded-xl trans-all">
-                      <LuTrash2 size={16} />
+                      <PiTrash size={16} />
                     </button>
                   </div>
                 </td>

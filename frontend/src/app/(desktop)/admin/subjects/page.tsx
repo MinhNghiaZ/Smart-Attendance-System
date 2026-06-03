@@ -1,6 +1,6 @@
 "use client";
 import { useState } from 'react';
-import { LuPlus, LuSearch, LuBookOpen, LuCalendar } from 'react-icons/lu';
+import { PiPlus, PiMagnifyingGlass, PiBookOpen, PiCalendar } from 'react-icons/pi';
 import { MOCK_SUBJECTS, MOCK_SEMESTERS } from './_utils';
 import SubjectsTable from './_components/SubjectsTable';
 import SemestersTable from './_components/SemestersTable';
@@ -19,7 +19,7 @@ export default function SubjectsPage() {
         
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <div className="relative group">
-            <LuSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted group-focus-within:text-accent trans-color" size={20} />
+            <PiMagnifyingGlass className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted group-focus-within:text-accent trans-color" size={20} />
             <input 
               type="text" 
               placeholder={`Tìm ${activeTab === 'subjects' ? 'môn học' : 'học kỳ'}...`}
@@ -29,7 +29,7 @@ export default function SubjectsPage() {
             />
           </div>
           <button className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl font-semibold text-sm trans-all active:scale-95 bg-accent text-white hover:bg-accent-hover shadow-lg hover:shadow-accent/25">
-            <LuPlus size={18} />
+            <PiPlus size={18} />
             <span>Thêm {activeTab === 'subjects' ? 'Môn' : 'Học kỳ'}</span>
           </button>
         </div>
@@ -40,14 +40,14 @@ export default function SubjectsPage() {
           onClick={() => setActiveTab('subjects')}
           className={`flex items-center gap-2 px-6 py-2 rounded-xl font-medium text-sm trans-all ${activeTab === 'subjects' ? 'bg-surface-card text-accent shadow-sm' : 'text-text-muted hover:text-text-primary'}`}
         >
-          <LuBookOpen size={16} />
+          <PiBookOpen size={16} />
           Môn học
         </button>
         <button 
           onClick={() => setActiveTab('semesters')}
           className={`flex items-center gap-2 px-6 py-2 rounded-xl font-medium text-sm trans-all ${activeTab === 'semesters' ? 'bg-surface-card text-accent shadow-sm' : 'text-text-muted hover:text-text-primary'}`}
         >
-          <LuCalendar size={16} />
+          <PiCalendar size={16} />
           Học kỳ
         </button>
       </div>

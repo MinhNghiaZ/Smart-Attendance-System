@@ -5,7 +5,7 @@ A modern, microservices-based Smart Attendance System utilizing facial recogniti
 
 The project utilizes a **Monorepo** structure:
 * `/frontend`: Next.js (React, TailwindCSS)
-* `/backend`: NestJS (Node.js) + MySQL
+* `/backend`: NestJS (Node.js) + MySQL (for database management and embedding search)
 * `/ai-service`: Python (FastAPI) + InsightFace
 
 ---
@@ -41,4 +41,4 @@ To maximize accuracy and bypass environmental noise (poor lighting, motion blur)
 ---
 
 ## 5. Current Development Goal
-We are currently in the **"Standalone AI Testing"** phase. The AI service is running locally with temporary endpoints to verify InsightFace accuracy, volume mounting, and Docker build stability. Once verified, the AI service will be refactored to a strictly stateless `/extract` endpoint, and Backend (NestJS) will take over the vector database management using `pgvector`.
+We are currently in the **"Standalone AI Testing"** phase. The AI service is running locally with temporary endpoints to verify InsightFace accuracy, volume mounting, and Docker build stability. Once verified, the AI service will be refactored to a strictly stateless `/extract` endpoint, and Backend (NestJS) will take over the vector database management using MySQL.

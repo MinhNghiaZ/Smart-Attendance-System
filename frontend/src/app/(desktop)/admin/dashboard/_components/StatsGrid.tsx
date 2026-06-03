@@ -1,5 +1,5 @@
 "use client";
-import { LuTrendingUp } from 'react-icons/lu';
+import { PiTrendUp } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { StatCard } from '../_types';
 
@@ -30,7 +30,7 @@ export default function StatsGrid({ stats }: Props) {
               </div>
             </div>
             <div className="flex items-center gap-1.5 mt-4 text-sm text-white/70">
-              <LuTrendingUp size={14} />
+              <PiTrendUp size={14} />
               <span>+12% so với tuần trước</span>
             </div>
           </div>

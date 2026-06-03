@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { LuShieldX, LuArrowLeft, LuLogIn } from 'react-icons/lu';
+import { PiShieldSlash, PiArrowLeft, PiSignIn } from 'react-icons/pi';
 
 export default function UnauthorizedPage() {
   return (
@@ -24,7 +24,7 @@ export default function UnauthorizedPage() {
           <div className="absolute inset-0 w-32 h-32 mx-auto rounded-full bg-red-100/60 blur-xl" />
 
           <div className="relative w-28 h-28 mx-auto rounded-full bg-gradient-to-br from-red-400 to-red-600 flex items-center justify-center shadow-xl shadow-red-200/50">
-            <LuShieldX className="w-14 h-14 text-white" strokeWidth={1.5} />
+            <PiShieldSlash className="w-14 h-14 text-white" />
           </div>
         </motion.div>
 
@@ -70,7 +70,7 @@ export default function UnauthorizedPage() {
             href="/login"
             className="flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white font-semibold rounded-2xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/35 active:scale-[0.98] transition-all duration-200 text-sm"
           >
-            <LuLogIn className="w-4 h-4" />
+            <PiSignIn className="w-4 h-4" />
             Đăng nhập lại
           </Link>
 
@@ -78,7 +78,7 @@ export default function UnauthorizedPage() {
             onClick={() => history.back()}
             className="flex items-center justify-center gap-2 w-full py-3.5 bg-white border border-gray-200 text-gray-700 font-medium rounded-2xl hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] transition-all duration-200 text-sm shadow-sm"
           >
-            <LuArrowLeft className="w-4 h-4" />
+            <PiArrowLeft className="w-4 h-4" />
             Quay lại trang trước
           </button>
         </motion.div>

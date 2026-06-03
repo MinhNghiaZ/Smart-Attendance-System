@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LuChevronLeft } from "react-icons/lu";
+import { PiCaretLeft } from "react-icons/pi";
 
 interface MobileHeaderProps {
   title: string;
@@ -33,7 +33,7 @@ export default function MobileHeader({
             className="absolute left-3 flex items-center justify-center w-9 h-9 rounded-full hover:bg-gray-100 transition-colors duration-200"
             aria-label="Quay lại"
           >
-            <LuChevronLeft className="text-xl text-gray-700" />
+            <PiCaretLeft className="text-xl text-gray-700" />
           </button>
         )}
         <h1 className="text-base font-semibold text-gray-900 truncate max-w-[260px]">

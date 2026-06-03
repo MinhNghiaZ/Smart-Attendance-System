@@ -1,26 +1,30 @@
 'use client';
 
 import { useState, useRef, useCallback, useEffect } from 'react';
-import Webcam from 'react-webcam';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
-import { LuCircleCheckBig, LuLoader, LuLightbulb } from 'react-icons/lu';
+import dynamic from 'next/dynamic';
+
+const DotLottieReact = dynamic(
+  () => import('@lottiefiles/dotlottie-react').then((mod) => mod.DotLottieReact),
+  { ssr: false }
+);
+
+import { PiCheckCircle, PiSpinner, PiLightbulb, PiWarning, PiWarningCircle, PiArrowCounterClockwise } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import type { FaceResult } from '../_types';
 import { parseCameraError, CameraErrorDetail } from '../_utils/cameraErrors';
 import CameraErrorState from './CameraErrorState';
+import { CameraPolyfill } from '../../../_utils/CameraPolyfill';
+import toast from 'react-hot-toast';
 
 interface FaceVerifyStepProps {
   onVerify: () => void;
+  onReset: () => void;
   isProcessing: boolean;
   result: FaceResult | null;
 }
 
 /**
- * Lightweight face presence detection using canvas pixel analysis.
- * Samples the center oval region of the webcam feed and checks for:
- * - Sufficient brightness (not too dark = camera blocked/no face)
- * - Sufficient color variance (skin tones vs uniform background)
- * Returns true if something face-like is present in the center.
+ * Thuật toán phát hiện khuôn mặt bằng phân tích mật độ màu da và độ sáng pixel
  */
 function detectFacePresence(video: HTMLVideoElement): boolean {
   const canvas = document.createElement('canvas');
@@ -30,15 +34,15 @@ function detectFacePresence(video: HTMLVideoElement): boolean {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return false;
 
-  // Sample the center region of the video
   const vw = video.videoWidth;
   const vh = video.videoHeight;
   if (vw === 0 || vh === 0) return false;
 
-  const sx = (vw - vw * 0.4) / 2;
-  const sy = (vh - vh * 0.45) / 2;
-  const sw = vw * 0.4;
-  const sh = vh * 0.45;
+  // Lấy vùng khung trung tâm lớn hơn để yêu cầu mặt chiếm > 50%
+  const sx = (vw - vw * 0.6) / 2;
+  const sy = (vh - vh * 0.6) / 2;
+  const sw = vw * 0.6;
+  const sh = vh * 0.6;
 
   ctx.drawImage(video, sx, sy, sw, sh, 0, 0, size, size);
   const imageData = ctx.getImageData(0, 0, size, size);
@@ -48,14 +52,13 @@ function detectFacePresence(video: HTMLVideoElement): boolean {
   let skinPixels = 0;
   const pixelCount = size * size;
 
-  for (let i = 0; i < data.length; i += 16) { // Sample every 4th pixel for performance
+  for (let i = 0; i < data.length; i += 16) {
     const r = data[i];
     const g = data[i + 1];
     const b = data[i + 2];
     const brightness = (r + g + b) / 3;
     totalBrightness += brightness;
 
-    // Simple skin-tone detection (works for various skin colors)
     if (r > 60 && g > 40 && b > 20 && r > g && r > b && (r - g) > 10 && brightness > 50 && brightness < 230) {
       skinPixels++;
     }
@@ -65,17 +68,24 @@ function detectFacePresence(video: HTMLVideoElement): boolean {
   const avgBrightness = totalBrightness / sampledPixels;
   const skinRatio = skinPixels / sampledPixels;
 
-  // Consider face present if: decent brightness AND some skin-tone pixels
-  return avgBrightness > 40 && avgBrightness < 240 && skinRatio > 0.08;
+  // Khuôn mặt phải chiếm trên 50% khung hình
+  return avgBrightness > 40 && avgBrightness < 240 && skinRatio > 0.50;
 }
+
+const VERIFY_STEPS = [
+  { id: 1, label: 'Nhìn thẳng', instruction: 'Hãy nhìn thẳng vào giữa khung tròn' },
+];
 
 export default function FaceVerifyStep({
   onVerify,
+  onReset,
   isProcessing,
   result,
 }: FaceVerifyStepProps) {
   const isVerified = result?.verified === true;
-  const webcamRef = useRef<Webcam>(null);
+  const isFailed = result !== null && result.verified === false;
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<CameraErrorDetail | null>(null);
@@ -83,61 +93,92 @@ export default function FaceVerifyStep({
   const [isUploading, setIsUploading] = useState(false);
   const [facePresent, setFacePresent] = useState(false);
   const [detectionStatus, setDetectionStatus] = useState<'idle' | 'scanning' | 'detected' | 'lost'>('idle');
-  
+
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const countdownValueRef = useRef<number>(3);
 
-  // Clean up all timers on unmount
+  const currentStepInfo = VERIFY_STEPS[0];
+
+  // Khởi động camera bằng CameraPolyfill
+  const startCamera = useCallback(async () => {
+    try {
+      setCameraError(null);
+      setIsCameraReady(false);
+      
+      const stream = await CameraPolyfill.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 640 } },
+        audio: false
+      });
+      
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.onloadedmetadata = () => {
+          videoRef.current?.play().then(() => {
+            setIsCameraReady(true);
+            setDetectionStatus('scanning');
+          }).catch(err => {
+            setCameraError(parseCameraError(err));
+            setDetectionStatus('idle');
+          });
+        };
+      }
+    } catch (err: any) {
+      setCameraError(parseCameraError(err));
+      setDetectionStatus('idle');
+    }
+  }, []);
+
   useEffect(() => {
+    startCamera();
     return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+      }
       if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
       if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     };
-  }, []);
+  }, [startCamera]);
 
-  // Face presence detection loop
+  // Vòng lặp phát hiện sự hiện diện của khuôn mặt
   useEffect(() => {
-    if (!isCameraReady || isVerified || isUploading || isProcessing || cameraError) return;
+    if (!isCameraReady || isVerified || isFailed || isUploading || isProcessing || cameraError) return;
 
     detectionIntervalRef.current = setInterval(() => {
-      const video = webcamRef.current?.video;
+      const video = videoRef.current;
       if (!video || video.readyState < 2) return;
 
       const present = detectFacePresence(video);
       setFacePresent(present);
-    }, 400); // Check every 400ms
+    }, 400);
 
     return () => {
       if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     };
-  }, [isCameraReady, isVerified, isUploading, isProcessing, cameraError]);
+  }, [isCameraReady, isVerified, isFailed, isUploading, isProcessing, cameraError]);
 
-  // React to face presence changes
+  // Điều khiển đếm ngược chụp ảnh tự động dựa trên hiện diện khuôn mặt
   useEffect(() => {
-    if (!isCameraReady || isVerified || isUploading || isProcessing) return;
+    if (!isCameraReady || isVerified || isFailed || isUploading || isProcessing) return;
 
     if (facePresent) {
-      if (detectionStatus === 'idle' || detectionStatus === 'scanning') {
-        // Face just appeared or still scanning - transition to detected and start countdown
+      if (detectionStatus === 'idle' || detectionStatus === 'scanning' || detectionStatus === 'lost') {
         setDetectionStatus('detected');
-        startCountdown();
-      } else if (detectionStatus === 'lost') {
-        // Face came back - resume countdown from where it left off
-        setDetectionStatus('detected');
-        resumeCountdown();
+        startCountdown(); // Reset và đếm lại từ đầu khi có mặt
       }
     } else {
       if (detectionStatus === 'detected') {
-        // Face disappeared while counting down - pause countdown
         pauseCountdown();
         setDetectionStatus('lost');
+        // Reset đếm ngược khi khuôn mặt ra ngoài
+        setCountdown(null);
+        countdownValueRef.current = 3;
       }
     }
-  }, [facePresent, isCameraReady, isVerified, isUploading, isProcessing]);
+  }, [facePresent, isCameraReady, isVerified, isFailed, isUploading, isProcessing, detectionStatus]);
 
   const startCountdown = useCallback(() => {
-    // Clear any existing countdown
     if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
     
     countdownValueRef.current = 3;
@@ -157,7 +198,6 @@ export default function FaceVerifyStep({
   const resumeCountdown = useCallback(() => {
     if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
     
-    // Resume from where we left off
     const remaining = countdownValueRef.current;
     if (remaining <= 0) return;
     
@@ -181,18 +221,6 @@ export default function FaceVerifyStep({
     }
   }, []);
 
-  const handleUserMedia = () => {
-    setIsCameraReady(true);
-    setCameraError(null);
-    setDetectionStatus('scanning');
-  };
-
-  const handleUserMediaError = (error: string | DOMException) => {
-    setCameraError(parseCameraError(error));
-    setIsCameraReady(false);
-    setDetectionStatus('idle');
-  };
-
   const handleRetryCamera = () => {
     setCameraError(null);
     setIsCameraReady(false);
@@ -202,6 +230,7 @@ export default function FaceVerifyStep({
     countdownValueRef.current = 3;
     if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
+    startCamera();
   };
 
   const restartDetection = () => {
@@ -212,14 +241,28 @@ export default function FaceVerifyStep({
     countdownValueRef.current = 3;
   };
 
+  const handleRetryVerification = () => {
+    onReset();
+    restartDetection();
+  };
+
   const captureAndUpload = async () => {
-    if (!webcamRef.current) return;
+    if (!videoRef.current) return;
     
-    // Stop detection while uploading
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     
     setIsUploading(true);
-    const imageSrc = webcamRef.current.getScreenshot();
+
+    const canvas = document.createElement('canvas');
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+    const imageSrc = canvas.toDataURL('image/jpeg', 0.8);
     
     if (imageSrc) {
       try {
@@ -232,52 +275,65 @@ export default function FaceVerifyStep({
         });
         
         if (response.ok) {
+          const data = await response.json();
+          if (data.error) {
+            toast.error(data.error.message || 'Lỗi tải ảnh lên máy chủ.');
+            restartDetection();
+            return;
+          }
+          
+          // Chuyển thẳng sang verify vì chỉ cần 1 ảnh
           onVerify();
         } else {
-          console.error('Failed to upload image');
+          let errorMsg = 'Không thể tải ảnh lên máy chủ. Vui lòng thử lại.';
+          try {
+            const data = await response.json();
+            if (data?.error?.message) errorMsg = data.error.message;
+          } catch {}
+          toast.error(errorMsg);
           restartDetection();
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error('Error uploading:', error);
+        toast.error(error.message || 'Lỗi kết nối mạng khi tải ảnh.');
         restartDetection();
       }
     } else {
+      toast.error('Không lấy được ảnh chụp từ camera. Vui lòng thử lại.');
       restartDetection();
     }
   };
 
-  // Determine the oval border color based on status
   const getOvalStroke = () => {
-    if (detectionStatus === 'lost') return '#ef4444';       // Red when face lost
-    if (detectionStatus === 'detected' && countdown !== null && countdown <= 1) return '#10b981'; // Green flash at 1s
-    if (detectionStatus === 'detected') return '#3b82f6';   // Blue when detected
-    if (detectionStatus === 'scanning') return '#f59e0b';   // Amber when scanning
-    return '#ffffff';                                        // White default
+    if (detectionStatus === 'lost') return '#ef4444';       // Màu đỏ khi mất khuôn mặt
+    if (detectionStatus === 'detected' && countdown !== null && countdown <= 1) return '#10b981'; // Nháy xanh lá ở giây cuối
+    if (detectionStatus === 'detected') return '#3b82f6';   // Xanh dương khi phát hiện thấy mặt
+    if (detectionStatus === 'scanning') return '#f59e0b';   // Màu cam khi đang quét
+    return '#ffffff';
   };
 
-  // Determine title text
   const getTitleText = () => {
     if (detectionStatus === 'lost') return 'Khuôn mặt đã rời khung hình!';
-    if (detectionStatus === 'detected') return 'Khuôn mặt hợp lệ ✓';
-    if (detectionStatus === 'scanning') return 'Đang quét khuôn mặt...';
+    if (detectionStatus === 'detected') return `Đang quét góc: ${currentStepInfo.label} ✓`;
+    if (detectionStatus === 'scanning') return `Đang quét góc: ${currentStepInfo.label}...`;
     return 'Đưa khuôn mặt vào khung hình';
   };
 
-  // Determine subtitle text
   const getSubtitleText = () => {
-    if (detectionStatus === 'lost') return 'Hãy đưa khuôn mặt trở lại khung tròn';
+    if (detectionStatus === 'lost') return 'Hãy đưa khuôn mặt trở lại khung viền';
     if (detectionStatus === 'detected') return `Giữ yên! Tự động chụp sau ${countdown ?? 3}s...`;
-    if (detectionStatus === 'scanning') return 'Hãy căn chỉnh khuôn mặt vào giữa khung tròn';
+    if (detectionStatus === 'scanning') return currentStepInfo.instruction;
     return 'Đang chuẩn bị camera...';
   };
 
-  // Determine subtitle color
   const getSubtitleClass = () => {
     if (detectionStatus === 'lost') return 'text-red-500 animate-pulse';
     if (detectionStatus === 'detected') return 'text-emerald-500';
     if (detectionStatus === 'scanning') return 'text-amber-500 animate-pulse';
     return 'text-gray-500';
   };
+
+
 
   return (
     <motion.div
@@ -287,6 +343,24 @@ export default function FaceVerifyStep({
       transition={{ duration: 0.35, ease: 'easeOut' }}
       className="px-5 py-4 flex flex-col items-center"
     >
+      {/* CSS Keyframes for custom horizontal animations */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes bounceHorizontal {
+          0%, 100% { transform: translateX(0); }
+          50% { transform: translateX(-6px); }
+        }
+        @keyframes bounceHorizontalRight {
+          0%, 100% { transform: translateX(0); }
+          50% { transform: translateX(6px); }
+        }
+        .animate-bounce-horizontal {
+          animation: bounceHorizontal 1.5s infinite;
+        }
+        .animate-bounce-horizontal-right {
+          animation: bounceHorizontalRight 1.5s infinite;
+        }
+      `}} />
+
       {/* Title */}
       <div className="text-center mb-6">
         <h2 className="text-lg font-bold text-gray-900">
@@ -299,65 +373,61 @@ export default function FaceVerifyStep({
 
       {/* Face scan frame */}
       <div className="relative mb-5 w-full flex justify-center">
-        <div className="relative w-[280px] h-[340px] rounded-3xl overflow-hidden bg-gray-900 shadow-xl">
+        <div className={`relative w-[280px] h-[340px] rounded-3xl overflow-hidden bg-gray-900 shadow-xl border-4 transition-all duration-500 ${
+            cameraError ? 'border-white' : detectionStatus === 'detected' ? 'border-blue-500 shadow-blue-500/50' : detectionStatus === 'lost' ? 'border-red-500 shadow-red-500/50' : 'border-white'
+          }`}>
           
           {/* Error State Overlay */}
           {cameraError && (
             <CameraErrorState error={cameraError} onRetry={handleRetryCamera} />
           )}
 
-          {/* Webcam Feed */}
+          {/* Video Feed */}
           {!isVerified && !cameraError && (
-            <Webcam
-              audio={false}
-              ref={webcamRef}
-              screenshotFormat="image/jpeg"
-              videoConstraints={{
-                facingMode: "user",
-                width: 400,
-                height: 500,
-              }}
-              onUserMedia={handleUserMedia}
-              onUserMediaError={handleUserMediaError}
-              className="absolute inset-0 w-full h-full object-cover"
-              mirrored={true}
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              className="absolute inset-0 w-full h-full object-cover scale-x-[-1]"
             />
           )}
 
-          {/* Face Overlay Guideline - NO dark corners, just the oval outline */}
-          {!isVerified && !cameraError && (
+          {/* Face Overlay Guideline - oval outline or profile guide */}
+          {!isVerified && !isFailed && !cameraError && (
             <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
-              {/* Oval guideline outline only */}
-              <svg className="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
-                <ellipse 
-                  cx="50%" 
-                  cy="45%" 
-                  rx="90" 
-                  ry="120" 
-                  fill="none" 
-                  stroke={getOvalStroke()} 
-                  strokeWidth="3" 
-                  strokeDasharray={detectionStatus === 'scanning' || detectionStatus === 'lost' ? '8 6' : 'none'}
-                  className={detectionStatus === 'scanning' ? 'animate-pulse' : ''}
-                  style={{
-                    transition: 'stroke 0.3s ease',
-                    filter: detectionStatus === 'detected' ? 'drop-shadow(0 0 6px rgba(59,130,246,0.5))' : 
-                            detectionStatus === 'lost' ? 'drop-shadow(0 0 6px rgba(239,68,68,0.5))' : 'none'
-                  }}
-                />
-              </svg>
-              
-              {/* Lottie Animation Overlay - shown during scanning */}
-              {isCameraReady && detectionStatus === 'scanning' && (
-                <div className="absolute w-[220px] h-[280px] -mt-6">
-                  <DotLottieReact
-                    src="/face-scan.json"
-                    loop
-                    autoplay
-                    className="w-full h-full opacity-85"
-                  />
+              {/* Dynamic Lottie Animation Overlay based on step */}
+              {isCameraReady && (
+                <div className={`absolute w-[260px] h-[300px] transition-opacity duration-500 pointer-events-none ${detectionStatus === 'scanning' ? 'opacity-90' : detectionStatus === 'detected' ? 'opacity-100' : 'opacity-40'}`}>
+                  <DotLottieReact src="/lottie/face-straight.json" loop autoplay className="w-full h-full drop-shadow-md" />
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Failed State Overlay */}
+          {isFailed && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-5 bg-rose-50 border-4 border-rose-400 text-center z-20">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                className="mb-4"
+              >
+                <PiWarningCircle size={72} className="text-red-500" />
+              </motion.div>
+              <h3 className="text-base font-bold text-red-900 mb-2 leading-tight">
+                Xác thực khuôn mặt thất bại
+              </h3>
+              <p className="text-[13px] text-red-700 mb-6 max-w-[220px] leading-relaxed">
+                {result?.message || 'Khuôn mặt không khớp với cơ sở dữ liệu hoặc phát hiện ảnh giả mạo.'}
+              </p>
+              <button
+                onClick={handleRetryVerification}
+                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm shadow-md shadow-red-200 transition-all active:scale-95 hover:bg-red-700 cursor-pointer"
+              >
+                <PiArrowCounterClockwise className="h-4 w-4" />
+                Thử lại
+              </button>
             </div>
           )}
 
@@ -369,7 +439,7 @@ export default function FaceVerifyStep({
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 20 }}
               >
-                <LuCircleCheckBig size={100} className="text-emerald-500" strokeWidth={1.2} />
+                <PiCheckCircle size={100} className="text-emerald-500" />
               </motion.div>
             </div>
           )}
@@ -377,8 +447,8 @@ export default function FaceVerifyStep({
           {/* Loading / Uploading Overlay */}
           {(isUploading || isProcessing) && !isVerified && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm z-10 text-white">
-              <LuLoader size={40} className="animate-spin text-blue-400 mb-3" />
-              <p className="font-semibold">Đang xử lý ảnh...</p>
+              <PiSpinner size={40} className="animate-spin text-blue-400 mb-3" />
+              <p className="font-semibold text-sm">Đang lưu ảnh góc mặt...</p>
             </div>
           )}
 
@@ -403,9 +473,9 @@ export default function FaceVerifyStep({
               <motion.div
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="w-16 h-16 rounded-full bg-red-500/90 backdrop-blur-md shadow-lg flex items-center justify-center"
+                className="w-16 h-16 rounded-full bg-red-500/90 backdrop-blur-md shadow-lg flex items-center justify-center text-white"
               >
-                <span className="text-2xl">⚠️</span>
+                <PiWarning size={28} className="animate-pulse" />
               </motion.div>
             </div>
           )}
@@ -419,30 +489,33 @@ export default function FaceVerifyStep({
         </div>
       </div>
 
+      {/* Removed the 3 preview slots */}
+
       {/* Verified badge */}
       {isVerified && (
         <motion.div
           initial={{ scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.2, type: 'spring', stiffness: 400, damping: 15 }}
-          className="mb-5 bg-emerald-500 text-white px-5 py-2 rounded-full text-sm font-semibold shadow-lg shadow-emerald-200"
+          className="mb-5 bg-emerald-500 text-white px-5 py-2.5 rounded-full text-sm font-semibold shadow-lg shadow-emerald-200 flex items-center gap-2"
         >
-          ✅ Đã chụp ảnh thành công
+          <PiCheckCircle size={18} className="shrink-0" />
+          <span>Đã xác thực khuôn mặt thành công</span>
         </motion.div>
       )}
 
       {/* Tips box */}
       <div className="w-full bg-amber-50 border border-amber-100 rounded-2xl p-4">
         <div className="flex items-center gap-2 mb-2.5">
-          <LuLightbulb size={16} className="text-amber-500" />
+          <PiLightbulb size={16} className="text-amber-500" />
           <span className="text-sm font-bold text-amber-700">Lưu ý</span>
         </div>
         <ul className="space-y-1.5">
           {[
-            'Giữ yên khuôn mặt trong khung tròn',
-            'Đảm bảo ánh sáng đủ và rõ mặt',
+            'Giữ yên khuôn mặt trong khung hình tương ứng',
+            'Căn chỉnh đúng góc mặt: nhìn thẳng',
             'Không đeo khẩu trang, kính râm',
-            'Nếu bỏ mặt ra, đếm ngược sẽ tạm dừng',
+            'Nếu rời khung hình, đếm ngược sẽ dừng',
           ].map((tip) => (
             <li
               key={tip}

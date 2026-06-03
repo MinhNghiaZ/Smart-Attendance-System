@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { LuMapPin, LuChevronDown, LuChevronUp, LuSmartphone, LuChevronRight } from 'react-icons/lu';
+import { PiMapPin, PiCaretDown, PiCaretUp, PiDeviceMobile, PiCaretRight, PiAppleLogo, PiX } from 'react-icons/pi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
 import Image from 'next/image';
@@ -114,7 +114,7 @@ export default function LocationGuide() {
         <div className="absolute inset-0 bg-gradient-to-r from-blue-50/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         <div className="relative flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100/80 text-blue-600 shadow-sm transition-colors group-hover:bg-blue-100">
-            <LuMapPin className="h-5 w-5" />
+            <PiMapPin className="h-5 w-5" />
           </div>
           <div className="text-left">
             <h4 className="text-[14px] font-bold text-gray-800 leading-tight">
@@ -126,7 +126,7 @@ export default function LocationGuide() {
           </div>
         </div>
         <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50/50 text-blue-400 transition-colors group-hover:bg-blue-100 group-hover:text-blue-600">
-          <LuChevronRight className="h-4 w-4" />
+          <PiCaretRight className="h-4 w-4" />
         </div>
       </button>
 
@@ -151,7 +151,7 @@ export default function LocationGuide() {
               <div className="flex items-center justify-between p-4 bg-white border-b border-gray-100 shrink-0">
                 <h3 className="text-[15px] font-bold text-gray-800 flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100">
-                    <LuMapPin className="h-4 w-4 text-blue-600" />
+                    <PiMapPin className="h-4 w-4 text-blue-600" />
                   </span>
                   {language === 'vi' ? 'Hướng dẫn GPS' : 'GPS Guide'}
                 </h3>
@@ -159,7 +159,7 @@ export default function LocationGuide() {
                   onClick={() => setIsModalOpen(false)}
                   className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition-colors"
                 >
-                  ✕
+                  <PiX className="h-4 w-4" />
                 </button>
               </div>
 
@@ -187,7 +187,7 @@ export default function LocationGuide() {
                         : 'text-gray-500 hover:text-gray-700'
                     }`}
                   >
-                    <LuSmartphone className="h-4 w-4" />
+                    <PiDeviceMobile className="h-4 w-4" />
                     Android
                   </button>
                   <button
@@ -201,7 +201,8 @@ export default function LocationGuide() {
                         : 'text-gray-500 hover:text-gray-700'
                     }`}
                   >
-                    🍎 iPhone
+                    <PiAppleLogo className="h-4 w-4" />
+                    iPhone
                   </button>
                 </div>
 
@@ -239,9 +240,9 @@ export default function LocationGuide() {
                             </h4>
                           </div>
                           {isExpanded ? (
-                            <LuChevronUp className="h-4 w-4 text-gray-400 shrink-0" />
+                            <PiCaretUp className="h-4 w-4 text-gray-400 shrink-0" />
                           ) : (
-                            <LuChevronDown className="h-4 w-4 text-gray-400 shrink-0" />
+                            <PiCaretDown className="h-4 w-4 text-gray-400 shrink-0" />
                           )}
                         </button>
 

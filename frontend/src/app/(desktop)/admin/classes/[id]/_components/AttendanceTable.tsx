@@ -1,5 +1,5 @@
 "use client";
-import { LuCircleCheck, LuClock, LuCircleX } from 'react-icons/lu';
+import { PiCheckCircle, PiClock, PiXCircle } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { Student } from '../_types';
 
@@ -70,7 +70,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange }
                         checked={currentStatus === 'Present'} onChange={() => onStatusChange(student.id, 'Present')} className="hidden" />
                       <div className={clsx("w-8 h-8 rounded-full flex items-center justify-center trans-all",
                         currentStatus === 'Present' ? "bg-sp-present text-white shadow-[0_0_15px_rgba(16,185,129,0.4)] scale-110" : "bg-surface-input text-text-muted group-hover:bg-sp-present/20 group-hover:text-sp-present"
-                      )}><LuCircleCheck size={18} /></div>
+                      )}><PiCheckCircle size={18} /></div>
                     </label>
                   </td>
                   {/* Radio: Late */}
@@ -80,7 +80,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange }
                         checked={currentStatus === 'Late'} onChange={() => onStatusChange(student.id, 'Late')} className="hidden" />
                       <div className={clsx("w-8 h-8 rounded-full flex items-center justify-center trans-all",
                         currentStatus === 'Late' ? "bg-sp-late text-white shadow-[0_0_15px_rgba(245,158,11,0.4)] scale-110" : "bg-surface-input text-text-muted group-hover:bg-sp-late/20 group-hover:text-sp-late"
-                      )}><LuClock size={18} /></div>
+                      )}><PiClock size={18} /></div>
                     </label>
                   </td>
                   {/* Radio: Absent */}
@@ -90,7 +90,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange }
                         checked={currentStatus === 'Absent'} onChange={() => onStatusChange(student.id, 'Absent')} className="hidden" />
                       <div className={clsx("w-8 h-8 rounded-full flex items-center justify-center trans-all",
                         currentStatus === 'Absent' ? "bg-sp-absent text-white shadow-[0_0_15px_rgba(239,68,68,0.4)] scale-110" : "bg-surface-input text-text-muted group-hover:bg-sp-absent/20 group-hover:text-sp-absent"
-                      )}><LuCircleX size={18} /></div>
+                      )}><PiXCircle size={18} /></div>
                     </label>
                   </td>
                 </tr>

@@ -1,5 +1,5 @@
 "use client";
-import { LuSearch, LuFilter } from 'react-icons/lu';
+import { PiMagnifyingGlass, PiFunnel } from 'react-icons/pi';
 import ClassesTable from './_components/ClassesTable';
 import { ALL_CLASSES, sortClasses } from './_utils';
 
@@ -16,12 +16,12 @@ export default function ClassesPage() {
         </div>
         <div className="flex gap-3">
           <div className="flex items-center bg-surface-card rounded-2xl px-4 py-2 border border-surface-border trans-all focus-within:border-accent">
-            <LuSearch className="text-text-muted mr-2" size={18} />
+            <PiMagnifyingGlass className="text-text-muted mr-2" size={18} />
             <input type="text" placeholder="Tìm kiếm mã môn..."
               className="bg-transparent border-none outline-none text-sm text-text-primary w-40" />
           </div>
           <button className="flex items-center gap-2 bg-surface-card border border-surface-border text-text-primary px-4 py-2 rounded-2xl text-sm font-semibold hover:bg-surface-card-hover trans-all">
-            <LuFilter size={18} />
+            <PiFunnel size={18} />
             Lọc
           </button>
         </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { LuCameraOff, LuLock, LuRefreshCcw, LuTriangleAlert, LuCircleX } from 'react-icons/lu';
+import { PiCameraSlash, PiLock, PiArrowCounterClockwise, PiWarning, PiXCircle } from 'react-icons/pi';
 import { CameraErrorDetail } from '../_utils/cameraErrors';
 
 interface CameraErrorStateProps {
@@ -13,14 +13,14 @@ export default function CameraErrorState({ error, onRetry }: CameraErrorStatePro
   const getIcon = () => {
     switch (error.iconType) {
       case 'permission':
-        return <LuLock className="h-10 w-10 text-red-500" />;
+        return <PiLock className="h-10 w-10 text-red-500" />;
       case 'busy':
-        return <LuTriangleAlert className="h-10 w-10 text-amber-500" />;
+        return <PiWarning className="h-10 w-10 text-amber-500" />;
       case 'hardware':
-        return <LuCameraOff className="h-10 w-10 text-gray-400" />;
+        return <PiCameraSlash className="h-10 w-10 text-gray-400" />;
       case 'unknown':
       default:
-        return <LuCircleX className="h-10 w-10 text-red-500" />;
+        return <PiXCircle className="h-10 w-10 text-red-500" />;
     }
   };
 
@@ -58,7 +58,7 @@ export default function CameraErrorState({ error, onRetry }: CameraErrorStatePro
         onClick={onRetry}
         className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-sm shadow-md shadow-blue-200 transition-all active:scale-95 hover:bg-blue-700"
       >
-        <LuRefreshCcw className="h-4 w-4" />
+        <PiArrowCounterClockwise className="h-4 w-4" />
         Thử lại
       </button>
     </motion.div>

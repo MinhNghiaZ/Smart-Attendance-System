@@ -1,5 +1,5 @@
 "use client";
-import { LuPen, LuTrash2 } from 'react-icons/lu';
+import { PiPencil, PiTrash } from 'react-icons/pi';
 import type { Subject } from '../_types';
 
 interface Props {
@@ -38,10 +38,10 @@ export default function SubjectsTable({ subjects }: Props) {
                 <td className="py-4 px-6 text-right">
                   <div className="flex justify-end gap-2">
                     <button className="p-2 text-text-muted hover:text-blue-500 hover:bg-blue-500/10 rounded-xl trans-all">
-                      <LuPen size={16} />
+                      <PiPencil size={16} />
                     </button>
                     <button className="p-2 text-text-muted hover:text-red-500 hover:bg-red-500/10 rounded-xl trans-all">
-                      <LuTrash2 size={16} />
+                      <PiTrash size={16} />
                     </button>
                   </div>
                 </td>

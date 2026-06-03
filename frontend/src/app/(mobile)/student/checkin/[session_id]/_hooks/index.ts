@@ -28,6 +28,10 @@ export function useCheckin() {
     }
   }, []);
 
+  const handleResetFaceVerify = useCallback(() => {
+    setFaceResult(null);
+  }, []);
+
   const handleLocationVerify = useCallback(() => {
     setIsProcessing(true);
     setLocationResult(null);
@@ -103,6 +107,7 @@ export function useCheckin() {
     locationResult,
     isProcessing,
     handleFaceVerify,
+    handleResetFaceVerify,
     handleLocationVerify,
   };
 }

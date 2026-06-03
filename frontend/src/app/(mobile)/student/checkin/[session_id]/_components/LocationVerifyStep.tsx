@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { LuMapPin, LuNavigation, LuLoader, LuCircleCheckBig } from 'react-icons/lu';
+import { PiMapPin, PiNavigationArrow, PiSpinner, PiCheckCircle } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import type { LocationResult } from '../_types';
 
@@ -55,7 +55,7 @@ export default function LocationVerifyStep({
               <div className="absolute -inset-8 rounded-full bg-emerald-400/20 animate-ping" style={{ animationDuration: '2s' }} />
               <div className="absolute -inset-4 rounded-full bg-emerald-400/30" />
               <div className="w-20 h-20 rounded-full bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-300">
-                <LuCircleCheckBig size={36} className="text-white" />
+                <PiCheckCircle size={36} className="text-white" />
               </div>
             </motion.div>
           ) : isProcessing ? (
@@ -63,7 +63,7 @@ export default function LocationVerifyStep({
               <div className="absolute -inset-8 rounded-full border-2 border-blue-400/50 animate-ping" style={{ animationDuration: '1.5s' }} />
               <div className="absolute -inset-4 rounded-full border border-blue-400/30" />
               <div className="w-20 h-20 rounded-full bg-blue-100 flex items-center justify-center shadow-md">
-                <LuLoader size={36} className="text-blue-600 animate-spin" />
+                <PiSpinner size={36} className="text-blue-600 animate-spin" />
               </div>
             </div>
           ) : (
@@ -71,7 +71,7 @@ export default function LocationVerifyStep({
               <div className="absolute -inset-8 rounded-full bg-blue-400/10" />
               <div className="absolute -inset-4 rounded-full bg-blue-400/20" />
               <div className="w-20 h-20 rounded-full bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-300">
-                <LuMapPin size={36} className="text-white" />
+                <PiMapPin size={36} className="text-white" />
               </div>
             </div>
           )}
@@ -88,7 +88,7 @@ export default function LocationVerifyStep({
         >
           <div className="flex items-start gap-3">
             <div className={`flex items-center justify-center w-8 h-8 rounded-lg shrink-0 mt-0.5 ${isVerified ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
-              <LuNavigation size={15} />
+              <PiNavigationArrow size={15} />
             </div>
             <div className="min-w-0">
               <p className="text-xs text-gray-500 font-medium">Khoảng cách tới phòng học</p>
@@ -116,17 +116,17 @@ export default function LocationVerifyStep({
       >
         {isProcessing ? (
           <>
-            <LuLoader size={20} className="animate-spin" />
+            <PiSpinner size={20} className="animate-spin" />
             Đang xác định GPS...
           </>
         ) : isVerified ? (
           <>
-            <LuCircleCheckBig size={20} />
+            <PiCheckCircle size={20} />
             Đã xác thực vị trí
           </>
         ) : (
           <>
-            <LuNavigation size={18} />
+            <PiNavigationArrow size={18} />
             Kiểm tra Vị trí ngay
           </>
         )}

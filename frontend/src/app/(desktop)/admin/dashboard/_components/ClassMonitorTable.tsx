@@ -1,6 +1,6 @@
 "use client";
 import Link from 'next/link';
-import { LuArrowRight } from 'react-icons/lu';
+import { PiArrowRight } from 'react-icons/pi';
 import type { ClassItem } from '../_types';
 
 interface Props {
@@ -82,7 +82,7 @@ export default function ClassMonitorTable({ classes }: Props) {
                 </td>
                 <td className="py-5 px-6 text-right">
                   <Link href={`/admin/classes/${cls.id}`} className="inline-flex text-text-muted hover:text-accent trans-color p-2 rounded-xl hover:bg-accent/5">
-                    <LuArrowRight size={18} />
+                    <PiArrowRight size={18} />
                   </Link>
                 </td>
               </tr>

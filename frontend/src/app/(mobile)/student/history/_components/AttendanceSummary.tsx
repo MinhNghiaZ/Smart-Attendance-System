@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { LuCalendarDays, LuCircleCheck, LuClock, LuCircleX } from 'react-icons/lu';
+import { PiCalendarBlank, PiCheckCircle, PiClock, PiXCircle } from 'react-icons/pi';
 import type { AttendanceSummaryStats } from '../_types';
 
 interface AttendanceSummaryProps {
@@ -12,28 +12,28 @@ const summaryCards = [
   {
     key: 'total',
     label: 'Tổng cộng',
-    icon: LuCalendarDays,
+    icon: PiCalendarBlank,
     gradient: 'from-[#3b82f6] to-[#2563eb]',
     shadow: 'shadow-blue-200/60',
   },
   {
     key: 'present',
     label: 'Có mặt',
-    icon: LuCircleCheck,
+    icon: PiCheckCircle,
     gradient: 'from-[#22c55e] to-[#16a34a]',
     shadow: 'shadow-green-200/60',
   },
   {
     key: 'late',
     label: 'Đi trễ',
-    icon: LuClock,
+    icon: PiClock,
     gradient: 'from-[#f59e0b] to-[#d97706]',
     shadow: 'shadow-amber-200/60',
   },
   {
     key: 'absent',
     label: 'Vắng mặt',
-    icon: LuCircleX,
+    icon: PiXCircle,
     gradient: 'from-[#ef4444] to-[#dc2626]',
     shadow: 'shadow-red-200/60',
   },

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { LuScanFace, LuBookOpen } from 'react-icons/lu';
+import { PiScanSmiley, PiBookOpen } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import { getDayLabel, formatDate, MOCK_TODAY_SESSIONS } from '../_utils';
 import { useLanguage } from '@/context/LanguageContext';
@@ -113,7 +113,7 @@ export default function TimeStatusCard() {
 
               {/* Next session info */}
               <div className="flex items-start gap-1.5 text-[12.5px]">
-                <LuBookOpen className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
+                <PiBookOpen className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
                 {activeStatus ? (
                   activeStatus.type === 'in-progress' ? (
                     <span className="text-gray-600">
@@ -147,7 +147,7 @@ export default function TimeStatusCard() {
                   boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)',
                 }}
               >
-                <LuScanFace className="h-7 w-7 text-white" />
+                <PiScanSmiley className="h-7 w-7 text-white" />
               </motion.div>
               <span className="text-[10px] font-semibold text-blue-600 leading-tight text-center max-w-[64px] truncate">
                 {t('checkin')}
@@ -155,7 +155,7 @@ export default function TimeStatusCard() {
             </Link>
           ) : (
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 shrink-0 ml-3">
-              <LuScanFace className="h-7 w-7 text-gray-300" />
+              <PiScanSmiley className="h-7 w-7 text-gray-300" />
             </div>
           )}
         </div>

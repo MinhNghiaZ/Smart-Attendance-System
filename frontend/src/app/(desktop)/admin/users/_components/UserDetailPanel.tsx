@@ -1,13 +1,13 @@
 "use client";
 import { useState, useMemo } from 'react';
 import {
-  LuX, LuKeyRound, LuShieldCheck, LuShieldOff,
-  LuScanFace, LuCalendarCheck, LuBookOpenText,
-  LuPlus, LuTrash2, LuSave, LuSearch, LuChevronDown,
-  LuCheck, LuFileText, LuCircleAlert,
-  LuHistory, LuLogIn, LuClipboardCheck, LuSettings, LuGraduationCap, LuCamera,
-  LuUser,
-} from 'react-icons/lu';
+  PiX, PiKey, PiShieldCheck, PiShieldSlash,
+  PiUserFocus, PiCalendarCheck, PiBookOpen,
+  PiPlus, PiTrash, PiFloppyDisk, PiMagnifyingGlass, PiCaretDown,
+  PiCheck, PiFileText, PiWarningCircle,
+  PiClockCounterClockwise, PiSignIn, PiClipboard, PiGear, PiGraduationCap, PiCamera,
+  PiUser,
+} from 'react-icons/pi';
 import clsx from 'clsx';
 import type { User, ActivityLog } from '../_types';
 import { ALL_SUBJECTS, SUBJECT_NAMES } from '../_utils';
@@ -28,12 +28,12 @@ type TabKey = 'info' | 'subjects' | 'history';
 /* ─── Activity type icon & color mapping ─── */
 function activityMeta(type: ActivityLog['type']) {
   switch (type) {
-    case 'login':      return { icon: LuLogIn, color: 'text-blue-500', bg: 'bg-blue-500/10' };
-    case 'attendance':  return { icon: LuClipboardCheck, color: 'text-sp-present', bg: 'bg-sp-present/10' };
-    case 'system':      return { icon: LuSettings, color: 'text-amber-500', bg: 'bg-amber-500/10' };
-    case 'enrollment':  return { icon: LuGraduationCap, color: 'text-violet-500', bg: 'bg-violet-500/10' };
-    case 'face':        return { icon: LuCamera, color: 'text-cyan-500', bg: 'bg-cyan-500/10' };
-    default:            return { icon: LuHistory, color: 'text-text-muted', bg: 'bg-surface-input' };
+    case 'login':      return { icon: PiSignIn, color: 'text-blue-500', bg: 'bg-blue-500/10' };
+    case 'attendance':  return { icon: PiClipboard, color: 'text-sp-present', bg: 'bg-sp-present/10' };
+    case 'system':      return { icon: PiGear, color: 'text-amber-500', bg: 'bg-amber-500/10' };
+    case 'enrollment':  return { icon: PiGraduationCap, color: 'text-violet-500', bg: 'bg-violet-500/10' };
+    case 'face':        return { icon: PiCamera, color: 'text-cyan-500', bg: 'bg-cyan-500/10' };
+    default:            return { icon: PiClockCounterClockwise, color: 'text-text-muted', bg: 'bg-surface-input' };
   }
 }
 
@@ -74,14 +74,14 @@ function SubjectDropdown({
         onClick={() => setOpen((p) => !p)}
         className="flex items-center gap-2 px-4 py-2.5 border border-dashed border-accent/40 text-accent text-sm font-semibold rounded-2xl hover:bg-accent/5 trans-all w-full justify-center"
       >
-        <LuPlus size={16} /> {label ?? "Thêm môn"} <LuChevronDown size={14} className={clsx("trans-all", open && "rotate-180")} />
+        <PiPlus size={16} /> {label ?? "Thêm môn"} <PiCaretDown size={14} className={clsx("trans-all", open && "rotate-180")} />
       </button>
 
       {open && (
         <div className="absolute left-0 right-0 bottom-full mb-2 bg-surface-card border border-surface-border rounded-2xl shadow-2xl z-50 overflow-hidden animate-fade-in-up">
           <div className="p-3 border-b border-surface-border">
             <div className="flex items-center gap-2 bg-surface-input rounded-xl px-3 py-2">
-              <LuSearch size={14} className="text-text-muted" />
+              <PiMagnifyingGlass size={14} className="text-text-muted" />
               <input
                 type="text"
                 placeholder="Tìm mã hoặc tên môn..."
@@ -106,7 +106,7 @@ function SubjectDropdown({
                     <span className="text-sm font-semibold text-text-primary">{code}</span>
                     <span className="text-xs text-text-muted ml-2">{SUBJECT_NAMES[code]}</span>
                   </div>
-                  <LuPlus size={14} className="text-text-muted group-hover:text-accent trans-color" />
+                  <PiPlus size={14} className="text-text-muted group-hover:text-accent trans-color" />
                 </button>
               ))
             )}
@@ -129,13 +129,13 @@ function TabInfo({
       <div className="space-y-4">
         <div className={clsx("grid gap-3", user.role === "student" ? "grid-cols-2" : "grid-cols-1")}>
           <div className="bg-surface-input rounded-2xl p-4 text-center">
-            <LuScanFace size={20} className="mx-auto text-accent mb-1" />
+            <PiUserFocus size={20} className="mx-auto text-accent mb-1" />
             <p className="text-lg font-bold text-text-primary">{user.faceImages}/{user.faceRequired}</p>
             <p className="text-[10px] text-text-muted uppercase font-semibold">Face Data</p>
           </div>
           {user.role === "student" && (
             <div className="bg-surface-input rounded-2xl p-4 text-center">
-              <LuCalendarCheck size={20} className="mx-auto text-sp-present mb-1" />
+              <PiCalendarCheck size={20} className="mx-auto text-sp-present mb-1" />
               <p className="text-lg font-bold text-text-primary">{user.attendanceRate}%</p>
               <p className="text-[10px] text-text-muted uppercase font-semibold">Chuyên cần</p>
             </div>
@@ -181,7 +181,7 @@ function TabInfo({
         <h3 className="text-xs uppercase text-text-muted font-semibold tracking-wider">Hành động</h3>
         <button className="w-full flex items-center gap-3 px-4 py-3 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group">
           <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 trans-all">
-            <LuKeyRound size={18} className="text-amber-600" />
+            <PiKey size={18} className="text-amber-600" />
           </div>
           <div className="text-left">
             <p className="text-sm font-semibold text-text-primary">Reset mật khẩu</p>
@@ -205,9 +205,9 @@ function TabInfo({
             )}
           >
             {user.status === "active" ? (
-              <LuShieldOff size={18} className="text-sp-absent" />
+              <PiShieldSlash size={18} className="text-sp-absent" />
             ) : (
-              <LuShieldCheck size={18} className="text-sp-present" />
+              <PiShieldCheck size={18} className="text-sp-present" />
             )}
           </div>
           <div className="text-left">
@@ -237,7 +237,7 @@ function TabSubjects({
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <label className="text-xs uppercase text-text-muted font-semibold tracking-wider flex items-center gap-1">
-            <LuBookOpenText size={14} /> Môn học & Chuyên cần
+            <PiBookOpen size={14} /> Môn học & Chuyên cần
           </label>
           <span className="text-xs text-text-muted font-medium">
             {user.subjectAttendance?.length ?? 0} môn
@@ -290,24 +290,24 @@ function TabSubjects({
 
                 <div className="flex items-center gap-3 text-[11px]">
                   <span className="flex items-center gap-1 text-sp-present font-semibold">
-                    <LuCheck size={10} /> {sa.present}
+                    <PiCheck size={10} /> {sa.present}
                   </span>
                   <span className="flex items-center gap-1 text-sp-absent font-semibold">
-                    <LuX size={10} /> {sa.absent}
+                    <PiX size={10} /> {sa.absent}
                   </span>
                   <span className="text-text-muted">/ {sa.total} buổi</span>
                 </div>
 
                 {sa.note && (
                   <div className="flex items-start gap-1.5 bg-amber-500/5 border border-amber-500/20 rounded-lg px-2.5 py-1.5">
-                    <LuFileText size={11} className="text-amber-600 mt-0.5 shrink-0" />
+                    <PiFileText size={11} className="text-amber-600 mt-0.5 shrink-0" />
                     <p className="text-[10px] text-amber-700 dark:text-amber-400 leading-relaxed line-clamp-2">{sa.note}</p>
                   </div>
                 )}
 
                 {isLow && !sa.note && (
                   <div className="flex items-center gap-1.5 text-[10px] text-sp-absent/80">
-                    <LuCircleAlert size={10} />
+                    <PiWarningCircle size={10} />
                     <span>Dưới 80%, cần theo dõi</span>
                   </div>
                 )}
@@ -332,7 +332,7 @@ function TabSubjects({
   return (
     <div className="space-y-4">
       <label className="text-xs uppercase text-text-muted font-semibold tracking-wider flex items-center gap-1">
-        <LuBookOpenText size={14} /> Môn được phân công
+        <PiBookOpen size={14} /> Môn được phân công
       </label>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -349,7 +349,7 @@ function TabSubjects({
               onClick={() => removeSubject(code)}
               className="p-1.5 rounded-lg text-text-muted hover:text-sp-absent hover:bg-sp-absent/10 trans-all opacity-0 group-hover:opacity-100"
             >
-              <LuTrash2 size={14} />
+              <PiTrash size={14} />
             </button>
           </div>
         ))}
@@ -373,7 +373,7 @@ function TabHistory({ user }: { user: User }) {
   if (logs.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-text-muted">
-        <LuHistory size={32} className="mb-3 opacity-40" />
+        <PiClockCounterClockwise size={32} className="mb-3 opacity-40" />
         <p className="text-sm">Chưa có hoạt động nào được ghi nhận</p>
       </div>
     );
@@ -419,10 +419,10 @@ function TabHistory({ user }: { user: User }) {
 }
 
 /* ─── Tab definitions ─── */
-const TABS: { key: TabKey; label: string; icon: typeof LuUser }[] = [
-  { key: 'info', label: 'Thông tin', icon: LuUser },
-  { key: 'subjects', label: 'Môn học', icon: LuBookOpenText },
-  { key: 'history', label: 'Lịch sử', icon: LuHistory },
+const TABS: { key: TabKey; label: string; icon: typeof PiUser }[] = [
+  { key: 'info', label: 'Thông tin', icon: PiUser },
+  { key: 'subjects', label: 'Môn học', icon: PiBookOpen },
+  { key: 'history', label: 'Lịch sử', icon: PiClockCounterClockwise },
 ];
 
 /* ─── Main Modal ─── */
@@ -491,7 +491,7 @@ export default function UserDetailPanel({
                   onClick={handleClose}
                   className="p-2 rounded-xl text-text-muted hover:text-text-primary hover:bg-surface-input trans-all shrink-0"
                 >
-                  <LuX size={20} />
+                  <PiX size={20} />
                 </button>
               </div>
 
@@ -551,7 +551,7 @@ export default function UserDetailPanel({
                     boxShadow: "0 4px 15px rgba(16, 185, 129, 0.3)",
                   }}
                 >
-                  <LuSave size={16} /> Lưu thay đổi
+                  <PiFloppyDisk size={16} /> Lưu thay đổi
                 </button>
               </div>
             </>

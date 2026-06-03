@@ -1,6 +1,6 @@
 'use client';
 
-import { LuBookOpen, LuClock, LuDoorOpen } from 'react-icons/lu';
+import { PiBookOpen, PiClock, PiDoor } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import type { TodaySession } from '../_types';
 import { getStatusConfig } from '../_utils';
@@ -58,7 +58,7 @@ export default function TodaySchedule({ sessions }: TodayScheduleProps) {
             >
               {/* Subject name + code */}
               <div className="flex items-center gap-2 mb-1.5">
-                <LuBookOpen className="h-4 w-4 text-blue-500 shrink-0" />
+                <PiBookOpen className="h-4 w-4 text-blue-500 shrink-0" />
                 <h4 className="text-[14px] font-bold text-gray-800 truncate">
                   {session.subject_name}
                 </h4>
@@ -67,11 +67,11 @@ export default function TodaySchedule({ sessions }: TodayScheduleProps) {
               {/* Time + Room row */}
               <div className="flex items-center gap-4 text-[12px] text-gray-400">
                 <span className="flex items-center gap-1">
-                  <LuClock className="h-3.5 w-3.5" />
+                  <PiClock className="h-3.5 w-3.5" />
                   {session.start_time} – {session.end_time}
                 </span>
                 <span className="flex items-center gap-1">
-                  <LuDoorOpen className="h-3.5 w-3.5" />
+                  <PiDoor className="h-3.5 w-3.5" />
                   {session.room_name}
                 </span>
               </div>

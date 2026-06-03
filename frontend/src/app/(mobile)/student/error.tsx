@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { LuCircleAlert, LuRefreshCw, LuHouse } from 'react-icons/lu';
+import { PiWarningCircle, PiArrowClockwise, PiHouse } from 'react-icons/pi';
 
 export default function StudentError({
   error,
@@ -27,7 +27,7 @@ export default function StudentError({
         <div className="relative mx-auto mb-6 w-20 h-20">
           <div className="absolute inset-0 rounded-full bg-red-100 animate-pulse" />
           <div className="relative w-20 h-20 rounded-full bg-red-50 flex items-center justify-center border border-red-200">
-            <LuCircleAlert className="w-10 h-10 text-red-500" strokeWidth={1.5} />
+            <PiWarningCircle className="w-10 h-10 text-red-500" />
           </div>
         </div>
 
@@ -47,7 +47,7 @@ export default function StudentError({
             onClick={() => reset()}
             className="flex items-center justify-center gap-2 w-full py-3 bg-gradient-to-r from-red-500 to-rose-600 text-white font-medium rounded-xl shadow-md shadow-red-500/10 hover:shadow-lg hover:shadow-red-500/20 active:scale-[0.98] transition-all duration-200 text-sm cursor-pointer"
           >
-            <LuRefreshCw className="w-4 h-4" />
+            <PiArrowClockwise className="w-4 h-4" />
             Thử lại
           </button>
 
@@ -55,7 +55,7 @@ export default function StudentError({
             href="/student/dashboard"
             className="flex items-center justify-center gap-2 w-full py-3 bg-white border border-gray-200 text-gray-700 font-medium rounded-xl hover:bg-gray-50 active:scale-[0.98] transition-all duration-200 text-sm shadow-sm cursor-pointer"
           >
-            <LuHouse className="w-4 h-4" />
+            <PiHouse className="w-4 h-4" />
             Về Dashboard
           </a>
         </div>

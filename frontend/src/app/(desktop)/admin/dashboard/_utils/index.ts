@@ -1,11 +1,11 @@
-import { LuUsersRound, LuGraduationCap, LuCircleCheck, LuClock } from 'react-icons/lu';
+import { PiUsers, PiGraduationCap, PiCheckCircle, PiClock } from 'react-icons/pi';
 import type { StatCard, ClassItem } from '../_types';
 
 export const STATS: StatCard[] = [
-  { title: "Tổng Lớp Học", value: "24", icon: LuGraduationCap, gradient: "linear-gradient(135deg, #6366f1, #4f46e5)", shadowColor: "rgba(99, 102, 241, 0.3)" },
-  { title: "Sinh Viên", value: "1,254", icon: LuUsersRound, gradient: "linear-gradient(135deg, #3b82f6, #2563eb)", shadowColor: "rgba(59, 130, 246, 0.3)" },
-  { title: "Tỷ lệ Chuyên Cần", value: "85%", icon: LuCircleCheck, gradient: "linear-gradient(135deg, #10b981, #059669)", shadowColor: "rgba(16, 185, 129, 0.3)" },
-  { title: "Ca Đang Diễn Ra", value: "5", icon: LuClock, gradient: "linear-gradient(135deg, #f59e0b, #d97706)", shadowColor: "rgba(245, 158, 11, 0.3)" },
+  { title: "Tổng Lớp Học", value: "24", icon: PiGraduationCap, gradient: "linear-gradient(135deg, #6366f1, #4f46e5)", shadowColor: "rgba(99, 102, 241, 0.3)" },
+  { title: "Sinh Viên", value: "1,254", icon: PiUsers, gradient: "linear-gradient(135deg, #3b82f6, #2563eb)", shadowColor: "rgba(59, 130, 246, 0.3)" },
+  { title: "Tỷ lệ Chuyên Cần", value: "85%", icon: PiCheckCircle, gradient: "linear-gradient(135deg, #10b981, #059669)", shadowColor: "rgba(16, 185, 129, 0.3)" },
+  { title: "Ca Đang Diễn Ra", value: "5", icon: PiClock, gradient: "linear-gradient(135deg, #f59e0b, #d97706)", shadowColor: "rgba(245, 158, 11, 0.3)" },
 ];
 
 export const ACTIVE_CLASSES: ClassItem[] = [

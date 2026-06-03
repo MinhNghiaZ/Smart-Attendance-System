@@ -1,10 +1,9 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { LuChevronLeft } from 'react-icons/lu';
+import { PiCaretLeft, PiWarning } from 'react-icons/pi';
 import { useRouter } from 'next/navigation';
 import { useFaceRegister } from './_hooks';
-import StepProgress from './_components/StepProgress';
 import CameraFrame from './_components/CameraFrame';
 import SuccessState from './_components/SuccessState';
 
@@ -12,6 +11,7 @@ export default function FaceRegisterPage() {
   const router = useRouter();
   const {
     capturedSteps,
+    capturedPreviews,
     isCapturing,
     isComplete,
     activeStep,
@@ -30,7 +30,7 @@ export default function FaceRegisterPage() {
             className="absolute left-3 flex items-center justify-center w-9 h-9 rounded-full hover:bg-gray-100 transition-colors duration-200"
             aria-label="Quay lại"
           >
-            <LuChevronLeft className="text-xl text-gray-700" />
+            <PiCaretLeft className="text-xl text-gray-700" />
           </button>
           <h1 className="text-base font-semibold text-gray-900 truncate max-w-[260px]">
             Đăng ký khuôn mặt
@@ -66,19 +66,18 @@ export default function FaceRegisterPage() {
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-2xl text-center font-medium shadow-sm"
+                  className="mb-6 p-4 bg-red-50 border border-red-100 text-red-800 text-sm rounded-2xl flex items-start gap-3 shadow-sm font-medium"
                 >
-                  {error}
+                  <PiWarning className="h-5 w-5 text-red-500 shrink-0 mt-0.5" />
+                  <span className="flex-1 leading-relaxed text-left">{error}</span>
                 </motion.div>
               )}
-
-              {/* Step Progress Indicator */}
-              <StepProgress capturedSteps={capturedSteps} />
 
               {/* Camera Frame + Instruction + Capture Button */}
               <CameraFrame
                 activeStep={activeStep}
                 capturedCount={capturedSteps.length}
+                capturedPreviews={capturedPreviews}
                 isCapturing={isCapturing}
                 onCapture={handleCapture}
               />

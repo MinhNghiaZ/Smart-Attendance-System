@@ -1,5 +1,5 @@
 "use client";
-import { LuScanFace, LuPencil } from 'react-icons/lu';
+import { PiUserFocus, PiPencilSimple } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { User } from '../_types';
 import { daysAgo, faceStatus } from '../_utils';
@@ -46,13 +46,13 @@ export default function UsersTable({ users, onSelectUser }: Props) {
                   <td className="py-4 px-6 text-text-secondary font-medium text-sm font-mono">{user.mssv}</td>
                   <td className="py-4 px-6">
                     <span className={clsx(
-                      "text-xs font-bold px-2.5 py-1 rounded-md",
-                      user.role === 'lecturer' ? "bg-accent/10 text-accent" : "bg-blue-500/10 text-blue-600"
+                       "text-xs font-bold px-2.5 py-1 rounded-md",
+                       user.role === 'lecturer' ? "bg-accent/10 text-accent" : "bg-blue-500/10 text-blue-600"
                     )}>{user.role === 'lecturer' ? 'Giảng viên' : 'Sinh viên'}</span>
                   </td>
                   <td className="py-4 px-6">
                     <div className="flex items-center gap-2">
-                      <LuScanFace size={16} className={face.color} />
+                      <PiUserFocus size={16} className={face.color} />
                       <span className={clsx("text-xs font-semibold px-2 py-0.5 rounded-md", face.bg, face.color)}>{face.label}</span>
                     </div>
                   </td>
@@ -79,7 +79,7 @@ export default function UsersTable({ users, onSelectUser }: Props) {
                   <td className="py-4 px-6 text-right">
                     <button className="inline-flex text-text-muted hover:text-accent trans-color p-2 rounded-xl hover:bg-accent/5"
                             onClick={(e) => { e.stopPropagation(); onSelectUser(user); }}>
-                      <LuPencil size={16} />
+                      <PiPencilSimple size={16} />
                     </button>
                   </td>
                 </tr>

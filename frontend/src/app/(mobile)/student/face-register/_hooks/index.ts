@@ -1,15 +1,17 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { REGISTER_STEPS, CAPTURE_DELAY_MS } from '../_utils';
+import { REGISTER_STEPS } from '../_utils';
 import toast from 'react-hot-toast';
 
 /**
  * Hook quản lý state machine cho luồng đăng ký khuôn mặt.
- * Xử lý logic chụp ảnh 3 bước (thẳng/trái/phải) và trạng thái hoàn thành.
+ * Xử lý logic chụp ảnh 3 bước (thẳng/trái/phải) và gửi về api/upload-temp.
  */
 export function useFaceRegister() {
   const [capturedSteps, setCapturedSteps] = useState<number[]>([]);
+  const [capturedImages, setCapturedImages] = useState<Record<number, string>>({});
+  const [capturedPreviews, setCapturedPreviews] = useState<Record<number, string>>({});
   const [isCapturing, setIsCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,42 +19,64 @@ export function useFaceRegister() {
   const activeStepIndex = Math.min(capturedSteps.length, REGISTER_STEPS.length - 1);
   const activeStep = REGISTER_STEPS[activeStepIndex];
 
-  const handleCapture = useCallback(() => {
+  const handleCapture = useCallback(async (imageSrc: string | null) => {
     if (isComplete || isCapturing) return;
+    if (!imageSrc) {
+      const errorMsg = 'Không lấy được dữ liệu ảnh từ Camera.';
+      setError(errorMsg);
+      toast.error(errorMsg);
+      return;
+    }
 
     setIsCapturing(true);
     setError(null);
 
-    // Giả lập delay chụp và upload ảnh
-    setTimeout(() => {
-      // 10% cơ hội xảy ra lỗi ngẫu nhiên (camera crash hoặc lỗi mạng khi upload)
-      const shouldFail = Math.random() < 0.15;
-      if (shouldFail) {
-        const errorMsg = Math.random() < 0.5
-          ? 'Lỗi camera: Thiết bị bị ngắt kết nối đột ngột.'
-          : 'Lỗi tải lên: Không thể gửi tệp ảnh lên máy chủ.';
-        
-        setError(errorMsg);
-        setIsCapturing(false);
-        toast.error(errorMsg);
-        return;
+    try {
+      const step = REGISTER_STEPS[capturedSteps.length];
+      const stepId = step.id;
+      const stepLabel = step.label;
+
+      const response = await fetch('/api/upload-temp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ imageBase64: imageSrc }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Không thể tải ảnh lên máy chủ. Vui lòng thử lại.');
       }
 
-      const stepId = REGISTER_STEPS[capturedSteps.length].id;
-      const stepLabel = REGISTER_STEPS[capturedSteps.length].label;
+      const data = await response.json();
+      if (data.error) {
+        throw new Error(data.error.message || 'Lỗi tải ảnh.');
+      }
+
+      setCapturedPreviews((prev) => ({ ...prev, [stepId]: imageSrc }));
+      setCapturedImages((prev) => ({ ...prev, [stepId]: data.filepath }));
       setCapturedSteps((prev) => [...prev, stepId]);
-      setIsCapturing(false);
       toast.success(`Đã lưu ảnh góc ${stepLabel.toLowerCase()}`);
-    }, CAPTURE_DELAY_MS);
+    } catch (err: any) {
+      const errorMsg = err.message || 'Lỗi kết nối mạng hoặc lỗi máy ảnh.';
+      setError(errorMsg);
+      toast.error(errorMsg);
+    } finally {
+      setIsCapturing(false);
+    }
   }, [isComplete, isCapturing, capturedSteps.length]);
 
   const handleReset = useCallback(() => {
     setCapturedSteps([]);
+    setCapturedImages({});
+    setCapturedPreviews({});
     setError(null);
   }, []);
 
   return {
     capturedSteps,
+    capturedImages,
+    capturedPreviews,
     isCapturing,
     isComplete,
     activeStep,

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from 'react';
-import { LuPlus, LuSearch } from 'react-icons/lu';
+import { PiPlus, PiMagnifyingGlass } from 'react-icons/pi';
 import { MOCK_ROOMS } from './_utils';
 import RoomsTable from './_components/RoomsTable';
 
@@ -22,7 +22,7 @@ export default function RoomsPage() {
         
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <div className="relative group">
-            <LuSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted group-focus-within:text-accent trans-color" size={20} />
+            <PiMagnifyingGlass className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted group-focus-within:text-accent trans-color" size={20} />
             <input 
               type="text" 
               placeholder="Tìm phòng học, tòa nhà..."
@@ -32,7 +32,7 @@ export default function RoomsPage() {
             />
           </div>
           <button className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl font-semibold text-sm trans-all active:scale-95 bg-accent text-white hover:bg-accent-hover shadow-lg hover:shadow-accent/25">
-            <LuPlus size={18} />
+            <PiPlus size={18} />
             <span>Thêm Phòng học</span>
           </button>
         </div>

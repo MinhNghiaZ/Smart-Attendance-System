@@ -1,6 +1,6 @@
 'use client';
 
-import { LuCheck } from 'react-icons/lu';
+import { PiCheck } from 'react-icons/pi';
 import type { CheckinStep } from '../_types';
 
 interface StepIndicatorProps {
@@ -51,7 +51,7 @@ export default function StepIndicator({ currentStep }: StepIndicatorProps) {
                   }`}
                 >
                   {state === 'completed' ? (
-                    <LuCheck size={16} strokeWidth={3} />
+                    <PiCheck size={16} />
                   ) : (
                     index + 1
                   )}

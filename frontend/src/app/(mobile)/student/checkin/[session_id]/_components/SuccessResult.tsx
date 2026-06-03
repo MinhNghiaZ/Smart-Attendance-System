@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { LuCircleCheckBig, LuClock, LuHistory } from 'react-icons/lu';
+import { PiCheckCircle, PiClock, PiClockCounterClockwise } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 
 export default function SuccessResult() {
@@ -71,7 +71,7 @@ export default function SuccessResult() {
           }}
           className="relative w-24 h-24 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-xl shadow-emerald-200"
         >
-          <LuCircleCheckBig size={48} className="text-white" strokeWidth={2} />
+          <PiCheckCircle size={48} className="text-white" />
         </motion.div>
       </div>
 
@@ -107,7 +107,7 @@ export default function SuccessResult() {
         <div className="p-5">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center">
-              <LuClock size={20} className="text-emerald-600" />
+              <PiClock size={20} className="text-emerald-600" />
             </div>
             <div>
               <p className="text-xs text-emerald-600/70 font-medium">
@@ -132,8 +132,9 @@ export default function SuccessResult() {
               <p className="text-xs text-emerald-600/70 font-medium">
                 Trạng thái
               </p>
-              <p className="text-sm font-semibold text-emerald-700">
-                ✅ Có mặt
+              <p className="text-sm font-semibold text-emerald-700 flex items-center gap-1">
+                <PiCheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                Có mặt
               </p>
             </div>
           </div>
@@ -142,27 +143,32 @@ export default function SuccessResult() {
 
       {/* Celebration particles */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {Array.from({ length: 6 }).map((_, i) => (
+        {[
+          { startX: -100, endX: -150, color: 'bg-emerald-400' },
+          { startX: 80, endX: 120, color: 'bg-blue-400' },
+          { startX: -40, endX: -60, color: 'bg-yellow-400' },
+          { startX: 120, endX: 150, color: 'bg-pink-400' },
+          { startX: -80, endX: -110, color: 'bg-purple-400' },
+          { startX: 50, endX: 70, color: 'bg-emerald-300' },
+        ].map((particle, i) => (
           <motion.div
             key={i}
             initial={{
               opacity: 0,
               y: 200,
-              x: Math.random() * 300 - 150,
+              x: particle.startX,
             }}
             animate={{
               opacity: [0, 1, 0],
               y: -100,
-              x: Math.random() * 300 - 150,
+              x: particle.endX,
             }}
             transition={{
               delay: 0.5 + i * 0.15,
               duration: 1.8,
               ease: 'easeOut',
             }}
-            className={`absolute left-1/2 top-1/2 w-2 h-2 rounded-full ${
-              ['bg-emerald-400', 'bg-blue-400', 'bg-yellow-400', 'bg-pink-400', 'bg-purple-400', 'bg-emerald-300'][i]
-            }`}
+            className={`absolute left-1/2 top-1/2 w-2 h-2 rounded-full ${particle.color}`}
           />
         ))}
       </div>
@@ -178,7 +184,7 @@ export default function SuccessResult() {
           href="/student/history"
           className="flex items-center justify-center gap-2 w-full h-[52px] rounded-2xl border-2 border-blue-500 text-blue-600 font-bold text-[15px] transition-all duration-300 hover:bg-blue-50 active:scale-[0.98]"
         >
-          <LuHistory size={18} />
+          <PiClockCounterClockwise size={18} />
           Xem lịch sử điểm danh
         </Link>
       </motion.div>

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { LuPartyPopper, LuShieldCheck } from 'react-icons/lu';
+import { PiConfetti, PiShieldCheck } from 'react-icons/pi';
 
 interface SuccessStateProps {
   onReset: () => void;
@@ -26,7 +26,7 @@ export default function SuccessState({ onReset }: SuccessStateProps) {
         transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
         className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#22c55e] to-[#16a34a] shadow-xl shadow-green-200/50 mb-6"
       >
-        <LuShieldCheck className="h-12 w-12 text-white" />
+        <PiShieldCheck className="h-12 w-12 text-white" />
       </motion.div>
 
       <motion.div
@@ -35,11 +35,11 @@ export default function SuccessState({ onReset }: SuccessStateProps) {
         transition={{ delay: 0.4 }}
       >
         <div className="flex items-center justify-center gap-2 mb-2">
-          <LuPartyPopper className="h-5 w-5 text-amber-500" />
+          <PiConfetti className="h-5 w-5 text-amber-500" />
           <h2 className="text-xl font-bold text-gray-900">
             Hoàn thành!
           </h2>
-          <LuPartyPopper className="h-5 w-5 text-amber-500" />
+          <PiConfetti className="h-5 w-5 text-amber-500" />
         </div>
         <p className="text-base font-semibold text-green-600 mb-2">
           Đăng ký khuôn mặt thành công!

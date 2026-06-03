@@ -2,13 +2,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LuLayoutDashboard,
-  LuGraduationCap,
-  LuUsersRound,
-  LuBookOpenText,
-  LuMapPin,
-  LuSettings,
-} from 'react-icons/lu';
+  PiLayout,
+  PiGraduationCap,
+  PiUsers,
+  PiBookOpen,
+  PiMapPin,
+  PiGear,
+} from 'react-icons/pi';
 import clsx from 'clsx';
 
 interface SidebarProps {
@@ -16,12 +16,12 @@ interface SidebarProps {
 }
 
 const navItems = [
-  { name: 'Dashboard', href: '/admin/dashboard', icon: LuLayoutDashboard },
-  { name: 'Lớp học', href: '/admin/classes', icon: LuGraduationCap },
-  { name: 'Người dùng', href: '/admin/users', icon: LuUsersRound },
-  { name: 'Môn học & Học kỳ', href: '/admin/subjects', icon: LuBookOpenText },
-  { name: 'Phòng học & GPS', href: '/admin/rooms', icon: LuMapPin },
-  { name: 'Cài đặt', href: '/admin/settings', icon: LuSettings },
+  { name: 'Dashboard', href: '/admin/dashboard', icon: PiLayout },
+  { name: 'Lớp học', href: '/admin/classes', icon: PiGraduationCap },
+  { name: 'Người dùng', href: '/admin/users', icon: PiUsers },
+  { name: 'Môn học & Học kỳ', href: '/admin/subjects', icon: PiBookOpen },
+  { name: 'Phòng học & GPS', href: '/admin/rooms', icon: PiMapPin },
+  { name: 'Cài đặt', href: '/admin/settings', icon: PiGear },
 ];
 
 export default function Sidebar({ isOpen }: SidebarProps) {

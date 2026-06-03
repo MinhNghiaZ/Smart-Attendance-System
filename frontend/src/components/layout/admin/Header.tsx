@@ -1,5 +1,5 @@
 "use client";
-import { LuMenu, LuBell, LuSearch, LuChevronDown, LuSun, LuMoon } from 'react-icons/lu';
+import { PiList, PiBell, PiMagnifyingGlass, PiCaretDown, PiSun, PiMoon } from 'react-icons/pi';
 import { useTheme } from './AdminLayoutWrapper';
 
 interface HeaderProps {
@@ -17,12 +17,12 @@ export default function Header({ toggleSidebar }: HeaderProps) {
           onClick={toggleSidebar}
           className="text-text-muted hover:text-accent trans-color p-2.5 rounded-2xl hover:bg-accent/5 focus:outline-none"
         >
-          <LuMenu size={22} />
+          <PiList size={22} />
         </button>
 
         {/* Search Bar */}
         <div className="hidden md:flex items-center bg-surface-input rounded-2xl px-5 py-2.5 w-72 lg:w-96 trans-all focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-accent/30 focus-within:shadow-md border border-surface-border focus-within:border-accent/20">
-          <LuSearch className="text-text-muted mr-3 flex-shrink-0" size={18} />
+          <PiMagnifyingGlass className="text-text-muted mr-3 flex-shrink-0" size={18} />
           <input
             type="text"
             placeholder="Tìm kiếm lớp học, sinh viên..."
@@ -38,13 +38,13 @@ export default function Header({ toggleSidebar }: HeaderProps) {
           className="p-2.5 rounded-2xl trans-all hover:bg-accent/5 text-text-muted hover:text-accent focus:outline-none"
           title={theme === 'light' ? 'Chuyển sang Dark Mode' : 'Chuyển sang Light Mode'}
         >
-          {theme === 'light' ? <LuMoon size={20} /> : <LuSun size={20} />}
+          {theme === 'light' ? <PiMoon size={20} /> : <PiSun size={20} />}
         </button>
 
         {/* Notifications */}
         <button className="relative p-2.5 text-text-muted hover:text-accent trans-color rounded-2xl hover:bg-accent/5">
-          <LuBell size={20} />
-          <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-sp-absent rounded-full border-2 border-surface-card animate-pulse"></span>
+          <PiBell size={20} />
+          <span className="absolute top-2 right-2.5 w-2.5 h-2.5 bg-sp-absent rounded-full border-2 border-surface-card animate-pulse"></span>
         </button>
 
         <div className="w-px h-8 bg-surface-border hidden sm:block"></div>
@@ -59,7 +59,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
             <p className="text-sm font-semibold text-text-primary group-hover:text-accent trans-color">Admin System</p>
             <p className="text-xs text-text-muted font-medium">Quản trị viên</p>
           </div>
-          <LuChevronDown className="text-text-muted hidden sm:block group-hover:text-accent trans-color" />
+          <PiCaretDown className="text-text-muted hidden sm:block group-hover:text-accent trans-color" />
         </div>
       </div>
     </header>

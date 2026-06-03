@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LuHouse, LuClock } from "react-icons/lu";
+import { PiHouse, PiClock } from "react-icons/pi";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface TabItem {
@@ -12,8 +12,8 @@ interface TabItem {
 }
 
 const tabs: TabItem[] = [
-  { labelKey: "homeTab", icon: LuHouse, href: "/student/dashboard" },
-  { labelKey: "historyTab", icon: LuClock, href: "/student/history" },
+  { labelKey: "homeTab", icon: PiHouse, href: "/student/dashboard" },
+  { labelKey: "historyTab", icon: PiClock, href: "/student/history" },
 ];
 
 export default function BottomTabBar() {

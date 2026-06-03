@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { LuFileQuestion, LuHouse } from 'react-icons/lu';
+import { PiQuestion, PiHouse } from 'react-icons/pi';
 
 export default function NotFoundPage() {
   return (
@@ -24,7 +24,7 @@ export default function NotFoundPage() {
           <div className="absolute inset-0 w-32 h-32 mx-auto rounded-full bg-blue-100/60 blur-xl" />
 
           <div className="relative w-28 h-28 mx-auto rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-xl shadow-blue-200/50">
-            <LuFileQuestion className="w-14 h-14 text-white" strokeWidth={1.5} />
+            <PiQuestion className="w-14 h-14 text-white" />
           </div>
         </motion.div>
 
@@ -70,7 +70,7 @@ export default function NotFoundPage() {
             href="/"
             className="flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white font-semibold rounded-2xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/35 active:scale-[0.98] transition-all duration-200 text-sm"
           >
-            <LuHouse className="w-4 h-4" />
+            <PiHouse className="w-4 h-4" />
             Quay lại trang chủ
           </Link>
         </motion.div>
