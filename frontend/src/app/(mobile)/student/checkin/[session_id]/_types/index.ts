@@ -15,11 +15,14 @@ export interface FaceResult {
 }
 
 export interface LocationResult {
+  /** Server trả về kết quả xác thực (client KHÔNG tự kiểm tra) */
   verified: boolean;
+  /** Tọa độ GPS raw từ browser */
   latitude: number;
   longitude: number;
   accuracy: number;
-  address: string;
+  /** Khoảng cách tới phòng học (server tính, trả về cho UI hiển thị) */
   distance: number;
-  withinRange: boolean;
+  /** Thông báo từ server */
+  message: string;
 }

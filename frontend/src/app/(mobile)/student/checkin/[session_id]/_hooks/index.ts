@@ -2,10 +2,16 @@
 
 import { useState, useCallback } from 'react';
 import type { CheckinStep, FaceResult, LocationResult } from '../_types';
-import { simulateFaceVerify, CLASSROOM_COORDS, MAX_DISTANCE_METERS } from '../_utils';
-import { getDistance } from 'geolib';
+import { simulateLocationVerify } from '../_utils';
 import toast from 'react-hot-toast';
 
+/**
+ * Hook quản lý luồng điểm danh 2 lớp: Face → Location → Success.
+ *
+ * ⚠️ SECURITY: GPS check được thực hiện HOÀN TOÀN trên server.
+ * Client chỉ thu thập raw coordinates và gửi lên.
+ * Client KHÔNG ĐƯỢC biết tọa độ phòng học hay bán kính cho phép.
+ */
 export function useCheckin() {
   const [currentStep, setCurrentStep] = useState<CheckinStep>('face');
   const [faceResult, setFaceResult] = useState<FaceResult | null>(null);
@@ -15,10 +21,15 @@ export function useCheckin() {
   const handleFaceVerify = useCallback(async () => {
     setIsProcessing(true);
     try {
-      const result = await simulateFaceVerify();
+      // TODO: Kết nối API thật — gửi ảnh lên server để AI Service verify
+      // Hiện tại mock thành công
+      const result: FaceResult = {
+        verified: true,
+        confidence: 0.98,
+        message: 'Khuôn mặt hợp lệ',
+      };
       setFaceResult(result);
       if (result.verified) {
-        // Small delay before advancing to let the user see the success state
         setTimeout(() => {
           setCurrentStep('location');
         }, 600);
@@ -32,6 +43,12 @@ export function useCheckin() {
     setFaceResult(null);
   }, []);
 
+  /**
+   * Thu thập raw GPS từ browser → gửi lên server để xác thực.
+   * Server sẽ tự lấy tọa độ phòng từ DB và tính khoảng cách.
+   *
+   * ⚠️ KHÔNG tính distance hay check withinRange ở client.
+   */
   const handleLocationVerify = useCallback(() => {
     setIsProcessing(true);
     setLocationResult(null);
@@ -43,37 +60,42 @@ export function useCheckin() {
     }
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
         const { latitude, longitude, accuracy } = position.coords;
-        
-        // Calculate distance in meters
-        const distance = getDistance(
-          { latitude, longitude },
-          CLASSROOM_COORDS
-        );
 
-        const withinRange = distance <= MAX_DISTANCE_METERS;
+        try {
+          // Gửi raw GPS lên server — server tự validate
+          // TODO: Thay bằng API thật: POST /api/attendance/verify-location
+          const serverResult = await simulateLocationVerify(
+            latitude,
+            longitude,
+            accuracy,
+            '1', // session_id — sẽ lấy từ params khi kết nối thật
+          );
 
-        const result: LocationResult = {
-          verified: withinRange,
-          latitude,
-          longitude,
-          accuracy: Math.round(accuracy),
-          address: 'Vị trí GPS hiện tại (Đang ẩn bản đồ)',
-          distance,
-          withinRange,
-        };
+          const result: LocationResult = {
+            verified: serverResult.verified,
+            latitude,
+            longitude,
+            accuracy: Math.round(accuracy),
+            distance: serverResult.distance,
+            message: serverResult.message,
+          };
 
-        setLocationResult(result);
-        setIsProcessing(false);
+          setLocationResult(result);
+          setIsProcessing(false);
 
-        if (withinRange) {
-          toast.success('Xác thực vị trí thành công!');
-          setTimeout(() => {
-            setCurrentStep('success');
-          }, 1500);
-        } else {
-          toast.error(`Vị trí của bạn đang cách phòng học ${distance}m (cho phép tối đa ${MAX_DISTANCE_METERS}m). Vui lòng di chuyển lại gần phòng học hơn.`);
+          if (serverResult.verified) {
+            toast.success('Xác thực vị trí thành công!');
+            setTimeout(() => {
+              setCurrentStep('success');
+            }, 1500);
+          } else {
+            toast.error(serverResult.message || 'Vị trí không hợp lệ. Vui lòng di chuyển lại gần phòng học.');
+          }
+        } catch (error: any) {
+          setIsProcessing(false);
+          toast.error('Lỗi kết nối server khi xác thực vị trí. Vui lòng thử lại.');
         }
       },
       (error) => {

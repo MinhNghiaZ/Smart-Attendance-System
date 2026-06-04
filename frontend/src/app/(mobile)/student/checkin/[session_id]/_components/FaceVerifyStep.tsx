@@ -11,9 +11,10 @@ const DotLottieReact = dynamic(
 import { PiCheckCircle, PiSpinner, PiLightbulb, PiWarning, PiWarningCircle, PiArrowCounterClockwise, PiBrain } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import type { FaceResult } from '../_types';
-import { parseCameraError, CameraErrorDetail } from '../_utils/cameraErrors';
+import { parseCameraError, CameraErrorDetail } from '../../../_utils/cameraErrors';
 import CameraErrorState from './CameraErrorState';
 import { CameraPolyfill } from '../../../_utils/CameraPolyfill';
+import { checkForVirtualCamera, type VirtualCameraCheckResult } from '../../../_utils/VirtualCameraGuard';
 import { useFaceDetection } from '../_hooks/useFaceDetection';
 import toast from 'react-hot-toast';
 
@@ -51,6 +52,7 @@ export default function FaceVerifyStep({
   const [facePresent, setFacePresent] = useState(false);
   const [confidence, setConfidence] = useState(0);
   const [detectionStatus, setDetectionStatus] = useState<'idle' | 'loading_model' | 'scanning' | 'detected' | 'lost'>('idle');
+  const [virtualCameraBlocked, setVirtualCameraBlocked] = useState<VirtualCameraCheckResult | null>(null);
 
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -58,16 +60,27 @@ export default function FaceVerifyStep({
 
   const currentStepInfo = VERIFY_STEPS[0];
 
-  // Khởi động camera bằng CameraPolyfill
+  // Khởi động camera bằng CameraPolyfill + kiểm tra Virtual Camera
   const startCamera = useCallback(async () => {
     try {
       setCameraError(null);
       setIsCameraReady(false);
+      setVirtualCameraBlocked(null);
       
       const stream = await CameraPolyfill.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 640 } },
         audio: false
       });
+
+      // ⚠️ SECURITY: Kiểm tra virtual camera TRƯỚC khi cho phép sử dụng
+      const vcCheck = await checkForVirtualCamera(stream);
+      if (vcCheck.isVirtual) {
+        // Dừng stream ngay lập tức
+        stream.getTracks().forEach(track => track.stop());
+        setVirtualCameraBlocked(vcCheck);
+        console.warn('[Security] Virtual camera detected:', vcCheck.suspiciousDeviceName);
+        return;
+      }
       
       streamRef.current = stream;
       if (videoRef.current) {
@@ -370,8 +383,32 @@ export default function FaceVerifyStep({
             />
           )}
 
+          {/* Virtual Camera Blocked Overlay */}
+          {virtualCameraBlocked && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-red-950/95 backdrop-blur-sm z-30 text-white px-5 text-center">
+              <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mb-4">
+                <PiWarningCircle size={40} className="text-red-400" />
+              </div>
+              <p className="font-bold text-base mb-2">Camera ảo bị chặn</p>
+              <p className="text-xs text-red-200 mb-1">Phát hiện phần mềm camera ảo:</p>
+              <p className="text-xs text-red-300 font-mono bg-red-900/50 px-3 py-1 rounded-lg mb-3">
+                {virtualCameraBlocked.suspiciousDeviceName}
+              </p>
+              <p className="text-[11px] text-red-300/70 leading-relaxed max-w-[240px]">
+                Vui lòng tắt phần mềm camera ảo (OBS, ManyCam, v.v.) và sử dụng camera thật của thiết bị.
+              </p>
+              <button
+                onClick={handleRetryCamera}
+                className="mt-4 flex items-center gap-2 px-5 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold shadow-md transition-all active:scale-95 hover:bg-red-700 cursor-pointer"
+              >
+                <PiArrowCounterClockwise className="h-4 w-4" />
+                Thử lại
+              </button>
+            </div>
+          )}
+
           {/* Model Error Overlay */}
-          {modelError && !cameraError && (
+          {modelError && !cameraError && !virtualCameraBlocked && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/90 backdrop-blur-sm z-10 text-white px-4 text-center">
               <PiBrain size={48} className="text-red-400 mb-3" />
               <p className="font-semibold text-sm mb-2">Lỗi tải AI Model</p>

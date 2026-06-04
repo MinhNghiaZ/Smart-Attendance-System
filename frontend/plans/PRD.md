@@ -27,10 +27,10 @@ Dựa trên cơ sở dữ liệu `smart_attendance` đã thiết lập, các tí
 - **Báo cáo**: Theo dõi tiến độ đi học của sinh viên trong từng lớp cụ thể.
 
 ### C. Vai trò Sinh viên (Giao diện Mobile - Ưu tiên hàng đầu)
-- **Đăng ký khuôn mặt lần đầu**: Chụp ảnh để tạo face_embedding lưu vào `student_profile`.
+- **Đăng ký khuôn mặt lần đầu**: Chụp **1 ảnh thẳng** duy nhất để tạo face_embedding lưu vào `student_profile`.
 - **Dashboard cá nhân**: Xem lịch học trong ngày và trạng thái điểm danh hiện tại.
 - **Điểm danh 2 lớp**:
-  - *Lớp 1 (Face)*: Chụp ảnh selfie tỉ lệ 1:1, gửi về Backend xử lý.
+  - *Lớp 1 (Face)*: Frontend sử dụng **MediaPipe BlazeFace** để detect khuôn mặt real-time trên camera (chỉ kiểm tra sự hiện diện). Khi có khuôn mặt, chụp ảnh selfie tỉ lệ 1:1 gửi về Backend. AI Service chạy **MiniFASNetV2** kiểm tra liveness (chống ảnh in, ảnh màn hình) rồi nhận diện khuôn mặt bằng InsightFace.
   - *Lớp 2 (Location)*: Hệ thống tự động lấy tọa độ GPS ngầm để so sánh với bán kính của room.
 - **Lịch sử học tập**: Tra cứu lại toàn bộ quá trình điểm danh cá nhân qua bảng `attendance`.
 
@@ -38,5 +38,7 @@ Dựa trên cơ sở dữ liệu `smart_attendance` đã thiết lập, các tí
 - **Thiết kế**: Font Oswald (Heading) + Inter (Body), bo góc 20px, Dark/Light theme.
 - **Icons**: Lucide React — đồng bộ toàn bộ giao diện, chuyên nghiệp.
 - **Hình ảnh**: Ảnh chụp từ Mobile sẽ được nén và resize về tỉ lệ vuông (Square) trước khi gửi để tối ưu băng thông.
+- **Face Detection (Frontend)**: Sử dụng **MediaPipe BlazeFace** (short-range) chạy trực tiếp trên trình duyệt để phát hiện khuôn mặt real-time trước khi cho phép chụp. Chỉ kiểm tra sự hiện diện khuôn mặt — KHÔNG kiểm tra danh tính hay liveness.
+- **Liveness Check (AI Service)**: **MiniFASNetV2** (Silent-Face-Anti-Spoofing) chạy trên server kiểm tra ảnh thật/giả, chống gian lận bằng ảnh in hoặc ảnh màn hình.
 - **Vị trí**: Tọa độ GPS sẽ được lấy với độ chính xác cao nhất (High Accuracy) và gửi kèm theo ID của buổi học (`session_id`).
 - **Cấu trúc code**: Mỗi route được module hóa thành `_components/`, `_hooks/`, `_types/`, `_utils/` — page.tsx chỉ là orchestrator.

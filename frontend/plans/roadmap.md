@@ -24,7 +24,8 @@
 - [x] Xây dựng Hook `useCheckin` xử lý luồng Face + GPS.
 - [x] Dashboard cá nhân: DashboardHeader, TimeStatusCard, TodaySchedule, LocationGuide.
 - [x] Luồng điểm danh 2 lớp (Face + GPS): StepIndicator, FaceVerifyStep, LocationVerifyStep, SuccessResult, CameraErrorState.
-- [x] Đăng ký khuôn mặt (`face-register`): Chụp ảnh 3 góc (thẳng/trái/phải).
+- [x] Tích hợp **MediaPipe BlazeFace** (short-range) cho face detection real-time trên camera (chỉ check sự hiện diện khuôn mặt).
+- [x] Đăng ký khuôn mặt (`face-register`): Chụp **1 ảnh thẳng** duy nhất.
 - [x] Lịch sử điểm danh (`history`): AttendanceSummary, HistoryList, bộ lọc theo trạng thái.
 - [x] Refactor `face-register/page.tsx` thành module hóa (_components/_types/_utils/_hooks).
 

@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { PiCameraSlash, PiLock, PiArrowCounterClockwise, PiWarning, PiXCircle } from 'react-icons/pi';
-import { CameraErrorDetail } from '../_utils/cameraErrors';
+import { CameraErrorDetail } from '../../../_utils/cameraErrors';
 
 interface CameraErrorStateProps {
   error: CameraErrorDetail;

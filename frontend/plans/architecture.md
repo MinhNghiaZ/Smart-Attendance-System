@@ -14,6 +14,8 @@
 - **Xử lý dữ liệu**: 
   - Ảnh khuôn mặt: Định dạng `multipart/form-data` và sử dụng `Zod` để validate dữ liệu đầu vào.
   - Excel (.xlsx): Thống nhất sử dụng thư viện **exceljs** (cho cả Frontend và Backend) để đọc và xuất file Excel.
+- **Face Detection (Frontend)**: **MediaPipe BlazeFace** (short-range) chạy trải nghiệm trên trình duyệt (WASM + GPU delegate) để phát hiện khuôn mặt real-time trước khi chụp. Chỉ kiểm tra sự hiện diện — không check danh tính hay liveness.
+- **Liveness Check (AI Service)**: **MiniFASNetV2** (Silent-Face-Anti-Spoofing, ONNX ~1.7MB) chạy trên server để kiểm tra ảnh thật/giả (chống ảnh in, ảnh màn hình).
 - **Triển khai**: Docker để nhất quán môi trường phát triển và vận hành.
 
 ## 2. Cấu trúc Thư mục Admin (Đã tái cấu trúc)
@@ -87,11 +89,11 @@ src/app/(mobile)/student/
 ├── face-register/
 │   ├── page.tsx              # Orchestrator (đã refactor)
 │   ├── _types/index.ts       # FaceRegisterStep, FaceRegisterState
-│   ├── _utils/index.ts       # REGISTER_STEPS, CAPTURE_DELAY_MS
-│   ├── _hooks/index.ts       # useFaceRegister (state machine 3 bước)
+│   ├── _utils/index.ts       # REGISTER_STEPS (1 bước: thẳng), CAPTURE_DELAY_MS
+│   ├── _hooks/index.ts       # useFaceRegister (state machine 1 bước)
 │   └── _components/
-│       ├── StepProgress.tsx       # Thanh tiến trình 3 bước
-│       ├── CameraFrame.tsx        # Khung camera + instruction + nút chụp
+│       ├── StepProgress.tsx       # Thanh tiến trình
+│       ├── CameraFrame.tsx        # Khung camera + MediaPipe face detection + nút chụp
 │       └── SuccessState.tsx       # Kết quả thành công + actions
 │
 └── history/
@@ -121,9 +123,34 @@ src/context/
 ```
 
 ## 4. Chiến lược xử lý Dữ liệu Đặc thù & Bảo mật
-- **Bảo mật Tọa độ**: Ẩn toàn bộ thông tin về bán kính phòng học (radius) ở phía Front-end để ngăn chặn hành vi gian lận (cheat) tọa độ. Tọa độ client sẽ được gửi nguyên bản lên server để xác thực ngầm.
+- **Bảo mật Tọa độ GPS (Server-only Validation)**:
+  - Client chỉ thu thập raw `{latitude, longitude, accuracy}` từ browser → gửi nguyên bản lên server.
+  - Server tự truy vấn tọa độ phòng học + radius từ DB → tính khoảng cách (Haversine) → accept/reject.
+  - ⚠️ Client **KHÔNG ĐƯỢC** biết tọa độ phòng hay bán kính cho phép (tránh reverse engineering).
+  - ⚠️ Client **KHÔNG ĐƯỢC** tự tính distance hay validate withinRange (tránh Console inject bypass).
 - **Tối ưu Băng thông**: Tự động nén ảnh và crop ảnh ở client-side (square ratio 1:1) trước khi truyền tải qua request `multipart/form-data`.
 - **Bảo mật Phân quyền**: Sử dụng Next.js Middleware chặn/chuyển hướng các request truy cập trái phép dựa trên `role_id` trích xuất từ JWT token ở HttpOnly Cookie.
+- **Virtual Camera Guard (Frontend)**:
+  - Utility `VirtualCameraGuard.ts` quét `enumerateDevices()` + stream track label để phát hiện virtual camera.
+  - Blacklist 20+ từ khóa: OBS, ManyCam, CamTwist, XSplit, Snap Camera, DroidCam, FaceRig, ...
+  - Nếu phát hiện → dừng stream ngay lập tức → hiển thị overlay cảnh báo → block chụp ảnh.
+  - Tích hợp vào cả 2 luồng: **Checkin** (`FaceVerifyStep.tsx`) và **Face Register** (`CameraFrame.tsx`).
+  - ⚠️ Hạn chế: Attacker có thể rename device (cần kết hợp server-side liveness).
+- **Face Detection (Frontend — MediaPipe BlazeFace)**:
+  - Sử dụng `@mediapipe/tasks-vision` (WASM + GPU delegate) chạy trực tiếp trên trình duyệt.
+  - Model `blaze_face_short_range` (float16) tải từ CDN.
+  - Chạy ở chế độ `VIDEO` để detect real-time trên camera stream.
+  - Chỉ kiểm tra **sự hiện diện khuôn mặt** (face detected + confidence) — KHÔNG kiểm tra danh tính hay liveness.
+  - Cho phép chụp ảnh khi confidence > 0.5.
+- **Liveness Check (AI Service — MiniFASNetV2)**:
+  - Chạy trên AI Service (FastAPI + ONNX Runtime).
+  - Kiểm tra ảnh thật/giả (chống ảnh in, ảnh màn hình) trước khi nhận diện khuôn mặt.
+  - Nếu FAKE → reject 403 Forbidden.
+- **Nguyên tắc bảo mật cốt lõi**:
+  - ⚠️ Mọi validation logic (GPS, face match, liveness) PHẢI chạy trên server. Client chỉ là UI.
+  - ⚠️ KHÔNG BAO GIỜ tin tưởng dữ liệu từ client mà không verify ở server.
+  - ⚠️ Student ID trích xuất từ JWT token, KHÔNG nhận từ request body (chống impersonation).
 - **Tách biệt Xử lý File Excel (.xlsx)**:
   - *Xuất báo cáo (Export)*: Xử lý trực tiếp ở Client-side (Frontend) thông qua thư viện `exceljs` để giảm tải cho server. Dữ liệu thô JSON nhận từ API sẽ được định dạng đẹp mắt (tô màu theo chuyên cần, căn chỉnh độ rộng cột, tạo tiêu đề) và lưu về máy khách hàng.
   - *Nhập dữ liệu (Import)*: Gửi file dạng `.xlsx` lên Server-side (Backend NestJS). Backend sử dụng `exceljs` để đọc dữ liệu, kiểm tra hợp lệ toàn bộ file trước khi thực hiện bulk insert/update vào database nhằm tránh dữ liệu rác. Dùng chung một cấu trúc cột giống file Export để làm template.
+

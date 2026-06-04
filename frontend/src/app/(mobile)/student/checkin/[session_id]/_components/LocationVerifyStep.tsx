@@ -98,6 +98,9 @@ export default function LocationVerifyStep({
               <p className="text-xs text-gray-500 mt-0.5">
                 Độ chính xác GPS: {result.accuracy}m
               </p>
+              <p className={`text-xs mt-0.5 font-medium ${isVerified ? 'text-emerald-600' : 'text-red-500'}`}>
+                {result.message}
+              </p>
             </div>
           </div>
         </motion.div>

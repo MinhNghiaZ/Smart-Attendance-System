@@ -10,9 +10,10 @@ const DotLottieReact = dynamic(
 
 import { motion } from 'framer-motion';
 import type { FaceRegisterStep } from '../_types';
-import { parseCameraError, CameraErrorDetail } from '../_utils/cameraErrors';
+import { parseCameraError, CameraErrorDetail } from '../../_utils/cameraErrors';
 import CameraErrorState from './CameraErrorState';
 import { CameraPolyfill } from '../../_utils/CameraPolyfill';
+import { checkForVirtualCamera, type VirtualCameraCheckResult } from '../../_utils/VirtualCameraGuard';
 
 interface CameraFrameProps {
   activeStep: FaceRegisterStep;
@@ -89,17 +90,28 @@ export default function CameraFrame({
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<CameraErrorDetail | null>(null);
   const [facePresent, setFacePresent] = useState(false);
+  const [virtualCameraBlocked, setVirtualCameraBlocked] = useState<VirtualCameraCheckResult | null>(null);
 
-  // Khởi động camera bằng CameraPolyfill
+  // Khởi động camera bằng CameraPolyfill + kiểm tra Virtual Camera
   const startCamera = useCallback(async () => {
     try {
       setCameraError(null);
       setIsCameraReady(false);
+      setVirtualCameraBlocked(null);
       
       const stream = await CameraPolyfill.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 640 } },
         audio: false
       });
+
+      // ⚠️ SECURITY: Kiểm tra virtual camera TRƯỚC khi cho phép sử dụng
+      const vcCheck = await checkForVirtualCamera(stream);
+      if (vcCheck.isVirtual) {
+        stream.getTracks().forEach(track => track.stop());
+        setVirtualCameraBlocked(vcCheck);
+        console.warn('[Security] Virtual camera detected:', vcCheck.suspiciousDeviceName);
+        return;
+      }
       
       streamRef.current = stream;
       if (videoRef.current) {
@@ -206,6 +218,29 @@ export default function CameraFrame({
             <CameraErrorState error={cameraError} onRetry={handleRetryCamera} />
           )}
 
+          {/* Virtual Camera Blocked */}
+          {virtualCameraBlocked && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-red-950/95 backdrop-blur-sm z-30 text-white px-5 text-center">
+              <div className="w-14 h-14 rounded-full bg-red-500/20 flex items-center justify-center mb-3">
+                <span className="text-3xl">⛔</span>
+              </div>
+              <p className="font-bold text-sm mb-1.5">Camera ảo bị chặn</p>
+              <p className="text-[11px] text-red-200 mb-1">Phát hiện:</p>
+              <p className="text-[11px] text-red-300 font-mono bg-red-900/50 px-2.5 py-1 rounded-lg mb-2.5">
+                {virtualCameraBlocked.suspiciousDeviceName}
+              </p>
+              <p className="text-[10px] text-red-300/70 leading-relaxed max-w-[220px] mb-3">
+                Tắt phần mềm camera ảo và sử dụng camera thật.
+              </p>
+              <button
+                onClick={handleRetryCamera}
+                className="px-4 py-1.5 rounded-xl bg-red-600 text-white text-xs font-semibold transition-all active:scale-95 hover:bg-red-700 cursor-pointer"
+              >
+                Thử lại
+              </button>
+            </div>
+          )}
+
           {/* Video Stream */}
           {!cameraError && (
             <video
@@ -273,9 +308,9 @@ export default function CameraFrame({
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4 }}
         onClick={capturePhoto}
-        disabled={isCapturing || !isCameraReady || !!cameraError || !facePresent}
+        disabled={isCapturing || !isCameraReady || !!cameraError || !facePresent || !!virtualCameraBlocked}
         className={`w-full rounded-2xl py-4 text-base font-bold text-white shadow-lg transition-all duration-300 active:scale-[0.97] ${
-          isCapturing || !isCameraReady || !!cameraError || !facePresent
+          isCapturing || !isCameraReady || !!cameraError || !facePresent || !!virtualCameraBlocked
             ? 'bg-gray-300 shadow-none cursor-not-allowed text-gray-500'
             : 'bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] shadow-blue-300/40 hover:shadow-xl'
         }`}

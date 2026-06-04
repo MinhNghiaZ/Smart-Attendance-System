@@ -1,4 +1,4 @@
-import type { SessionInfo, FaceResult, LocationResult } from '../_types';
+import type { SessionInfo } from '../_types';
 
 export const MOCK_SESSION: SessionInfo = {
   session_id: '1',
@@ -8,22 +8,32 @@ export const MOCK_SESSION: SessionInfo = {
   end_time: '09:30',
 };
 
-export function simulateFaceVerify(): Promise<FaceResult> {
+/**
+ * Giả lập API call gửi GPS lên server để xác thực vị trí.
+ * Server sẽ tự lấy tọa độ phòng học từ DB và tính khoảng cách (Haversine).
+ * Client KHÔNG ĐƯỢC biết tọa độ phòng hay bán kính cho phép.
+ *
+ * Khi kết nối API thật: thay bằng fetch('/api/attendance/verify-location', ...)
+ */
+export function simulateLocationVerify(
+  latitude: number,
+  longitude: number,
+  accuracy: number,
+  sessionId: string,
+): Promise<{
+  verified: boolean;
+  distance: number;
+  message: string;
+}> {
   return new Promise((resolve) => {
     setTimeout(() => {
+      // Mock response giả lập từ server
+      // Trong production, server sẽ trả kết quả thật
       resolve({
         verified: true,
-        confidence: 0.98,
-        message: 'Khuôn mặt hợp lệ',
+        distance: 45,
+        message: 'Vị trí hợp lệ',
       });
-    }, 2000);
+    }, 1500);
   });
 }
-
-// Giả lập tọa độ của trường đại học Quốc tế Miền Đông (EIU)
-export const CLASSROOM_COORDS = {
-  latitude: 11.053074,
-  longitude: 106.667233,
-};
-
-export const MAX_DISTANCE_METERS = 500;
