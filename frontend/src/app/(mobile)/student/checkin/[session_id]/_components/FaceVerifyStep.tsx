@@ -8,12 +8,13 @@ const DotLottieReact = dynamic(
   { ssr: false }
 );
 
-import { PiCheckCircle, PiSpinner, PiLightbulb, PiWarning, PiWarningCircle, PiArrowCounterClockwise } from 'react-icons/pi';
+import { PiCheckCircle, PiSpinner, PiLightbulb, PiWarning, PiWarningCircle, PiArrowCounterClockwise, PiBrain } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import type { FaceResult } from '../_types';
 import { parseCameraError, CameraErrorDetail } from '../_utils/cameraErrors';
 import CameraErrorState from './CameraErrorState';
 import { CameraPolyfill } from '../../../_utils/CameraPolyfill';
+import { useFaceDetection } from '../_hooks/useFaceDetection';
 import toast from 'react-hot-toast';
 
 interface FaceVerifyStepProps {
@@ -23,54 +24,7 @@ interface FaceVerifyStepProps {
   result: FaceResult | null;
 }
 
-/**
- * Thuật toán phát hiện khuôn mặt bằng phân tích mật độ màu da và độ sáng pixel
- */
-function detectFacePresence(video: HTMLVideoElement): boolean {
-  const canvas = document.createElement('canvas');
-  const size = 120;
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return false;
-
-  const vw = video.videoWidth;
-  const vh = video.videoHeight;
-  if (vw === 0 || vh === 0) return false;
-
-  // Lấy vùng khung trung tâm lớn hơn để yêu cầu mặt chiếm > 50%
-  const sx = (vw - vw * 0.6) / 2;
-  const sy = (vh - vh * 0.6) / 2;
-  const sw = vw * 0.6;
-  const sh = vh * 0.6;
-
-  ctx.drawImage(video, sx, sy, sw, sh, 0, 0, size, size);
-  const imageData = ctx.getImageData(0, 0, size, size);
-  const data = imageData.data;
-
-  let totalBrightness = 0;
-  let skinPixels = 0;
-  const pixelCount = size * size;
-
-  for (let i = 0; i < data.length; i += 16) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
-    const brightness = (r + g + b) / 3;
-    totalBrightness += brightness;
-
-    if (r > 60 && g > 40 && b > 20 && r > g && r > b && (r - g) > 10 && brightness > 50 && brightness < 230) {
-      skinPixels++;
-    }
-  }
-
-  const sampledPixels = Math.floor(pixelCount / 4);
-  const avgBrightness = totalBrightness / sampledPixels;
-  const skinRatio = skinPixels / sampledPixels;
-
-  // Khuôn mặt phải chiếm trên 50% khung hình
-  return avgBrightness > 40 && avgBrightness < 240 && skinRatio > 0.50;
-}
+// detectFacePresence() đã được thay thế bằng MediaPipe FaceDetector (useFaceDetection hook)
 
 const VERIFY_STEPS = [
   { id: 1, label: 'Nhìn thẳng', instruction: 'Hãy nhìn thẳng vào giữa khung tròn' },
@@ -86,13 +40,17 @@ export default function FaceVerifyStep({
   const isFailed = result !== null && result.verified === false;
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+
+  // MediaPipe face detection hook
+  const { detectFace, isModelLoaded, modelError } = useFaceDetection();
   
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<CameraErrorDetail | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [facePresent, setFacePresent] = useState(false);
-  const [detectionStatus, setDetectionStatus] = useState<'idle' | 'scanning' | 'detected' | 'lost'>('idle');
+  const [confidence, setConfidence] = useState(0);
+  const [detectionStatus, setDetectionStatus] = useState<'idle' | 'loading_model' | 'scanning' | 'detected' | 'lost'>('idle');
 
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -117,7 +75,7 @@ export default function FaceVerifyStep({
         videoRef.current.onloadedmetadata = () => {
           videoRef.current?.play().then(() => {
             setIsCameraReady(true);
-            setDetectionStatus('scanning');
+            setDetectionStatus(isModelLoaded ? 'scanning' : 'loading_model');
           }).catch(err => {
             setCameraError(parseCameraError(err));
             setDetectionStatus('idle');
@@ -141,29 +99,37 @@ export default function FaceVerifyStep({
     };
   }, [startCamera]);
 
-  // Vòng lặp phát hiện sự hiện diện của khuôn mặt
+  // Khi model loaded sau khi camera đã sẵn sàng → chuyển sang scanning
   useEffect(() => {
-    if (!isCameraReady || isVerified || isFailed || isUploading || isProcessing || cameraError) return;
+    if (isModelLoaded && isCameraReady && detectionStatus === 'loading_model') {
+      setDetectionStatus('scanning');
+    }
+  }, [isModelLoaded, isCameraReady, detectionStatus]);
+
+  // Vòng lặp phát hiện khuôn mặt bằng MediaPipe
+  useEffect(() => {
+    if (!isCameraReady || !isModelLoaded || isVerified || isFailed || isUploading || isProcessing || cameraError) return;
 
     detectionIntervalRef.current = setInterval(() => {
       const video = videoRef.current;
       if (!video || video.readyState < 2) return;
 
-      const present = detectFacePresence(video);
-      setFacePresent(present);
-    }, 400);
+      const result = detectFace(video);
+      setFacePresent(result.faceDetected);
+      setConfidence(result.confidence);
+    }, 200); // MediaPipe nhanh → check 200ms (5fps)
 
     return () => {
       if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     };
-  }, [isCameraReady, isVerified, isFailed, isUploading, isProcessing, cameraError]);
+  }, [isCameraReady, isModelLoaded, isVerified, isFailed, isUploading, isProcessing, cameraError, detectFace]);
 
   // Điều khiển đếm ngược chụp ảnh tự động dựa trên hiện diện khuôn mặt
   useEffect(() => {
     if (!isCameraReady || isVerified || isFailed || isUploading || isProcessing) return;
 
     if (facePresent) {
-      if (detectionStatus === 'idle' || detectionStatus === 'scanning' || detectionStatus === 'lost') {
+      if (detectionStatus === 'idle' || detectionStatus === 'scanning' || detectionStatus === 'loading_model' || detectionStatus === 'lost') {
         setDetectionStatus('detected');
         startCountdown(); // Reset và đếm lại từ đầu khi có mặt
       }
@@ -226,6 +192,7 @@ export default function FaceVerifyStep({
     setIsCameraReady(false);
     setDetectionStatus('idle');
     setFacePresent(false);
+    setConfidence(0);
     setCountdown(null);
     countdownValueRef.current = 3;
     if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
@@ -237,6 +204,7 @@ export default function FaceVerifyStep({
     setIsUploading(false);
     setDetectionStatus('scanning');
     setFacePresent(false);
+    setConfidence(0);
     setCountdown(null);
     countdownValueRef.current = 3;
   };
@@ -309,10 +277,13 @@ export default function FaceVerifyStep({
     if (detectionStatus === 'detected' && countdown !== null && countdown <= 1) return '#10b981'; // Nháy xanh lá ở giây cuối
     if (detectionStatus === 'detected') return '#3b82f6';   // Xanh dương khi phát hiện thấy mặt
     if (detectionStatus === 'scanning') return '#f59e0b';   // Màu cam khi đang quét
+    if (detectionStatus === 'loading_model') return '#8b5cf6'; // Tím khi đang tải model
     return '#ffffff';
   };
 
   const getTitleText = () => {
+    if (modelError) return 'Không thể tải AI Model';
+    if (detectionStatus === 'loading_model') return 'Đang tải AI Model...';
     if (detectionStatus === 'lost') return 'Khuôn mặt đã rời khung hình!';
     if (detectionStatus === 'detected') return `Đang quét góc: ${currentStepInfo.label} ✓`;
     if (detectionStatus === 'scanning') return `Đang quét góc: ${currentStepInfo.label}...`;
@@ -320,13 +291,20 @@ export default function FaceVerifyStep({
   };
 
   const getSubtitleText = () => {
+    if (modelError) return 'Vui lòng kiểm tra kết nối mạng và thử lại';
+    if (detectionStatus === 'loading_model') return 'Lần đầu có thể mất vài giây...';
     if (detectionStatus === 'lost') return 'Hãy đưa khuôn mặt trở lại khung viền';
-    if (detectionStatus === 'detected') return `Giữ yên! Tự động chụp sau ${countdown ?? 3}s...`;
+    if (detectionStatus === 'detected') {
+      const pct = Math.round(confidence * 100);
+      return `Giữ yên! Tự động chụp sau ${countdown ?? 3}s... (${pct}%)`;
+    }
     if (detectionStatus === 'scanning') return currentStepInfo.instruction;
     return 'Đang chuẩn bị camera...';
   };
 
   const getSubtitleClass = () => {
+    if (modelError) return 'text-red-500';
+    if (detectionStatus === 'loading_model') return 'text-violet-500 animate-pulse';
     if (detectionStatus === 'lost') return 'text-red-500 animate-pulse';
     if (detectionStatus === 'detected') return 'text-emerald-500';
     if (detectionStatus === 'scanning') return 'text-amber-500 animate-pulse';
@@ -392,15 +370,47 @@ export default function FaceVerifyStep({
             />
           )}
 
+          {/* Model Error Overlay */}
+          {modelError && !cameraError && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/90 backdrop-blur-sm z-10 text-white px-4 text-center">
+              <PiBrain size={48} className="text-red-400 mb-3" />
+              <p className="font-semibold text-sm mb-2">Lỗi tải AI Model</p>
+              <p className="text-xs text-gray-400">{modelError}</p>
+            </div>
+          )}
+
           {/* Face Overlay Guideline - oval outline or profile guide */}
-          {!isVerified && !isFailed && !cameraError && (
+          {!isVerified && !isFailed && !cameraError && !modelError && (
             <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
               {/* Dynamic Lottie Animation Overlay based on step */}
-              {isCameraReady && (
+              {isCameraReady && isModelLoaded && (
                 <div className={`absolute w-[260px] h-[300px] transition-opacity duration-500 pointer-events-none ${detectionStatus === 'scanning' ? 'opacity-90' : detectionStatus === 'detected' ? 'opacity-100' : 'opacity-40'}`}>
                   <DotLottieReact src="/lottie/face-straight.json" loop autoplay className="w-full h-full drop-shadow-md" />
                 </div>
               )}
+
+              {/* Model loading indicator */}
+              {isCameraReady && detectionStatus === 'loading_model' && (
+                <div className="absolute flex flex-col items-center gap-2">
+                  <PiBrain size={32} className="text-violet-400 animate-pulse" />
+                  <span className="text-xs text-violet-300 font-medium">
+                    Đang tải MediaPipe...
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Confidence badge */}
+          {detectionStatus === 'detected' && !isUploading && !isProcessing && !isVerified && (
+            <div className="absolute top-3 left-3 z-10">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="bg-blue-600/80 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-lg"
+              >
+                {Math.round(confidence * 100)}% chính xác
+              </motion.div>
             </div>
           )}
 
@@ -489,7 +499,15 @@ export default function FaceVerifyStep({
         </div>
       </div>
 
-      {/* Removed the 3 preview slots */}
+      {/* AI Engine badge */}
+      <div className="w-full flex justify-center mb-3">
+        <div className="inline-flex items-center gap-1.5 bg-violet-50 border border-violet-100 rounded-full px-3 py-1">
+          <PiBrain size={12} className="text-violet-500" />
+          <span className="text-[11px] font-medium text-violet-600">
+            MediaPipe BlazeFace • {isModelLoaded ? 'Sẵn sàng' : modelError ? 'Lỗi' : 'Đang tải...'}
+          </span>
+        </div>
+      </div>
 
       {/* Verified badge */}
       {isVerified && (
