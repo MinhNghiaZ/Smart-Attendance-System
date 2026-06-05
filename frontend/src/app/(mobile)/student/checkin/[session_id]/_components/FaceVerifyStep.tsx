@@ -437,7 +437,7 @@ export default function FaceVerifyStep({
                 <div className="absolute flex flex-col items-center gap-2">
                   <PiBrain size={32} className="text-violet-400 animate-pulse" />
                   <span className="text-xs text-violet-300 font-medium">
-                    {language === 'vi' ? 'Đang tải MediaPipe...' : 'Loading MediaPipe...'}
+                    {language === 'vi' ? 'Đang tải hệ thống...' : 'Loading system...'}
                   </span>
                 </div>
               )}
@@ -547,7 +547,7 @@ export default function FaceVerifyStep({
         <div className="inline-flex items-center gap-1.5 bg-violet-50 border border-violet-100 rounded-full px-3 py-1">
           <PiBrain size={12} className="text-violet-500" />
           <span className="text-[11px] font-medium text-violet-600">
-            {t("faceSystem")} • {isModelLoaded ? t("ready") : modelError ? t("error") : t("loading")}
+            {t("faceSystem")}
           </span>
         </div>
       </div>

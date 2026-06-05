@@ -15,6 +15,10 @@
 - [x] Tái cấu trúc (Refactor): Tách toàn bộ code thành _components/_hooks/_types/_utils.
 - [x] Trang Môn học & Học kỳ (`/admin/subjects`): Giao diện danh sách, tab chuyển đổi, tìm kiếm (mock data).
 - [x] Trang Phòng học & GPS (`/admin/rooms`): Giao diện danh sách phòng, tọa độ GPS (mock data).
+- [x] Tích hợp **Hệ thống chuyển đổi ngôn ngữ (i18n)** cho tất cả các trang giao diện Quản trị.
+- [x] Tinh chỉnh Header: Tích hợp nút đổi ngôn ngữ, loại bỏ nút thông báo, thay thế dropdown profile bằng nút Đăng xuất (Logout) trực tiếp.
+- [x] Cải tiến Thanh tìm kiếm Header: Tìm kiếm lớp học (Mã môn) & Người dùng (Họ tên, MSSV, Email) và hiển thị tối đa 3 kết quả chính xác nhất, hỗ trợ nhấp để chuyển hướng nhanh.
+- [x] Cập nhật Logo EIU căn giữa duy nhất ở chân Sidebar Admin.
 - [ ] Trang Cài đặt (`/admin/settings`): Cấu hình hệ thống.
 - [ ] Kết nối API thực tế: Thay thế mock data bằng TanStack Query + backend endpoints.
 - [ ] Tích hợp biểu đồ Recharts cho Dashboard phân tích chuyên cần.
@@ -24,10 +28,11 @@
 - [x] Xây dựng Hook `useCheckin` xử lý luồng Face + GPS.
 - [x] Dashboard cá nhân: DashboardHeader, TimeStatusCard, TodaySchedule, LocationGuide.
 - [x] Luồng điểm danh 2 lớp (Face + GPS): StepIndicator, FaceVerifyStep, LocationVerifyStep, SuccessResult, CameraErrorState.
-- [x] Tích hợp **MediaPipe BlazeFace** (short-range) cho face detection real-time trên camera (chỉ check sự hiện diện khuôn mặt).
+- [x] Tích hợp **Hệ thống kiểm tra khuôn mặt** (short-range) cho face detection real-time trên camera (chỉ check sự hiện diện khuôn mặt).
 - [x] Đăng ký khuôn mặt (`face-register`): Chụp **1 ảnh thẳng** duy nhất.
 - [x] Lịch sử điểm danh (`history`): AttendanceSummary, HistoryList, bộ lọc theo trạng thái.
 - [x] Refactor `face-register/page.tsx` thành module hóa (_components/_types/_utils/_hooks).
+- [x] Tích hợp **Hệ thống chuyển đổi ngôn ngữ (i18n)** cho giao diện Sinh viên (Mobile) bao gồm trang Lịch sử, Đăng ký khuôn mặt, Điểm danh & Xác thực vị trí (không đề cập tên công nghệ cụ thể).
 
 ## Giai đoạn 4: Tích hợp & Kiểm thử logic 2 lớp
 - [ ] Kết nối API gửi ảnh dưới dạng Multipart/form-data và dữ liệu tọa độ.

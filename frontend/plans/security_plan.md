@@ -11,7 +11,7 @@
 │                    FRONTEND (Next.js)                         │
 │                                                              │
 │  ┌─────────────┐  ┌──────────────┐  ┌────────────────────┐  │
-│  │ JWT Cookie  │  │ Virtual Cam  │  │ MediaPipe BlazeFace│  │
+│  │ JWT Cookie  │  │ Virtual Cam  │  │ Face Verification  │  │
 │  │ Middleware  │  │    Guard     │  │  (face detect only)│  │
 │  │   (RBAC)    │  │              │  │                    │  │
 │  └──────┬──────┘  └──────┬───────┘  └────────┬───────────┘  │
@@ -88,7 +88,7 @@
 
 | Biện pháp | Trạng thái | File liên quan | Ghi chú |
 |---|---|---|---|
-| MediaPipe BlazeFace (FE face detect) | ✅ Đã implement | [useFaceDetection.ts](file:///c:/Users/Maytinh/Desktop/Smart-Attendance-System/frontend/src/app/(mobile)/student/checkin/[session_id]/_hooks/useFaceDetection.ts) | Chỉ check sự hiện diện, không check danh tính |
+| Face Detection (FE face detect) | ✅ Đã implement | [useFaceDetection.ts](file:///c:/Users/Maytinh/Desktop/Smart-Attendance-System/frontend/src/app/(mobile)/student/checkin/[session_id]/_hooks/useFaceDetection.ts) | Chỉ check sự hiện diện, không check danh tính |
 | MiniFASNetV2 (liveness check) | ✅ Đã implement (AI Service) | `ai-service/app/antispoof_engine.py` | Chống ảnh in (~99%), screen replay (~97%) |
 | InsightFace recognition | ✅ Đã implement (AI Service) | `ai-service/app/face_engine.py` | 512-d embedding, buffalo_l model |
 | Virtual Camera Guard | ✅ Đã implement (FE) | [VirtualCameraGuard.ts](file:///c:/Users/Maytinh/Desktop/Smart-Attendance-System/frontend/src/app/(mobile)/student/_utils/VirtualCameraGuard.ts) | Blacklist 20+ từ khóa |
@@ -102,8 +102,8 @@
 | Khuôn mặt không trong khung | ✅ `detectionStatus='lost'` → viền đỏ + icon cảnh báo + text "Khuôn mặt đã rời khung hình!" | Có UI |
 | Khuôn mặt đang quét | ✅ `detectionStatus='scanning'` → viền cam + text "Đang quét..." | Có UI |
 | Khuôn mặt phát hiện thành công | ✅ `detectionStatus='detected'` → viền xanh + countdown + confidence badge | Có UI |
-| MediaPipe model đang tải | ✅ Overlay tím "Đang tải MediaPipe..." | Có UI |
-| MediaPipe model lỗi | ✅ Overlay đỏ "Lỗi tải AI Model" + error message | Có UI |
+| AI Model đang tải | ✅ Overlay tím "Đang tải hệ thống..." | Có UI |
+| AI Model lỗi | ✅ Overlay đỏ "Lỗi tải AI Model" + error message | Có UI |
 | **Virtual camera bị chặn** | ✅ Overlay đỏ "Camera ảo bị chặn" + tên device + nút Thử lại | Có UI |
 | Camera bị từ chối quyền | ✅ `CameraErrorState` → "Chưa cấp quyền Camera" + hướng dẫn | Có UI |
 | Camera không tìm thấy | ✅ `CameraErrorState` → "Không tìm thấy Camera" | Có UI |

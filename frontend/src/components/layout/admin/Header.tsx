@@ -1,8 +1,11 @@
 "use client";
-import { PiList, PiBell, PiMagnifyingGlass, PiSun, PiMoon, PiSignOut } from 'react-icons/pi';
+import { useState } from 'react';
+import { PiList, PiMagnifyingGlass, PiSun, PiMoon, PiSignOut } from 'react-icons/pi';
 import { useTheme } from './AdminLayoutWrapper';
 import { useLanguage } from '@/context/LanguageContext';
 import { useRouter } from 'next/navigation';
+import { ALL_CLASSES } from '@/app/(desktop)/admin/classes/_utils';
+import { MOCK_USERS } from '@/app/(desktop)/admin/users/_utils';
 
 interface HeaderProps {
   toggleSidebar: () => void;
@@ -13,6 +16,40 @@ export default function Header({ toggleSidebar }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
   const router = useRouter();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showDropdown, setShowDropdown] = useState(false);
+
+  const getSearchResults = () => {
+    if (!searchQuery.trim()) return [];
+    const q = searchQuery.toLowerCase();
+    
+    const matchedClasses = ALL_CLASSES.filter(c => 
+      c.id.toLowerCase().includes(q) || 
+      c.name.toLowerCase().includes(q)
+    ).map(c => ({
+      type: 'class' as const,
+      id: c.id,
+      name: c.name,
+      code: c.id,
+    }));
+
+    const matchedUsers = MOCK_USERS.filter(u => 
+      u.name.toLowerCase().includes(q) || 
+      u.mssv.toLowerCase().includes(q) || 
+      u.email.toLowerCase().includes(q)
+    ).map(u => ({
+      type: 'user' as const,
+      id: u.id,
+      name: u.name,
+      mssv: u.mssv,
+      email: u.email,
+    }));
+
+    return [...matchedClasses, ...matchedUsers].slice(0, 3);
+  };
+
+  const results = getSearchResults();
 
   return (
     <header className="h-[72px] bg-surface-card border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-10 sticky top-0 trans-color">
@@ -25,13 +62,69 @@ export default function Header({ toggleSidebar }: HeaderProps) {
         </button>
 
         {/* Search Bar */}
-        <div className="hidden md:flex items-center bg-surface-input rounded-2xl px-5 py-2.5 w-72 lg:w-96 trans-all focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-accent/30 focus-within:shadow-md border border-surface-border focus-within:border-accent/20">
-          <PiMagnifyingGlass className="text-text-muted mr-3 flex-shrink-0" size={18} />
-          <input
-            type="text"
-            placeholder={t("adminHeaderSearch")}
-            className="bg-transparent border-none outline-none text-sm w-full text-text-primary placeholder-text-muted"
-          />
+        <div className="relative hidden md:block">
+          <div className="flex items-center bg-surface-input rounded-2xl px-5 py-2.5 w-72 lg:w-96 trans-all focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-accent/30 focus-within:shadow-md border border-surface-border focus-within:border-accent/20">
+            <PiMagnifyingGlass className="text-text-muted mr-3 flex-shrink-0" size={18} />
+            <input
+              type="text"
+              placeholder={t("adminHeaderSearch")}
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setShowDropdown(true);
+              }}
+              onFocus={() => setShowDropdown(true)}
+              className="bg-transparent border-none outline-none text-sm w-full text-text-primary placeholder-text-muted"
+            />
+          </div>
+
+          {/* Search Dropdown */}
+          {showDropdown && searchQuery && (
+            <>
+              {/* Overlay to close dropdown on click outside */}
+              <div 
+                className="fixed inset-0 z-30" 
+                onClick={() => setShowDropdown(false)} 
+              />
+              <div className="absolute top-[52px] left-0 w-full bg-surface-card border border-surface-border rounded-2xl shadow-xl z-40 overflow-hidden py-2 animate-fade-in-up">
+                {results.length === 0 ? (
+                  <div className="px-5 py-3 text-xs text-text-muted font-medium">
+                    {language === 'vi' ? 'Không tìm thấy kết quả' : 'No results found'}
+                  </div>
+                ) : (
+                  results.map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setShowDropdown(false);
+                        setSearchQuery('');
+                        if (item.type === 'class') {
+                          router.push(`/admin/classes/${item.code}`);
+                        } else {
+                          router.push(`/admin/users?select=${item.id}`);
+                        }
+                      }}
+                      className="w-full text-left px-5 py-2.5 hover:bg-surface-card-hover flex flex-col cursor-pointer border-b border-surface-border/30 last:border-0"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold text-text-primary">
+                          {item.name}
+                        </span>
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-accent/10 text-accent">
+                          {item.type === 'class' 
+                            ? (language === 'vi' ? 'Lớp học' : 'Class') 
+                            : (language === 'vi' ? 'Người dùng' : 'User')}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-text-muted mt-0.5 font-medium">
+                        {item.type === 'class' ? item.code : `${item.mssv} • ${item.email}`}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -59,11 +152,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
           {theme === 'light' ? <PiMoon size={20} /> : <PiSun size={20} />}
         </button>
 
-        {/* Notifications */}
-        <button className="relative p-2.5 text-text-muted hover:text-accent trans-color rounded-2xl hover:bg-accent/5">
-          <PiBell size={20} />
-          <span className="absolute top-2 right-2.5 w-2.5 h-2.5 bg-sp-absent rounded-full border-2 border-surface-card animate-pulse"></span>
-        </button>
+
 
         <div className="w-px h-8 bg-surface-border hidden sm:block"></div>
 

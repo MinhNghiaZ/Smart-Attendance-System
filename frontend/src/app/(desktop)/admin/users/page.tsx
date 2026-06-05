@@ -2,10 +2,12 @@
 import { PiMagnifyingGlass, PiUserPlus } from 'react-icons/pi';
 import clsx from 'clsx';
 
+import { useEffect } from 'react';
 import { useUserFilter, useUserPanel } from './_hooks';
 import UsersTable from './_components/UsersTable';
 import UserDetailPanel from './_components/UserDetailPanel';
 import { useLanguage } from '@/context/LanguageContext';
+import { MOCK_USERS } from './_utils';
 
 export default function UsersPage() {
   const { t } = useLanguage();
@@ -14,6 +16,19 @@ export default function UsersPage() {
     selectedUser, panelOpen, editName, setEditName, editSubjects,
     openPanel, closePanel, addSubject, removeSubject,
   } = useUserPanel();
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const selectId = params.get('select');
+      if (selectId) {
+        const user = MOCK_USERS.find(u => u.id === selectId);
+        if (user) {
+          openPanel(user);
+        }
+      }
+    }
+  }, [openPanel]);
 
   return (
     <div className="space-y-6 relative">

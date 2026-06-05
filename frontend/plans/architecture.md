@@ -14,7 +14,7 @@
 - **Xử lý dữ liệu**: 
   - Ảnh khuôn mặt: Định dạng `multipart/form-data` và sử dụng `Zod` để validate dữ liệu đầu vào.
   - Excel (.xlsx): Thống nhất sử dụng thư viện **exceljs** (cho cả Frontend và Backend) để đọc và xuất file Excel.
-- **Face Detection (Frontend)**: **MediaPipe BlazeFace** (short-range) chạy trải nghiệm trên trình duyệt (WASM + GPU delegate) để phát hiện khuôn mặt real-time trước khi chụp. Chỉ kiểm tra sự hiện diện — không check danh tính hay liveness.
+- **Face Detection (Frontend)**: **Hệ thống kiểm tra khuôn mặt** chạy trải nghiệm trên trình duyệt để phát hiện khuôn mặt real-time trước khi chụp. Chỉ kiểm tra sự hiện diện — không check danh tính hay liveness.
 - **Liveness Check (AI Service)**: **MiniFASNetV2** (Silent-Face-Anti-Spoofing, ONNX ~1.7MB) chạy trên server để kiểm tra ảnh thật/giả (chống ảnh in, ảnh màn hình).
 - **Triển khai**: Docker để nhất quán môi trường phát triển và vận hành.
 
@@ -136,9 +136,9 @@ src/context/
   - Nếu phát hiện → dừng stream ngay lập tức → hiển thị overlay cảnh báo → block chụp ảnh.
   - Tích hợp vào cả 2 luồng: **Checkin** (`FaceVerifyStep.tsx`) và **Face Register** (`CameraFrame.tsx`).
   - ⚠️ Hạn chế: Attacker có thể rename device (cần kết hợp server-side liveness).
-- **Face Detection (Frontend — MediaPipe BlazeFace)**:
-  - Sử dụng `@mediapipe/tasks-vision` (WASM + GPU delegate) chạy trực tiếp trên trình duyệt.
-  - Model `blaze_face_short_range` (float16) tải từ CDN.
+- **Face Detection (Frontend — Hệ thống kiểm tra khuôn mặt)**:
+  - Sử dụng thư viện chạy trực tiếp trên trình duyệt.
+  - Tải Model phù hợp từ CDN.
   - Chạy ở chế độ `VIDEO` để detect real-time trên camera stream.
   - Chỉ kiểm tra **sự hiện diện khuôn mặt** (face detected + confidence) — KHÔNG kiểm tra danh tính hay liveness.
   - Cho phép chụp ảnh khi confidence > 0.5.

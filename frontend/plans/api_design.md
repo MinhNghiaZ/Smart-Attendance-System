@@ -18,7 +18,7 @@ Dưới đây là thiết kế chi tiết cho các luồng API Routes chính (`/
 - **Headers**: `Content-Type: multipart/form-data`
 - **Payload**: 
   - `image`: File ảnh (JPEG/PNG) — **1 ảnh thẳng duy nhất**, đã được resize vuông từ Client.
-- **Tiền kiểm tra (Frontend)**: MediaPipe BlazeFace detect khuôn mặt real-time trên camera trước khi cho phép chụp (chỉ check sự hiện diện).
+- **Tiền kiểm tra (Frontend)**: Hệ thống kiểm tra khuôn mặt detect khuôn mặt real-time trên camera trước khi cho phép chụp (chỉ check sự hiện diện).
 - **Xử lý phía Server**: AI Service chạy **MiniFASNetV2** kiểm tra liveness (chống ảnh giả) → nếu REAL thì trích xuất embedding bằng InsightFace → lưu vào `student_profile`.
 - **Response Success**: `200 OK`, Cập nhật thành công vào bảng `student_profile`.
 
@@ -35,7 +35,7 @@ Dưới đây là thiết kế chi tiết cho các luồng API Routes chính (`/
   - `latitude` (Float/String)
   - `longitude` (Float/String)
   - `image` (File)
-- **Tiền kiểm tra (Frontend)**: **MediaPipe BlazeFace** detect khuôn mặt real-time trên camera trước khi cho phép chụp (chỉ check sự hiện diện, KHÔNG check liveness).
+- **Tiền kiểm tra (Frontend)**: **Hệ thống kiểm tra khuôn mặt** detect khuôn mặt real-time trên camera trước khi cho phép chụp (chỉ check sự hiện diện, KHÔNG check liveness).
 - **Logic xử lý phía Server**:
   1. Trích xuất `student_id` từ Token.
   2. Truy vấn Database bảng `room` dựa vào `session_id` để lấy tọa độ phòng học và `radius`.
