@@ -17,6 +17,7 @@ import { CameraPolyfill } from '../../../_utils/CameraPolyfill';
 import { checkForVirtualCamera, type VirtualCameraCheckResult } from '../../../_utils/VirtualCameraGuard';
 import { useFaceDetection } from '../_hooks/useFaceDetection';
 import toast from 'react-hot-toast';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface FaceVerifyStepProps {
   onVerify: () => void;
@@ -37,6 +38,7 @@ export default function FaceVerifyStep({
   isProcessing,
   result,
 }: FaceVerifyStepProps) {
+  const { t, language } = useLanguage();
   const isVerified = result?.verified === true;
   const isFailed = result !== null && result.verified === false;
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -295,24 +297,24 @@ export default function FaceVerifyStep({
   };
 
   const getTitleText = () => {
-    if (modelError) return 'Không thể tải AI Model';
-    if (detectionStatus === 'loading_model') return 'Đang tải AI Model...';
-    if (detectionStatus === 'lost') return 'Khuôn mặt đã rời khung hình!';
-    if (detectionStatus === 'detected') return `Đang quét góc: ${currentStepInfo.label} ✓`;
-    if (detectionStatus === 'scanning') return `Đang quét góc: ${currentStepInfo.label}...`;
-    return 'Đưa khuôn mặt vào khung hình';
+    if (modelError) return language === 'vi' ? 'Không thể tải AI Model' : 'Cannot load AI Model';
+    if (detectionStatus === 'loading_model') return language === 'vi' ? 'Đang tải AI Model...' : 'Loading AI Model...';
+    if (detectionStatus === 'lost') return language === 'vi' ? 'Khuôn mặt đã rời khung hình!' : 'Face left the frame!';
+    if (detectionStatus === 'detected') return language === 'vi' ? `Đang quét góc: Nhìn thẳng ✓` : `Scanning angle: Look Straight ✓`;
+    if (detectionStatus === 'scanning') return language === 'vi' ? `Đang quét góc: Nhìn thẳng...` : `Scanning angle: Look Straight...`;
+    return language === 'vi' ? 'Đưa khuôn mặt vào khung hình' : 'Fit your face inside the frame';
   };
 
   const getSubtitleText = () => {
-    if (modelError) return 'Vui lòng kiểm tra kết nối mạng và thử lại';
-    if (detectionStatus === 'loading_model') return 'Lần đầu có thể mất vài giây...';
-    if (detectionStatus === 'lost') return 'Hãy đưa khuôn mặt trở lại khung viền';
+    if (modelError) return language === 'vi' ? 'Vui lòng kiểm tra kết nối mạng và thử lại' : 'Please check your network and try again';
+    if (detectionStatus === 'loading_model') return language === 'vi' ? 'Lần đầu có thể mất vài giây...' : 'First time might take a few seconds...';
+    if (detectionStatus === 'lost') return language === 'vi' ? 'Hãy đưa khuôn mặt trở lại khung viền' : 'Please return your face to the frame';
     if (detectionStatus === 'detected') {
       const pct = Math.round(confidence * 100);
-      return `Giữ yên! Tự động chụp sau ${countdown ?? 3}s... (${pct}%)`;
+      return language === 'vi' ? `Giữ yên! Tự động chụp sau ${countdown ?? 3}s... (${pct}%)` : `Keep steady! Auto capturing in ${countdown ?? 3}s... (${pct}%)`;
     }
-    if (detectionStatus === 'scanning') return currentStepInfo.instruction;
-    return 'Đang chuẩn bị camera...';
+    if (detectionStatus === 'scanning') return language === 'vi' ? 'Hãy nhìn thẳng vào giữa khung tròn' : 'Please look straight into the circle';
+    return t("preparingCamera");
   };
 
   const getSubtitleClass = () => {
@@ -389,20 +391,22 @@ export default function FaceVerifyStep({
               <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mb-4">
                 <PiWarningCircle size={40} className="text-red-400" />
               </div>
-              <p className="font-bold text-base mb-2">Camera ảo bị chặn</p>
-              <p className="text-xs text-red-200 mb-1">Phát hiện phần mềm camera ảo:</p>
+              <p className="font-bold text-base mb-2">{t("virtualCameraBlocked")}</p>
+              <p className="text-xs text-red-200 mb-1">
+                {language === 'vi' ? 'Phát hiện phần mềm camera ảo:' : 'Virtual camera detected:'}
+              </p>
               <p className="text-xs text-red-300 font-mono bg-red-900/50 px-3 py-1 rounded-lg mb-3">
                 {virtualCameraBlocked.suspiciousDeviceName}
               </p>
               <p className="text-[11px] text-red-300/70 leading-relaxed max-w-[240px]">
-                Vui lòng tắt phần mềm camera ảo (OBS, ManyCam, v.v.) và sử dụng camera thật của thiết bị.
+                {t("virtualCameraBlockedDesc")}
               </p>
               <button
                 onClick={handleRetryCamera}
                 className="mt-4 flex items-center gap-2 px-5 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold shadow-md transition-all active:scale-95 hover:bg-red-700 cursor-pointer"
               >
                 <PiArrowCounterClockwise className="h-4 w-4" />
-                Thử lại
+                {t("retry")}
               </button>
             </div>
           )}
@@ -411,7 +415,9 @@ export default function FaceVerifyStep({
           {modelError && !cameraError && !virtualCameraBlocked && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/90 backdrop-blur-sm z-10 text-white px-4 text-center">
               <PiBrain size={48} className="text-red-400 mb-3" />
-              <p className="font-semibold text-sm mb-2">Lỗi tải AI Model</p>
+              <p className="font-semibold text-sm mb-2">
+                {language === 'vi' ? 'Lỗi tải AI Model' : 'AI Model Load Error'}
+              </p>
               <p className="text-xs text-gray-400">{modelError}</p>
             </div>
           )}
@@ -431,7 +437,7 @@ export default function FaceVerifyStep({
                 <div className="absolute flex flex-col items-center gap-2">
                   <PiBrain size={32} className="text-violet-400 animate-pulse" />
                   <span className="text-xs text-violet-300 font-medium">
-                    Đang tải MediaPipe...
+                    {language === 'vi' ? 'Đang tải MediaPipe...' : 'Loading MediaPipe...'}
                   </span>
                 </div>
               )}
@@ -446,7 +452,7 @@ export default function FaceVerifyStep({
                 animate={{ opacity: 1, scale: 1 }}
                 className="bg-blue-600/80 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-lg"
               >
-                {Math.round(confidence * 100)}% chính xác
+                {Math.round(confidence * 100)}% {language === 'vi' ? 'chính xác' : 'confidence'}
               </motion.div>
             </div>
           )}
@@ -463,17 +469,17 @@ export default function FaceVerifyStep({
                 <PiWarningCircle size={72} className="text-red-500" />
               </motion.div>
               <h3 className="text-base font-bold text-red-900 mb-2 leading-tight">
-                Xác thực khuôn mặt thất bại
+                {t("faceVerifyFailed")}
               </h3>
               <p className="text-[13px] text-red-700 mb-6 max-w-[220px] leading-relaxed">
-                {result?.message || 'Khuôn mặt không khớp với cơ sở dữ liệu hoặc phát hiện ảnh giả mạo.'}
+                {result?.message || t("faceVerifyFailedDesc")}
               </p>
               <button
                 onClick={handleRetryVerification}
                 className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm shadow-md shadow-red-200 transition-all active:scale-95 hover:bg-red-700 cursor-pointer"
               >
                 <PiArrowCounterClockwise className="h-4 w-4" />
-                Thử lại
+                {t("retry")}
               </button>
             </div>
           )}
@@ -495,7 +501,7 @@ export default function FaceVerifyStep({
           {(isUploading || isProcessing) && !isVerified && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm z-10 text-white">
               <PiSpinner size={40} className="animate-spin text-blue-400 mb-3" />
-              <p className="font-semibold text-sm">Đang lưu ảnh góc mặt...</p>
+              <p className="font-semibold text-sm">{t("savingFace")}</p>
             </div>
           )}
 
@@ -541,7 +547,7 @@ export default function FaceVerifyStep({
         <div className="inline-flex items-center gap-1.5 bg-violet-50 border border-violet-100 rounded-full px-3 py-1">
           <PiBrain size={12} className="text-violet-500" />
           <span className="text-[11px] font-medium text-violet-600">
-            MediaPipe BlazeFace • {isModelLoaded ? 'Sẵn sàng' : modelError ? 'Lỗi' : 'Đang tải...'}
+            {t("faceSystem")} • {isModelLoaded ? t("ready") : modelError ? t("error") : t("loading")}
           </span>
         </div>
       </div>
@@ -555,7 +561,7 @@ export default function FaceVerifyStep({
           className="mb-5 bg-emerald-500 text-white px-5 py-2.5 rounded-full text-sm font-semibold shadow-lg shadow-emerald-200 flex items-center gap-2"
         >
           <PiCheckCircle size={18} className="shrink-0" />
-          <span>Đã xác thực khuôn mặt thành công</span>
+          <span>{t("faceVerifySuccess")}</span>
         </motion.div>
       )}
 
@@ -563,14 +569,14 @@ export default function FaceVerifyStep({
       <div className="w-full bg-amber-50 border border-amber-100 rounded-2xl p-4">
         <div className="flex items-center gap-2 mb-2.5">
           <PiLightbulb size={16} className="text-amber-500" />
-          <span className="text-sm font-bold text-amber-700">Lưu ý</span>
+          <span className="text-sm font-bold text-amber-700">{t("tips")}</span>
         </div>
         <ul className="space-y-1.5">
           {[
-            'Giữ yên khuôn mặt trong khung hình tương ứng',
-            'Căn chỉnh đúng góc mặt: nhìn thẳng',
-            'Không đeo khẩu trang, kính râm',
-            'Nếu rời khung hình, đếm ngược sẽ dừng',
+            t("tip1"),
+            t("tip2"),
+            t("tip3"),
+            t("tip4"),
           ].map((tip) => (
             <li
               key={tip}

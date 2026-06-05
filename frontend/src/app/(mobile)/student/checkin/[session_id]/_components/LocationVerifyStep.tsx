@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { PiMapPin, PiNavigationArrow, PiSpinner, PiCheckCircle } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import type { LocationResult } from '../_types';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface LocationVerifyStepProps {
   onVerify: () => void;
@@ -18,6 +19,7 @@ export default function LocationVerifyStep({
 }: LocationVerifyStepProps) {
   const isVerified = result?.verified === true;
   const hasTriggered = useRef(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     if (!hasTriggered.current && !result && !isProcessing) {
@@ -36,9 +38,9 @@ export default function LocationVerifyStep({
     >
       {/* Title */}
       <div className="text-center mb-8">
-        <h2 className="text-lg font-bold text-gray-900">Xác thực vị trí</h2>
+        <h2 className="text-lg font-bold text-gray-900">{t("locationVerifyTitle")}</h2>
         <p className="text-sm text-gray-500 mt-1">
-          Cho phép truy cập vị trí GPS để điểm danh
+          {t("locationVerifySubtitle")}
         </p>
       </div>
 
@@ -91,12 +93,12 @@ export default function LocationVerifyStep({
               <PiNavigationArrow size={15} />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-gray-500 font-medium">Khoảng cách tới phòng học</p>
+              <p className="text-xs text-gray-500 font-medium">{t("distanceToRoom")}</p>
               <p className={`text-sm font-semibold ${isVerified ? 'text-emerald-700' : 'text-red-600'}`}>
-                {result.distance} mét
+                {result.distance} {t("meters")}
               </p>
               <p className="text-xs text-gray-500 mt-0.5">
-                Độ chính xác GPS: {result.accuracy}m
+                {t("locationAccuracy")}: {result.accuracy}m
               </p>
               <p className={`text-xs mt-0.5 font-medium ${isVerified ? 'text-emerald-600' : 'text-red-500'}`}>
                 {result.message}
@@ -120,17 +122,17 @@ export default function LocationVerifyStep({
         {isProcessing ? (
           <>
             <PiSpinner size={20} className="animate-spin" />
-            Đang xác định GPS...
+            {t("locating")}
           </>
         ) : isVerified ? (
           <>
             <PiCheckCircle size={20} />
-            Đã xác thực vị trí
+            {t("locationVerified")}
           </>
         ) : (
           <>
             <PiNavigationArrow size={18} />
-            Kiểm tra Vị trí ngay
+            {t("checkLocationNow")}
           </>
         )}
       </button>

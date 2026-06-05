@@ -1,7 +1,8 @@
 "use client";
-import { PiList, PiBell, PiMagnifyingGlass, PiCaretDown, PiSun, PiMoon } from 'react-icons/pi';
+import { PiList, PiBell, PiMagnifyingGlass, PiSun, PiMoon, PiSignOut } from 'react-icons/pi';
 import { useTheme } from './AdminLayoutWrapper';
 import { useLanguage } from '@/context/LanguageContext';
+import { useRouter } from 'next/navigation';
 
 interface HeaderProps {
   toggleSidebar: () => void;
@@ -11,6 +12,7 @@ interface HeaderProps {
 export default function Header({ toggleSidebar }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const { language, setLanguage, t } = useLanguage();
+  const router = useRouter();
 
   return (
     <header className="h-[72px] bg-surface-card border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-10 sticky top-0 trans-color">
@@ -66,17 +68,30 @@ export default function Header({ toggleSidebar }: HeaderProps) {
         <div className="w-px h-8 bg-surface-border hidden sm:block"></div>
 
         {/* Profile */}
-        <div className="flex items-center gap-3 cursor-pointer group hover:bg-surface-card-hover p-2 pr-4 rounded-2xl trans-color">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold shadow-md trans-all group-hover:scale-105 group-hover:shadow-lg"
+        <div className="flex items-center gap-3 p-2 rounded-2xl">
+          <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold shadow-md"
                style={{ background: 'linear-gradient(135deg, #6366f1, #4f46e5)' }}>
             AD
           </div>
           <div className="hidden sm:block text-left">
-            <p className="text-sm font-semibold text-text-primary group-hover:text-accent trans-color">Admin System</p>
+            <p className="text-sm font-semibold text-text-primary">Admin System</p>
             <p className="text-xs text-text-muted font-medium">{t("adminHeaderProfileRole")}</p>
           </div>
-          <PiCaretDown className="text-text-muted hidden sm:block group-hover:text-accent trans-color" />
         </div>
+
+        {/* Logout Button */}
+        <button
+          onClick={() => {
+            if (confirm(t("logoutConfirm"))) {
+              router.push('/login');
+            }
+          }}
+          className="p-2.5 rounded-2xl trans-all bg-surface-input border border-surface-border text-text-muted hover:text-red-500 hover:bg-red-500/10 hover:border-red-500/20 focus:outline-none cursor-pointer"
+          title={t("logout")}
+          aria-label="Đăng xuất"
+        >
+          <PiSignOut size={20} />
+        </button>
       </div>
     </header>
   );

@@ -95,23 +95,17 @@ export default function Sidebar({ isOpen }: SidebarProps) {
         </ul>
       </nav>
 
-      {/* Bottom Profile */}
-      <div className={clsx(
-        "border-t border-white/5 px-3 py-4 trans-all",
-        isOpen ? "opacity-100" : "flex items-center justify-center"
-      )}>
+      {/* Bottom Logo */}
+      <div className="border-t border-white/5 py-4 px-3 flex items-center justify-center">
         <div className={clsx(
-          "flex items-center gap-3 p-2 rounded-2xl hover:bg-surface-sidebar-hover trans-all cursor-pointer",
-          !isOpen && "justify-center"
+          "transition-all duration-300 flex justify-center items-center",
+          isOpen ? "h-16 w-full" : "h-10 w-10"
         )}>
-          <div className="w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center text-white font-bold text-sm"
-               style={{ background: 'linear-gradient(135deg, #06b6d4, #0891b2)' }}>
-            AD
-          </div>
-          <div className={clsx("trans-all overflow-hidden", isOpen ? "w-auto opacity-100" : "w-0 opacity-0")}>
-            <p className="text-sm font-semibold text-white/90 whitespace-nowrap">Admin System</p>
-            <p className="text-[11px] text-text-sidebar whitespace-nowrap">admin@eiu.edu.vn</p>
-          </div>
+          <img
+            src="/Logo-DH-Quoc-Te-Mien-Dong-EIU.webp"
+            alt="EIU Logo"
+            className="max-h-full max-w-full object-contain"
+          />
         </div>
       </div>
     </aside>

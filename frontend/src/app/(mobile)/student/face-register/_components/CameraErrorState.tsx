@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { PiCameraSlash, PiLock, PiArrowCounterClockwise, PiWarning, PiXCircle } from 'react-icons/pi';
 import { CameraErrorDetail } from '../../_utils/cameraErrors';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface CameraErrorStateProps {
   error: CameraErrorDetail;
@@ -10,6 +11,8 @@ interface CameraErrorStateProps {
 }
 
 export default function CameraErrorState({ error, onRetry }: CameraErrorStateProps) {
+  const { t } = useLanguage();
+
   const getIcon = () => {
     switch (error.iconType) {
       case 'permission':
@@ -59,7 +62,7 @@ export default function CameraErrorState({ error, onRetry }: CameraErrorStatePro
         className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-sm shadow-md shadow-blue-200 transition-all active:scale-95 hover:bg-blue-700"
       >
         <PiArrowCounterClockwise className="h-4 w-4" />
-        Thử lại
+        {t("retry")}
       </button>
     </motion.div>
   );

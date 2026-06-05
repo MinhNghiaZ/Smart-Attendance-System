@@ -117,15 +117,15 @@ export default function TimeStatusCard() {
                 {activeStatus ? (
                   activeStatus.type === 'in-progress' ? (
                     <span className="text-gray-600">
-                      Đang diễn ra: <strong className="text-blue-600 font-bold">{activeStatus.session.subject_name}</strong>
+                      {t("ongoing")}: <strong className="text-blue-600 font-bold">{activeStatus.session.subject_name}</strong>
                     </span>
                   ) : (
                     <span className="text-gray-600">
-                      Kế tiếp: <strong className="text-gray-800 font-bold">{activeStatus.session.subject_name}</strong> trong <span className="text-blue-600 font-bold">{activeStatus.minutesUntil}p</span>
+                      {t("next")}: <strong className="text-gray-800 font-bold">{activeStatus.session.subject_name}</strong> {t("inTime")} <span className="text-blue-600 font-bold">{activeStatus.minutesUntil}{t("minutesShort")}</span>
                     </span>
                   )
                 ) : (
-                  <span className="text-gray-400 font-medium">Đã hết tiết học hôm nay</span>
+                  <span className="text-gray-400 font-medium">{t("noMoreClasses")}</span>
                 )}
               </div>
             </div>

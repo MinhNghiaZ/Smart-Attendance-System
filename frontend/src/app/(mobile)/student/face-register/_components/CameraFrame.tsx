@@ -14,6 +14,7 @@ import { parseCameraError, CameraErrorDetail } from '../../_utils/cameraErrors';
 import CameraErrorState from './CameraErrorState';
 import { CameraPolyfill } from '../../_utils/CameraPolyfill';
 import { checkForVirtualCamera, type VirtualCameraCheckResult } from '../../_utils/VirtualCameraGuard';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface CameraFrameProps {
   activeStep: FaceRegisterStep;
@@ -91,6 +92,7 @@ export default function CameraFrame({
   const [cameraError, setCameraError] = useState<CameraErrorDetail | null>(null);
   const [facePresent, setFacePresent] = useState(false);
   const [virtualCameraBlocked, setVirtualCameraBlocked] = useState<VirtualCameraCheckResult | null>(null);
+  const { t, language } = useLanguage();
 
   // Khởi động camera bằng CameraPolyfill + kiểm tra Virtual Camera
   const startCamera = useCallback(async () => {
@@ -120,14 +122,14 @@ export default function CameraFrame({
           videoRef.current?.play().then(() => {
             setIsCameraReady(true);
           }).catch(err => {
-            setCameraError(parseCameraError(err));
+            setCameraError(parseCameraError(err, language));
           });
         };
       }
     } catch (err: any) {
-      setCameraError(parseCameraError(err));
+      setCameraError(parseCameraError(err, language));
     }
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     startCamera();
@@ -224,19 +226,19 @@ export default function CameraFrame({
               <div className="w-14 h-14 rounded-full bg-red-500/20 flex items-center justify-center mb-3">
                 <span className="text-3xl">⛔</span>
               </div>
-              <p className="font-bold text-sm mb-1.5">Camera ảo bị chặn</p>
-              <p className="text-[11px] text-red-200 mb-1">Phát hiện:</p>
+              <p className="font-bold text-sm mb-1.5">{t("virtualCameraBlocked")}</p>
+              <p className="text-[11px] text-red-200 mb-1">{t("detected")}</p>
               <p className="text-[11px] text-red-300 font-mono bg-red-900/50 px-2.5 py-1 rounded-lg mb-2.5">
                 {virtualCameraBlocked.suspiciousDeviceName}
               </p>
               <p className="text-[10px] text-red-300/70 leading-relaxed max-w-[220px] mb-3">
-                Tắt phần mềm camera ảo và sử dụng camera thật.
+                {t("virtualCameraBlockedDesc")}
               </p>
               <button
                 onClick={handleRetryCamera}
                 className="px-4 py-1.5 rounded-xl bg-red-600 text-white text-xs font-semibold transition-all active:scale-95 hover:bg-red-700 cursor-pointer"
               >
-                Thử lại
+                {t("retry")}
               </button>
             </div>
           )}
@@ -255,7 +257,7 @@ export default function CameraFrame({
           {isCameraReady && !cameraError && !facePresent && (
             <div className="absolute top-4 left-4 right-4 bg-red-500/90 text-white text-[11px] font-bold py-2 px-3 rounded-xl flex items-center gap-2 shadow-lg backdrop-blur-sm z-10 animate-pulse">
               <span>⚠️</span>
-              <span>Hãy đưa khuôn mặt vào giữa khung tròn</span>
+              <span>{t("faceGuideCircle")}</span>
             </div>
           )}
 
@@ -275,7 +277,7 @@ export default function CameraFrame({
             <div className="absolute inset-0 flex items-center justify-center text-gray-400 text-sm bg-gray-950">
               <div className="flex flex-col items-center gap-2">
                 <div className="h-8 w-8 rounded-full border-2 border-gray-600 border-t-blue-500 animate-spin" />
-                <span>Đang khởi động camera...</span>
+                <span>{t("startingCamera")}</span>
               </div>
             </div>
           )}
@@ -284,7 +286,7 @@ export default function CameraFrame({
           {isCapturing && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm z-10 text-white">
               <div className="h-10 w-10 rounded-full border-4 border-blue-300 border-t-blue-600 animate-spin mb-3" />
-              <p className="font-semibold text-sm">Đang tải ảnh lên...</p>
+              <p className="font-semibold text-sm">{t("uploadingImage")}</p>
             </div>
           )}
         </div>
@@ -298,7 +300,7 @@ export default function CameraFrame({
         className="text-center mb-6"
       >
         <p className="text-sm font-semibold text-gray-700">
-          Hãy nhìn thẳng vào camera
+          {t("lookStraightCamera")}
         </p>
       </motion.div>
 
@@ -316,12 +318,12 @@ export default function CameraFrame({
         }`}
       >
         {isCapturing
-          ? 'Đang xử lý...'
+          ? t("processing")
           : !isCameraReady
-            ? 'Đang chuẩn bị camera...'
+            ? t("preparingCamera")
             : !facePresent
-              ? 'Hãy đưa khuôn mặt vào giữa khung'
-              : `Chụp ảnh`}
+              ? t("faceGuideFrame")
+              : t("capture")}
       </motion.button>
     </>
   );

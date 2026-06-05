@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { PiConfetti, PiShieldCheck } from 'react-icons/pi';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface SuccessStateProps {
   onReset: () => void;
@@ -11,6 +12,7 @@ interface SuccessStateProps {
 /** Màn hình thành công sau khi hoàn tất đăng ký khuôn mặt 3 bước */
 export default function SuccessState({ onReset }: SuccessStateProps) {
   const router = useRouter();
+  const { t } = useLanguage();
 
   return (
     <motion.div
@@ -37,16 +39,15 @@ export default function SuccessState({ onReset }: SuccessStateProps) {
         <div className="flex items-center justify-center gap-2 mb-2">
           <PiConfetti className="h-5 w-5 text-amber-500" />
           <h2 className="text-xl font-bold text-gray-900">
-            Hoàn thành!
+            {t("completed")}
           </h2>
           <PiConfetti className="h-5 w-5 text-amber-500" />
         </div>
         <p className="text-base font-semibold text-green-600 mb-2">
-          Đăng ký khuôn mặt thành công!
+          {t("faceRegisterSuccess")}
         </p>
         <p className="text-sm text-gray-400 max-w-[280px] mx-auto">
-          Khuôn mặt của bạn đã được đăng ký. Bạn có thể sử dụng tính
-          năng điểm danh bằng khuôn mặt ngay bây giờ.
+          {t("faceRegisterSuccessDesc")}
         </p>
       </motion.div>
 
@@ -60,13 +61,13 @@ export default function SuccessState({ onReset }: SuccessStateProps) {
           onClick={() => router.push('/student/dashboard')}
           className="w-full rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] py-4 text-base font-bold text-white shadow-lg shadow-blue-300/40 transition-all hover:shadow-xl active:scale-[0.97]"
         >
-          Về trang chủ
+          {t("backToHome")}
         </button>
         <button
           onClick={onReset}
           className="w-full rounded-2xl bg-gray-100 py-3.5 text-sm font-semibold text-gray-600 transition-all hover:bg-gray-200 active:scale-[0.97]"
         >
-          Đăng ký lại
+          {t("registerAgain")}
         </button>
       </motion.div>
     </motion.div>
