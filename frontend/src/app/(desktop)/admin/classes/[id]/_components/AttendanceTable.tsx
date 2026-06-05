@@ -2,6 +2,7 @@
 import { PiCheckCircle, PiClock, PiXCircle } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { Student } from '../_types';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface Props {
   students: Student[];
@@ -10,6 +11,16 @@ interface Props {
 }
 
 export default function AttendanceTable({ students, attendance, onStatusChange }: Props) {
+  const { t, language } = useLanguage();
+
+  const getMethodText = (method: string) => {
+    if (language === 'vi') return method;
+    if (method === 'Thủ công') return 'Manual';
+    if (method === 'Nhận diện khuôn mặt') return 'Face Recognition';
+    if (method === 'Vị trí') return 'Location';
+    return method;
+  };
+
   return (
     <div className="bg-surface-card rounded-[20px] overflow-hidden border border-surface-border shadow-sm animate-fade-in-up stagger-1">
       <div className="overflow-x-auto custom-scrollbar">
@@ -17,20 +28,20 @@ export default function AttendanceTable({ students, attendance, onStatusChange }
           <thead>
             <tr className="bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
               <th className="py-4 px-6 font-semibold w-16">#</th>
-              <th className="py-4 px-6 font-semibold">Sinh Viên</th>
-              <th className="py-4 px-6 font-semibold">MSSV</th>
-              <th className="py-4 px-6 font-semibold">Giờ Điểm Danh</th>
-              <th className="py-4 px-6 font-semibold">Phương Thức</th>
+              <th className="py-4 px-6 font-semibold">{t("student")}</th>
+              <th className="py-4 px-6 font-semibold">{t("studentCode")}</th>
+              <th className="py-4 px-6 font-semibold">{t("attendanceTime")}</th>
+              <th className="py-4 px-6 font-semibold">{language === 'vi' ? 'Phương Thức' : 'Method'}</th>
               <th className="py-4 px-6 font-semibold">AI Confidence</th>
               <th className="py-4 px-6 font-semibold text-center border-l border-surface-border" colSpan={3}>
-                Điều chỉnh thủ công (Radio)
+                {language === 'vi' ? 'Điều chỉnh thủ công (Radio)' : 'Manual Adjustment (Radio)'}
               </th>
             </tr>
             <tr className="bg-surface-input/50 text-text-muted text-[10px] uppercase border-b border-surface-border">
               <th colSpan={6}></th>
-              <th className="py-2 px-2 text-center text-sp-present font-bold border-l border-surface-border">Có Mặt</th>
-              <th className="py-2 px-2 text-center text-sp-late font-bold">Trễ</th>
-              <th className="py-2 px-2 text-center text-sp-absent font-bold">Vắng</th>
+              <th className="py-2 px-2 text-center text-sp-present font-bold border-l border-surface-border">{t("status_present")}</th>
+              <th className="py-2 px-2 text-center text-sp-late font-bold">{t("status_late")}</th>
+              <th className="py-2 px-2 text-center text-sp-absent font-bold">{t("status_absent")}</th>
             </tr>
           </thead>
           <tbody>
@@ -58,11 +69,11 @@ export default function AttendanceTable({ students, attendance, onStatusChange }
                       student.method.includes("Thủ công") ? "bg-amber-500/10 text-amber-600" :
                       "bg-surface-input text-text-muted"
                     )}>
-                      {student.method}
+                      {getMethodText(student.method)}
                     </span>
                   </td>
                   <td className="py-4 px-6 text-text-muted font-mono text-sm">{student.confidence}</td>
-
+ 
                   {/* Radio: Present */}
                   <td className="py-4 px-2 text-center border-l border-surface-border">
                     <label className="flex items-center justify-center cursor-pointer group">

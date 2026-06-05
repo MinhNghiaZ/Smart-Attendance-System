@@ -7,8 +7,10 @@ import FaceVerifyStep from './_components/FaceVerifyStep';
 import LocationVerifyStep from './_components/LocationVerifyStep';
 import SuccessResult from './_components/SuccessResult';
 import { useCheckin } from './_hooks';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function CheckinPage() {
+  const { t } = useLanguage();
   const {
     currentStep,
     faceResult,
@@ -22,7 +24,7 @@ export default function CheckinPage() {
   return (
     <div className="min-h-screen bg-[#f0f6ff] flex flex-col pb-6">
       {/* Sticky Mobile Header */}
-      <MobileHeader title="Điểm danh" showBack={true} />
+      <MobileHeader title={t("checkin")} showBack={true} />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col justify-start">

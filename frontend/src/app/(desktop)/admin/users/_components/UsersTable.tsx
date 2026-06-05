@@ -3,6 +3,7 @@ import { PiUserFocus, PiPencilSimple } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { User } from '../_types';
 import { daysAgo, faceStatus } from '../_utils';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface Props {
   users: User[];
@@ -10,20 +11,36 @@ interface Props {
 }
 
 export default function UsersTable({ users, onSelectUser }: Props) {
+  const { t, language } = useLanguage();
+
+  const getFaceLabel = (label: string) => {
+    if (language === 'vi') return label;
+    if (label === 'Đầy đủ') return 'Complete';
+    if (label === 'Chưa có') return 'None';
+    return label;
+  };
+
+  const getDaysAgoText = (text: string) => {
+    if (language === 'vi') return text;
+    if (text === 'Hôm nay') return 'Today';
+    if (text === 'Hôm qua') return 'Yesterday';
+    return text.replace(' ngày trước', ' days ago');
+  };
+
   return (
     <div className="bg-surface-card rounded-[20px] overflow-hidden border border-surface-border shadow-sm animate-fade-in-up stagger-1">
       <div className="overflow-x-auto custom-scrollbar">
         <table className="w-full text-left border-collapse min-w-[1000px]">
           <thead>
             <tr className="bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
-              <th className="py-4 px-6 font-semibold">Người Dùng</th>
-              <th className="py-4 px-6 font-semibold">MSSV / Mã GV</th>
-              <th className="py-4 px-6 font-semibold">Vai Trò</th>
+              <th className="py-4 px-6 font-semibold">{language === 'vi' ? 'Người Dùng' : 'User'}</th>
+              <th className="py-4 px-6 font-semibold">{language === 'vi' ? 'MSSV / Mã GV' : 'ID'}</th>
+              <th className="py-4 px-6 font-semibold">{t("role")}</th>
               <th className="py-4 px-6 font-semibold">Face Data</th>
-              <th className="py-4 px-6 font-semibold">Chuyên Cần</th>
-              <th className="py-4 px-6 font-semibold">Số Môn</th>
-              <th className="py-4 px-6 font-semibold">Hoạt Động</th>
-              <th className="py-4 px-6 font-semibold text-center">Trạng Thái</th>
+              <th className="py-4 px-6 font-semibold">{language === 'vi' ? 'Chuyên Cần' : 'Attendance'}</th>
+              <th className="py-4 px-6 font-semibold">{language === 'vi' ? 'Số Môn' : 'Subjects'}</th>
+              <th className="py-4 px-6 font-semibold">{language === 'vi' ? 'Hoạt Động' : 'Activity'}</th>
+              <th className="py-4 px-6 font-semibold text-center">{t("status")}</th>
               <th className="py-4 px-6 font-semibold text-right"></th>
             </tr>
           </thead>
@@ -48,12 +65,12 @@ export default function UsersTable({ users, onSelectUser }: Props) {
                     <span className={clsx(
                        "text-xs font-bold px-2.5 py-1 rounded-md",
                        user.role === 'lecturer' ? "bg-accent/10 text-accent" : "bg-blue-500/10 text-blue-600"
-                    )}>{user.role === 'lecturer' ? 'Giảng viên' : 'Sinh viên'}</span>
+                    )}>{user.role === 'lecturer' ? t('lecturer') : t('student')}</span>
                   </td>
                   <td className="py-4 px-6">
                     <div className="flex items-center gap-2">
                       <PiUserFocus size={16} className={face.color} />
-                      <span className={clsx("text-xs font-semibold px-2 py-0.5 rounded-md", face.bg, face.color)}>{face.label}</span>
+                      <span className={clsx("text-xs font-semibold px-2 py-0.5 rounded-md", face.bg, face.color)}>{getFaceLabel(face.label)}</span>
                     </div>
                   </td>
                   <td className="py-4 px-6">
@@ -67,13 +84,13 @@ export default function UsersTable({ users, onSelectUser }: Props) {
                       <span className="text-xs text-text-secondary font-bold">{user.attendanceRate}%</span>
                     </div>
                   </td>
-                  <td className="py-4 px-6 text-text-secondary text-sm font-semibold">{user.enrolledSubjects.length} môn</td>
-                  <td className="py-4 px-6 text-text-muted text-xs">{daysAgo(user.lastActive)}</td>
+                  <td className="py-4 px-6 text-text-secondary text-sm font-semibold">{user.enrolledSubjects.length} {language === 'vi' ? 'môn' : 'subjects'}</td>
+                  <td className="py-4 px-6 text-text-muted text-xs">{getDaysAgoText(daysAgo(user.lastActive))}</td>
                   <td className="py-4 px-6 text-center">
                     <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold text-white"
                           style={{ background: user.status === 'active' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #64748b, #475569)' }}>
                       {user.status === 'active' && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>}
-                      {user.status === 'active' ? 'Active' : 'Disabled'}
+                      {user.status === 'active' ? t("active") : t("inactive")}
                     </span>
                   </td>
                   <td className="py-4 px-6 text-right">

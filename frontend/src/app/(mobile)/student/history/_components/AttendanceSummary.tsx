@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { PiCalendarBlank, PiCheckCircle, PiClock, PiXCircle } from 'react-icons/pi';
 import type { AttendanceSummaryStats } from '../_types';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface AttendanceSummaryProps {
   stats: AttendanceSummaryStats;
@@ -60,6 +61,18 @@ const cardVariants: any = {
 };
 
 export default function AttendanceSummary({ stats }: AttendanceSummaryProps) {
+  const { t, language } = useLanguage();
+
+  const getCardLabel = (key: string) => {
+    switch (key) {
+      case 'total': return language === 'vi' ? 'Tổng cộng' : 'Total';
+      case 'present': return t('status_present');
+      case 'late': return t('status_late');
+      case 'absent': return t('status_absent');
+      default: return '';
+    }
+  };
+
   return (
     <motion.div
       variants={containerVariants}
@@ -82,7 +95,7 @@ export default function AttendanceSummary({ stats }: AttendanceSummaryProps) {
               {value}
             </span>
             <span className="text-[10px] text-white/80 mt-1 font-medium text-center leading-tight">
-              {card.label}
+              {getCardLabel(card.key)}
             </span>
           </motion.div>
         );

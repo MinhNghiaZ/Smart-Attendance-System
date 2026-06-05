@@ -6,9 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useFaceRegister } from './_hooks';
 import CameraFrame from './_components/CameraFrame';
 import SuccessState from './_components/SuccessState';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function FaceRegisterPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const {
     capturedSteps,
     capturedPreviews,
@@ -33,7 +35,7 @@ export default function FaceRegisterPage() {
             <PiCaretLeft className="text-xl text-gray-700" />
           </button>
           <h1 className="text-base font-semibold text-gray-900 truncate max-w-[260px]">
-            Đăng ký khuôn mặt
+            {t("faceRegisterTitle")}
           </h1>
         </div>
       </header>
@@ -56,8 +58,7 @@ export default function FaceRegisterPage() {
                 className="text-center mb-6"
               >
                 <p className="text-sm text-gray-500 leading-relaxed">
-                  Để sử dụng tính năng điểm danh, bạn cần đăng ký khuôn mặt
-                  của mình.
+                  {t("faceRegisterDesc")}
                 </p>
               </motion.div>
 

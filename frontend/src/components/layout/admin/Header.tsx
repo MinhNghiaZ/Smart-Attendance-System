@@ -1,6 +1,7 @@
 "use client";
 import { PiList, PiBell, PiMagnifyingGlass, PiCaretDown, PiSun, PiMoon } from 'react-icons/pi';
 import { useTheme } from './AdminLayoutWrapper';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface HeaderProps {
   toggleSidebar: () => void;
@@ -9,6 +10,7 @@ interface HeaderProps {
 
 export default function Header({ toggleSidebar }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
+  const { language, setLanguage, t } = useLanguage();
 
   return (
     <header className="h-[72px] bg-surface-card border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-10 sticky top-0 trans-color">
@@ -25,18 +27,32 @@ export default function Header({ toggleSidebar }: HeaderProps) {
           <PiMagnifyingGlass className="text-text-muted mr-3 flex-shrink-0" size={18} />
           <input
             type="text"
-            placeholder="Tìm kiếm lớp học, sinh viên..."
+            placeholder={t("adminHeaderSearch")}
             className="bg-transparent border-none outline-none text-sm w-full text-text-primary placeholder-text-muted"
           />
         </div>
       </div>
 
       <div className="flex items-center gap-3 lg:gap-4">
+        {/* Language Toggle */}
+        <button
+          onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
+          className="flex h-10 w-10 items-center justify-center rounded-2xl bg-surface-input border border-surface-border hover:bg-accent/5 hover:border-accent/20 trans-all overflow-hidden cursor-pointer"
+          title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
+          aria-label="Đổi ngôn ngữ"
+        >
+          <img
+            src={language === 'vi' ? '/flag-vn.svg' : '/flag-uk.svg'}
+            alt={language === 'vi' ? 'Tiếng Việt' : 'English'}
+            className="h-5 w-7 object-cover rounded shadow-sm"
+          />
+        </button>
+
         {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
           className="p-2.5 rounded-2xl trans-all hover:bg-accent/5 text-text-muted hover:text-accent focus:outline-none"
-          title={theme === 'light' ? 'Chuyển sang Dark Mode' : 'Chuyển sang Light Mode'}
+          title={theme === 'light' ? t("adminHeaderSwitchDark") : t("adminHeaderSwitchLight")}
         >
           {theme === 'light' ? <PiMoon size={20} /> : <PiSun size={20} />}
         </button>
@@ -57,7 +73,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
           </div>
           <div className="hidden sm:block text-left">
             <p className="text-sm font-semibold text-text-primary group-hover:text-accent trans-color">Admin System</p>
-            <p className="text-xs text-text-muted font-medium">Quản trị viên</p>
+            <p className="text-xs text-text-muted font-medium">{t("adminHeaderProfileRole")}</p>
           </div>
           <PiCaretDown className="text-text-muted hidden sm:block group-hover:text-accent trans-color" />
         </div>

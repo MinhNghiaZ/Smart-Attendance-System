@@ -16,9 +16,11 @@ import {
 
 import { loginSchema } from "@/lib/validators";
 import toast from "react-hot-toast";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { language, setLanguage, t } = useLanguage();
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [username, setUsername] = useState("");
@@ -41,7 +43,7 @@ export default function LoginPage() {
       setErrors(fieldErrors);
       setShake(true);
       setTimeout(() => setShake(false), 500);
-      toast.error("Vui lòng điền đầy đủ thông tin đăng nhập.");
+      toast.error(t("loginFieldsRequired"));
       return;
     }
 
@@ -52,21 +54,38 @@ export default function LoginPage() {
     setTimeout(() => {
       setIsLoading(false);
       if (username === "admin" && password === "admin123") {
-        toast.success("Đăng nhập Admin thành công!");
+        toast.success(t("loginSuccessAdmin"));
         router.push("/admin/dashboard");
       } else if (username === "student" && password === "student123") {
-        toast.success("Đăng nhập Sinh viên thành công!");
+        toast.success(t("loginSuccessStudent"));
         router.push("/student/dashboard");
       } else {
         setShake(true);
         setTimeout(() => setShake(false), 500);
-        toast.error("Tên đăng nhập hoặc mật khẩu không chính xác.");
+        toast.error(t("loginError"));
       }
     }, 1200);
   };
 
   return (
     <div className="min-h-screen max-w-[480px] mx-auto relative overflow-hidden bg-white">
+      {/* Floating Language Switcher at Top Right */}
+      <div className="absolute top-4 right-4 z-50">
+        <button
+          type="button"
+          onClick={() => setLanguage(language === "vi" ? "en" : "vi")}
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md transition-colors border border-white/10 shadow-sm overflow-hidden cursor-pointer"
+          title={language === "vi" ? "Switch to English" : "Chuyển sang Tiếng Việt"}
+          aria-label="Đổi ngôn ngữ"
+        >
+          <img
+            src={language === "vi" ? "/flag-vn.svg" : "/flag-uk.svg"}
+            alt={language === "vi" ? "Tiếng Việt" : "English"}
+            className="h-5 w-7 object-cover rounded shadow-sm"
+          />
+        </button>
+      </div>
+
       {/* ===== TOP GRADIENT SECTION ===== */}
       <div className="relative h-[46vh] min-h-[340px] bg-gradient-to-br from-[#2563eb] via-[#3b82f6] to-[#1d4ed8] overflow-hidden">
         {/* Animated floating particles */}
@@ -118,7 +137,7 @@ export default function LoginPage() {
             transition={{ delay: 0.1, duration: 0.3 }}
             className="text-4xl font-bold text-white tracking-wider font-heading"
           >
-            ĐIỂM DANH
+            {t("loginTitle")}
           </motion.h1>
 
           {/* Subtitle */}
@@ -128,7 +147,7 @@ export default function LoginPage() {
             transition={{ delay: 0.15, duration: 0.3 }}
             className="mt-2 text-white/75 text-sm tracking-wide"
           >
-            Xác thực bằng khuôn mặt &amp; vị trí
+            {t("loginSubtitle")}
           </motion.p>
         </div>
 
@@ -179,7 +198,7 @@ export default function LoginPage() {
             transition={shake ? { duration: 0.4 } : { delay: 0.15, duration: 0.3 }}
           >
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Tên đăng nhập
+              {t("username")}
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -192,7 +211,7 @@ export default function LoginPage() {
                   setUsername(e.target.value);
                   if (errors.username) setErrors(prev => ({ ...prev, username: undefined }));
                 }}
-                placeholder="Nhập tên đăng nhập"
+                placeholder={t("usernamePlaceholder")}
                 className={`w-full pl-12 pr-4 py-3.5 bg-gray-50 border rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:bg-white transition-all duration-200 text-sm ${
                   errors.username
                     ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
@@ -212,7 +231,7 @@ export default function LoginPage() {
             transition={shake ? { duration: 0.4 } : { delay: 0.2, duration: 0.3 }}
           >
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Mật khẩu
+              {t("password")}
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -225,7 +244,7 @@ export default function LoginPage() {
                   setPassword(e.target.value);
                   if (errors.password) setErrors(prev => ({ ...prev, password: undefined }));
                 }}
-                placeholder="Nhập mật khẩu"
+                placeholder={t("passwordPlaceholder")}
                 className={`w-full pl-12 pr-12 py-3.5 bg-gray-50 border rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:bg-white transition-all duration-200 text-sm ${
                   errors.password
                     ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
@@ -263,13 +282,13 @@ export default function LoginPage() {
                 onChange={(e) => setRememberMe(e.target.checked)}
                 className="w-4 h-4 rounded-md border-gray-300 text-blue-600 focus:ring-blue-500/30 accent-blue-600"
               />
-              <span className="text-sm text-gray-600">Ghi nhớ đăng nhập</span>
+              <span className="text-sm text-gray-600">{t("rememberMe")}</span>
             </label>
             <button
               type="button"
               className="text-sm text-blue-600 hover:text-blue-700 font-medium transition-colors duration-200"
             >
-              Quên mật khẩu?
+              {t("forgotPassword")}
             </button>
           </motion.div>
 
@@ -295,7 +314,7 @@ export default function LoginPage() {
                 />
               ) : (
                 <>
-                  <span>Đăng nhập</span>
+                  <span>{t("loginButton")}</span>
                   <PiArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
                 </>
               )}
@@ -310,7 +329,7 @@ export default function LoginPage() {
             className="flex items-center gap-3 py-1"
           >
             <div className="flex-1 h-px bg-gray-200" />
-            <span className="text-xs text-gray-400 whitespace-nowrap">hoặc đăng nhập với</span>
+            <span className="text-xs text-gray-400 whitespace-nowrap">{t("orLoginWith")}</span>
             <div className="flex-1 h-px bg-gray-200" />
           </motion.div>
 
@@ -325,7 +344,7 @@ export default function LoginPage() {
               className="w-full py-3.5 bg-white border border-gray-200 rounded-2xl text-gray-700 font-medium hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] transition-all duration-200 text-sm flex items-center justify-center gap-3 shadow-sm hover:shadow-md"
             >
               <PiGoogleLogo className="w-5 h-5 text-blue-500" />
-              <span>Đăng nhập với Google</span>
+              <span>{t("googleLogin")}</span>
             </button>
           </motion.div>
 
@@ -336,12 +355,12 @@ export default function LoginPage() {
             transition={{ delay: 0.45, duration: 0.3 }}
             className="text-center text-sm text-gray-500 pt-2"
           >
-            Chưa có tài khoản?{" "}
+            {t("noAccount")}{" "}
             <button
               type="button"
               className="text-blue-600 hover:text-blue-700 font-semibold transition-colors duration-200"
             >
-              Đăng ký
+              {t("signUp")}
             </button>
           </motion.p>
         </form>
@@ -349,3 +368,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

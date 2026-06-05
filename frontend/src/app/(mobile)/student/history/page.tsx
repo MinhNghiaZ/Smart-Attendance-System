@@ -6,10 +6,12 @@ import AttendanceSummary from './_components/AttendanceSummary';
 import HistoryList from './_components/HistoryList';
 import { MOCK_ATTENDANCE_RECORDS, computeSummaryStats } from './_utils';
 import type { FilterStatus } from './_types';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function HistoryPage() {
   const [filter, setFilter] = useState<FilterStatus>('all');
   const stats = computeSummaryStats(MOCK_ATTENDANCE_RECORDS);
+  const { t } = useLanguage();
 
   return (
     <div className="min-h-screen bg-[#f0f6ff]">
@@ -22,10 +24,10 @@ export default function HistoryPage() {
         }}
       >
         <h1 className="font-heading text-xl font-bold text-white tracking-tight">
-          Lịch sử điểm danh
+          {t("historyTitle")}
         </h1>
         <p className="text-sm text-blue-200 mt-1">
-          Theo dõi tình hình điểm danh của bạn
+          {t("historySubtitle")}
         </p>
       </div>
 

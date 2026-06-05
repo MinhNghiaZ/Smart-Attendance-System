@@ -2,25 +2,57 @@
 import Link from 'next/link';
 import { PiArrowRight } from 'react-icons/pi';
 import type { ClassListItem } from '../_types';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface Props {
   classes: ClassListItem[];
 }
 
 export default function ClassesTable({ classes }: Props) {
+  const { t, language } = useLanguage();
+
+  const getClassNameText = (name: string) => {
+    if (language === 'vi') return name;
+    const dict: Record<string, string> = {
+      'Nhập môn Kỹ thuật Phần mềm': 'Introduction to Software Engineering',
+      'Cơ sở Dữ liệu': 'Database Systems',
+      'Mạng Máy tính': 'Computer Networks',
+      'Trí tuệ Nhân tạo': 'Artificial Intelligence',
+    };
+    return dict[name] || name;
+  };
+
+  const getScheduleText = (schedule: string) => {
+    if (language === 'vi') return schedule;
+    return schedule
+      .replace(/Thứ 2/g, 'Mon')
+      .replace(/Thứ 3/g, 'Tue')
+      .replace(/Thứ 4/g, 'Wed')
+      .replace(/Thứ 5/g, 'Thu')
+      .replace(/Thứ 6/g, 'Fri')
+      .replace(/Thứ 7/g, 'Sat')
+      .replace(/Chủ Nhật/g, 'Sun');
+  };
+
+  const getStatusText = (status: string) => {
+    if (status === 'ongoing') return t("classOngoing");
+    if (status === 'upcoming') return t("classUpcoming");
+    return language === 'vi' ? 'Đã kết thúc' : 'Finished';
+  };
+
   return (
     <div className="bg-surface-card rounded-[20px] overflow-hidden border border-surface-border shadow-sm animate-fade-in-up stagger-1">
       <div className="overflow-x-auto custom-scrollbar">
         <table className="w-full text-left border-collapse min-w-[850px]">
           <thead>
             <tr className="bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
-              <th className="py-4 px-6 font-semibold">Mã Môn</th>
-              <th className="py-4 px-6 font-semibold">Môn Học</th>
-              <th className="py-4 px-6 font-semibold">Phòng</th>
-              <th className="py-4 px-6 font-semibold">Giảng Viên</th>
-              <th className="py-4 px-6 font-semibold">Lịch Học</th>
-              <th className="py-4 px-6 font-semibold min-w-[160px]">Sĩ Số</th>
-              <th className="py-4 px-6 font-semibold text-center">Trạng Thái</th>
+              <th className="py-4 px-6 font-semibold">{t("classId")}</th>
+              <th className="py-4 px-6 font-semibold">{t("className")}</th>
+              <th className="py-4 px-6 font-semibold">{t("classRoom")}</th>
+              <th className="py-4 px-6 font-semibold">{t("classLecturer")}</th>
+              <th className="py-4 px-6 font-semibold">{t("classSchedule")}</th>
+              <th className="py-4 px-6 font-semibold min-w-[160px]">{t("classSize")}</th>
+              <th className="py-4 px-6 font-semibold text-center">{t("classStatus")}</th>
               <th className="py-4 px-6 font-semibold text-right"></th>
             </tr>
           </thead>
@@ -31,13 +63,13 @@ export default function ClassesTable({ classes }: Props) {
                   <span className="font-bold text-accent font-heading text-base">{cls.id}</span>
                 </td>
                 <td className="py-5 px-6">
-                  <p className="text-text-primary font-semibold text-sm">{cls.name}</p>
+                  <p className="text-text-primary font-semibold text-sm">{getClassNameText(cls.name)}</p>
                 </td>
                 <td className="py-5 px-6 text-text-secondary font-medium text-sm">{cls.room}</td>
                 <td className="py-5 px-6 text-text-secondary text-sm">{cls.lecturer}</td>
                 <td className="py-5 px-6">
                   <div className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold text-text-primary">{cls.schedule}</span>
+                    <span className="text-sm font-semibold text-text-primary">{getScheduleText(cls.schedule)}</span>
                     <span className="inline-flex items-center px-2 py-1 rounded-lg text-xs font-medium bg-surface-input text-text-secondary w-fit">
                       {cls.time}
                     </span>
@@ -65,7 +97,7 @@ export default function ClassesTable({ classes }: Props) {
                       boxShadow: cls.status === 'ongoing' ? '0 4px 12px rgba(16, 185, 129, 0.3)' : cls.status === 'upcoming' ? '0 4px 12px rgba(245, 158, 11, 0.3)' : 'none',
                     }}>
                     {cls.status === 'ongoing' && <span className="w-1.5 h-1.5 rounded-full bg-white mr-1.5 animate-pulse"></span>}
-                    {cls.status === 'ongoing' ? 'Đang diễn ra' : cls.status === 'upcoming' ? 'Sắp tới' : 'Đã kết thúc'}
+                    {getStatusText(cls.status)}
                   </span>
                 </td>
                 <td className="py-5 px-6 text-right">

@@ -10,22 +10,24 @@ import {
   PiGear,
 } from 'react-icons/pi';
 import clsx from 'clsx';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface SidebarProps {
   isOpen: boolean;
 }
 
 const navItems = [
-  { name: 'Dashboard', href: '/admin/dashboard', icon: PiLayout },
-  { name: 'Lớp học', href: '/admin/classes', icon: PiGraduationCap },
-  { name: 'Người dùng', href: '/admin/users', icon: PiUsers },
-  { name: 'Môn học & Học kỳ', href: '/admin/subjects', icon: PiBookOpen },
-  { name: 'Phòng học & GPS', href: '/admin/rooms', icon: PiMapPin },
-  { name: 'Cài đặt', href: '/admin/settings', icon: PiGear },
-];
+  { nameKey: 'adminSidebarDashboard', href: '/admin/dashboard', icon: PiLayout },
+  { nameKey: 'adminSidebarClasses', href: '/admin/classes', icon: PiGraduationCap },
+  { nameKey: 'adminSidebarUsers', href: '/admin/users', icon: PiUsers },
+  { nameKey: 'adminSidebarSubjects', href: '/admin/subjects', icon: PiBookOpen },
+  { nameKey: 'adminSidebarRooms', href: '/admin/rooms', icon: PiMapPin },
+  { nameKey: 'adminSidebarSettings', href: '/admin/settings', icon: PiGear },
+] as const;
 
 export default function Sidebar({ isOpen }: SidebarProps) {
   const pathname = usePathname();
+  const { t } = useLanguage();
 
   return (
     <aside
@@ -55,14 +57,14 @@ export default function Sidebar({ isOpen }: SidebarProps) {
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto py-5 custom-scrollbar">
         <div className={clsx("px-4 mb-4 trans-all", isOpen ? "opacity-100" : "opacity-0 h-0 overflow-hidden")}>
-          <p className="text-[10px] uppercase tracking-[0.15em] text-text-sidebar font-semibold">Menu chính</p>
+          <p className="text-[10px] uppercase tracking-[0.15em] text-text-sidebar font-semibold">{t("adminSidebarTitle")}</p>
         </div>
         <ul className="space-y-1 px-3">
           {navItems.map((item) => {
             const isActive = pathname.startsWith(item.href);
             const Icon = item.icon;
             return (
-              <li key={item.name}>
+              <li key={item.nameKey}>
                 <Link
                   href={item.href}
                   className={clsx(
@@ -72,7 +74,7 @@ export default function Sidebar({ isOpen }: SidebarProps) {
                       : "text-text-sidebar hover:bg-surface-sidebar-hover hover:text-white"
                   )}
                   style={isActive ? { background: 'linear-gradient(135deg, #6366f1, #4f46e5)' } : undefined}
-                  title={!isOpen ? item.name : undefined}
+                  title={!isOpen ? t(item.nameKey) : undefined}
                 >
                   <div className="w-[48px] flex justify-center items-center flex-shrink-0">
                     <Icon size={20} className={clsx(
@@ -84,7 +86,7 @@ export default function Sidebar({ isOpen }: SidebarProps) {
                     "trans-all whitespace-nowrap overflow-hidden font-medium text-[13px]",
                     isOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-4 w-0"
                   )}>
-                    {item.name}
+                    {t(item.nameKey)}
                   </span>
                 </Link>
               </li>

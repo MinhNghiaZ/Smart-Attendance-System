@@ -4,23 +4,26 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { PiCheckCircle, PiClock, PiClockCounterClockwise } from 'react-icons/pi';
 import { motion } from 'framer-motion';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function SuccessResult() {
+  const { t, language } = useLanguage();
   const timestamp = useMemo(() => {
     const now = new Date();
-    const time = now.toLocaleTimeString('vi-VN', {
+    const locale = language === 'vi' ? 'vi-VN' : 'en-US';
+    const time = now.toLocaleTimeString(locale, {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
       hour12: false,
     });
-    const date = now.toLocaleDateString('vi-VN', {
+    const date = now.toLocaleDateString(locale, {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
     });
     return { time, date };
-  }, []);
+  }, [language]);
 
   return (
     <motion.div
@@ -82,7 +85,7 @@ export default function SuccessResult() {
         transition={{ delay: 0.5 }}
         className="text-2xl font-bold text-emerald-600 mb-2 text-center"
       >
-        Điểm danh thành công!
+        {t("checkinSuccess")}
       </motion.h2>
 
       <motion.p
@@ -91,7 +94,7 @@ export default function SuccessResult() {
         transition={{ delay: 0.6 }}
         className="text-sm text-gray-500 mb-6"
       >
-        Thông tin đã được ghi nhận
+        {t("checkinSuccessDesc")}
       </motion.p>
 
       {/* Success info card */}
@@ -111,7 +114,7 @@ export default function SuccessResult() {
             </div>
             <div>
               <p className="text-xs text-emerald-600/70 font-medium">
-                Thời gian điểm danh
+                {t("checkinTime")}
               </p>
               <p className="text-lg font-bold text-emerald-800">
                 {timestamp.time}
@@ -123,18 +126,18 @@ export default function SuccessResult() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="text-xs text-emerald-600/70 font-medium">Ngày</p>
+              <p className="text-xs text-emerald-600/70 font-medium">{t("checkinDate")}</p>
               <p className="text-sm font-semibold text-emerald-800">
                 {timestamp.date}
               </p>
             </div>
             <div>
               <p className="text-xs text-emerald-600/70 font-medium">
-                Trạng thái
+                {t("checkinStatus")}
               </p>
               <p className="text-sm font-semibold text-emerald-700 flex items-center gap-1">
                 <PiCheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                Có mặt
+                {t("status_present")}
               </p>
             </div>
           </div>
@@ -185,7 +188,7 @@ export default function SuccessResult() {
           className="flex items-center justify-center gap-2 w-full h-[52px] rounded-2xl border-2 border-blue-500 text-blue-600 font-bold text-[15px] transition-all duration-300 hover:bg-blue-50 active:scale-[0.98]"
         >
           <PiClockCounterClockwise size={18} />
-          Xem lịch sử điểm danh
+          {t("backToHistory")}
         </Link>
       </motion.div>
     </motion.div>

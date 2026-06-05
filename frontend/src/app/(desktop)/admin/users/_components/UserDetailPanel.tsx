@@ -11,6 +11,7 @@ import {
 import clsx from 'clsx';
 import type { User, ActivityLog } from '../_types';
 import { ALL_SUBJECTS, SUBJECT_NAMES } from '../_utils';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface Props {
   user: User | null;
@@ -37,10 +38,10 @@ function activityMeta(type: ActivityLog['type']) {
   }
 }
 
-function formatTimestamp(ts: string) {
+function formatTimestamp(ts: string, locale: string) {
   const d = new Date(ts);
-  const day = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const time = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  const day = d.toLocaleDateString(locale === 'vi' ? 'vi-VN' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const time = d.toLocaleTimeString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' });
   return { day, time };
 }
 
@@ -54,6 +55,7 @@ function SubjectDropdown({
   onAdd: (code: string) => void;
   label?: string;
 }) {
+  const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -74,7 +76,7 @@ function SubjectDropdown({
         onClick={() => setOpen((p) => !p)}
         className="flex items-center gap-2 px-4 py-2.5 border border-dashed border-accent/40 text-accent text-sm font-semibold rounded-2xl hover:bg-accent/5 trans-all w-full justify-center"
       >
-        <PiPlus size={16} /> {label ?? "Thêm môn"} <PiCaretDown size={14} className={clsx("trans-all", open && "rotate-180")} />
+        <PiPlus size={16} /> {label ?? (language === 'vi' ? "Thêm môn" : "Add Subject")} <PiCaretDown size={14} className={clsx("trans-all", open && "rotate-180")} />
       </button>
 
       {open && (
@@ -84,7 +86,7 @@ function SubjectDropdown({
               <PiMagnifyingGlass size={14} className="text-text-muted" />
               <input
                 type="text"
-                placeholder="Tìm mã hoặc tên môn..."
+                placeholder={language === 'vi' ? "Tìm mã hoặc tên môn..." : "Search code or name..."}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="bg-transparent border-none outline-none text-sm text-text-primary flex-1"
@@ -94,7 +96,7 @@ function SubjectDropdown({
           </div>
           <div className="max-h-48 overflow-y-auto custom-scrollbar">
             {available.length === 0 ? (
-              <p className="px-4 py-3 text-xs text-text-muted text-center">Không tìm thấy môn phù hợp</p>
+              <p className="px-4 py-3 text-xs text-text-muted text-center">{language === 'vi' ? "Không tìm thấy môn phù hợp" : "No matching subjects found"}</p>
             ) : (
               available.map((code) => (
                 <button
@@ -123,6 +125,7 @@ function TabInfo({
 }: {
   user: User; editName: string; setEditName: (v: string) => void;
 }) {
+  const { t, language } = useLanguage();
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {/* Left: Stats */}
@@ -137,7 +140,7 @@ function TabInfo({
             <div className="bg-surface-input rounded-2xl p-4 text-center">
               <PiCalendarCheck size={20} className="mx-auto text-sp-present mb-1" />
               <p className="text-lg font-bold text-text-primary">{user.attendanceRate}%</p>
-              <p className="text-[10px] text-text-muted uppercase font-semibold">Chuyên cần</p>
+              <p className="text-[10px] text-text-muted uppercase font-semibold">{language === 'vi' ? 'Chuyên cần' : 'Attendance'}</p>
             </div>
           )}
         </div>
@@ -145,7 +148,7 @@ function TabInfo({
         {/* Edit Name */}
         <div>
           <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-            Họ và tên
+            {t("fullName")}
           </label>
           <input
             type="text"
@@ -158,7 +161,7 @@ function TabInfo({
         {/* MSSV / Mã GV */}
         <div>
           <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-            {user.role === "lecturer" ? "Mã giảng viên" : "Mã sinh viên"}
+            {user.role === "lecturer" ? (language === 'vi' ? "Mã giảng viên" : "Lecturer ID") : (language === 'vi' ? "Mã sinh viên" : "Student ID")}
           </label>
           <div className="w-full bg-surface-input border border-surface-border rounded-2xl px-4 py-3 text-sm text-text-primary">
             {user.mssv}
@@ -178,14 +181,14 @@ function TabInfo({
 
       {/* Right: Actions */}
       <div className="space-y-3">
-        <h3 className="text-xs uppercase text-text-muted font-semibold tracking-wider">Hành động</h3>
+        <h3 className="text-xs uppercase text-text-muted font-semibold tracking-wider">{language === 'vi' ? 'Hành động' : 'Actions'}</h3>
         <button className="w-full flex items-center gap-3 px-4 py-3 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group">
           <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 trans-all">
             <PiKey size={18} className="text-amber-600" />
           </div>
           <div className="text-left">
-            <p className="text-sm font-semibold text-text-primary">Reset mật khẩu</p>
-            <p className="text-[11px] text-text-muted">Đặt lại về mật khẩu mặc định</p>
+            <p className="text-sm font-semibold text-text-primary">{language === 'vi' ? 'Reset mật khẩu' : 'Reset password'}</p>
+            <p className="text-[11px] text-text-muted">{language === 'vi' ? 'Đặt lại về mật khẩu mặc định' : 'Reset to default password'}</p>
           </div>
         </button>
         <button
@@ -212,12 +215,12 @@ function TabInfo({
           </div>
           <div className="text-left">
             <p className="text-sm font-semibold text-text-primary">
-              {user.status === "active" ? "Khóa tài khoản" : "Kích hoạt lại"}
+              {user.status === "active" ? (language === 'vi' ? "Khóa tài khoản" : "Lock account") : (language === 'vi' ? "Kích hoạt lại" : "Reactivate")}
             </p>
             <p className="text-[11px] text-text-muted">
               {user.status === "active"
-                ? "Chặn người dùng truy cập hệ thống"
-                : "Cho phép đăng nhập trở lại"}
+                ? (language === 'vi' ? "Chặn người dùng truy cập hệ thống" : "Block user from system")
+                : (language === 'vi' ? "Cho phép đăng nhập trở lại" : "Allow logging in again")}
             </p>
           </div>
         </button>
@@ -232,15 +235,16 @@ function TabSubjects({
 }: {
   user: User; editSubjects: string[]; addSubject: (c: string) => void; removeSubject: (c: string) => void;
 }) {
+  const { language } = useLanguage();
   if (user.role === "student") {
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <label className="text-xs uppercase text-text-muted font-semibold tracking-wider flex items-center gap-1">
-            <PiBookOpen size={14} /> Môn học & Chuyên cần
+            <PiBookOpen size={14} /> {language === 'vi' ? 'Môn học & Chuyên cần' : 'Subjects & Attendance'}
           </label>
           <span className="text-xs text-text-muted font-medium">
-            {user.subjectAttendance?.length ?? 0} môn
+            {user.subjectAttendance?.length ?? 0} {language === 'vi' ? 'môn' : 'subjects'}
           </span>
         </div>
 
@@ -295,7 +299,7 @@ function TabSubjects({
                   <span className="flex items-center gap-1 text-sp-absent font-semibold">
                     <PiX size={10} /> {sa.absent}
                   </span>
-                  <span className="text-text-muted">/ {sa.total} buổi</span>
+                  <span className="text-text-muted">/ {sa.total} {language === 'vi' ? 'buổi' : 'sessions'}</span>
                 </div>
 
                 {sa.note && (
@@ -308,7 +312,7 @@ function TabSubjects({
                 {isLow && !sa.note && (
                   <div className="flex items-center gap-1.5 text-[10px] text-sp-absent/80">
                     <PiWarningCircle size={10} />
-                    <span>Dưới 80%, cần theo dõi</span>
+                    <span>{language === 'vi' ? 'Dưới 80%, cần theo dõi' : 'Below 80%, monitoring required'}</span>
                   </div>
                 )}
               </div>
@@ -318,12 +322,12 @@ function TabSubjects({
 
         {(!user.subjectAttendance || user.subjectAttendance.length === 0) && (
           <div className="text-center py-8 text-text-muted text-sm">
-            Chưa có dữ liệu chuyên cần
+            {language === 'vi' ? 'Chưa có dữ liệu chuyên cần' : 'No attendance data yet'}
           </div>
         )}
 
         {/* Assign more */}
-        <SubjectDropdown assigned={editSubjects} onAdd={addSubject} label="Đăng ký thêm môn" />
+        <SubjectDropdown assigned={editSubjects} onAdd={addSubject} label={language === 'vi' ? 'Đăng ký thêm môn' : 'Register additional subjects'} />
       </div>
     );
   }
@@ -332,7 +336,7 @@ function TabSubjects({
   return (
     <div className="space-y-4">
       <label className="text-xs uppercase text-text-muted font-semibold tracking-wider flex items-center gap-1">
-        <PiBookOpen size={14} /> Môn được phân công
+        <PiBookOpen size={14} /> {language === 'vi' ? 'Môn được phân công' : 'Assigned Subjects'}
       </label>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -357,24 +361,59 @@ function TabSubjects({
 
       {editSubjects.length === 0 && (
         <div className="text-center py-8 text-text-muted text-sm rounded-2xl border border-dashed border-surface-border">
-          Chưa có môn nào được phân công
+          {language === 'vi' ? 'Chưa có môn nào được phân công' : 'No assigned subjects yet'}
         </div>
       )}
 
-      <SubjectDropdown assigned={editSubjects} onAdd={addSubject} label="Assign thêm môn" />
+      <SubjectDropdown assigned={editSubjects} onAdd={addSubject} label={language === 'vi' ? 'Giao thêm môn' : 'Assign more subjects'} />
     </div>
   );
 }
 
 /* ─── Tab: Lịch sử ─── */
 function TabHistory({ user }: { user: User }) {
+  const { language } = useLanguage();
   const logs = user.activityLogs ?? [];
+
+  const getActionText = (action: string) => {
+    if (language === 'vi') return action;
+    if (action === 'Đăng nhập') return 'Login';
+    if (action === 'Điểm danh') return 'Attendance';
+    if (action === 'Cập nhật Face Data') return 'Update Face Data';
+    if (action === 'Đăng ký môn') return 'Enroll Subject';
+    if (action === 'Thay đổi mật khẩu') return 'Change Password';
+    if (action === 'Mở điểm danh') return 'Start Session';
+    if (action === 'Đóng điểm danh') return 'Close Session';
+    if (action === 'Phân công môn') return 'Assign Subject';
+    if (action === 'Xuất báo cáo') return 'Export Report';
+    return action;
+  };
+
+  const getDetailText = (detail: string) => {
+    if (language === 'vi') return detail;
+    return detail
+      .replace('Đăng nhập từ', 'Logged in from')
+      .replace('Có mặt buổi', 'Present at')
+      .replace('Vắng buổi', 'Absent at')
+      .replace('không phép', 'unexcused')
+      .replace('Phòng', 'Room')
+      .replace('Upload thêm', 'Uploaded')
+      .replace('ảnh nhận diện', 'face images')
+      .replace('Đăng ký môn', 'Enrolled')
+      .replace('Mật khẩu đã được thay đổi thành công', 'Password changed successfully')
+      .replace('Khởi tạo phiên điểm danh', 'Created attendance session')
+      .replace('Kết thúc phiên', 'Closed session')
+      .replace('SV có mặt', 'students present')
+      .replace('Được phân công môn', 'Assigned subject')
+      .replace('Xuất báo cáo chuyên cần', 'Exported attendance report')
+      .replace('tuần', 'week');
+  };
 
   if (logs.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-text-muted">
         <PiClockCounterClockwise size={32} className="mb-3 opacity-40" />
-        <p className="text-sm">Chưa có hoạt động nào được ghi nhận</p>
+        <p className="text-sm">{language === 'vi' ? 'Chưa có hoạt động nào được ghi nhận' : 'No activities recorded yet'}</p>
       </div>
     );
   }
@@ -384,16 +423,16 @@ function TabHistory({ user }: { user: User }) {
       <table className="w-full text-left">
         <thead>
           <tr className="border-b border-surface-border text-[11px] uppercase text-text-muted tracking-wider">
-            <th className="py-2.5 px-4 font-semibold">Hoạt động</th>
-            <th className="py-2.5 px-4 font-semibold">Chi tiết</th>
-            <th className="py-2.5 px-4 font-semibold text-right">Thời gian</th>
+            <th className="py-2.5 px-4 font-semibold">{language === 'vi' ? 'Hoạt động' : 'Activity'}</th>
+            <th className="py-2.5 px-4 font-semibold">{language === 'vi' ? 'Chi tiết' : 'Details'}</th>
+            <th className="py-2.5 px-4 font-semibold text-right">{language === 'vi' ? 'Thời gian' : 'Time'}</th>
           </tr>
         </thead>
         <tbody>
           {logs.map((log) => {
             const meta = activityMeta(log.type);
             const Icon = meta.icon;
-            const ts = formatTimestamp(log.timestamp);
+            const ts = formatTimestamp(log.timestamp, language);
             return (
               <tr key={log.id} className="border-b border-surface-border/50 last:border-0 hover:bg-surface-card-hover/50 trans-color">
                 <td className="py-2 px-4">
@@ -401,10 +440,10 @@ function TabHistory({ user }: { user: User }) {
                     <div className={clsx("w-6 h-6 rounded-md flex items-center justify-center shrink-0", meta.bg)}>
                       <Icon size={12} className={meta.color} />
                     </div>
-                    <span className="text-sm font-semibold text-text-primary whitespace-nowrap">{log.action}</span>
+                    <span className="text-sm font-semibold text-text-primary whitespace-nowrap">{getActionText(log.action)}</span>
                   </div>
                 </td>
-                <td className="py-2 px-4 text-xs text-text-secondary">{log.detail}</td>
+                <td className="py-2 px-4 text-xs text-text-secondary">{getDetailText(log.detail)}</td>
                 <td className="py-2 px-4 text-right whitespace-nowrap">
                   <p className="text-xs font-semibold text-text-primary">{ts.day}</p>
                   <p className="text-[10px] text-text-muted">{ts.time}</p>
@@ -418,19 +457,20 @@ function TabHistory({ user }: { user: User }) {
   );
 }
 
-/* ─── Tab definitions ─── */
-const TABS: { key: TabKey; label: string; icon: typeof PiUser }[] = [
-  { key: 'info', label: 'Thông tin', icon: PiUser },
-  { key: 'subjects', label: 'Môn học', icon: PiBookOpen },
-  { key: 'history', label: 'Lịch sử', icon: PiClockCounterClockwise },
-];
-
 /* ─── Main Modal ─── */
 export default function UserDetailPanel({
   user, isOpen, editName, setEditName, editSubjects,
   addSubject, removeSubject, onClose,
 }: Props) {
+  const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabKey>('info');
+
+  /* ─── Tab definitions ─── */
+  const TABS = useMemo(() => [
+    { key: 'info' as TabKey, label: language === 'vi' ? 'Thông tin' : 'Information', icon: PiUser },
+    { key: 'subjects' as TabKey, label: language === 'vi' ? 'Môn học' : 'Subjects', icon: PiBookOpen },
+    { key: 'history' as TabKey, label: t('history'), icon: PiClockCounterClockwise },
+  ], [language, t]);
 
   // Reset tab when a new user is opened
   const handleClose = () => {
@@ -483,7 +523,7 @@ export default function UserDetailPanel({
                           : "bg-blue-500/10 text-blue-600",
                       )}
                     >
-                      {user.role === "lecturer" ? "Giảng viên" : "Sinh viên"}
+                      {user.role === "lecturer" ? t("lecturer") : t("student")}
                     </span>
                   </div>
                 </div>
@@ -542,7 +582,7 @@ export default function UserDetailPanel({
                   onClick={handleClose}
                   className="flex-1 px-4 py-2.5 border border-surface-border rounded-2xl text-sm font-semibold text-text-secondary hover:bg-surface-card-hover trans-all"
                 >
-                  Hủy
+                  {t("cancel")}
                 </button>
                 <button
                   className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold text-white trans-all hover:-translate-y-0.5 hover:shadow-lg"
@@ -551,7 +591,7 @@ export default function UserDetailPanel({
                     boxShadow: "0 4px 15px rgba(16, 185, 129, 0.3)",
                   }}
                 >
-                  <PiFloppyDisk size={16} /> Lưu thay đổi
+                  <PiFloppyDisk size={16} /> {t("saveChanges")}
                 </button>
               </div>
             </>

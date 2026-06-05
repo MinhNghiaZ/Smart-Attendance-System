@@ -1,24 +1,27 @@
 "use client";
 import { PiPencil, PiTrash, PiMapPin } from 'react-icons/pi';
 import type { Room } from '../_types';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface Props {
   rooms: Room[];
 }
 
 export default function RoomsTable({ rooms }: Props) {
+  const { t, language } = useLanguage();
+
   return (
     <div className="bg-surface-card rounded-[20px] overflow-hidden border border-surface-border/50">
       <div className="overflow-x-auto custom-scrollbar">
         <table className="w-full text-left border-collapse min-w-[700px]">
           <thead>
             <tr className="bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
-              <th className="py-4 px-6 font-semibold">Phòng</th>
-              <th className="py-4 px-6 font-semibold">Tòa Nhà</th>
-              <th className="py-4 px-6 font-semibold">Tọa Độ GPS</th>
-              <th className="py-4 px-6 font-semibold text-center">Bán Kính (m)</th>
-              <th className="py-4 px-6 font-semibold text-center">Lịch Học</th>
-              <th className="py-4 px-6 font-semibold text-right">Thao Tác</th>
+              <th className="py-4 px-6 font-semibold">{t("classRoom")}</th>
+              <th className="py-4 px-6 font-semibold">{t("building")}</th>
+              <th className="py-4 px-6 font-semibold">{t("gpsCoordinates")}</th>
+              <th className="py-4 px-6 font-semibold text-center">{t("radius")}</th>
+              <th className="py-4 px-6 font-semibold text-center">{t("classSchedule")}</th>
+              <th className="py-4 px-6 font-semibold text-right">{t("actions")}</th>
             </tr>
           </thead>
           <tbody>

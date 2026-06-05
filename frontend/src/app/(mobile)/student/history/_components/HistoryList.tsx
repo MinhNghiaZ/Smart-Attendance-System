@@ -4,18 +4,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { PiUserFocus, PiMapPin, PiPencilSimple, PiTray } from 'react-icons/pi';
 import type { AttendanceRecord, FilterStatus } from '../_types';
 import { getStatusConfig, filterRecords, FILTER_TABS } from '../_utils';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface HistoryListProps {
   records: AttendanceRecord[];
   filter: FilterStatus;
   onFilterChange: (filter: FilterStatus) => void;
 }
-
-const methodIcons: Record<AttendanceRecord['method'], { icon: React.ElementType; label: string }> = {
-  face_recognition: { icon: PiUserFocus, label: 'Nhận diện khuôn mặt' },
-  location: { icon: PiMapPin, label: 'Vị trí' },
-  manual: { icon: PiPencilSimple, label: 'Thủ công' },
-};
 
 const listVariants = {
   hidden: { opacity: 0 },
@@ -43,6 +38,17 @@ const itemVariants: any = {
 
 export default function HistoryList({ records, filter, onFilterChange }: HistoryListProps) {
   const filteredRecords = filterRecords(records, filter);
+  const { t, language } = useLanguage();
+
+  const getTabLabel = (key: string) => {
+    switch (key) {
+      case 'all': return language === 'vi' ? 'Tất cả' : 'All';
+      case 'present': return t('status_present');
+      case 'late': return language === 'vi' ? 'Trễ' : 'Late';
+      case 'absent': return language === 'vi' ? 'Vắng' : 'Absent';
+      default: return key;
+    }
+  };
 
   return (
     <div className="px-4 pt-5 pb-4">
@@ -58,7 +64,7 @@ export default function HistoryList({ records, filter, onFilterChange }: History
                 : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
             }`}
           >
-            {tab.label}
+            {getTabLabel(tab.key)}
           </button>
         ))}
       </div>
@@ -76,8 +82,8 @@ export default function HistoryList({ records, filter, onFilterChange }: History
             <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gray-50 mb-4">
               <PiTray className="h-10 w-10 text-gray-300" />
             </div>
-            <p className="text-sm font-medium text-gray-400">Không có dữ liệu</p>
-            <p className="text-xs text-gray-300 mt-1">Chưa có bản ghi điểm danh nào</p>
+            <p className="text-sm font-medium text-gray-400">{t("noData")}</p>
+            <p className="text-xs text-gray-300 mt-1">{t("noAttendanceRecord")}</p>
           </motion.div>
         ) : (
           <motion.div
@@ -98,8 +104,40 @@ export default function HistoryList({ records, filter, onFilterChange }: History
 }
 
 function AttendanceCard({ record }: { record: AttendanceRecord }) {
+  const { t, language } = useLanguage();
   const statusConfig = getStatusConfig(record.status);
-  const methodInfo = methodIcons[record.method];
+
+  const getMethodInfo = (method: AttendanceRecord['method']) => {
+    switch (method) {
+      case 'face_recognition': return { icon: PiUserFocus, label: language === 'vi' ? 'Nhận diện khuôn mặt' : 'Face Recognition' };
+      case 'location': return { icon: PiMapPin, label: language === 'vi' ? 'Vị trí' : 'Location' };
+      case 'manual': return { icon: PiPencilSimple, label: language === 'vi' ? 'Thủ công' : 'Manual' };
+      default: return { icon: PiUserFocus, label: method };
+    }
+  };
+
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'present': return t('status_present');
+      case 'late': return t('status_late');
+      case 'absent': return t('status_absent');
+      case 'excused': return t('status_excused');
+      default: return status;
+    }
+  };
+
+  const getSubjectNameText = (name: string) => {
+    if (language === 'vi') return name;
+    const dict: Record<string, string> = {
+      'Lập trình Web': 'Web Programming',
+      'Cơ sở dữ liệu': 'Database Systems',
+      'Trí tuệ nhân tạo': 'Artificial Intelligence',
+      'Mạng máy tính': 'Computer Networks',
+    };
+    return dict[name] || name;
+  };
+
+  const methodInfo = getMethodInfo(record.method);
   const MethodIcon = methodInfo.icon;
 
   return (
@@ -113,7 +151,7 @@ function AttendanceCard({ record }: { record: AttendanceRecord }) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="text-[15px] font-bold text-gray-900 truncate">
-              {record.subject_name}
+              {getSubjectNameText(record.subject_name)}
             </h3>
           </div>
           <p className="text-xs text-gray-400 font-medium mt-0.5">
@@ -136,7 +174,7 @@ function AttendanceCard({ record }: { record: AttendanceRecord }) {
         >
           <span className={`h-1.5 w-1.5 rounded-full ${statusConfig.dotColor}`} />
           <span className={`text-xs font-semibold ${statusConfig.color}`}>
-            {statusConfig.label}
+            {getStatusLabel(record.status)}
           </span>
         </div>
       </div>
