@@ -120,4 +120,28 @@ export const MOCK_USERS: User[] = [
     avatar: "https://i.pravatar.cc/150?u=U007",
     activityLogs: generateLecturerLogs("U007"),
   },
+  {
+    id: "U008", name: "No Name", mssv: "20206666", email: "nghia.tran@student.eiu.edu.vn",
+    role: "student", status: "active", faceImages: 10, faceRequired: 15, attendanceRate: 85,
+    enrolledSubjects: ["SE101","DB201"], lastActive: "2026-06-07",
+    avatar: "https://i.pravatar.cc/150?u=U008",
+    subjectAttendance: [
+      { code: "SE101", name: "Software Engineering", present: 12, absent: 3, total: 15, note: "" },
+      { code: "DB201", name: "Database Systems", present: 10, absent: 2, total: 12, note: "" },
+    ],
+    activityLogs: generateStudentLogs("U008"),
+  },
+  {
+    id: "U009", name: "Hùng Đỗ", mssv: "20207777", email: "hung.donguyen.cit22@eiu.edu.vn",
+    role: "student", status: "active", faceImages: 15, faceRequired: 15, attendanceRate: 100,
+    enrolledSubjects: ["SE101","DB201","NW302","AI405"], lastActive: "2026-06-07",
+    avatar: "https://i.pravatar.cc/150?u=U009",
+    subjectAttendance: [
+      { code: "SE101", name: "Software Engineering", present: 15, absent: 0, total: 15, note: "" },
+      { code: "DB201", name: "Database Systems", present: 12, absent: 0, total: 12, note: "" },
+      { code: "NW302", name: "Computer Networking", present: 10, absent: 0, total: 10, note: "" },
+      { code: "AI405", name: "Artificial Intelligence", present: 10, absent: 0, total: 10, note: "" },
+    ],
+    activityLogs: generateStudentLogs("U009"),
+  },
 ];

@@ -13,12 +13,15 @@ import {
   PiGoogleLogo,
   PiArrowRight,
 } from "react-icons/pi";
+import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
+import axios from "axios";
+import { MOCK_USERS } from "@/app/(desktop)/admin/users/_utils";
 
 import { loginSchema } from "@/lib/validators";
 import toast from "react-hot-toast";
 import { useLanguage } from "@/context/LanguageContext";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const { language, setLanguage, t } = useLanguage();
   const [showPassword, setShowPassword] = useState(false);
@@ -66,6 +69,36 @@ export default function LoginPage() {
       }
     }, 1200);
   };
+
+  const loginWithGoogle = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      setIsLoading(true);
+      try {
+        const userInfo = await axios.get("https://www.googleapis.com/oauth2/v3/userinfo", {
+          headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
+        });
+        const email = userInfo.data.email;
+        
+        // Find user in mock data
+        const matchedUser = MOCK_USERS.find(u => u.email === email);
+        if (matchedUser) {
+          toast.success(t("loginSuccessStudent") || "Login successful");
+          if (matchedUser.role === 'admin' || matchedUser.role === 'lecturer') {
+            router.push("/admin/dashboard");
+          } else {
+            router.push("/student/dashboard");
+          }
+        } else {
+          toast.error("Tài khoản chưa được đăng ký trong hệ thống!");
+        }
+      } catch (error) {
+        toast.error("Đăng nhập bằng Google thất bại");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    onError: () => toast.error("Đăng nhập bằng Google thất bại"),
+  });
 
   return (
     <div className="min-h-screen max-w-[480px] mx-auto relative overflow-hidden bg-white">
@@ -341,6 +374,7 @@ export default function LoginPage() {
           >
             <button
               type="button"
+              onClick={() => loginWithGoogle()}
               className="w-full py-3.5 bg-white border border-gray-200 rounded-2xl text-gray-700 font-medium hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] transition-all duration-200 text-sm flex items-center justify-center gap-3 shadow-sm hover:shadow-md"
             >
               <PiGoogleLogo className="w-5 h-5 text-blue-500" />
@@ -366,6 +400,14 @@ export default function LoginPage() {
         </form>
       </motion.div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "TODO_CLIENT_ID"}>
+      <LoginForm />
+    </GoogleOAuthProvider>
   );
 }
 
