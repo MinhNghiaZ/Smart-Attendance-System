@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
+import { tmpdir } from 'os';
 import { imageUploadSchema } from '@/lib/validators';
 import { ErrorCode } from '@/lib/errors';
 
@@ -56,8 +57,8 @@ export async function POST(request: Request) {
     const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
     const buffer = Buffer.from(base64Data, 'base64');
 
-    // Ensure temp directory exists
-    const tempDir = join(process.cwd(), 'temp');
+    // Ensure temp directory exists (use system temp to avoid Next.js dev watcher loop)
+    const tempDir = join(tmpdir(), 'smart_attendance_temp');
     try {
       await mkdir(tempDir, { recursive: true });
     } catch (err) {
