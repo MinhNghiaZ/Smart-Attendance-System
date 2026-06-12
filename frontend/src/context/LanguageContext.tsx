@@ -71,15 +71,6 @@ export const translations = {
     adminSidebarRooms: "Phòng học & GPS",
     adminSidebarSettings: "Cài đặt",
 
-    // Lecturer layout
-    lecturerSidebarTitle: "Menu Giảng viên",
-    lecturerSidebarDashboard: "Dashboard",
-    lecturerSidebarClasses: "Lớp học",
-    lecturerSidebarStudents: "Sinh viên",
-    lecturerSidebarDisputes: "Khiếu nại",
-    lecturerSidebarSettings: "Cài đặt",
-
-
     // Admin Dashboard
     adminDashboardTitle: "Dashboard",
     adminDashboardSubtitle: "Tổng quan tình hình điểm danh hôm nay",
@@ -303,15 +294,6 @@ export const translations = {
     adminSidebarSubjects: "Subjects & Semesters",
     adminSidebarRooms: "Rooms & GPS",
     adminSidebarSettings: "Settings",
-
-    // Lecturer layout
-    lecturerSidebarTitle: "Lecturer Menu",
-    lecturerSidebarDashboard: "Dashboard",
-    lecturerSidebarClasses: "Classes",
-    lecturerSidebarStudents: "Students",
-    lecturerSidebarDisputes: "Disputes",
-    lecturerSidebarSettings: "Settings",
-
 
     // Admin Dashboard
     adminDashboardTitle: "Dashboard",
