@@ -10,7 +10,9 @@
   - `Zustand`: Global State (UI state, current user, theme).
   - `TanStack Query`: Server State (Fetching, caching, mutations) — *chưa tích hợp, đang dùng mock data*.
 - **Theme**: Hệ thống Dark/Light Mode hoàn chỉnh qua biến CSS `data-theme="dark"` + `localStorage`.
-- **Xác thực**: JWT lưu trữ trong HttpOnly Cookie để đảm bảo an toàn tối đa.
+- **Xác thực (SSO 100% Google Login)**: Đăng nhập bằng Google (chỉ cho phép đuôi `@eiu.edu.vn`). JWT lưu trữ trong HttpOnly Cookie để đảm bảo an toàn tối đa. 
+  - *JIT Provisioning (Cấp phát tài khoản tự động)*: Khi đăng nhập lần đầu, hệ thống tự động tạo tài khoản trong Database (role mặc định `student`).
+  - *Onboarding*: Bắt buộc người dùng nhập Mã Số Sinh Viên (MSSV) để hoàn thiện hồ sơ ở lần đăng nhập đầu tiên.
 - **Xử lý dữ liệu**: 
   - Ảnh khuôn mặt: Định dạng `multipart/form-data` và sử dụng `Zod` để validate dữ liệu đầu vào.
   - Excel (.xlsx): Thống nhất sử dụng thư viện **exceljs** (cho cả Frontend và Backend) để đọc và xuất file Excel.
@@ -152,5 +154,5 @@ src/context/
   - ⚠️ Student ID trích xuất từ JWT token, KHÔNG nhận từ request body (chống impersonation).
 - **Tách biệt Xử lý File Excel (.xlsx)**:
   - *Xuất báo cáo (Export)*: Xử lý trực tiếp ở Client-side (Frontend) thông qua thư viện `exceljs` để giảm tải cho server. Dữ liệu thô JSON nhận từ API sẽ được định dạng đẹp mắt (tô màu theo chuyên cần, căn chỉnh độ rộng cột, tạo tiêu đề) và lưu về máy khách hàng.
-  - *Nhập dữ liệu (Import)*: Gửi file dạng `.xlsx` lên Server-side (Backend NestJS). Backend sử dụng `exceljs` để đọc dữ liệu, kiểm tra hợp lệ toàn bộ file trước khi thực hiện bulk insert/update vào database nhằm tránh dữ liệu rác. Dùng chung một cấu trúc cột giống file Export để làm template.
+  - *Nhập dữ liệu (Import)*: Bỏ chức năng Import User. Admin chỉ cần Import Danh sách lớp (Class Enrollment) gồm `Mã Lớp` và `MSSV`. Khi sinh viên login và khai báo MSSV qua màn hình Onboarding, hệ thống tự động khớp MSSV vào lớp học.
 

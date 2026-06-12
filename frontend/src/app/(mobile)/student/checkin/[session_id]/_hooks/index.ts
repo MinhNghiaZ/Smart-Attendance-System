@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import type { CheckinStep, FaceResult, LocationResult } from '../_types';
 import { simulateLocationVerify } from '../_utils';
 import toast from 'react-hot-toast';
+import { useLanguage } from '@/context/LanguageContext';
 
 /**
  * Hook quản lý luồng điểm danh 2 lớp: Face → Location → Success.
@@ -13,6 +14,7 @@ import toast from 'react-hot-toast';
  * Client KHÔNG ĐƯỢC biết tọa độ phòng học hay bán kính cho phép.
  */
 export function useCheckin() {
+  const { t } = useLanguage();
   const [currentStep, setCurrentStep] = useState<CheckinStep>('face');
   const [faceResult, setFaceResult] = useState<FaceResult | null>(null);
   const [locationResult, setLocationResult] = useState<LocationResult | null>(null);
@@ -26,7 +28,7 @@ export function useCheckin() {
       const result: FaceResult = {
         verified: true,
         confidence: 0.98,
-        message: 'Khuôn mặt hợp lệ',
+        message: t("faceVerifySuccess"),
       };
       setFaceResult(result);
       if (result.verified) {
@@ -54,7 +56,7 @@ export function useCheckin() {
     setLocationResult(null);
 
     if (!('geolocation' in navigator)) {
-      toast.error('Trình duyệt của bạn không hỗ trợ lấy vị trí GPS.');
+      toast.error(t("browserNoGPS"));
       setIsProcessing(false);
       return;
     }
@@ -79,39 +81,42 @@ export function useCheckin() {
             longitude,
             accuracy: Math.round(accuracy),
             distance: serverResult.distance,
-            message: serverResult.message,
+            message: serverResult.verified ? t("locationVerified") : serverResult.message,
+            networkVerified: serverResult.networkVerified,
+            networkIp: serverResult.networkIp,
+            networkMessage: serverResult.networkMessage,
           };
 
           setLocationResult(result);
           setIsProcessing(false);
 
           if (serverResult.verified) {
-            toast.success('Xác thực vị trí thành công!');
+            toast.success(t("locationVerifySuccessToast"));
             setTimeout(() => {
               setCurrentStep('success');
             }, 1500);
           } else {
-            toast.error(serverResult.message || 'Vị trí không hợp lệ. Vui lòng di chuyển lại gần phòng học.');
+            toast.error(serverResult.message || t("locationInvalidToast"));
           }
         } catch (error: any) {
           setIsProcessing(false);
-          toast.error('Lỗi kết nối server khi xác thực vị trí. Vui lòng thử lại.');
+          toast.error(t("locationServerErrToast"));
         }
       },
       (error) => {
         setIsProcessing(false);
         switch (error.code) {
           case error.PERMISSION_DENIED:
-            toast.error('Bạn đã từ chối cấp quyền truy cập Vị trí. Vui lòng cho phép trên trình duyệt để điểm danh.');
+            toast.error(t("locationPermDenied"));
             break;
           case error.POSITION_UNAVAILABLE:
-            toast.error('Không thể lấy được thông tin Vị trí (Không có tín hiệu GPS).');
+            toast.error(t("locationUnavailable"));
             break;
           case error.TIMEOUT:
-            toast.error('Quá thời gian yêu cầu lấy Vị trí. Vui lòng thử lại.');
+            toast.error(t("locationTimeout"));
             break;
           default:
-            toast.error('Đã xảy ra lỗi không xác định khi lấy Vị trí.');
+            toast.error(t("locationUnknownErr"));
             break;
         }
       },
@@ -121,7 +126,7 @@ export function useCheckin() {
         maximumAge: 0,
       }
     );
-  }, []);
+  }, [t]);
 
   return {
     currentStep,

@@ -25,4 +25,9 @@ export interface LocationResult {
   distance: number;
   /** Thông báo từ server */
   message: string;
+  
+  /** Thông tin check mạng (Campus Wi-Fi / IP Check) */
+  networkVerified?: boolean;
+  networkIp?: string;
+  networkMessage?: string;
 }

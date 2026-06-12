@@ -1,17 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import MobileHeader from '@/components/layout/student/MobileHeader';
 import AttendanceSummary from './_components/AttendanceSummary';
 import HistoryList from './_components/HistoryList';
-import { MOCK_ATTENDANCE_RECORDS, computeSummaryStats } from './_utils';
-import type { FilterStatus } from './_types';
+import Select from '@/components/ui/Select';
+import { MOCK_ATTENDANCE_RECORDS, computeSummaryStats, SEMESTERS, sortRecords } from './_utils';
+import type { FilterStatus, SortOption } from './_types';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function HistoryPage() {
   const [filter, setFilter] = useState<FilterStatus>('all');
-  const stats = computeSummaryStats(MOCK_ATTENDANCE_RECORDS);
+  const [semester, setSemester] = useState<string>(SEMESTERS[0]);
+  const [sort, setSort] = useState<SortOption>('date_desc');
   const { t, language, setLanguage } = useLanguage();
+
+  const semesterRecords = useMemo(() => {
+    return MOCK_ATTENDANCE_RECORDS.filter(r => r.semester === semester);
+  }, [semester]);
+
+  const stats = useMemo(() => computeSummaryStats(semesterRecords), [semesterRecords]);
+
+  const displayRecords = useMemo(() => {
+    return sortRecords(semesterRecords, sort);
+  }, [semesterRecords, sort]);
 
   return (
     <div className="min-h-screen bg-[#f0f6ff]">
@@ -50,9 +62,30 @@ export default function HistoryPage() {
       {/* Summary Cards (overlapping header) */}
       <AttendanceSummary stats={stats} />
 
+      {/* Controls */}
+      <div className="px-5 mt-6 flex gap-3">
+        <Select
+          value={semester}
+          onChange={setSemester}
+          options={SEMESTERS.map(sem => ({ value: sem, label: sem }))}
+          className="flex-1"
+        />
+        <Select
+          value={sort}
+          onChange={(val) => setSort(val as SortOption)}
+          options={[
+            { value: 'date_desc', label: language === 'vi' ? 'Mới nhất' : 'Newest' },
+            { value: 'date_asc', label: language === 'vi' ? 'Cũ nhất' : 'Oldest' },
+            { value: 'subject_asc', label: language === 'vi' ? 'Môn (A-Z)' : 'Subject (A-Z)' },
+            { value: 'subject_desc', label: language === 'vi' ? 'Môn (Z-A)' : 'Subject (Z-A)' },
+          ]}
+          className="flex-1"
+        />
+      </div>
+
       {/* History List with Filters */}
       <HistoryList
-        records={MOCK_ATTENDANCE_RECORDS}
+        records={displayRecords}
         filter={filter}
         onFilterChange={setFilter}
       />

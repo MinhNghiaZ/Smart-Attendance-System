@@ -3,16 +3,16 @@ import type { TodaySession, StudentUser } from '../_types';
 // ── Mock Data ──────────────────────────────────────────────
 export const MOCK_USER: StudentUser = {
   id: '1',
-  full_name: 'Nguyễn Văn A',
+  full_name: 'John Doe',
   student_code: '21110001',
-  email: 'nguyenvana.student@fit.hcmute.edu.vn',
-  avatar_initial: 'N',
+  email: 'johndoe.student@university.edu',
+  avatar_initial: 'J',
 };
 
 export const MOCK_TODAY_SESSIONS: TodaySession[] = [
   {
     session_id: '1',
-    subject_name: 'Lập trình Web',
+    subject_name: 'Web Programming',
     subject_code: 'CS101',
     room_name: 'A301',
     start_time: '07:30',
@@ -21,7 +21,7 @@ export const MOCK_TODAY_SESSIONS: TodaySession[] = [
   },
   {
     session_id: '2',
-    subject_name: 'Cơ sở dữ liệu',
+    subject_name: 'Database Systems',
     subject_code: 'CS201',
     room_name: 'B205',
     start_time: '09:45',
@@ -30,7 +30,7 @@ export const MOCK_TODAY_SESSIONS: TodaySession[] = [
   },
   {
     session_id: '3',
-    subject_name: 'Trí tuệ nhân tạo',
+    subject_name: 'Artificial Intelligence',
     subject_code: 'CS301',
     room_name: 'C102',
     start_time: '13:00',
@@ -39,7 +39,7 @@ export const MOCK_TODAY_SESSIONS: TodaySession[] = [
   },
   {
     session_id: '4',
-    subject_name: 'test 1',
+    subject_name: 'Test 1',
     subject_code: 'TEST1',
     room_name: 'Online',
     start_time: '15:00',

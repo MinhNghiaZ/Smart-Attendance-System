@@ -2,17 +2,19 @@
 
 import { PiCheck } from 'react-icons/pi';
 import type { CheckinStep } from '../_types';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface StepIndicatorProps {
   currentStep: CheckinStep;
 }
 
-const steps = [
-  { key: 'face' as const, label: 'Xác thực khuôn mặt' },
-  { key: 'location' as const, label: 'Xác thực vị trí' },
-];
-
 export default function StepIndicator({ currentStep }: StepIndicatorProps) {
+  const { t } = useLanguage();
+
+  const steps = [
+    { key: 'face' as const, label: t("stepFace") },
+    { key: 'location' as const, label: t("stepLocation") },
+  ];
   const getStepState = (stepKey: string) => {
     const stepOrder: CheckinStep[] = ['face', 'location', 'success'];
     const currentIndex = stepOrder.indexOf(currentStep);

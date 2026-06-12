@@ -12,10 +12,10 @@ import { Toaster as HotToaster } from 'react-hot-toast';
 export default function Toaster() {
   return (
     <HotToaster
-      position="bottom-center"
+      position="top-center"
       gutter={10}
       containerStyle={{
-        bottom: 80, // Tránh đè lên BottomTabBar (mobile)
+        top: 70, // Tránh đè lên Top Header (thường là 56px)
       }}
       toastOptions={{
         duration: 4000,

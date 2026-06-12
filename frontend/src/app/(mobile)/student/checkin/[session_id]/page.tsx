@@ -8,6 +8,7 @@ import LocationVerifyStep from './_components/LocationVerifyStep';
 import SuccessResult from './_components/SuccessResult';
 import { useCheckin } from './_hooks';
 import { useLanguage } from '@/context/LanguageContext';
+import { MOCK_SESSION } from './_utils';
 
 export default function CheckinPage() {
   const { t } = useLanguage();
@@ -53,7 +54,7 @@ export default function CheckinPage() {
             )}
 
             {currentStep === 'success' && (
-              <SuccessResult key="success-step" />
+              <SuccessResult key="success-step" subjectName={MOCK_SESSION.subject_name} />
             )}
           </AnimatePresence>
         </div>

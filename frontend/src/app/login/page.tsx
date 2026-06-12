@@ -58,10 +58,10 @@ function LoginForm() {
       setIsLoading(false);
       if (username === "admin" && password === "admin123") {
         toast.success(t("loginSuccessAdmin"));
-        router.push("/admin/dashboard");
+        window.location.href = "/admin/dashboard";
       } else if (username === "student" && password === "student123") {
         toast.success(t("loginSuccessStudent"));
-        router.push("/student/dashboard");
+        window.location.href = "/student/dashboard";
       } else {
         setShake(true);
         setTimeout(() => setShake(false), 500);
@@ -84,9 +84,9 @@ function LoginForm() {
         if (matchedUser) {
           toast.success(t("loginSuccessStudent") || "Login successful");
           if (matchedUser.role === 'admin' || matchedUser.role === 'lecturer') {
-            router.push("/admin/dashboard");
+            window.location.href = "/admin/dashboard";
           } else {
-            router.push("/student/dashboard");
+            window.location.href = "/student/dashboard";
           }
         } else {
           toast.error("Tài khoản chưa được đăng ký trong hệ thống!");
@@ -101,7 +101,7 @@ function LoginForm() {
   });
 
   return (
-    <div className="min-h-screen max-w-[480px] mx-auto relative overflow-hidden bg-white">
+    <div className="min-h-screen w-full max-w-[480px] mx-auto relative overflow-hidden bg-white">
       {/* Floating Language Switcher at Top Right */}
       <div className="absolute top-4 right-4 z-50">
         <button

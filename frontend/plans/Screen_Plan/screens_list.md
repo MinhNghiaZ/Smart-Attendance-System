@@ -3,7 +3,8 @@
 Dựa trên yêu cầu giao diện (Mẫu Adminator cho PC và UI Mockup cho Mobile), hệ thống màn hình trong thư mục `src/app` của Next.js (App Router) sẽ được thiết lập theo cấu trúc sau. Chúng ta sử dụng **Route Groups** (thư mục có dấu ngoặc đơn `()`) để dùng chung Layout mà không làm thay đổi URL.
 
 ## 1. Màn hình Xác thực (Public)
-- **`/login`**: Màn hình đăng nhập chung. Sau khi đăng nhập, hệ thống dựa vào `role_id` để tự động điều hướng (redirect) về Dashboard tương ứng.
+- **`/login`**: Màn hình đăng nhập chung (Chỉ dùng 1 nút Google SSO). Sau khi đăng nhập, hệ thống tự động điều hướng.
+- **`/onboarding`**: Màn hình "Hoàn thiện hồ sơ". Xuất hiện duy nhất 1 lần khi người dùng đăng nhập bằng Google lần đầu. Bắt buộc nhập Mã số sinh viên (MSSV) để liên kết với danh sách lớp.
 - **`/unauthorized`**: Màn hình báo lỗi không có quyền truy cập.
 
 ---
@@ -70,5 +71,6 @@ src/
 │   │   ├── attendance/route.ts    # Nhận Multipart/form-data (Ảnh + GPS)
 │   │   └── students/route.ts      # Xử lý face-register
 │   ├── login/page.tsx             # URL: /login
+│   ├── onboarding/page.tsx        # URL: /onboarding (Nhập MSSV)
 │   └── unauthorized/page.tsx      # URL: /unauthorized
 ```

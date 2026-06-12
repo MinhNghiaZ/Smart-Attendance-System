@@ -45,7 +45,7 @@ export default function FaceVerifyStep({
   const streamRef = useRef<MediaStream | null>(null);
 
   // MediaPipe face detection hook
-  const { detectFace, isModelLoaded, modelError } = useFaceDetection();
+  const { detectFace, isModelLoaded, modelError, modelProgress } = useFaceDetection();
   
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<CameraErrorDetail | null>(null);
@@ -92,19 +92,21 @@ export default function FaceVerifyStep({
             setIsCameraReady(true);
             setDetectionStatus(isModelLoaded ? 'scanning' : 'loading_model');
           }).catch(err => {
-            setCameraError(parseCameraError(err));
+            setCameraError(parseCameraError(err, language));
             setDetectionStatus('idle');
           });
         };
       }
     } catch (err: any) {
-      setCameraError(parseCameraError(err));
+      setCameraError(parseCameraError(err, language));
       setDetectionStatus('idle');
     }
-  }, []);
+  }, [isModelLoaded, language]);
 
   useEffect(() => {
-    startCamera();
+    if (isModelLoaded) {
+      startCamera();
+    }
     return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
@@ -112,7 +114,7 @@ export default function FaceVerifyStep({
       if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
       if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     };
-  }, [startCamera]);
+  }, [startCamera, isModelLoaded]);
 
   // Khi model loaded sau khi camera đã sẵn sàng → chuyển sang scanning
   useEffect(() => {
@@ -298,7 +300,8 @@ export default function FaceVerifyStep({
 
   const getTitleText = () => {
     if (modelError) return language === 'vi' ? 'Không thể tải AI Model' : 'Cannot load AI Model';
-    if (detectionStatus === 'loading_model') return language === 'vi' ? 'Đang tải AI Model...' : 'Loading AI Model...';
+    if (!isModelLoaded) return language === 'vi' ? 'Đang tải AI Model...' : 'Loading AI Model...';
+    if (detectionStatus === 'loading_model') return language === 'vi' ? 'Đang khởi động Camera...' : 'Starting Camera...';
     if (detectionStatus === 'lost') return language === 'vi' ? 'Khuôn mặt đã rời khung hình!' : 'Face left the frame!';
     if (detectionStatus === 'detected') return language === 'vi' ? `Đang quét góc: Nhìn thẳng ✓` : `Scanning angle: Look Straight ✓`;
     if (detectionStatus === 'scanning') return language === 'vi' ? `Đang quét góc: Nhìn thẳng...` : `Scanning angle: Look Straight...`;
@@ -307,7 +310,8 @@ export default function FaceVerifyStep({
 
   const getSubtitleText = () => {
     if (modelError) return language === 'vi' ? 'Vui lòng kiểm tra kết nối mạng và thử lại' : 'Please check your network and try again';
-    if (detectionStatus === 'loading_model') return language === 'vi' ? 'Lần đầu có thể mất vài giây...' : 'First time might take a few seconds...';
+    if (!isModelLoaded) return language === 'vi' ? 'Lần đầu có thể mất vài giây...' : 'First time might take a few seconds...';
+    if (detectionStatus === 'loading_model') return language === 'vi' ? 'Xin chờ trong giây lát...' : 'Please wait a moment...';
     if (detectionStatus === 'lost') return language === 'vi' ? 'Hãy đưa khuôn mặt trở lại khung viền' : 'Please return your face to the frame';
     if (detectionStatus === 'detected') {
       const pct = Math.round(confidence * 100);
@@ -319,7 +323,7 @@ export default function FaceVerifyStep({
 
   const getSubtitleClass = () => {
     if (modelError) return 'text-red-500';
-    if (detectionStatus === 'loading_model') return 'text-violet-500 animate-pulse';
+    if (!isModelLoaded || detectionStatus === 'loading_model') return 'text-violet-500 animate-pulse';
     if (detectionStatus === 'lost') return 'text-red-500 animate-pulse';
     if (detectionStatus === 'detected') return 'text-emerald-500';
     if (detectionStatus === 'scanning') return 'text-amber-500 animate-pulse';
@@ -422,25 +426,37 @@ export default function FaceVerifyStep({
             </div>
           )}
 
-          {/* Face Overlay Guideline - oval outline or profile guide */}
-          {!isVerified && !isFailed && !cameraError && !modelError && (
-            <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
-              {/* Dynamic Lottie Animation Overlay based on step */}
-              {isCameraReady && isModelLoaded && (
-                <div className={`absolute w-[260px] h-[300px] transition-opacity duration-500 pointer-events-none ${detectionStatus === 'scanning' ? 'opacity-90' : detectionStatus === 'detected' ? 'opacity-100' : 'opacity-40'}`}>
-                  <DotLottieReact src="/lottie/face-straight.json" loop autoplay className="w-full h-full drop-shadow-md" />
-                </div>
-              )}
+          {/* AI Model Loading Progress Indicator */}
+          {!isModelLoaded && !modelError && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/95 backdrop-blur-sm z-30 text-white px-5 text-center">
+              <PiBrain size={48} className="text-violet-400 mb-4 animate-pulse" />
+              <p className="font-bold text-base mb-2">
+                {language === 'vi' ? 'Đang tải AI Model' : 'Loading AI Model'}
+              </p>
+              <p className="text-[13px] text-gray-300 mb-6">
+                {language === 'vi' ? 'Quá trình này chỉ diễn ra 1 lần duy nhất' : 'This only happens once'}
+              </p>
+              
+              {/* Progress Bar */}
+              <div className="w-full max-w-[200px] h-2.5 bg-gray-700 rounded-full overflow-hidden mb-2">
+                <motion.div
+                  className="h-full bg-violet-500 rounded-full"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${modelProgress}%` }}
+                  transition={{ ease: "easeOut", duration: 0.3 }}
+                />
+              </div>
+              <span className="text-xs text-violet-300 font-semibold">{modelProgress}%</span>
+            </div>
+          )}
 
-              {/* Model loading indicator */}
-              {isCameraReady && detectionStatus === 'loading_model' && (
-                <div className="absolute flex flex-col items-center gap-2">
-                  <PiBrain size={32} className="text-violet-400 animate-pulse" />
-                  <span className="text-xs text-violet-300 font-medium">
-                    {language === 'vi' ? 'Đang tải hệ thống...' : 'Loading system...'}
-                  </span>
-                </div>
-              )}
+          {/* Model Loading Indicator for Camera (if AI loaded but camera slow) */}
+          {isCameraReady && detectionStatus === 'loading_model' && isModelLoaded && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <PiBrain size={32} className="text-violet-400 animate-pulse mb-2" />
+              <span className="text-xs text-violet-300 font-medium">
+                {language === 'vi' ? 'Đang khởi động Camera...' : 'Starting Camera...'}
+              </span>
             </div>
           )}
 
@@ -452,7 +468,7 @@ export default function FaceVerifyStep({
                 animate={{ opacity: 1, scale: 1 }}
                 className="bg-blue-600/80 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-lg"
               >
-                {Math.round(confidence * 100)}% {language === 'vi' ? 'chính xác' : 'confidence'}
+                {language === 'vi' ? 'Độ nhận diện' : 'Face match'}: {Math.round(confidence * 100)}%
               </motion.div>
             </div>
           )}
@@ -505,20 +521,7 @@ export default function FaceVerifyStep({
             </div>
           )}
 
-          {/* Countdown Indicator */}
-          {countdown !== null && countdown > 0 && !isUploading && !isProcessing && !isVerified && !cameraError && detectionStatus === 'detected' && (
-            <div className="absolute bottom-6 left-0 right-0 flex justify-center z-10">
-              <motion.div 
-                key={countdown}
-                initial={{ scale: 1.5, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.5, opacity: 0 }}
-                className="w-16 h-16 rounded-full bg-white/90 backdrop-blur-md shadow-lg flex items-center justify-center"
-              >
-                <span className="text-3xl font-bold text-blue-600">{countdown}</span>
-              </motion.div>
-            </div>
-          )}
+
 
           {/* Face Lost Warning Icon */}
           {detectionStatus === 'lost' && !isUploading && !isProcessing && !isVerified && (
@@ -536,10 +539,25 @@ export default function FaceVerifyStep({
           {/* Camera Loading Text */}
           {!isCameraReady && !isVerified && !cameraError && (
             <div className="absolute inset-0 flex items-center justify-center text-gray-400 text-sm">
-              Đang khởi động camera...
+              {t("startingCamera")}
             </div>
           )}
         </div>
+      </div>
+
+      {/* Countdown Indicator */}
+      <div className="h-16 flex items-center justify-center mb-4 w-full">
+        {countdown !== null && countdown > 0 && !isUploading && !isProcessing && !isVerified && !cameraError && detectionStatus === 'detected' && (
+          <motion.div 
+            key={countdown}
+            initial={{ scale: 1.5, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.5, opacity: 0 }}
+            className="w-16 h-16 rounded-full bg-blue-600 shadow-lg flex items-center justify-center"
+          >
+            <span className="text-3xl font-bold text-white">{countdown}</span>
+          </motion.div>
+        )}
       </div>
 
       {/* AI Engine badge */}

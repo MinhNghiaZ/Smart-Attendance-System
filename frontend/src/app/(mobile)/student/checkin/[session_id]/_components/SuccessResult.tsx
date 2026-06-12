@@ -5,8 +5,13 @@ import Link from 'next/link';
 import { PiCheckCircle, PiClock, PiClockCounterClockwise } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import { useLanguage } from '@/context/LanguageContext';
+import { PiBookOpen } from 'react-icons/pi';
 
-export default function SuccessResult() {
+interface SuccessResultProps {
+  subjectName?: string;
+}
+
+export default function SuccessResult({ subjectName }: SuccessResultProps) {
   const { t, language } = useLanguage();
   const timestamp = useMemo(() => {
     const now = new Date();
@@ -92,7 +97,7 @@ export default function SuccessResult() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.6 }}
-        className="text-sm text-gray-500 mb-6"
+        className="text-sm text-gray-500 mb-6 text-center"
       >
         {t("checkinSuccessDesc")}
       </motion.p>
@@ -108,8 +113,27 @@ export default function SuccessResult() {
         }}
       >
         <div className="p-5">
+          {subjectName && (
+            <>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
+                  <PiBookOpen size={20} className="text-emerald-600" />
+                </div>
+                <div>
+                  <p className="text-xs text-emerald-600/70 font-medium">
+                    {language === 'vi' ? 'Môn học' : 'Subject'}
+                  </p>
+                  <p className="text-[15px] font-bold text-emerald-800 leading-tight">
+                    {subjectName}
+                  </p>
+                </div>
+              </div>
+              <div className="h-px bg-emerald-300/30 my-3" />
+            </>
+          )}
+
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
               <PiClock size={20} className="text-emerald-600" />
             </div>
             <div>

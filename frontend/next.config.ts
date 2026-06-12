@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: [
     '<DEV_TUNNEL>',
     '*.ngrok-free.dev',
+    '*.ngrok-free.app',
+    '*.ngrok.app',
+    '*.ngrok.io',
     '*.lhr.life',
     '*.pinggy.link',
     '*.pinggy.io'

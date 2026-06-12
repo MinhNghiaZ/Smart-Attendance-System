@@ -58,6 +58,7 @@
 | Auto-redirect 403 → `/unauthorized` | ✅ Đã implement | [api-client.ts#L144-L147](file:///c:/Users/Maytinh/Desktop/Smart-Attendance-System/frontend/src/lib/api-client.ts#L144-L147) | |
 | Trang `/unauthorized` (UI) | ✅ Đã implement | [unauthorized/page.tsx](file:///c:/Users/Maytinh/Desktop/Smart-Attendance-System/frontend/src/app/unauthorized/page.tsx) | Shield icon + nút đăng nhập lại |
 | Next.js Middleware RBAC (Edge) | ❌ Chưa implement | Thiết kế trong [middleware_logic.md](file:///c:/Users/Maytinh/Desktop/Smart-Attendance-System/frontend/plans/middleware_logic.md) | Cần thư viện `jose` |
+| Google Token Verification | ❌ Chưa implement (Backend) | API Route Auth | Verify qua `google-auth-library` (Chống Fake Token) |
 | Student ID từ JWT (không từ body) | ✅ Đã thiết kế | Ghi trong [api_design.md](file:///c:/Users/Maytinh/Desktop/Smart-Attendance-System/frontend/plans/api_design.md) | Chống impersonation |
 
 ---
@@ -208,6 +209,7 @@
 
 ### Cần làm ngay (khi kết nối Backend)
 
+- [ ] Implement Xác thực Google Token (ID Token/Access Token) ở Backend bằng `google-auth-library` để chống tấn công Fake Token. Tuyệt đối không tin tưởng email gửi từ Frontend.
 - [ ] Implement Next.js `middleware.ts` — RBAC check với `jose`
 - [ ] Thêm `SPOOF_DETECTED` ErrorCode + UI message riêng biệt
 - [ ] Thêm `RATE_LIMITED` ErrorCode + message

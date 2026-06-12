@@ -71,6 +71,15 @@ export const translations = {
     adminSidebarRooms: "Phòng học & GPS",
     adminSidebarSettings: "Cài đặt",
 
+    // Lecturer layout
+    lecturerSidebarTitle: "Menu Giảng viên",
+    lecturerSidebarDashboard: "Dashboard",
+    lecturerSidebarClasses: "Lớp học",
+    lecturerSidebarStudents: "Sinh viên",
+    lecturerSidebarDisputes: "Khiếu nại",
+    lecturerSidebarSettings: "Cài đặt",
+
+
     // Admin Dashboard
     adminDashboardTitle: "Dashboard",
     adminDashboardSubtitle: "Tổng quan tình hình điểm danh hôm nay",
@@ -207,6 +216,27 @@ export const translations = {
     locating: "Đang xác định vị trí...",
     locationVerified: "Đã xác thực vị trí",
     checkLocationNow: "Kiểm tra Vị trí ngay",
+    
+    // Checkin errors / toasts
+    browserNoGPS: "Trình duyệt của bạn không hỗ trợ lấy vị trí GPS.",
+    locationVerifySuccessToast: "Xác thực vị trí thành công!",
+    locationInvalidToast: "Vị trí không hợp lệ. Vui lòng di chuyển lại gần phòng học.",
+    locationServerErrToast: "Lỗi kết nối server khi xác thực vị trí. Vui lòng thử lại.",
+    locationPermDenied: "Bạn đã từ chối cấp quyền truy cập Vị trí. Vui lòng cho phép trên trình duyệt để điểm danh.",
+    locationUnavailable: "Không thể lấy được thông tin Vị trí (Không có tín hiệu GPS).",
+    locationTimeout: "Quá thời gian yêu cầu lấy Vị trí. Vui lòng thử lại.",
+    locationUnknownErr: "Đã xảy ra lỗi không xác định khi lấy Vị trí.",
+    faceModelErr: "Không thể tải model nhận diện khuôn mặt",
+    
+    // Checkin Steps
+    stepFace: "Xác thực khuôn mặt",
+    stepLocation: "Xác thực Mạng & Vị trí",
+    
+    // Network Info
+    networkCheck: "Xác thực mạng nội bộ",
+    ipAddress: "Địa chỉ IP",
+    networkValid: "Mạng trường hợp lệ",
+    networkInvalid: "Mạng không hợp lệ",
   },
   en: {
     hello: "Hello,",
@@ -273,6 +303,15 @@ export const translations = {
     adminSidebarSubjects: "Subjects & Semesters",
     adminSidebarRooms: "Rooms & GPS",
     adminSidebarSettings: "Settings",
+
+    // Lecturer layout
+    lecturerSidebarTitle: "Lecturer Menu",
+    lecturerSidebarDashboard: "Dashboard",
+    lecturerSidebarClasses: "Classes",
+    lecturerSidebarStudents: "Students",
+    lecturerSidebarDisputes: "Disputes",
+    lecturerSidebarSettings: "Settings",
+
 
     // Admin Dashboard
     adminDashboardTitle: "Dashboard",
@@ -410,6 +449,27 @@ export const translations = {
     locating: "Verifying location...",
     locationVerified: "Location verified",
     checkLocationNow: "Check Location Now",
+    
+    // Checkin errors / toasts
+    browserNoGPS: "Your browser does not support GPS location.",
+    locationVerifySuccessToast: "Location verification successful!",
+    locationInvalidToast: "Invalid location. Please move closer to the classroom.",
+    locationServerErrToast: "Server connection error during location verification. Please try again.",
+    locationPermDenied: "You denied Location access. Please allow it in your browser to check in.",
+    locationUnavailable: "Unable to get Location info (No GPS signal).",
+    locationTimeout: "Location request timed out. Please try again.",
+    locationUnknownErr: "An unknown error occurred while getting Location.",
+    faceModelErr: "Unable to load face recognition model",
+    
+    // Checkin Steps
+    stepFace: "Face Verification",
+    stepLocation: "Network & Location",
+    
+    // Network Info
+    networkCheck: "Campus Network Check",
+    ipAddress: "IP Address",
+    networkValid: "Valid Campus Network",
+    networkInvalid: "Invalid Network",
   }
 }
 

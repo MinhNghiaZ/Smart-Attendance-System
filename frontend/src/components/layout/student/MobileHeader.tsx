@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { PiCaretLeft } from "react-icons/pi";
 
+import { useLanguage } from "@/context/LanguageContext";
+
 interface MobileHeaderProps {
   title: string;
   showBack?: boolean;
@@ -15,6 +17,7 @@ export default function MobileHeader({
   onBack,
 }: MobileHeaderProps) {
   const router = useRouter();
+  const { language, setLanguage } = useLanguage();
 
   const handleBack = () => {
     if (onBack) {
@@ -39,6 +42,19 @@ export default function MobileHeader({
         <h1 className="text-base font-semibold text-gray-900 truncate max-w-[260px]">
           {title}
         </h1>
+        {/* Language Toggle */}
+        <button
+          onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
+          className="absolute right-3 flex h-8 w-8 items-center justify-center rounded-full bg-gray-50 border border-gray-200 hover:bg-gray-100 transition-colors overflow-hidden cursor-pointer shadow-sm"
+          title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
+          aria-label="Đổi ngôn ngữ"
+        >
+          <img
+            src={language === 'vi' ? '/flag-vn.svg' : '/flag-uk.svg'}
+            alt={language === 'vi' ? 'Tiếng Việt' : 'English'}
+            className="h-4 w-6 object-cover rounded-sm shadow-sm"
+          />
+        </button>
       </div>
     </header>
   );

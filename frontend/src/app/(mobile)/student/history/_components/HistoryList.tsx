@@ -126,17 +126,6 @@ function AttendanceCard({ record }: { record: AttendanceRecord }) {
     }
   };
 
-  const getSubjectNameText = (name: string) => {
-    if (language === 'vi') return name;
-    const dict: Record<string, string> = {
-      'Lập trình Web': 'Web Programming',
-      'Cơ sở dữ liệu': 'Database Systems',
-      'Trí tuệ nhân tạo': 'Artificial Intelligence',
-      'Mạng máy tính': 'Computer Networks',
-    };
-    return dict[name] || name;
-  };
-
   const methodInfo = getMethodInfo(record.method);
   const MethodIcon = methodInfo.icon;
 
@@ -151,7 +140,7 @@ function AttendanceCard({ record }: { record: AttendanceRecord }) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="text-[15px] font-bold text-gray-900 truncate">
-              {getSubjectNameText(record.subject_name)}
+              {record.subject_name}
             </h3>
           </div>
           <p className="text-xs text-gray-400 font-medium mt-0.5">

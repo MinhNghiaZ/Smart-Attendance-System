@@ -29,7 +29,7 @@ Tài liệu này được điều chỉnh đặc biệt cho **Hội đồng Bả
 
 ### Slide 3: Kiến trúc Hệ thống (System Architecture)
 *   **Visuals:**
-    *   Sơ đồ Kiến trúc Microservices/Modular:
+    *   Sơ đồ Kiến trúc SOA/Modular:
         *   **Client (Next.js):** PWA, Client-side MediaPipe.
         *   **Core Backend (NestJS):** Business Logic, Auth (JWT), Database (PostgreSQL).
         *   **AI Service (FastAPI):** Python, ONNX Runtime, Models.

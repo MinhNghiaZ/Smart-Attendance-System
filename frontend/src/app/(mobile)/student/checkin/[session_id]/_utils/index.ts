@@ -2,7 +2,7 @@ import type { SessionInfo } from '../_types';
 
 export const MOCK_SESSION: SessionInfo = {
   session_id: '1',
-  subject_name: 'Lập trình Web',
+  subject_name: 'Web Programming',
   room_name: 'A301',
   start_time: '07:30',
   end_time: '09:30',
@@ -24,15 +24,20 @@ export function simulateLocationVerify(
   verified: boolean;
   distance: number;
   message: string;
+  networkVerified?: boolean;
+  networkIp?: string;
+  networkMessage?: string;
 }> {
   return new Promise((resolve) => {
     setTimeout(() => {
       // Mock response giả lập từ server
-      // Trong production, server sẽ trả kết quả thật
+      // Trong production, server sẽ trả kết quả thật và check IP
       resolve({
         verified: true,
         distance: 45,
         message: 'Vị trí hợp lệ',
+        networkVerified: true, // Autopass by default
+        networkIp: '192.168.10.155', // Giả lập IP mạng trường
       });
     }, 1500);
   });

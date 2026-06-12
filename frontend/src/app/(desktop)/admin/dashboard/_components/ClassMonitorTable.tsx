@@ -1,6 +1,6 @@
 "use client";
 import Link from 'next/link';
-import { PiArrowRight } from 'react-icons/pi';
+import { PiArrowRight, PiChalkboardTeacher } from 'react-icons/pi';
 import type { ClassItem } from '../_types';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -12,12 +12,13 @@ export default function ClassMonitorTable({ classes }: Props) {
   const { t, language } = useLanguage();
 
   const getClassNameText = (name: string) => {
-    if (language === 'vi') return name;
+    if (language === 'en') return name;
     const dict: Record<string, string> = {
-      'Nhập môn Kỹ thuật Phần mềm': 'Introduction to Software Engineering',
-      'Cơ sở Dữ liệu': 'Database Systems',
-      'Mạng Máy tính': 'Computer Networks',
-      'Trí tuệ Nhân tạo': 'Artificial Intelligence',
+      'Web Programming': 'Lập trình Web',
+      'Database Systems': 'Cơ sở Dữ liệu',
+      'Computer Networks': 'Mạng Máy tính',
+      'Artificial Intelligence': 'Trí tuệ Nhân tạo',
+      'Introduction to Software Engineering': 'Nhập môn Kỹ thuật Phần mềm',
     };
     return dict[name] || name;
   };
@@ -39,7 +40,10 @@ export default function ClassMonitorTable({ classes }: Props) {
          style={{ boxShadow: '0 4px 20px rgba(0, 0, 0, 0.06)' }}>
       <div className="p-6 border-b border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-heading text-xl font-bold text-text-primary">🎓 {t("adminDashboardClassMonitor")}</h2>
+          <h2 className="font-heading text-xl font-bold text-text-primary flex items-center gap-2">
+            <PiChalkboardTeacher className="text-2xl text-accent" />
+            {t("adminDashboardClassMonitor")}
+          </h2>
           <p className="text-sm text-text-muted mt-0.5">{t("adminDashboardClassMonitorDesc")}</p>
         </div>
         <Link href="/admin/classes" className="text-sm font-semibold px-4 py-2 rounded-2xl trans-all hover:-translate-y-0.5 bg-accent/10 text-accent hover:bg-accent/20">

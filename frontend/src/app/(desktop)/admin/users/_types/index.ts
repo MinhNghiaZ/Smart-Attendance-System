@@ -20,7 +20,7 @@ export interface User {
   name: string;
   mssv: string;
   email: string;
-  role: 'student' | 'lecturer';
+  role: 'student' | 'lecturer' | 'admin';
   status: 'active' | 'disabled';
   faceImages: number;
   faceRequired: number;

@@ -45,9 +45,13 @@ export default function DashboardHeader({ user }: DashboardHeaderProps) {
               <h2 className="text-[17px] font-bold text-white leading-tight">
                 {user.full_name}
               </h2>
-              <div className="flex flex-col gap-0.5 mt-1.5 text-[11.5px] text-blue-100/90 font-medium">
-                <span>MSSV: {user.student_code}</span>
-                <span className="opacity-95">{user.email}</span>
+              <div className="flex flex-col gap-1 mt-1.5">
+                <div className="inline-flex items-center self-start rounded-md bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white tracking-wide uppercase">
+                  ID: {user.student_code}
+                </div>
+                <div className="opacity-95 text-[12px] text-blue-100/90 font-medium truncate max-w-[200px]">
+                  {user.email}
+                </div>
               </div>
             </div>
           </div>

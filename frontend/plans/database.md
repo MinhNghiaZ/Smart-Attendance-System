@@ -4,6 +4,7 @@ Dựa trên file `SAS_DB_SQL (1).sql`, dưới đây là các thực thể (Enti
 
 ## 1. Master Data & Users
 - **`user` & `role`**: Quản lý thông tin người dùng cơ bản và quyền (`admin`, `lecturer`, `student`).
+  - *Lưu ý (Hybrid Auth)*: Vẫn giữ nguyên cột `username` và `password` nhưng cấu hình cho phép để trống (`NULLABLE`). Chức năng này làm cổng đăng nhập "cửa sau" (Backdoor) dự phòng dành riêng cho Admin. Các tài khoản Google tự động sinh ra sẽ có `password = NULL`. Vẫn thêm cột `avatar_url` và `google_id` như thường.
 - **`student_profile` & `lecturer_profile`**: 
   - Sinh viên có `face_embedding` (dữ liệu nhận diện khuôn mặt). Frontend không tải trực tiếp embedding này, nhưng cần biết khi nào sinh viên chưa đăng ký khuôn mặt để điều hướng ép buộc luồng đăng ký.
 - **`subject` & `semester`**: Quản lý môn học và học kỳ.

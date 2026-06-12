@@ -7,9 +7,11 @@ export interface AttendanceRecord {
   status: 'present' | 'late' | 'absent' | 'excused';
   method: 'face_recognition' | 'manual' | 'location';
   confidence?: number;
+  semester: string;
 }
 
 export type FilterStatus = 'all' | 'present' | 'late' | 'absent';
+export type SortOption = 'date_desc' | 'date_asc' | 'subject_asc' | 'subject_desc';
 
 export interface StatusConfig {
   label: string;

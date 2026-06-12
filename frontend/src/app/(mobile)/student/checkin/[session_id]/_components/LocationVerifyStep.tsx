@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { PiMapPin, PiNavigationArrow, PiSpinner, PiCheckCircle } from 'react-icons/pi';
+import { PiMapPin, PiNavigationArrow, PiSpinner, PiCheckCircle, PiWifiHigh } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import type { LocationResult } from '../_types';
 import { useLanguage } from '@/context/LanguageContext';
@@ -86,9 +86,28 @@ export default function LocationVerifyStep({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="w-full bg-gray-50 rounded-2xl p-4 mb-5 space-y-3 border border-gray-100 shadow-sm"
+          className="w-full bg-gray-50 rounded-2xl p-4 mb-5 space-y-4 border border-gray-100 shadow-sm divide-y divide-gray-100"
         >
-          <div className="flex items-start gap-3">
+          {/* Network Check */}
+          {result.networkVerified !== undefined && (
+            <div className="flex items-start gap-3 pb-3">
+              <div className={`flex items-center justify-center w-8 h-8 rounded-lg shrink-0 mt-0.5 ${result.networkVerified ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
+                <PiWifiHigh size={15} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-gray-500 font-medium">{t("networkCheck")}</p>
+                <p className={`text-sm font-semibold ${result.networkVerified ? 'text-emerald-700' : 'text-red-600'}`}>
+                  {result.networkMessage || (result.networkVerified ? t("networkValid") : t("networkInvalid"))}
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {t("ipAddress")}: {result.networkIp || "Unknown"}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* GPS Check */}
+          <div className={`flex items-start gap-3 ${result.networkVerified !== undefined ? 'pt-3' : ''}`}>
             <div className={`flex items-center justify-center w-8 h-8 rounded-lg shrink-0 mt-0.5 ${isVerified ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'}`}>
               <PiNavigationArrow size={15} />
             </div>

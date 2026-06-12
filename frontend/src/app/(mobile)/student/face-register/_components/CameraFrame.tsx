@@ -3,10 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 
-const DotLottieReact = dynamic(
-  () => import('@lottiefiles/dotlottie-react').then((mod) => mod.DotLottieReact),
-  { ssr: false }
-);
+
 
 import { motion } from 'framer-motion';
 import type { FaceRegisterStep } from '../_types';
@@ -261,16 +258,7 @@ export default function CameraFrame({
             </div>
           )}
 
-          {/* Guideline Overlays and Lottie Scanner */}
-          {!cameraError && isCameraReady && (
-            <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
-              <div className={`absolute w-[260px] h-[300px] transition-opacity duration-500 pointer-events-none ${cameraError ? 'opacity-0' : 'opacity-90'}`}>
-                {activeStep.id === 1 && (
-                  <DotLottieReact src="/lottie/face-straight.json" loop autoplay className="w-full h-full drop-shadow-md" />
-                )}
-              </div>
-            </div>
-          )}
+
 
           {/* Camera startup loader */}
           {!cameraError && !isCameraReady && (

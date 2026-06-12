@@ -1,7 +1,7 @@
 # AI Service — Setup Summary
 
 **Project:** Smart Attendance System  
-**Service:** Face Recognition AI Microservice  
+**Service:** Face Recognition AI Service  
 **Date:** 2026-05-05  
 **Stack:** FastAPI · InsightFace · ONNX Runtime · OpenCV · Docker
 
@@ -9,7 +9,7 @@
 
 ## Overview
 
-Built a standalone AI microservice for face detection and recognition using **InsightFace**
+Built a standalone AI service for face detection and recognition using **InsightFace**
 (`buffalo_l` model). The service exposes a REST API consumed by the NestJS backend.
 Currently runs on **CPU via ONNX Runtime**, with a clear migration path to GPU.
 

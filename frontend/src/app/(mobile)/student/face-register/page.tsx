@@ -7,6 +7,7 @@ import { useFaceRegister } from './_hooks';
 import CameraFrame from './_components/CameraFrame';
 import SuccessState from './_components/SuccessState';
 import { useLanguage } from '@/context/LanguageContext';
+import MobileHeader from '@/components/layout/student/MobileHeader';
 
 export default function FaceRegisterPage() {
   const router = useRouter();
@@ -25,20 +26,7 @@ export default function FaceRegisterPage() {
   return (
     <div className="min-h-screen bg-[#f0f6ff] flex flex-col">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-white shadow-sm">
-        <div className="relative flex items-center justify-center h-14 px-4">
-          <button
-            onClick={() => router.back()}
-            className="absolute left-3 flex items-center justify-center w-9 h-9 rounded-full hover:bg-gray-100 transition-colors duration-200"
-            aria-label="Quay lại"
-          >
-            <PiCaretLeft className="text-xl text-gray-700" />
-          </button>
-          <h1 className="text-base font-semibold text-gray-900 truncate max-w-[260px]">
-            {t("faceRegisterTitle")}
-          </h1>
-        </div>
-      </header>
+      <MobileHeader title={t("faceRegisterTitle")} showBack={true} />
 
       <div className="flex-1 px-5 py-6 flex flex-col">
         <AnimatePresence mode="wait">

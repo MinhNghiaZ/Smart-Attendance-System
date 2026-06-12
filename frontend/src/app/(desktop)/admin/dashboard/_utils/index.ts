@@ -9,8 +9,15 @@ export const STATS: StatCard[] = [
 ];
 
 export const ACTIVE_CLASSES: ClassItem[] = [
-  { id: "SE101", name: "Nhập môn Kỹ thuật Phần mềm", room: "A1-203", lecturer: "Nguyễn Văn A", attendance: "45/50", schedule: "Thứ 2, Thứ 4", time: "07:30 - 09:30", status: "ongoing", progress: 90 },
-  { id: "DB201", name: "Cơ sở Dữ liệu", room: "A2-105", lecturer: "Trần Thị B", attendance: "30/30", schedule: "Thứ 2, Thứ 6", time: "09:45 - 11:45", status: "upcoming", progress: 100 },
-  { id: "NW302", name: "Mạng Máy tính", room: "B1-401", lecturer: "Lê Văn C", attendance: "38/40", schedule: "Thứ 3, Thứ 5", time: "07:30 - 09:30", status: "ongoing", progress: 95 },
-  { id: "AI405", name: "Trí tuệ Nhân tạo", room: "C3-102", lecturer: "Phạm Văn D", attendance: "15/60", schedule: "Thứ 6", time: "07:30 - 11:45", status: "ongoing", progress: 25 },
+  { id: "WP301", name: "Web Programming", room: "A3-201", lecturer: "Nguyễn Văn A", attendance: "45/50", schedule: "Thứ 3, Thứ 5", time: "07:30 - 09:30", status: "ongoing", progress: 90 },
+  { id: "DB201", name: "Database Systems", room: "A2-105", lecturer: "Trần Thị B", attendance: "30/30", schedule: "Thứ 2, Thứ 6", time: "09:45 - 11:45", status: "upcoming", progress: 100 },
+  { id: "NW302", name: "Computer Networks", room: "B1-401", lecturer: "Lê Văn C", attendance: "38/40", schedule: "Thứ 3, Thứ 5", time: "07:30 - 09:30", status: "ongoing", progress: 95 },
+  { id: "AI405", name: "Artificial Intelligence", room: "C3-102", lecturer: "Phạm Văn D", attendance: "15/60", schedule: "Thứ 6", time: "07:30 - 11:45", status: "ongoing", progress: 25 },
+];
+
+export const MOCK_RECENT_ALERTS = [
+  { id: "1", type: "warning", message: "Phát hiện giả mạo vị trí", subject: "Web Programming", time: "5 phút trước" },
+  { id: "2", type: "error", message: "Nhiều sinh viên vắng mặt", subject: "Database Systems", time: "15 phút trước" },
+  { id: "3", type: "info", message: "Lớp học đã bắt đầu", subject: "Artificial Intelligence", time: "30 phút trước" },
+  { id: "4", type: "warning", message: "Kết nối camera không ổn định", subject: "Computer Networks", time: "1 giờ trước" },
 ];

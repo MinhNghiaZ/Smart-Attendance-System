@@ -1,7 +1,7 @@
 # Project Context: Smart Attendance System
 
 ## 1. System Overview
-A modern, microservices-based Smart Attendance System utilizing facial recognition and liveness detection. The system is designed for high accuracy, low latency ("Zero-Friction UX"), and scalable deployment. 
+A modern, SOA-based Smart Attendance System utilizing facial recognition and liveness detection. The system is designed for high accuracy, low latency ("Zero-Friction UX"), and scalable deployment. 
 
 The project utilizes a **Monorepo** structure:
 * `/frontend`: Next.js (React, TailwindCSS)

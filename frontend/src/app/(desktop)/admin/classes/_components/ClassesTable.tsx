@@ -12,12 +12,13 @@ export default function ClassesTable({ classes }: Props) {
   const { t, language } = useLanguage();
 
   const getClassNameText = (name: string) => {
-    if (language === 'vi') return name;
+    if (language === 'en') return name;
     const dict: Record<string, string> = {
-      'Nhập môn Kỹ thuật Phần mềm': 'Introduction to Software Engineering',
-      'Cơ sở Dữ liệu': 'Database Systems',
-      'Mạng Máy tính': 'Computer Networks',
-      'Trí tuệ Nhân tạo': 'Artificial Intelligence',
+      'Web Programming': 'Lập trình Web',
+      'Database Systems': 'Cơ sở Dữ liệu',
+      'Computer Networks': 'Mạng Máy tính',
+      'Artificial Intelligence': 'Trí tuệ Nhân tạo',
+      'Introduction to Software Engineering': 'Nhập môn Kỹ thuật Phần mềm',
     };
     return dict[name] || name;
   };

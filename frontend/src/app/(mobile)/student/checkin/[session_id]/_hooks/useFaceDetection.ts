@@ -5,6 +5,7 @@ import {
   FaceDetector,
   FilesetResolver,
 } from '@mediapipe/tasks-vision';
+import { useLanguage } from '@/context/LanguageContext';
 
 /**
  * MediaPipe model & WASM CDN paths.
@@ -37,13 +38,23 @@ const EMPTY_RESULT: FaceDetectionResult = {
  * - Tự cleanup khi unmount.
  */
 export function useFaceDetection() {
+  const { t } = useLanguage();
   const detectorRef = useRef<FaceDetector | null>(null);
   const [isModelLoaded, setIsModelLoaded] = useState(false);
   const [modelError, setModelError] = useState<string | null>(null);
   const lastTimestampRef = useRef<number>(-1);
 
+  const [modelProgress, setModelProgress] = useState(0);
+
   useEffect(() => {
     let cancelled = false;
+
+    // Fake progress interval
+    const progressInterval = setInterval(() => {
+      if (!cancelled) {
+        setModelProgress(prev => (prev < 90 ? prev + Math.floor(Math.random() * 15) + 5 : 90));
+      }
+    }, 300);
 
     async function initDetector() {
       try {
@@ -65,12 +76,15 @@ export function useFaceDetection() {
         }
 
         detectorRef.current = detector;
+        clearInterval(progressInterval);
+        setModelProgress(100);
         setIsModelLoaded(true);
         console.log('[MediaPipe] FaceDetector initialized successfully');
       } catch (err) {
         if (!cancelled) {
+          clearInterval(progressInterval);
           const message =
-            err instanceof Error ? err.message : 'Không thể tải model nhận diện khuôn mặt';
+            err instanceof Error ? err.message : t("faceModelErr");
           console.error('[MediaPipe] Init error:', err);
           setModelError(message);
         }
@@ -81,6 +95,7 @@ export function useFaceDetection() {
 
     return () => {
       cancelled = true;
+      clearInterval(progressInterval);
       if (detectorRef.current) {
         detectorRef.current.close();
         detectorRef.current = null;
@@ -130,5 +145,5 @@ export function useFaceDetection() {
     []
   );
 
-  return { detectFace, isModelLoaded, modelError };
+  return { detectFace, isModelLoaded, modelError, modelProgress };
 }
