@@ -59,6 +59,9 @@ function LoginForm() {
       if (username === "admin" && password === "admin123") {
         toast.success(t("loginSuccessAdmin"));
         window.location.href = "/admin/dashboard";
+      } else if (username === "lecturer" && password === "lecturer123") {
+        toast.success(t("loginSuccessLecturer"));
+        window.location.href = "/lecturer/dashboard";
       } else if (username === "student" && password === "student123") {
         toast.success(t("loginSuccessStudent"));
         window.location.href = "/student/dashboard";
@@ -83,8 +86,10 @@ function LoginForm() {
         const matchedUser = MOCK_USERS.find(u => u.email === email);
         if (matchedUser) {
           toast.success(t("loginSuccessStudent") || "Login successful");
-          if (matchedUser.role === 'admin' || matchedUser.role === 'lecturer') {
+          if (matchedUser.role === 'admin') {
             window.location.href = "/admin/dashboard";
+          } else if (matchedUser.role === 'lecturer') {
+            window.location.href = "/lecturer/dashboard";
           } else {
             window.location.href = "/student/dashboard";
           }

@@ -228,6 +228,32 @@ export const translations = {
     ipAddress: "Địa chỉ IP",
     networkValid: "Mạng trường hợp lệ",
     networkInvalid: "Mạng không hợp lệ",
+
+    // Lecturer layout & sidebar
+    lecturerSidebarTitle: "Giảng viên",
+    lecturerSidebarMenuTitle: "Menu chính",
+    lecturerSidebarDashboard: "Dashboard",
+    lecturerSidebarClasses: "Lớp học",
+    lecturerSidebarStudents: "Sinh viên",
+    lecturerSidebarDisputes: "Khiếu nại",
+    lecturerSidebarSettings: "Cài đặt",
+    lecturerHeaderSearch: "Tìm kiếm lớp học, sinh viên...",
+    lecturerHeaderProfileName: "Giảng viên",
+    lecturerHeaderProfileRole: "Giảng viên",
+
+    // Lecturer Dashboard
+    lecturerDashboardTitle: "Dashboard",
+    lecturerDashboardSubtitle: "Tổng quan lớp giảng dạy hôm nay",
+    lecturerDashboardExport: "Xuất Báo Cáo",
+    lecturerDashboardTodaySchedule: "Lịch dạy hôm nay",
+    lecturerDashboardTodayScheduleDesc: "Theo dõi trực tiếp các lớp đang diễn ra",
+
+    // Lecturer Classes
+    lecturerClassesTitle: "Lớp học phụ trách",
+    lecturerClassesSubtitle: "Danh sách tất cả các lớp học phần được phân công",
+
+    // Login
+    loginSuccessLecturer: "Đăng nhập Giảng viên thành công!",
   },
   en: {
     hello: "Hello,",
@@ -452,6 +478,32 @@ export const translations = {
     ipAddress: "IP Address",
     networkValid: "Valid Campus Network",
     networkInvalid: "Invalid Network",
+
+    // Lecturer layout & sidebar
+    lecturerSidebarTitle: "Lecturer",
+    lecturerSidebarMenuTitle: "Main Menu",
+    lecturerSidebarDashboard: "Dashboard",
+    lecturerSidebarClasses: "Classes",
+    lecturerSidebarStudents: "Students",
+    lecturerSidebarDisputes: "Disputes",
+    lecturerSidebarSettings: "Settings",
+    lecturerHeaderSearch: "Search classes, students...",
+    lecturerHeaderProfileName: "Lecturer",
+    lecturerHeaderProfileRole: "Lecturer",
+
+    // Lecturer Dashboard
+    lecturerDashboardTitle: "Dashboard",
+    lecturerDashboardSubtitle: "Overview of today's teaching schedule",
+    lecturerDashboardExport: "Export Report",
+    lecturerDashboardTodaySchedule: "Today's Schedule",
+    lecturerDashboardTodayScheduleDesc: "Live tracking of ongoing classes",
+
+    // Lecturer Classes
+    lecturerClassesTitle: "Assigned Classes",
+    lecturerClassesSubtitle: "List of all class sections assigned to you",
+
+    // Login
+    loginSuccessLecturer: "Lecturer login successful!",
   }
 }
 
