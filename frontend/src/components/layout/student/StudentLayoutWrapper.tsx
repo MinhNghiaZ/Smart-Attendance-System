@@ -12,8 +12,8 @@ export default function StudentLayoutWrapper({ children }: StudentLayoutWrapperP
   const isImmersivePage = pathname.includes('/checkin/') || pathname.includes('/face-register');
 
   return (
-    <div className="min-h-screen bg-student-bg w-full overflow-x-hidden">
-      <div className={`max-w-[480px] w-full mx-auto min-h-screen bg-white relative overflow-x-hidden ${isImmersivePage ? '' : 'pb-20'}`}>
+    <div className="min-h-screen bg-surface-bg w-full overflow-x-hidden">
+      <div className={`max-w-[480px] w-full mx-auto min-h-screen bg-surface-bg relative overflow-x-hidden ${isImmersivePage ? '' : 'pb-20'}`}>
         {children}
       </div>
       {!isImmersivePage && <BottomTabBar />}

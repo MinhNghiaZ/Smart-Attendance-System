@@ -26,8 +26,7 @@ export default function AdminDashboard() {
           <span className="text-sm text-text-muted">
             <strong className="text-text-secondary">{formattedDate}</strong>
           </span>
-          <button className="text-white px-5 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
-                  style={{ background: 'linear-gradient(135deg, #6366f1, #4f46e5)', boxShadow: '0 4px 15px rgba(99, 102, 241, 0.3)' }}>
+          <button className="text-white bg-accent hover:bg-accent-dark px-4 py-2 rounded-lg text-sm font-semibold trans-all active:scale-95 shadow-sm box-glow">
             {t("adminDashboardExport")}
           </button>
         </div>

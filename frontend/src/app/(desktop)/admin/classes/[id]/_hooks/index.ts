@@ -1,15 +1,19 @@
-"use client";
-import { useState, useCallback } from 'react';
-import type { Student } from '../_types';
+import { useState } from 'react';
+import type { AttendanceStatus } from '../_types';
+import { MOCK_SESSION_STUDENTS } from '../_utils';
 
-export function useAttendance(students: Student[]) {
-  const [attendance, setAttendance] = useState(
-    students.reduce((acc, s) => ({ ...acc, [s.id]: s.status }), {} as Record<string, string>)
-  );
+export function useAttendance() {
+  const [attendance, setAttendance] = useState<Record<string, AttendanceStatus>>(() => {
+    const initial: Record<string, AttendanceStatus> = {};
+    MOCK_SESSION_STUDENTS.forEach((s) => {
+      initial[s.enrollmentId] = s.status;
+    });
+    return initial;
+  });
 
-  const handleStatusChange = useCallback((studentId: string, status: string) => {
-    setAttendance(prev => ({ ...prev, [studentId]: status }));
-  }, []);
+  const handleStatusChange = (enrollmentId: string, status: AttendanceStatus) => {
+    setAttendance((prev) => ({ ...prev, [enrollmentId]: status }));
+  };
 
   return { attendance, handleStatusChange };
 }

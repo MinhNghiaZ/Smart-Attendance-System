@@ -26,23 +26,23 @@ export default function StatsGrid({ stats }: Props) {
         return (
           <div key={idx}
             className={clsx(
-              "rounded-[20px] p-6 text-white trans-all hover:-translate-y-1.5 cursor-default group animate-fade-in-up",
+              "relative bg-surface-card border border-surface-border rounded-2xl p-6 text-text-primary trans-all hover:-translate-y-1 hover:border-surface-border/80 cursor-default group animate-fade-in-up overflow-hidden shadow-sm",
               `stagger-${idx + 1}`
             )}
-            style={{ background: stat.gradient, boxShadow: `0 8px 25px ${stat.shadowColor}` }}
           >
-            <div className="flex items-center justify-between">
+            <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-20 blur-[30px]" style={{ background: stat.gradient }} />
+            <div className="relative z-10 flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-white/80 mb-1">{getStatTitle(stat.title)}</p>
-                <h3 className="font-heading text-4xl font-bold">{stat.value}</h3>
+                <p className="text-xs font-semibold text-text-muted mb-1 uppercase tracking-wider">{getStatTitle(stat.title)}</p>
+                <h3 className="font-heading text-3xl font-bold">{stat.value}</h3>
               </div>
-              <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center trans-all group-hover:scale-110 group-hover:rotate-3">
-                <Icon size={26} className="text-white" />
+              <div className="w-12 h-12 rounded-xl bg-surface-input border border-surface-border flex items-center justify-center trans-all group-hover:scale-110">
+                <Icon size={24} className="text-text-secondary group-hover:text-accent" />
               </div>
             </div>
-            <div className="flex items-center gap-1.5 mt-4 text-sm text-white/70">
+            <div className="relative z-10 flex items-center gap-1.5 mt-4 text-xs font-medium text-accent">
               <PiTrendUp size={14} />
-              <span>+12% {t("adminDashboardWeekTrend")}</span>
+              <span>+12% <span className="text-text-muted font-normal">{t("adminDashboardWeekTrend")}</span></span>
             </div>
           </div>
         );

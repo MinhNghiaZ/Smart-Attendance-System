@@ -21,7 +21,7 @@ export default function DisputesTable({ disputes, onViewDispute }: Props) {
   };
 
   return (
-    <div className="bg-surface-card rounded-[20px] border border-surface-border trans-color animate-fade-in-up overflow-hidden">
+    <div className="bg-surface-card rounded-2xl border border-surface-border trans-color animate-fade-in-up overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>

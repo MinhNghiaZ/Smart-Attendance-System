@@ -101,20 +101,20 @@ export default function DashboardHeader({ user }: DashboardHeaderProps) {
               exit={{ scale: 0.95, opacity: 0, y: 15 }}
               transition={{ type: 'spring', damping: 25, stiffness: 350 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl p-6 w-full max-w-[340px] shadow-2xl flex flex-col items-center text-center border border-slate-100"
+              className="bg-surface-card rounded-2xl p-6 w-full max-w-[340px] shadow-2xl flex flex-col items-center text-center border border-surface-border trans-color"
             >
               {/* Logout Icon with styled container */}
-              <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-50 text-rose-500 mb-4 border border-rose-100/50 shadow-inner">
+              <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-sp-absent/10 text-sp-absent mb-4 border border-sp-absent/20 shadow-inner">
                 <PiSignOut className="h-8 w-8" />
               </div>
 
               {/* Title */}
-              <h3 className="text-[18px] font-extrabold text-slate-800 leading-tight">
+              <h3 className="text-[18px] font-extrabold text-text-primary leading-tight">
                 {language === 'vi' ? 'Đăng xuất tài khoản' : 'Log Out of Account'}
               </h3>
 
               {/* Confirm Message */}
-              <p className="mt-2.5 text-[13.5px] font-medium text-slate-500 leading-relaxed px-1">
+              <p className="mt-2.5 text-[13.5px] font-medium text-text-secondary leading-relaxed px-1">
                 {t('logoutConfirm')}
               </p>
 
@@ -123,7 +123,7 @@ export default function DashboardHeader({ user }: DashboardHeaderProps) {
                 {/* Cancel button */}
                 <button
                   onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition-all text-slate-700 text-[14px] font-bold text-center cursor-pointer"
+                  className="flex-1 py-3 px-4 rounded-xl bg-surface-input hover:bg-surface-card-hover active:scale-[0.98] transition-all text-text-primary text-[14px] font-bold text-center cursor-pointer"
                 >
                   {t('cancel')}
                 </button>

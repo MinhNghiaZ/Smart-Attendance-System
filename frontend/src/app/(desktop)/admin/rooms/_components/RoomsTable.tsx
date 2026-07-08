@@ -11,7 +11,7 @@ export default function RoomsTable({ rooms }: Props) {
   const { t, language } = useLanguage();
 
   return (
-    <div className="bg-surface-card rounded-[20px] overflow-hidden border border-surface-border/50">
+    <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border/50">
       <div className="overflow-x-auto custom-scrollbar">
         <table className="w-full text-left border-collapse min-w-[700px]">
           <thead>

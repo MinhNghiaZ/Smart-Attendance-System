@@ -36,8 +36,7 @@ export default function ClassMonitorTable({ classes }: Props) {
   };
 
   return (
-    <div className="bg-surface-card rounded-[20px] overflow-hidden trans-all hover:shadow-xl animate-fade-in-up stagger-4 border border-surface-border/50"
-         style={{ boxShadow: '0 4px 20px rgba(0, 0, 0, 0.06)' }}>
+    <div className="bg-surface-card rounded-2xl overflow-hidden trans-all animate-fade-in-up stagger-4 border border-surface-border">
       <div className="p-6 border-b border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="font-heading text-xl font-bold text-text-primary flex items-center gap-2">

@@ -25,7 +25,7 @@ export default function TodayScheduleTable({ classes }: Props) {
   };
 
   return (
-    <div className="bg-surface-card rounded-[20px] border border-surface-border trans-color animate-fade-in-up overflow-hidden">
+    <div className="bg-surface-card rounded-2xl border border-surface-border trans-color animate-fade-in-up overflow-hidden shadow-sm">
       {/* Header */}
       <div className="flex items-center justify-between p-6 pb-4">
         <div>

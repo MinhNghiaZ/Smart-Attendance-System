@@ -18,7 +18,7 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
       {/* Overlay */}
       <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
         <div
-          className="bg-surface-card rounded-[20px] border border-surface-border w-full max-w-lg shadow-2xl animate-fade-in-up"
+          className="bg-surface-card rounded-2xl border border-surface-border w-full max-w-lg shadow-2xl animate-fade-in-up"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}

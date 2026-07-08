@@ -26,7 +26,7 @@ export default function AttendanceReport({ sessions }: Props) {
   ];
 
   return (
-    <div className="bg-surface-card rounded-[20px] border border-surface-border trans-color p-6">
+    <div className="bg-surface-card rounded-2xl border border-surface-border trans-color p-6">
       <div className="flex items-center gap-2 mb-5">
         <PiChartBar size={20} className="text-teal-600" />
         <h3 className="font-heading text-lg font-bold text-text-primary">

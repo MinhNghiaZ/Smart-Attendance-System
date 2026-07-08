@@ -35,7 +35,7 @@ export default function CameraErrorState({ error, onRetry }: CameraErrorStatePro
         return 'bg-amber-50 border-amber-200 text-amber-900';
       case 'hardware':
       default:
-        return 'bg-gray-50 border-gray-200 text-gray-900';
+        return 'bg-surface-input border-surface-border text-text-primary';
     }
   };
 
@@ -43,17 +43,17 @@ export default function CameraErrorState({ error, onRetry }: CameraErrorStatePro
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="absolute inset-0 z-20 flex flex-col items-center justify-center p-5 bg-white backdrop-blur-md text-center"
+      className="absolute inset-0 z-20 flex flex-col items-center justify-center p-5 bg-surface-bg backdrop-blur-md text-center"
     >
-      <div className={`p-4 rounded-full shadow-sm mb-4 bg-white border ${getTheme().split(' ')[1]}`}>
+      <div className={`p-4 rounded-full shadow-sm mb-4 bg-surface-card border ${getTheme().split(' ')[1]}`}>
         {getIcon()}
       </div>
       
-      <h3 className="text-[16px] font-bold text-gray-800 mb-2 leading-tight">
+      <h3 className="text-[16px] font-bold text-text-primary mb-2 leading-tight">
         {error.title}
       </h3>
       
-      <p className="text-[13px] text-gray-500 mb-6 max-w-[240px] leading-relaxed">
+      <p className="text-[13px] text-text-secondary mb-6 max-w-[240px] leading-relaxed">
         {error.description}
       </p>
 

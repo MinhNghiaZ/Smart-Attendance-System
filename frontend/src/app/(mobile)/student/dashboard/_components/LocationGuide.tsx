@@ -109,7 +109,7 @@ export default function LocationGuide() {
       {/* Trigger Button */}
       <button
         onClick={() => setIsModalOpen(true)}
-        className="group relative w-full flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-blue-50/50 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 hover:border-blue-100 active:scale-[0.98] overflow-hidden"
+        className="group relative w-full flex items-center justify-between p-4 bg-surface-card rounded-2xl shadow-sm border border-surface-border transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 hover:border-surface-border/80 active:scale-[0.98] overflow-hidden"
       >
         <div className="absolute inset-0 bg-gradient-to-r from-blue-50/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         <div className="relative flex items-center gap-3">
@@ -117,7 +117,7 @@ export default function LocationGuide() {
             <PiMapPin className="h-5 w-5" />
           </div>
           <div className="text-left">
-            <h4 className="text-[14px] font-bold text-gray-800 leading-tight">
+            <h4 className="text-[14px] font-bold text-text-primary leading-tight">
               {language === 'vi' ? 'Hướng dẫn bật vị trí chính xác' : 'Enable Precise Location'}
             </h4>
             <p className="mt-0.5 text-[12px] font-medium text-blue-600/80">
@@ -145,11 +145,11 @@ export default function LocationGuide() {
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 10 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-gray-50 rounded-2xl w-full max-w-md max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+              className="bg-surface-bg rounded-2xl w-full max-w-md max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
             >
               {/* Modal Header */}
-              <div className="flex items-center justify-between p-4 bg-white border-b border-gray-100 shrink-0">
-                <h3 className="text-[15px] font-bold text-gray-800 flex items-center gap-2">
+              <div className="flex items-center justify-between p-4 bg-surface-card border-b border-surface-border shrink-0">
+                <h3 className="text-[15px] font-bold text-text-primary flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100">
                     <PiMapPin className="h-4 w-4 text-blue-600" />
                   </span>
@@ -157,14 +157,14 @@ export default function LocationGuide() {
                 </h3>
                 <button
                   onClick={() => setIsModalOpen(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-input text-text-muted hover:bg-surface-card-hover transition-colors"
                 >
                   <PiX className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Modal Body */}
-              <div className="overflow-y-auto p-4 sm:p-5">
+              <div className="overflow-y-auto p-4 sm:p-5 trans-color">
                 {/* Intro text */}
                 <div className="rounded-xl bg-blue-50/80 border border-blue-100 p-3.5 mb-4">
                   <p className="text-[12.5px] text-blue-800 leading-relaxed">
@@ -175,7 +175,7 @@ export default function LocationGuide() {
                 </div>
 
                 {/* Platform toggle */}
-                <div className="flex rounded-xl bg-gray-200/70 p-1 mb-4">
+                <div className="flex rounded-xl bg-surface-input/50 p-1 mb-4">
                   <button
                     onClick={() => {
                       setActivePlatform('android');
@@ -183,8 +183,8 @@ export default function LocationGuide() {
                     }}
                     className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-[13px] font-semibold transition-all duration-200 ${
                       activePlatform === 'android'
-                        ? 'bg-white text-gray-800 shadow-sm'
-                        : 'text-gray-500 hover:text-gray-700'
+                        ? 'bg-surface-card text-text-primary shadow-sm'
+                        : 'text-text-muted hover:text-text-secondary'
                     }`}
                   >
                     <PiDeviceMobile className="h-4 w-4" />
@@ -197,8 +197,8 @@ export default function LocationGuide() {
                     }}
                     className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-[13px] font-semibold transition-all duration-200 ${
                       activePlatform === 'ios'
-                        ? 'bg-white text-gray-800 shadow-sm'
-                        : 'text-gray-500 hover:text-gray-700'
+                        ? 'bg-surface-card text-text-primary shadow-sm'
+                        : 'text-text-muted hover:text-text-secondary'
                     }`}
                   >
                     <PiAppleLogo className="h-4 w-4" />
@@ -219,12 +219,12 @@ export default function LocationGuide() {
                     return (
                       <div
                         key={index}
-                        className="rounded-xl bg-white shadow-sm border border-gray-100 overflow-hidden transition-all duration-200"
+                        className="rounded-xl bg-surface-card shadow-sm border border-surface-border overflow-hidden transition-all duration-200"
                       >
                         {/* Step header */}
                         <button
                           onClick={() => toggleStep(index)}
-                          className="w-full flex items-center gap-3 p-3.5 text-left transition-colors hover:bg-gray-50/60"
+                          className="w-full flex items-center gap-3 p-3.5 text-left transition-colors hover:bg-surface-card-hover"
                         >
                           <div
                             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[12px] font-bold text-white"
@@ -235,14 +235,14 @@ export default function LocationGuide() {
                             {index + 1}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h4 className="text-[13px] font-bold text-gray-800 truncate">
+                            <h4 className="text-[13px] font-bold text-text-primary truncate">
                               {language === 'vi' ? step.titleVi : step.titleEn}
                             </h4>
                           </div>
                           {isExpanded ? (
-                            <PiCaretUp className="h-4 w-4 text-gray-400 shrink-0" />
+                            <PiCaretUp className="h-4 w-4 text-text-secondary shrink-0" />
                           ) : (
-                            <PiCaretDown className="h-4 w-4 text-gray-400 shrink-0" />
+                            <PiCaretDown className="h-4 w-4 text-text-secondary shrink-0" />
                           )}
                         </button>
 
@@ -257,11 +257,11 @@ export default function LocationGuide() {
                               className="overflow-hidden"
                             >
                               <div className="px-3.5 pb-4">
-                                <p className="text-[12px] text-gray-500 leading-relaxed mb-3">
+                                <p className="text-[12px] text-text-secondary leading-relaxed mb-3">
                                   {language === 'vi' ? step.descVi : step.descEn}
                                 </p>
                                 {/* Guide image */}
-                                <div className="relative w-full rounded-xl overflow-hidden bg-gray-100 border border-gray-200/60">
+                                <div className="relative w-full rounded-xl overflow-hidden bg-surface-input border border-surface-border">
                                   <Image
                                     src={step.image}
                                     alt={language === 'vi' ? step.titleVi : step.titleEn}

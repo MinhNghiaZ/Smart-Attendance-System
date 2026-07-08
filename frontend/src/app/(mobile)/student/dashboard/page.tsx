@@ -8,7 +8,7 @@ import { MOCK_USER, MOCK_TODAY_SESSIONS } from './_utils';
 
 export default function StudentDashboardPage() {
   return (
-    <div className="min-h-screen bg-gray-50 pb-24">
+    <div className="min-h-screen bg-surface-bg pb-24 text-text-primary transition-colors duration-200">
       {/* Header with gradient background */}
       <DashboardHeader user={MOCK_USER} />
 

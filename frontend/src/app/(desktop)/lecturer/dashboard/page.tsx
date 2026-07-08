@@ -26,8 +26,7 @@ export default function LecturerDashboard() {
           <span className="text-sm text-text-muted">
             <strong className="text-text-secondary">{formattedDate}</strong>
           </span>
-          <button className="text-white px-5 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
-                  style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)', boxShadow: '0 4px 15px rgba(13, 148, 136, 0.3)' }}>
+          <button className="text-white bg-teal-500 hover:bg-teal-600 px-4 py-2 rounded-lg text-sm font-semibold trans-all active:scale-95 shadow-[0_0_15px_rgba(20,184,166,0.2)] hover:shadow-[0_0_20px_rgba(20,184,166,0.4)]">
             {t("lecturerDashboardExport")}
           </button>
         </div>

@@ -61,7 +61,7 @@ export default function HistoryList({ records, filter, onFilterChange }: History
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ${
               filter === tab.key
                 ? 'bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white shadow-md shadow-blue-200/50'
-                : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                : 'bg-surface-input text-text-muted hover:bg-surface-card-hover'
             }`}
           >
             {getTabLabel(tab.key)}
@@ -77,13 +77,13 @@ export default function HistoryList({ records, filter, onFilterChange }: History
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
-            className="flex flex-col items-center justify-center py-16 text-gray-400"
+            className="flex flex-col items-center justify-center py-16 text-text-secondary"
           >
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gray-50 mb-4">
-              <PiTray className="h-10 w-10 text-gray-300" />
+            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-surface-input mb-4">
+              <PiTray className="h-10 w-10 text-text-muted" />
             </div>
-            <p className="text-sm font-medium text-gray-400">{t("noData")}</p>
-            <p className="text-xs text-gray-300 mt-1">{t("noAttendanceRecord")}</p>
+            <p className="text-sm font-medium text-text-secondary">{t("noData")}</p>
+            <p className="text-xs text-text-muted mt-1">{t("noAttendanceRecord")}</p>
           </motion.div>
         ) : (
           <motion.div
@@ -133,25 +133,25 @@ function AttendanceCard({ record }: { record: AttendanceRecord }) {
     <motion.div
       variants={itemVariants}
       layout
-      className="rounded-2xl bg-white p-4 shadow-sm border border-gray-100 active:scale-[0.98] transition-transform"
+      className="rounded-2xl bg-surface-card p-4 shadow-sm border border-surface-border active:scale-[0.98] transition-transform trans-color"
     >
       <div className="flex items-start justify-between gap-3">
         {/* Left: Subject info */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="text-[15px] font-bold text-gray-900 truncate">
+            <h3 className="text-[15px] font-bold text-text-primary truncate">
               {record.subject_name}
             </h3>
           </div>
-          <p className="text-xs text-gray-400 font-medium mt-0.5">
+          <p className="text-xs text-text-secondary font-medium mt-0.5">
             {record.subject_code}
           </p>
           <div className="flex items-center gap-3 mt-2">
-            <span className="text-xs text-gray-500">{record.date}</span>
-            <span className="text-xs text-gray-400">•</span>
-            <span className="text-xs text-gray-500">{record.time}</span>
-            <span className="text-xs text-gray-400">•</span>
-            <span className="flex items-center gap-1 text-xs text-gray-400" title={methodInfo.label}>
+            <span className="text-xs text-text-muted">{record.date}</span>
+            <span className="text-xs text-text-secondary">•</span>
+            <span className="text-xs text-text-muted">{record.time}</span>
+            <span className="text-xs text-text-secondary">•</span>
+            <span className="flex items-center gap-1 text-xs text-text-muted" title={methodInfo.label}>
               <MethodIcon className="h-3.5 w-3.5" />
             </span>
           </div>

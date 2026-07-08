@@ -14,7 +14,7 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
   const { language } = useLanguage();
 
   return (
-    <div className="bg-surface-card rounded-[20px] border border-surface-border trans-color overflow-hidden">
+    <div className="bg-surface-card rounded-2xl border border-surface-border trans-color overflow-hidden">
       <div className="p-5 border-b border-surface-border">
         <h3 className="font-heading text-lg font-bold text-text-primary">
           {language === 'vi' ? 'Danh sách buổi học' : 'Session List'}

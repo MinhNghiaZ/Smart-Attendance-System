@@ -32,12 +32,12 @@ export default function StudentError({
         </div>
 
         {/* Title */}
-        <h2 className="text-xl font-bold text-gray-900 mb-2">
+        <h2 className="text-xl font-bold text-text-primary mb-2">
           Đã xảy ra lỗi
         </h2>
 
         {/* Description */}
-        <p className="text-gray-500 text-sm mb-6 px-4">
+        <p className="text-text-secondary text-sm mb-6 px-4">
           Hệ thống gặp lỗi khi tải trang sinh viên. Vui lòng thử lại hoặc quay lại trang chính.
         </p>
 
@@ -53,7 +53,7 @@ export default function StudentError({
 
           <a
             href="/student/dashboard"
-            className="flex items-center justify-center gap-2 w-full py-3 bg-white border border-gray-200 text-gray-700 font-medium rounded-xl hover:bg-gray-50 active:scale-[0.98] transition-all duration-200 text-sm shadow-sm cursor-pointer"
+            className="flex items-center justify-center gap-2 w-full py-3 bg-surface-card border border-surface-border text-text-secondary font-medium rounded-xl hover:bg-surface-card-hover active:scale-[0.98] transition-all duration-200 text-sm shadow-sm cursor-pointer"
           >
             <PiHouse className="w-4 h-4" />
             Về Dashboard

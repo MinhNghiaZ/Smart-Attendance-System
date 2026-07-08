@@ -33,7 +33,7 @@ export default function TodaySchedule({ sessions }: TodayScheduleProps) {
   return (
     <div className="px-5 mt-6 pb-8">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-[15px] font-bold text-gray-800">
+        <h3 className="text-[15px] font-bold text-text-primary">
           {t('todaySchedule')}
         </h3>
         <span className="text-[12px] font-semibold text-blue-600">
@@ -54,18 +54,18 @@ export default function TodaySchedule({ sessions }: TodayScheduleProps) {
             <motion.div
               key={session.session_id}
               variants={cardVariants}
-              className="rounded-2xl bg-white p-4 shadow-sm shadow-gray-200/60 transition-all duration-200 hover:shadow-md"
+              className="rounded-2xl bg-surface-card border border-surface-border p-4 shadow-sm transition-all duration-200 hover:shadow-md"
             >
               {/* Subject name + code */}
               <div className="flex items-center gap-2 mb-1.5">
                 <PiBookOpen className="h-4 w-4 text-blue-500 shrink-0" />
-                <h4 className="text-[14px] font-bold text-gray-800 truncate">
+                <h4 className="text-[14px] font-bold text-text-primary truncate">
                   {session.subject_name}
                 </h4>
               </div>
 
               {/* Time + Room row */}
-              <div className="flex items-center gap-4 text-[12px] text-gray-400">
+              <div className="flex items-center gap-4 text-[12px] text-text-muted">
                 <span className="flex items-center gap-1">
                   <PiClock className="h-3.5 w-3.5" />
                   {session.start_time} – {session.end_time}

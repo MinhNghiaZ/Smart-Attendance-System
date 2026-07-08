@@ -18,7 +18,7 @@ export default function LecturerSettingsPage() {
       </div>
 
       {/* Account Info (Read-only) */}
-      <div className="bg-surface-card rounded-[20px] border border-surface-border p-6 trans-color animate-fade-in-up">
+      <div className="bg-surface-card rounded-2xl border border-surface-border p-6 trans-color animate-fade-in-up">
         <h2 className="font-heading text-lg font-bold text-text-primary mb-5 flex items-center gap-2">
           <PiUser size={20} style={{ color: '#0d9488' }} />
           {language === 'vi' ? 'Thông tin tài khoản' : 'Account Information'}
@@ -58,7 +58,7 @@ export default function LecturerSettingsPage() {
       </div>
 
       {/* Change Password */}
-      <div className="bg-surface-card rounded-[20px] border border-surface-border p-6 trans-color animate-fade-in-up">
+      <div className="bg-surface-card rounded-2xl border border-surface-border p-6 trans-color animate-fade-in-up">
         <h2 className="font-heading text-lg font-bold text-text-primary mb-5 flex items-center gap-2">
           <PiLock size={20} style={{ color: '#0d9488' }} />
           {language === 'vi' ? 'Đổi mật khẩu' : 'Change Password'}

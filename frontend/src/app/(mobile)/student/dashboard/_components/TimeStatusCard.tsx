@@ -60,7 +60,7 @@ export default function TimeStatusCard() {
 
   if (!mounted) {
     return (
-      <div className="relative z-10 -mt-12 mx-5 h-[130px] rounded-2xl bg-white p-5 shadow-xl shadow-blue-900/10 opacity-50" />
+      <div className="relative z-10 -mt-12 mx-5 h-[130px] rounded-2xl bg-surface-card border border-surface-border p-5 shadow-xl opacity-50" />
     );
   }
 
@@ -78,18 +78,18 @@ export default function TimeStatusCard() {
       transition={{ duration: 0.5, delay: 0.15, ease: 'easeOut' }}
       className="relative z-10 -mt-12 mx-5"
     >
-      <div className="rounded-2xl bg-white p-5 shadow-xl shadow-blue-900/10">
+      <div className="rounded-2xl bg-surface-card border border-surface-border p-5 shadow-sm transition-colors duration-200">
         <div className="flex items-center justify-between">
           {/* Left side */}
           <div className="flex flex-col gap-1">
-            <p className="text-[13px] font-medium text-gray-400">
+            <p className="text-[13px] font-medium text-text-muted">
               {getDayLabel(now, language)}, {formatDate(now)}
             </p>
             <div className="flex items-baseline gap-0.5">
-              <span className="font-heading text-[40px] font-bold leading-none tracking-tight text-gray-900">
+              <span className="font-heading text-[40px] font-bold leading-none tracking-tight text-text-primary">
                 {hours}:{minutes}
               </span>
-              <span className="font-heading text-lg font-semibold text-gray-400">
+              <span className="font-heading text-lg font-semibold text-text-muted">
                 :{seconds}
               </span>
             </div>
@@ -116,16 +116,16 @@ export default function TimeStatusCard() {
                 <PiBookOpen className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
                 {activeStatus ? (
                   activeStatus.type === 'in-progress' ? (
-                    <span className="text-gray-600">
-                      {t("ongoing")}: <strong className="text-blue-600 font-bold">{activeStatus.session.subject_name}</strong>
+                    <span className="text-text-secondary">
+                      {t("ongoing")}: <strong className="text-blue-500 font-bold">{activeStatus.session.subject_name}</strong>
                     </span>
                   ) : (
-                    <span className="text-gray-600">
-                      {t("next")}: <strong className="text-gray-800 font-bold">{activeStatus.session.subject_name}</strong> {t("inTime")} <span className="text-blue-600 font-bold">{activeStatus.minutesUntil}{t("minutesShort")}</span>
+                    <span className="text-text-secondary">
+                      {t("next")}: <strong className="text-text-primary font-bold">{activeStatus.session.subject_name}</strong> {t("inTime")} <span className="text-blue-500 font-bold">{activeStatus.minutesUntil}{t("minutesShort")}</span>
                     </span>
                   )
                 ) : (
-                  <span className="text-gray-400 font-medium">{t("noMoreClasses")}</span>
+                  <span className="text-text-muted font-medium">{t("noMoreClasses")}</span>
                 )}
               </div>
             </div>
@@ -154,8 +154,8 @@ export default function TimeStatusCard() {
               </span>
             </Link>
           ) : (
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 shrink-0 ml-3">
-              <PiScanSmiley className="h-7 w-7 text-gray-300" />
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-input border border-surface-border shrink-0 ml-3">
+              <PiScanSmiley className="h-7 w-7 text-text-muted" />
             </div>
           )}
         </div>

@@ -30,24 +30,23 @@ export default function LecturerSidebar({ isOpen }: SidebarProps) {
   return (
     <aside
       className={clsx(
-        "bg-surface-sidebar h-screen flex-shrink-0 trans-all flex flex-col z-20 relative border-r border-surface-border/10",
-        "shadow-[4px_0_24px_rgba(0,0,0,0.08)]",
+        "bg-surface-card h-screen flex-shrink-0 trans-all flex flex-col z-20 relative border-r border-surface-border",
+        "shadow-[4px_0_24px_rgba(0,0,0,0.02)]",
         isOpen ? "w-[260px]" : "w-[72px]"
       )}
     >
       {/* Logo Area */}
-      <div className="h-[72px] flex items-center justify-center border-b border-white/5"
-           style={{ background: 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)' }}>
+      <div className="h-[72px] flex items-center justify-center border-b border-surface-border">
         <div className="flex items-center gap-2 overflow-hidden px-4 w-full">
-          <div className="w-10 h-10 flex-shrink-0 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center font-bold text-xl text-white shadow-lg trans-all">
+          <div className="w-10 h-10 flex-shrink-0 bg-teal-500/10 rounded-2xl flex items-center justify-center font-bold text-xl text-teal-500 shadow-sm trans-all">
             S
           </div>
           <div className={clsx(
             "trans-all overflow-hidden whitespace-nowrap",
             isOpen ? "w-auto opacity-100 ml-1" : "w-0 opacity-0"
           )}>
-            <span className="font-heading font-bold text-lg tracking-wider text-white">SmartAttend</span>
-            <p className="text-[10px] text-white/70 font-medium -mt-0.5">{t('lecturerSidebarTitle')}</p>
+            <span className="font-heading font-bold text-lg tracking-wider text-text-primary">SmartAttend</span>
+            <p className="text-[10px] text-text-muted font-medium -mt-0.5">{t('lecturerSidebarTitle')}</p>
           </div>
         </div>
       </div>
@@ -55,7 +54,7 @@ export default function LecturerSidebar({ isOpen }: SidebarProps) {
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto py-5 custom-scrollbar">
         <div className={clsx("px-4 mb-4 trans-all", isOpen ? "opacity-100" : "opacity-0 h-0 overflow-hidden")}>
-          <p className="text-[10px] uppercase tracking-[0.15em] text-text-sidebar font-semibold">{t("lecturerSidebarMenuTitle")}</p>
+          <p className="text-[10px] uppercase tracking-[0.15em] text-text-muted font-semibold">{t("lecturerSidebarMenuTitle")}</p>
         </div>
         <ul className="space-y-1 px-3">
           {navItems.map((item) => {
@@ -68,8 +67,8 @@ export default function LecturerSidebar({ isOpen }: SidebarProps) {
                   className={clsx(
                     "flex items-center h-12 rounded-2xl trans-all group relative overflow-hidden",
                     isActive
-                      ? "text-white shadow-lg"
-                      : "text-text-sidebar hover:bg-surface-sidebar-hover hover:text-white"
+                      ? "text-white shadow-md"
+                      : "text-text-secondary hover:bg-surface-bg hover:text-teal-500"
                   )}
                   style={isActive ? { background: 'linear-gradient(135deg, #0d9488, #0f766e)' } : undefined}
                   title={!isOpen ? t(item.nameKey) : undefined}
@@ -77,7 +76,7 @@ export default function LecturerSidebar({ isOpen }: SidebarProps) {
                   <div className="w-[48px] flex justify-center items-center flex-shrink-0">
                     <Icon size={20} className={clsx(
                       "trans-all",
-                      isActive ? "text-white" : "text-text-sidebar group-hover:text-white group-hover:scale-110"
+                      isActive ? "text-white" : "text-text-secondary group-hover:text-teal-500 group-hover:scale-110"
                     )} />
                   </div>
                   <span className={clsx(
@@ -94,7 +93,7 @@ export default function LecturerSidebar({ isOpen }: SidebarProps) {
       </nav>
 
       {/* Bottom Logo */}
-      <div className="border-t border-white/5 py-4 px-3 flex items-center justify-center">
+      <div className="border-t border-surface-border py-4 px-3 flex items-center justify-center">
         <div className={clsx(
           "transition-all duration-300 flex justify-center items-center",
           isOpen ? "h-16 w-full" : "h-10 w-10"

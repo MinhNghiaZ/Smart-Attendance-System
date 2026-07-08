@@ -32,7 +32,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange }
   };
 
   return (
-    <div className="bg-surface-card rounded-[20px] border border-surface-border trans-color overflow-hidden">
+    <div className="bg-surface-card rounded-2xl border border-surface-border trans-color overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
