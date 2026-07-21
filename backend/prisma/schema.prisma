@@ -1,0 +1,19 @@
+// Phase 0 — datasource + generator only.
+// Entity models are added in Phase 1 (Data Layer).
+//
+// Prisma 7 breaking change: connection URL is configured in prisma.config.ts,
+// not in the datasource block. The schema only declares the provider.
+//
+// Phase 1 additions:
+//   - Add `previewFeatures = ["postgresqlExtensions"]` to the generator block
+//   - Add `extensions = [postgis, vector]` to the datasource block
+//   - Model columns using Unsupported("vector(512)") and Unsupported("geography(Point,4326)")
+//   - Use $queryRaw for <=> (pgvector cosine) and ST_DWithin (PostGIS) queries
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
