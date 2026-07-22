@@ -1,19 +1,408 @@
-// Phase 0 — datasource + generator only.
-// Entity models are added in Phase 1 (Data Layer).
+// =============================================================================
+// Smart Attendance System — Prisma Schema (Phase 1)
+// Prisma 7 / PostgreSQL 18 + PostGIS 3.6 + pgvector 0.8.3
 //
-// Prisma 7 breaking change: connection URL is configured in prisma.config.ts,
-// not in the datasource block. The schema only declares the provider.
-//
-// Phase 1 additions:
-//   - Add `previewFeatures = ["postgresqlExtensions"]` to the generator block
-//   - Add `extensions = [postgis, vector]` to the datasource block
-//   - Model columns using Unsupported("vector(512)") and Unsupported("geography(Point,4326)")
-//   - Use $queryRaw for <=> (pgvector cosine) and ST_DWithin (PostGIS) queries
+// Key decisions:
+//   - provider = "prisma-client" (prisma-client-js is deprecated in Prisma 7)
+//   - moduleFormat = "cjs" required because tsconfig uses "module": "nodenext"
+//     and NestJS compiles to CommonJS. Without this Prisma outputs ESM which
+//     crashes at startup with: ReferenceError: exports is not defined
+//   - No "url" or "extensions" in datasource — both are deprecated in v7.
+//     DATABASE_URL lives in prisma.config.ts; extensions go in migration SQL.
+//   - Unsupported("vector(512)") and Unsupported("geography(Point,4326)") for
+//     pgvector / PostGIS columns. Prisma omits these from generated types.
+//     READ → $queryRaw with cast; WRITE on NOT NULL columns → $executeRaw.
+//   - All PKs use @default(dbgenerated("uuidv7()")) — native in PostgreSQL 18.
+//   - student_profile and lecturer_profile have NO @default on their PK because
+//     they share their PK with the parent user row (FK = PK pattern).
+//   - Prisma enums replace SQL CHECK constraints on string columns.
+//     Numeric CHECK constraints (credit > 0, radius > 0) and date/time range
+//     checks are added manually at the bottom of the generated migration SQL.
+//   - All models use PascalCase with @@map to preserve snake_case DB names.
+//   - All fields use camelCase with @map to preserve snake_case column names.
+// =============================================================================
 
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// =============================================================================
+// ENUMS — replace SQL VARCHAR + CHECK constraints for string-valued columns
+// =============================================================================
+
+enum DayOfWeek {
+  Monday
+  Tuesday
+  Wednesday
+  Thursday
+  Friday
+  Saturday
+  Sunday
+
+  @@map("DayOfWeek")
+}
+
+enum SessionStatus {
+  scheduled
+  ongoing
+  completed
+  cancelled
+
+  @@map("SessionStatus")
+}
+
+enum AttendanceStatus {
+  present
+  absent
+  late
+  excused
+  pending
+
+  @@map("AttendanceStatus")
+}
+
+enum CheckInMethod {
+  SELF_CHECKIN
+  MANUAL
+
+  @@map("CheckInMethod")
+}
+
+enum RecognitionResult {
+  success
+  failed
+  spoof_detected
+
+  @@map("RecognitionResult")
+}
+
+enum DisputeStatus {
+  pending
+  approved
+  rejected
+
+  @@map("DisputeStatus")
+}
+
+// =============================================================================
+// MODELS
+// =============================================================================
+
+// 1. role
+model Role {
+  roleId   String @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("role_id")
+  roleName String @unique @db.VarChar(50) @map("role_name")
+
+  users User[]
+
+  @@map("role")
+}
+
+// 2. user
+model User {
+  userId    String    @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("user_id")
+  roleId    String    @db.Uuid @map("role_id")
+  username  String    @unique @db.VarChar(255)
+  fullName  String    @db.VarChar(255) @map("full_name")
+  email     String    @unique @db.VarChar(255)
+  password  String    @db.VarChar(255)
+  avatarUrl String?   @db.VarChar(255) @map("avatar_url")
+  createdAt DateTime? @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime? @default(now()) @db.Timestamptz(6) @map("updated_at")
+  isActive  Boolean   @default(true) @map("is_active")
+
+  // Relations
+  role              Role                  @relation(fields: [roleId], references: [roleId], onDelete: Restrict)
+  studentProfile    StudentProfile?
+  lecturerProfile   LecturerProfile?
+  classSections     ClassSection[]
+  enrollments       Enrollment[]
+  updatedAttendances  Attendance[]
+  resolvedDisputes  AttendanceDispute[]
+  updatedConfigs    SystemConfiguration[]
+  auditLogs         AuditLog[]
+
+  @@index([roleId], map: "user_role_id_index")
+  @@map("user")
+}
+
+// 3. student_profile — 1-to-1 extension of user (PK = FK, no default)
+//    face_embedding is NULLABLE vector — findMany() is safe (field silently omitted)
+model StudentProfile {
+  studentId     String                      @id @db.Uuid @map("student_id")
+  faceEmbedding Unsupported("vector(512)")? @map("face_embedding")
+
+  user User @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+
+  @@map("student_profile")
+}
+
+// 4. lecturer_profile — 1-to-1 extension of user (PK = FK, no default)
+model LecturerProfile {
+  lecturerId String  @id @db.Uuid @map("lecturer_id")
+  department String? @db.VarChar(255)
+
+  user User @relation(fields: [lecturerId], references: [userId], onDelete: Cascade)
+
+  @@map("lecturer_profile")
+}
+
+// 5. semester
+//    CHECK (semester_end_date > semester_start_date) added manually in migration SQL
+model Semester {
+  semesterId        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("semester_id")
+  semesterName      String   @db.VarChar(255) @map("semester_name")
+  semesterStartDate DateTime @db.Date @map("semester_start_date")
+  semesterEndDate   DateTime @db.Date @map("semester_end_date")
+  isActive          Boolean  @default(false) @map("is_active")
+
+  classSections ClassSection[]
+
+  @@map("semester")
+}
+
+// 6. subject
+//    CHECK (credit > 0) added manually in migration SQL
+model Subject {
+  subjectId String @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("subject_id")
+  name      String @db.VarChar(255)
+  code      String @unique @db.VarChar(50)
+  credit    Int
+
+  classSections ClassSection[]
+
+  @@map("subject")
+}
+
+// 7. room
+//    location is NOT NULL geography — create() WILL FAIL via Prisma Client.
+//    All INSERT/UPDATE touching this column must use $executeRaw.
+//    GiST index added manually in migration SQL.
+//    CHECK (radius > 0) added manually in migration SQL.
+model Room {
+  roomId   String                               @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("room_id")
+  location Unsupported("geography(Point,4326)")
+  radius   Int
+  room     String                               @db.VarChar(255)
+  building String                               @db.VarChar(255)
+
+  sectionSchedules SectionSchedule[]
+
+  @@map("room")
+}
+
+// 8. allowed_network
+model AllowedNetwork {
+  networkId   String @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("network_id")
+  networkName String @db.VarChar(255) @map("network_name")
+  ipAddress   String @unique @db.VarChar(255) @map("ip_address")
+
+  @@map("allowed_network")
+}
+
+// 9. class_section
+//    lecturer_id references user directly (not lecturer_profile) to allow
+//    loose coupling per original spec
+model ClassSection {
+  sectionId  String    @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("section_id")
+  subjectId  String    @db.Uuid @map("subject_id")
+  semesterId String    @db.Uuid @map("semester_id")
+  lecturerId String    @db.Uuid @map("lecturer_id")
+  createdAt  DateTime? @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt  DateTime? @default(now()) @db.Timestamptz(6) @map("updated_at")
+
+  subject          Subject           @relation(fields: [subjectId], references: [subjectId], onDelete: Restrict)
+  semester         Semester          @relation(fields: [semesterId], references: [semesterId], onDelete: Restrict)
+  lecturer         User              @relation(fields: [lecturerId], references: [userId], onDelete: Restrict)
+  sectionSchedules SectionSchedule[]
+  enrollments      Enrollment[]
+
+  @@index([lecturerId], map: "class_section_lecturer_id_index")
+  @@index([subjectId], map: "class_section_subject_id_index")
+  @@index([semesterId], map: "class_section_semester_id_index")
+  @@map("class_section")
+}
+
+// 10. section_schedule
+//     day_of_week uses DayOfWeek enum (replaces CHECK constraint)
+//     CHECK (end_time > start_time) and CHECK (end_date >= start_date)
+//     added manually in migration SQL
+model SectionSchedule {
+  scheduleId String    @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("schedule_id")
+  sectionId  String    @db.Uuid @map("section_id")
+  roomId     String    @db.Uuid @map("room_id")
+  dayOfWeek  DayOfWeek @map("day_of_week")
+  startTime  DateTime  @db.Time() @map("start_time")
+  endTime    DateTime  @db.Time() @map("end_time")
+  startDate  DateTime  @db.Date @map("start_date")
+  endDate    DateTime  @db.Date @map("end_date")
+
+  section       ClassSection   @relation(fields: [sectionId], references: [sectionId], onDelete: Cascade)
+  room          Room           @relation(fields: [roomId], references: [roomId], onDelete: Restrict)
+  classSessions ClassSession[]
+
+  @@index([roomId], map: "section_schedule_room_id_index")
+  @@index([sectionId], map: "section_schedule_section_id_index")
+  @@map("section_schedule")
+}
+
+// 11. enrollment
+//     student_id references user directly (not student_profile) to allow
+//     seamless Excel bulk imports per original spec
+model Enrollment {
+  enrollmentId String    @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("enrollment_id")
+  studentId    String    @db.Uuid @map("student_id")
+  sectionId    String    @db.Uuid @map("section_id")
+  createdAt    DateTime? @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt    DateTime? @default(now()) @db.Timestamptz(6) @map("updated_at")
+
+  student     User         @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+  section     ClassSection @relation(fields: [sectionId], references: [sectionId], onDelete: Cascade)
+  attendances Attendance[]
+
+  @@unique([studentId, sectionId], map: "enrollment_student_section_unique")
+  @@index([sectionId], map: "enrollment_section_id_index")
+  @@index([studentId], map: "enrollment_student_id_index")
+  @@map("enrollment")
+}
+
+// 12. class_session
+//     session_status uses SessionStatus enum (replaces CHECK constraint)
+model ClassSession {
+  sessionId                String        @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("session_id")
+  scheduleId               String        @db.Uuid @map("schedule_id")
+  sessionDate              DateTime      @db.Date @map("session_date")
+  sessionStatus            SessionStatus @default(scheduled) @map("session_status")
+  startedAt                DateTime?     @db.Timestamptz(6) @map("started_at")
+  endedAt                  DateTime?     @db.Timestamptz(6) @map("ended_at")
+  createdAt                DateTime?     @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt                DateTime?     @default(now()) @db.Timestamptz(6) @map("updated_at")
+  networkValidationEnabled Boolean?      @default(true) @map("network_validation_enabled")
+  gpsValidationEnabled     Boolean?      @default(true) @map("gps_validation_enabled")
+  faceValidationEnabled    Boolean?      @default(true) @map("face_validation_enabled")
+
+  schedule    SectionSchedule @relation(fields: [scheduleId], references: [scheduleId], onDelete: Cascade)
+  attendances Attendance[]
+  auditLogs   AuditLog[]
+
+  @@unique([scheduleId, sessionDate], map: "class_session_schedule_date_unique")
+  @@index([sessionDate], map: "class_session_session_date_index")
+  @@map("class_session")
+}
+
+// 13. attendance
+//     status uses AttendanceStatus enum
+//     check_in_method uses CheckInMethod enum
+//     updated_by is nullable with SET NULL on delete
+model Attendance {
+  attendanceId  String           @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("attendance_id")
+  enrollmentId  String           @db.Uuid @map("enrollment_id")
+  sessionId     String           @db.Uuid @map("session_id")
+  updatedBy     String?          @db.Uuid @map("updated_by")
+  updatedAt     DateTime?        @default(now()) @db.Timestamptz(6) @map("updated_at")
+  checkedInAt   DateTime?        @db.Timestamptz(6) @map("checked_in_at")
+  status        AttendanceStatus @default(pending)
+  checkInMethod CheckInMethod?   @map("check_in_method")
+  note          String?          @db.VarChar(255)
+  createdAt     DateTime?        @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  enrollment        Enrollment          @relation(fields: [enrollmentId], references: [enrollmentId], onDelete: Cascade)
+  session           ClassSession        @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+  updater           User?               @relation(fields: [updatedBy], references: [userId], onDelete: SetNull)
+  attendanceDetails AttendanceDetail[]
+  disputes          AttendanceDispute[]
+
+  @@unique([enrollmentId, sessionId], map: "attendance_student_session_unique")
+  @@index([enrollmentId], map: "attendance_enrollment_id_index")
+  @@index([sessionId], map: "attendance_session_id_index")
+  @@map("attendance")
+}
+
+// 14. attendance_details
+//     recognition_result uses RecognitionResult enum
+//     student_location is NOT NULL geography — create() WILL FAIL via Prisma Client.
+//     All INSERT/UPDATE touching this column must use $executeRaw.
+//     GiST index added manually in migration SQL.
+model AttendanceDetail {
+  detailId          String                               @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("detail_id")
+  attendanceId      String                               @db.Uuid @map("attendance_id")
+  imagePath         String                               @db.VarChar(255) @map("image_path")
+  confidence        Float
+  recognitionResult RecognitionResult                    @map("recognition_result")
+  ipAddress         String                               @db.VarChar(255) @map("ip_address")
+  studentLocation   Unsupported("geography(Point,4326)") @map("student_location")
+  deviceInfo        String?                              @db.VarChar(255) @map("device_info")
+  capturedAt        DateTime?                            @default(now()) @db.Timestamptz(6) @map("captured_at")
+
+  attendance Attendance @relation(fields: [attendanceId], references: [attendanceId], onDelete: Cascade)
+
+  @@index([attendanceId], map: "captured_images_attendance_id_index")
+  @@map("attendance_details")
+}
+
+// 15. attendance_dispute
+//     status uses DisputeStatus enum
+//     resolved_by is nullable with SET NULL on delete
+model AttendanceDispute {
+  disputeId         String        @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("dispute_id")
+  attendanceId      String        @db.Uuid @map("attendance_id")
+  reason            String        @db.Text
+  evidenceImagePath String?       @db.VarChar(255) @map("evidence_image_path")
+  status            DisputeStatus @default(pending)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(6) @map("created_at")
+  lecturerNote      String?       @db.Text @map("lecturer_note")
+  resolvedAt        DateTime?     @db.Timestamptz(6) @map("resolved_at")
+  resolvedBy        String?       @db.Uuid @map("resolved_by")
+
+  attendance Attendance @relation(fields: [attendanceId], references: [attendanceId], onDelete: Cascade)
+  resolver   User?      @relation(fields: [resolvedBy], references: [userId], onDelete: SetNull)
+
+  @@index([attendanceId], map: "attendance_dispute_attendance_id_index")
+  @@map("attendance_dispute")
+}
+
+// 16. system_configurations
+//     config_id is VARCHAR(500) primary key (not UUID)
+//     updated_by is nullable with SET NULL on delete
+model SystemConfiguration {
+  configId    String    @id @db.VarChar(500) @map("config_id")
+  configValue String?   @db.VarChar(500) @map("config_value")
+  description String?   @db.Text
+  updatedAt   DateTime? @default(now()) @db.Timestamptz(6) @map("updated_at")
+  updatedBy   String?   @db.Uuid @map("updated_by")
+
+  updater   User?      @relation(fields: [updatedBy], references: [userId], onDelete: SetNull)
+  auditLogs AuditLog[]
+
+  @@map("system_configurations")
+}
+
+// 17. audit_logs
+//     payload_details is JSONB
+//     actor_id, session_id, config_id all nullable with SET NULL on delete
+model AuditLog {
+  logId          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("log_id")
+  actorId        String?   @db.Uuid @map("actor_id")
+  sessionId      String?   @db.Uuid @map("session_id")
+  configId       String?   @db.VarChar(500) @map("config_id")
+  actionType     String    @db.VarChar(500) @map("action_type")
+  status         String?   @db.VarChar(500)
+  failureReason  String?   @db.VarChar(500) @map("failure_reason")
+  payloadDetails Json?     @map("payload_details")
+  createdAt      DateTime? @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  actor   User?                @relation(fields: [actorId], references: [userId], onDelete: SetNull)
+  session ClassSession?        @relation(fields: [sessionId], references: [sessionId], onDelete: SetNull)
+  config  SystemConfiguration? @relation(fields: [configId], references: [configId], onDelete: SetNull)
+
+  @@index([actorId], map: "audit_logs_actor_id_index")
+  @@index([sessionId], map: "audit_logs_session_id_index")
+  @@index([createdAt], map: "audit_logs_created_at_index")
+  @@map("audit_logs")
 }
