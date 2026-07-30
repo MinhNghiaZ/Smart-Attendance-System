@@ -1,0 +1,64 @@
+import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
+import { AuthService } from './auth.service';
+import { Public } from './decorators/public.decorator';
+import { Roles } from './decorators/roles.decorator';
+import { LoginDto } from './dto/login.dto';
+
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly authService: AuthService) {}
+
+  /**
+   * POST /auth/login
+   * Public — no token required. Credentials are in the request body.
+   * Throttle override: 5 requests / 60 s per IP (stricter than global 100/60 s).
+   * This compensates for the deliberate 'Account is inactive' distinct error message (OD-3).
+   */
+  @Public()
+  @Throttle({ default: { limit: parseInt(process.env.THROTTLE_LOGIN_LIMIT ?? '5', 10), ttl: 60_000 } })
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  async login(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: false }) res: Response,
+  ): Promise<void> {
+    await this.authService.login(dto, res);
+  }
+
+  /**
+   * POST /auth/logout
+   * Requires a valid Access Token in the access_token cookie.
+   * All roles are permitted — any authenticated user can log out.
+   */
+  @Roles('admin', 'lecturer', 'student')
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: false }) res: Response,
+  ): Promise<void> {
+    // req.user is guaranteed non-null here — JwtAuthGuard populates it before RolesGuard runs.
+    const user = req.user!;
+    await this.authService.logout(user.jti, user.exp, user.sub, res);
+  }
+
+  /**
+   * POST /auth/refresh
+   * Public — the Access Token may be expired; the Refresh Token cookie is the credential.
+   * JwtAuthGuard must NOT run token validation on this endpoint.
+   */
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: false }) res: Response,
+  ): Promise<void> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+    const refreshToken: string = (req.cookies as Record<string, string>)['refresh_token'] ?? '';
+    await this.authService.refresh(refreshToken, res);
+  }
+}
+

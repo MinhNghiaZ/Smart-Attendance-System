@@ -1,0 +1,84 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import Redis from 'ioredis';
+
+/**
+ * RedisService — thin wrapper around ioredis providing typed methods for
+ * token blacklisting and refresh-token fingerprint storage.
+ *
+ * Fail-closed contract: if Redis is unavailable during a blacklist check,
+ * this service throws so that JwtAuthGuard returns 401 rather than letting
+ * the request through. Callers must NOT catch errors silently.
+ */
+@Injectable()
+export class RedisService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(RedisService.name);
+  private client: Redis;
+
+  constructor(private readonly configService: ConfigService) {}
+
+  onModuleInit(): void {
+    const host = this.configService.get<string>('redis.host', 'localhost');
+    const port = this.configService.get<number>('redis.port', 6379);
+    const password = this.configService.get<string | undefined>('redis.password');
+
+    this.client = new Redis({
+      host,
+      port,
+      password: password ?? undefined,
+      // Limit retries to fail fast on startup rather than hanging indefinitely.
+      maxRetriesPerRequest: 3,
+      connectTimeout: 5000,
+      lazyConnect: false,
+    });
+
+    this.client.on('connect', () => {
+      this.logger.log(`Redis connected — ${host}:${port}`);
+    });
+
+    this.client.on('error', (err: Error) => {
+      this.logger.error(`Redis connection error: ${err.message}`);
+    });
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.client.quit();
+  }
+
+  /**
+   * Store a key-value pair with an expiry.
+   * @param key   Redis key
+   * @param value String value to store
+   * @param ttlSeconds  Expiry in seconds. If 0 or negative, the SET is skipped.
+   */
+  async set(key: string, value: string, ttlSeconds: number): Promise<void> {
+    if (ttlSeconds <= 0) return;
+    await this.client.set(key, value, 'EX', ttlSeconds);
+  }
+
+  /**
+   * Retrieve a value by key. Returns null if the key does not exist.
+   */
+  async get(key: string): Promise<string | null> {
+    return this.client.get(key);
+  }
+
+  /**
+   * Delete a key. Safe to call if the key does not exist.
+   */
+  async del(key: string): Promise<void> {
+    await this.client.del(key);
+  }
+
+  /**
+   * Returns true if the key exists in Redis.
+   * Used by JwtAuthGuard to check the access-token blacklist.
+   *
+   * SECURITY: This method must NOT swallow errors. If Redis is unavailable,
+   * the error propagates to the caller so the guard can fail closed (401).
+   */
+  async exists(key: string): Promise<boolean> {
+    const count = await this.client.exists(key);
+    return count > 0;
+  }
+}

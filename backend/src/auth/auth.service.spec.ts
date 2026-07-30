@@ -1,0 +1,288 @@
+import {
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { Test, TestingModule } from '@nestjs/testing';
+import * as bcrypt from 'bcrypt';
+import { createHash } from 'crypto';
+import { AuthService } from './auth.service';
+import { PrismaService } from '../database/prisma.service';
+import { RedisService } from '../redis/redis.service';
+
+jest.mock('bcrypt');
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/** Build a minimal Express Response mock. */
+function buildRes() {
+  const res = {
+    cookie: jest.fn(),
+    clearCookie: jest.fn(),
+    json: jest.fn(),
+  };
+  return res as unknown as import('express').Response;
+}
+
+/** A seeded-user shape returned by Prisma. */
+const MOCK_USER = {
+  userId: 'user-uuid-1',
+  username: 'admin',
+  password: 'hashed-password',
+  isActive: true,
+  role: { roleName: 'admin' },
+};
+
+// ---------------------------------------------------------------------------
+// Test suite
+// ---------------------------------------------------------------------------
+
+describe('AuthService', () => {
+  let service: AuthService;
+  let prisma: jest.Mocked<PrismaService>;
+  let redis: jest.Mocked<RedisService>;
+  let jwtService: jest.Mocked<JwtService>;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        AuthService,
+        {
+          provide: JwtService,
+          useValue: {
+            signAsync: jest.fn().mockResolvedValue('signed-token'),
+          },
+        },
+        {
+          provide: RedisService,
+          useValue: {
+            set: jest.fn().mockResolvedValue(undefined),
+            get: jest.fn(),
+            del: jest.fn().mockResolvedValue(undefined),
+            exists: jest.fn(),
+          },
+        },
+        {
+          provide: PrismaService,
+          useValue: {
+            user: {
+              findUnique: jest.fn(),
+            },
+          },
+        },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn().mockImplementation((key: string, fallback?: string) => {
+              const map: Record<string, string> = {
+                'jwt.secret': 'test-access-secret-min-32-chars-aaaa',
+                'jwt.refreshSecret': 'test-refresh-secret-min-32-chars-bbbb',
+                'jwt.accessExpiresIn': '15m',
+                'jwt.refreshExpiresIn': '7d',
+                NODE_ENV: 'test',
+              };
+              return map[key] ?? fallback ?? null;
+            }),
+          },
+        },
+      ],
+    }).compile();
+
+    service = module.get(AuthService);
+    prisma = module.get(PrismaService);
+    redis = module.get(RedisService);
+    jwtService = module.get(JwtService);
+  });
+
+  // ── login ──────────────────────────────────────────────────────────────────
+
+  describe('login()', () => {
+    it('unknown username: throws Invalid credentials (not Found, prevents enumeration)', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+      const res = buildRes();
+      await expect(
+        service.login({ username: 'ghost', password: 'x' }, res),
+      ).rejects.toThrow(new UnauthorizedException('Invalid credentials'));
+      expect(res.json).not.toHaveBeenCalled();
+    });
+
+    it('inactive account: throws Account is inactive', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        ...MOCK_USER,
+        isActive: false,
+      });
+      const res = buildRes();
+      await expect(
+        service.login({ username: 'admin', password: 'SeedPass@2025' }, res),
+      ).rejects.toThrow(new UnauthorizedException('Account is inactive'));
+    });
+
+    it('wrong password: throws Invalid credentials', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(MOCK_USER);
+      (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+      const res = buildRes();
+      await expect(
+        service.login({ username: 'admin', password: 'wrong' }, res),
+      ).rejects.toThrow(new UnauthorizedException('Invalid credentials'));
+    });
+
+    it('valid credentials: sets cookies and responds without token in body', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(MOCK_USER);
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+      const res = buildRes();
+
+      await service.login({ username: 'admin', password: 'SeedPass@2025' }, res);
+
+      expect(redis.set).toHaveBeenCalledWith(
+        expect.stringContaining('rt_fingerprint:'),
+        expect.any(String),
+        expect.any(Number),
+      );
+      expect(res.cookie).toHaveBeenCalledTimes(2);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'Login successful', role: 'admin' }),
+      );
+      // Token strings must NOT appear in the body
+      const body = (res.json as jest.Mock).mock.calls[0][0] as Record<string, unknown>;
+      expect(body).not.toHaveProperty('accessToken');
+      expect(body).not.toHaveProperty('refreshToken');
+    });
+
+    it('Redis unavailable during fingerprint store: throws 503 ServiceUnavailable', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(MOCK_USER);
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+      redis.set.mockRejectedValue(new Error('ECONNREFUSED'));
+      const res = buildRes();
+
+      await expect(
+        service.login({ username: 'admin', password: 'SeedPass@2025' }, res),
+      ).rejects.toThrow(ServiceUnavailableException);
+      expect(res.cookie).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── logout ─────────────────────────────────────────────────────────────────
+
+  describe('logout()', () => {
+    it('valid AT: blacklists jti, deletes fingerprint, clears cookies', async () => {
+      const res = buildRes();
+      const now = Math.floor(Date.now() / 1000);
+      const exp = now + 600; // 10 min remaining
+
+      await service.logout('my-jti', exp, 'user-uuid-1', res);
+
+      expect(redis.set).toHaveBeenCalledWith(
+        'blacklist:my-jti',
+        '1',
+        expect.any(Number),
+      );
+      expect(redis.del).toHaveBeenCalledWith('rt_fingerprint:user-uuid-1');
+      expect(res.clearCookie).toHaveBeenCalledTimes(2);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Logged out successfully' });
+    });
+
+    it('already-expired AT: skips blacklist SET (TTL would be 0), still deletes fingerprint', async () => {
+      const res = buildRes();
+      const expInPast = Math.floor(Date.now() / 1000) - 100;
+
+      await service.logout('old-jti', expInPast, 'user-uuid-1', res);
+
+      expect(redis.set).not.toHaveBeenCalled();
+      expect(redis.del).toHaveBeenCalledWith('rt_fingerprint:user-uuid-1');
+    });
+  });
+
+  // ── refresh ────────────────────────────────────────────────────────────────
+
+  describe('refresh()', () => {
+    it('empty refreshToken string: throws Invalid refresh token', async () => {
+      const res = buildRes();
+      await expect(service.refresh('', res)).rejects.toThrow(
+        new UnauthorizedException('Invalid refresh token'),
+      );
+    });
+
+    it('tampered RT (verifyAsync throws): throws Invalid refresh token', async () => {
+      jwtService.signAsync.mockResolvedValue('new-token');
+      // verifyAsync is not on jwtService mock by default — override:
+      (jwtService as unknown as { verifyAsync: jest.Mock }).verifyAsync = jest
+        .fn()
+        .mockRejectedValue(new Error('jwt malformed'));
+      const res = buildRes();
+      await expect(service.refresh('bad-token', res)).rejects.toThrow(
+        new UnauthorizedException('Invalid refresh token'),
+      );
+    });
+
+    it('fingerprint mismatch: throws reuse detected', async () => {
+      (jwtService as unknown as { verifyAsync: jest.Mock }).verifyAsync = jest
+        .fn()
+        .mockResolvedValue({ sub: 'user-uuid-1', jti: 'rt-jti' });
+      redis.get.mockResolvedValue('different-fingerprint');
+      const res = buildRes();
+      await expect(service.refresh('some-valid-rt', res)).rejects.toThrow(
+        new UnauthorizedException('Refresh token reuse detected or session expired'),
+      );
+    });
+
+    it('no stored fingerprint: throws reuse detected (session expired)', async () => {
+      (jwtService as unknown as { verifyAsync: jest.Mock }).verifyAsync = jest
+        .fn()
+        .mockResolvedValue({ sub: 'user-uuid-1', jti: 'rt-jti' });
+      redis.get.mockResolvedValue(null);
+      const res = buildRes();
+      await expect(service.refresh('some-valid-rt', res)).rejects.toThrow(
+        new UnauthorizedException('Refresh token reuse detected or session expired'),
+      );
+    });
+
+    it('inactive user mid-session: throws Invalid refresh token', async () => {
+      const rt = 'some-rt-token';
+      const fingerprint = createHash('sha256').update(rt).digest('hex');
+
+      (jwtService as unknown as { verifyAsync: jest.Mock }).verifyAsync = jest
+        .fn()
+        .mockResolvedValue({ sub: 'user-uuid-1', jti: 'rt-jti' });
+      redis.get.mockResolvedValue(fingerprint);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        ...MOCK_USER,
+        isActive: false,
+      });
+
+      const res = buildRes();
+      await expect(service.refresh(rt, res)).rejects.toThrow(
+        new UnauthorizedException('Invalid refresh token'),
+      );
+    });
+
+    it('valid RT + matching fingerprint: rotates tokens and sets new cookies', async () => {
+      const rt = 'valid-refresh-token';
+      const fingerprint = createHash('sha256').update(rt).digest('hex');
+
+      (jwtService as unknown as { verifyAsync: jest.Mock }).verifyAsync = jest
+        .fn()
+        .mockResolvedValue({ sub: 'user-uuid-1', jti: 'rt-jti' });
+      redis.get.mockResolvedValue(fingerprint);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(MOCK_USER);
+
+      const res = buildRes();
+      await service.refresh(rt, res);
+
+      expect(redis.set).toHaveBeenCalledWith(
+        'rt_fingerprint:user-uuid-1',
+        expect.any(String),
+        expect.any(Number),
+      );
+      expect(res.cookie).toHaveBeenCalledTimes(2);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Token refreshed' });
+    });
+  });
+
+  // Keep jwtService in scope so jest tracks it
+  afterAll(() => {
+    expect(jwtService).toBeDefined();
+  });
+});

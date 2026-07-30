@@ -1,0 +1,40 @@
+name: smart-attendance-system
+services:
+  db:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vector-geo-db
+    restart: always
+    environment:
+      POSTGRES_PASSWORD: 123456
+      POSTGRES_USER: admin
+      POSTGRES_DB: smart_attendance_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./init:/docker-entrypoint-initdb.d
+
+  redis:
+    image: redis:7-alpine
+    container_name: attendance-redis
+    restart: always
+    # Pass REDIS_PASSWORD from the host .env file into the container and into redis-server.
+    # The $$ escaping is required in docker-compose to output a literal $ for the shell inside the container.
+    command: /bin/sh -c "redis-server --requirepass $$REDIS_PASSWORD"
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    ports:
+      # PRODUCTION NOTE: Remove this port binding before deploying.
+      # Redis must NOT be accessible from the host network in production.
+      # Internal services communicate via the Docker bridge network.
+      # Use a secrets manager (e.g., Docker Secrets, Vault) instead of a plaintext .env file.
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+
+volumes:
+  pgdata:
+  redisdata:
+

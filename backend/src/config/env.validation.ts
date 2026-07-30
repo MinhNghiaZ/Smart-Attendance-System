@@ -1,5 +1,14 @@
 import { plainToInstance } from 'class-transformer';
-import { IsNumber, IsString, Max, Min, validateSync } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  MinLength,
+  validateSync,
+} from 'class-validator';
 
 class EnvironmentVariables {
   @IsString()
@@ -9,6 +18,43 @@ class EnvironmentVariables {
   @Min(1)
   @Max(65535)
   PORT: number;
+
+  // Redis
+  @IsString()
+  REDIS_HOST: string;
+
+  @IsNumber()
+  @Min(1)
+  @Max(65535)
+  REDIS_PORT: number;
+
+  @IsString()
+  @IsOptional()
+  REDIS_PASSWORD?: string;
+
+  // JWT — separate secrets are required; minimum 32 characters each
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(32)
+  JWT_SECRET: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(32)
+  JWT_REFRESH_SECRET: string;
+
+  @IsString()
+  @IsNotEmpty()
+  JWT_ACCESS_EXPIRES_IN: string;
+
+  @IsString()
+  @IsNotEmpty()
+  JWT_REFRESH_EXPIRES_IN: string;
+
+  // CORS
+  @IsString()
+  @IsNotEmpty()
+  ALLOWED_ORIGIN: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {
@@ -28,3 +74,4 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
 
   return validated;
 }
+
