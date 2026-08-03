@@ -20,7 +20,7 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   return (
-    <header className="h-[72px] bg-surface-card border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-10 sticky top-0 trans-color">
+    <header className="h-[72px] bg-surface-card border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-50 sticky top-0 trans-color">
       <div className="flex items-center gap-5">
         <button
           onClick={toggleSidebar}
@@ -48,7 +48,7 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
         {/* Language Toggle */}
         <button
           onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
-          className="flex h-10 w-10 items-center justify-center rounded-2xl bg-surface-input border border-surface-border hover:bg-teal-500/5 hover:border-teal-500/20 trans-all overflow-hidden cursor-pointer"
+          className="flex h-10 w-10 items-center justify-center rounded-2xl bg-surface-input hover:bg-teal-500/5 trans-all overflow-hidden cursor-pointer"
           title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
           aria-label="Đổi ngôn ngữ"
         >

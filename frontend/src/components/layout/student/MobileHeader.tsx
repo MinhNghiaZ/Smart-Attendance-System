@@ -45,7 +45,7 @@ export default function MobileHeader({
         {/* Language Toggle */}
         <button
           onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
-          className="absolute right-3 flex h-8 w-8 items-center justify-center rounded-full bg-gray-50 border border-gray-200 hover:bg-gray-100 transition-colors overflow-hidden cursor-pointer shadow-sm"
+          className="absolute right-3 flex h-8 w-8 items-center justify-center rounded-full bg-gray-50 hover:bg-gray-100 transition-colors overflow-hidden cursor-pointer shadow-sm"
           title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
           aria-label="Đổi ngôn ngữ"
         >

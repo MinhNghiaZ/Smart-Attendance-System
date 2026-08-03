@@ -2,6 +2,7 @@
 import React, { useState, createContext, useContext, useEffect } from 'react';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import AutoFitWrapper from '../AutoFitWrapper';
 
 type Theme = 'light' | 'dark';
 
@@ -40,8 +41,10 @@ export default function AdminLayoutWrapper({ children }: { children: React.React
         <Sidebar isOpen={isSidebarOpen} />
         <div className="flex-1 flex flex-col h-screen overflow-hidden trans-all">
           <Header toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
-          <main className="flex-1 overflow-x-hidden overflow-y-auto bg-surface-bg p-4 md:p-6 lg:p-8 trans-color custom-scrollbar">
-            {children}
+          <main className="flex-1 overflow-hidden bg-surface-bg p-4 md:p-6 lg:p-8 trans-color">
+            <AutoFitWrapper>
+              {children}
+            </AutoFitWrapper>
           </main>
         </div>
       </div>

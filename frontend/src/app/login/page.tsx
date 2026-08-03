@@ -112,7 +112,7 @@ function LoginForm() {
         <button
           type="button"
           onClick={() => setLanguage(language === "vi" ? "en" : "vi")}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md transition-colors border border-white/10 shadow-sm overflow-hidden cursor-pointer"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md transition-colors shadow-sm overflow-hidden cursor-pointer"
           title={language === "vi" ? "Switch to English" : "Chuyển sang Tiếng Việt"}
           aria-label="Đổi ngôn ngữ"
         >

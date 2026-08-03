@@ -4,6 +4,7 @@ import LecturerSidebar from './LecturerSidebar';
 import LecturerHeader from './LecturerHeader';
 import { useTheme } from '../admin/AdminLayoutWrapper';
 import { ThemeContext } from '../admin/AdminLayoutWrapper';
+import AutoFitWrapper from '../AutoFitWrapper';
 
 type Theme = 'light' | 'dark';
 
@@ -30,8 +31,10 @@ export default function LecturerLayoutWrapper({ children }: { children: React.Re
         <LecturerSidebar isOpen={isSidebarOpen} />
         <div className="flex-1 flex flex-col h-screen overflow-hidden trans-all">
           <LecturerHeader toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
-          <main className="flex-1 overflow-x-hidden overflow-y-auto bg-surface-bg p-4 md:p-6 lg:p-8 trans-color custom-scrollbar">
-            {children}
+          <main className="flex-1 overflow-hidden bg-surface-bg p-4 md:p-6 lg:p-8 trans-color">
+            <AutoFitWrapper>
+              {children}
+            </AutoFitWrapper>
           </main>
         </div>
       </div>
