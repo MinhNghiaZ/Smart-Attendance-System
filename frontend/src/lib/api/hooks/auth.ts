@@ -1,0 +1,43 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@/lib/api-client';
+import { User } from '@/lib/types/api';
+
+export function useLogin() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (credentials: Record<string, string>) => {
+      const response = await apiClient.post<{ token: string; user: User }>('/auth/login', credentials);
+      return response.data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(['currentUser'], data.user);
+    },
+  });
+}
+
+export function useCurrentUser() {
+  return useQuery({
+    queryKey: ['currentUser'],
+    queryFn: async () => {
+      const response = await apiClient.get<User>('/auth/me', { skipAuthRedirect: true });
+      return response.data;
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: 0,
+  });
+}
+
+export function useLogout() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async () => {
+      await apiClient.post('/auth/logout');
+    },
+    onSettled: () => {
+      queryClient.clear();
+      window.location.href = '/login';
+    },
+  });
+}

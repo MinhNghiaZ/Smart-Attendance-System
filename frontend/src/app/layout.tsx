@@ -3,7 +3,7 @@ import { Outfit } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import Toaster from "@/components/ui/Toaster";
-
+import QueryProvider from "@/context/QueryProvider";
 const font = Outfit({ 
   subsets: ["latin"],
   variable: "--font-outfit",
@@ -29,10 +29,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${font.variable} font-sans overflow-x-hidden w-full`}>
-        <LanguageProvider>
-          {children}
-          <Toaster />
-        </LanguageProvider>
+        <QueryProvider>
+          <LanguageProvider>
+            {children}
+            <Toaster />
+          </LanguageProvider>
+        </QueryProvider>
       </body>
     </html>
   );

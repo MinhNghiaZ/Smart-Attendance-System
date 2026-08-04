@@ -1,14 +1,14 @@
 /**
- * 📡 API Client — HTTP wrapper trên fetch() với error handling tự động
+ * 📡 API Client — HTTP wrapper trên axios với error handling tự động
  *
  * Features:
- * - Tự động parse response JSON
+ * - Tự động parse response JSON (axios mặc định)
  * - Interceptor: 401 → redirect /login, 403 → redirect /unauthorized
- * - Retry logic cho network errors (configurable)
- * - Timeout mặc định 15s
+ * - Retry logic cho network errors
  * - Chuẩn hóa error response qua AppError system
  */
 
+import axios, { AxiosError, AxiosInstance, AxiosRequestConfig } from 'axios';
 import { ApiError, ErrorCode, parseApiError } from './errors';
 
 // ── Types ──────────────────────────────────────────────────
@@ -17,183 +17,102 @@ export interface ApiResponse<T = unknown> {
   status: number;
 }
 
-interface RequestConfig extends Omit<RequestInit, 'body'> {
-  /** Timeout in milliseconds. Default: 15000 */
-  timeout?: number;
+export interface RequestConfig extends AxiosRequestConfig {
+  /** If true, skip auto-redirect on 401/403 */
+  skipAuthRedirect?: boolean;
   /** Number of retries for network errors. Default: 0 */
   retries?: number;
   /** Base delay between retries in ms (exponential backoff). Default: 1000 */
   retryDelay?: number;
-  /** If true, skip auto-redirect on 401/403 */
-  skipAuthRedirect?: boolean;
-  /** Request body — will be JSON.stringify'd unless it's FormData */
-  body?: unknown;
 }
 
 // ── Constants ──────────────────────────────────────────────
 const DEFAULT_TIMEOUT = 15000;
-const DEFAULT_RETRIES = 0;
-const DEFAULT_RETRY_DELAY = 1000;
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
-// ── Core fetch wrapper ─────────────────────────────────────
-async function request<T>(
-  endpoint: string,
-  config: RequestConfig = {},
-): Promise<ApiResponse<T>> {
-  const {
-    timeout = DEFAULT_TIMEOUT,
-    retries = DEFAULT_RETRIES,
-    retryDelay = DEFAULT_RETRY_DELAY,
-    skipAuthRedirect = false,
-    body,
-    headers: customHeaders,
-    ...restConfig
-  } = config;
+// ── Axios Instance ─────────────────────────────────────────
+const axiosInstance: AxiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: DEFAULT_TIMEOUT,
+  withCredentials: true, // Always send HttpOnly cookies
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
 
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
+// Helper sleep
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  // Build headers
-  const headers: Record<string, string> = {};
-  if (!(body instanceof FormData)) {
-    headers['Content-Type'] = 'application/json';
-  }
-  if (customHeaders) {
-    Object.assign(headers, customHeaders);
-  }
-
-  // Build request body
-  let processedBody: BodyInit | undefined;
-  if (body instanceof FormData) {
-    processedBody = body;
-  } else if (body !== undefined) {
-    processedBody = JSON.stringify(body);
-  }
-
-  const fetchOptions: RequestInit = {
-    ...restConfig,
-    headers,
-    body: processedBody,
-    credentials: 'include', // Always send HttpOnly cookies
-  };
-
-  // Execute with retry logic
-  let lastError: Error | null = null;
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    try {
-      const response = await fetchWithTimeout(url, fetchOptions, timeout);
-      return await handleResponse<T>(response, skipAuthRedirect);
-    } catch (error) {
-      lastError = error as Error;
-
-      // Only retry on network errors, not on API errors
-      if (error instanceof ApiError) {
-        throw error;
-      }
-
-      // Don't retry on last attempt
-      if (attempt < retries) {
-        const delay = retryDelay * Math.pow(2, attempt); // Exponential backoff
-        await sleep(delay);
-      }
-    }
-  }
-
-  // All retries exhausted
-  if (lastError instanceof ApiError) throw lastError;
-  throw new ApiError(0, ErrorCode.NETWORK_ERROR, lastError?.message);
-}
-
-// ── Fetch with timeout ─────────────────────────────────────
-async function fetchWithTimeout(
-  url: string,
-  options: RequestInit,
-  timeout: number,
-): Promise<Response> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeout);
-
-  try {
-    const response = await fetch(url, {
-      ...options,
-      signal: controller.signal,
-    });
+// ── Response Interceptor ───────────────────────────────────
+axiosInstance.interceptors.response.use(
+  (response) => {
     return response;
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new ApiError(408, ErrorCode.TIMEOUT);
+  },
+  async (error: AxiosError) => {
+    const config = error.config as RequestConfig;
+    
+    // Handle network errors & retries
+    if (!error.response && config?.retries && config.retries > 0) {
+      config.retries -= 1;
+      const retryDelay = config.retryDelay || 1000;
+      await sleep(retryDelay);
+      return axiosInstance(config);
     }
-    throw new ApiError(0, ErrorCode.NETWORK_ERROR);
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
 
-// ── Response handler ───────────────────────────────────────
-async function handleResponse<T>(
-  response: Response,
-  skipAuthRedirect: boolean,
-): Promise<ApiResponse<T>> {
-  // Handle auth redirects (client-side only)
-  if (!skipAuthRedirect && typeof window !== 'undefined') {
-    if (response.status === 401) {
-      // Token expired or invalid — redirect to login
-      window.location.href = '/login';
-      throw new ApiError(401, ErrorCode.TOKEN_EXPIRED);
+    // Prepare API Error mapping
+    let apiError: ApiError;
+
+    if (error.response) {
+      const { status, data } = error.response;
+      apiError = parseApiError(status, data as Record<string, unknown>);
+
+      // Auto redirect
+      if (!config?.skipAuthRedirect && typeof window !== 'undefined') {
+        if (status === 401) {
+          window.location.href = '/login';
+        } else if (status === 403) {
+          window.location.href = '/unauthorized';
+        }
+      }
+    } else if (error.code === 'ECONNABORTED') {
+      apiError = new ApiError(408, ErrorCode.TIMEOUT);
+    } else {
+      apiError = new ApiError(0, ErrorCode.NETWORK_ERROR, error.message);
     }
-    if (response.status === 403) {
-      window.location.href = '/unauthorized';
-      throw new ApiError(403, ErrorCode.FORBIDDEN);
-    }
-  }
 
-  // Try to parse JSON body
-  let body: Record<string, unknown> | undefined;
-  const contentType = response.headers.get('content-type');
-  if (contentType?.includes('application/json')) {
-    try {
-      body = await response.json();
-    } catch {
-      // Non-JSON response — that's ok
-    }
+    return Promise.reject(apiError);
   }
+);
 
-  // Handle error responses
-  if (!response.ok) {
-    throw parseApiError(response.status, body);
-  }
-
+// ── Core request wrapper ─────────────────────────────────────
+async function request<T>(config: RequestConfig): Promise<ApiResponse<T>> {
+  const response = await axiosInstance.request<T>(config);
   return {
-    data: (body as unknown as T) ?? (undefined as unknown as T),
+    data: response.data,
     status: response.status,
   };
-}
-
-// ── Helper ─────────────────────────────────────────────────
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // ── Public API methods ─────────────────────────────────────
 export const apiClient = {
   get<T>(endpoint: string, config?: RequestConfig): Promise<ApiResponse<T>> {
-    return request<T>(endpoint, { ...config, method: 'GET' });
+    return request<T>({ ...config, url: endpoint, method: 'GET' });
   },
 
-  post<T>(endpoint: string, body?: unknown, config?: RequestConfig): Promise<ApiResponse<T>> {
-    return request<T>(endpoint, { ...config, method: 'POST', body });
+  post<T>(endpoint: string, data?: unknown, config?: RequestConfig): Promise<ApiResponse<T>> {
+    return request<T>({ ...config, url: endpoint, method: 'POST', data });
   },
 
-  put<T>(endpoint: string, body?: unknown, config?: RequestConfig): Promise<ApiResponse<T>> {
-    return request<T>(endpoint, { ...config, method: 'PUT', body });
+  put<T>(endpoint: string, data?: unknown, config?: RequestConfig): Promise<ApiResponse<T>> {
+    return request<T>({ ...config, url: endpoint, method: 'PUT', data });
   },
 
-  patch<T>(endpoint: string, body?: unknown, config?: RequestConfig): Promise<ApiResponse<T>> {
-    return request<T>(endpoint, { ...config, method: 'PATCH', body });
+  patch<T>(endpoint: string, data?: unknown, config?: RequestConfig): Promise<ApiResponse<T>> {
+    return request<T>({ ...config, url: endpoint, method: 'PATCH', data });
   },
 
   delete<T>(endpoint: string, config?: RequestConfig): Promise<ApiResponse<T>> {
-    return request<T>(endpoint, { ...config, method: 'DELETE' });
+    return request<T>({ ...config, url: endpoint, method: 'DELETE' });
   },
 
   /**
@@ -209,10 +128,15 @@ export const apiClient = {
     for (const [key, value] of Object.entries(data)) {
       formData.append(key, value);
     }
-    return request<T>(endpoint, {
+    return request<T>({
       ...config,
+      url: endpoint,
       method: 'POST',
-      body: formData,
+      data: formData,
+      headers: {
+        ...config?.headers,
+        'Content-Type': 'multipart/form-data',
+      },
       timeout: config?.timeout ?? 30000, // Longer timeout for uploads
     });
   },
