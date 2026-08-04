@@ -30,15 +30,15 @@ export default function LecturerSidebar({ isOpen }: SidebarProps) {
   return (
     <aside
       className={clsx(
-        "bg-surface-card h-screen flex-shrink-0 trans-all flex flex-col z-20 relative border-r border-surface-border",
+        "bg-surface-card h-screen flex-shrink-0 transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] flex flex-col z-20 relative border-r border-surface-border",
         "shadow-[4px_0_24px_rgba(0,0,0,0.02)]",
-        isOpen ? "w-[260px]" : "w-[72px]"
+        isOpen ? "w-[260px]" : "w-[76px]"
       )}
     >
       {/* Logo Area */}
-      <div className="h-[72px] flex items-center justify-center border-b border-surface-border">
-        <div className="flex items-center gap-2 overflow-hidden px-4 w-full">
-          <div className="w-10 h-10 flex-shrink-0 bg-teal-500/10 rounded-2xl flex items-center justify-center font-bold text-xl text-teal-500 shadow-sm trans-all">
+      <div className="h-[76px] flex items-center justify-center border-b border-surface-border">
+        <div className="flex items-center gap-3 overflow-hidden px-4 w-full">
+          <div className="w-[42px] h-[42px] flex-shrink-0 bg-teal-50 rounded-[14px] flex items-center justify-center font-extrabold text-xl text-teal-600 shadow-inner trans-all">
             S
           </div>
           <div className={clsx(
@@ -65,22 +65,21 @@ export default function LecturerSidebar({ isOpen }: SidebarProps) {
                 <Link
                   href={item.href}
                   className={clsx(
-                    "flex items-center h-12 rounded-2xl trans-all group relative overflow-hidden",
+                    "flex items-center h-[52px] rounded-[16px] transition-all duration-300 ease-out group relative overflow-hidden mb-1",
                     isActive
-                      ? "text-white shadow-md"
-                      : "text-text-secondary hover:bg-surface-bg hover:text-teal-500"
+                      ? "text-white shadow-[0_8px_20px_rgba(20,184,166,0.3)] bg-gradient-to-br from-teal-500 to-teal-700"
+                      : "text-text-secondary hover:bg-surface-card-hover hover:text-teal-600"
                   )}
-                  style={isActive ? { background: 'linear-gradient(135deg, #0d9488, #0f766e)' } : undefined}
                   title={!isOpen ? t(item.nameKey) : undefined}
                 >
-                  <div className="w-[48px] flex justify-center items-center flex-shrink-0">
-                    <Icon size={20} className={clsx(
-                      "trans-all",
-                      isActive ? "text-white" : "text-text-secondary group-hover:text-teal-500 group-hover:scale-110"
+                  <div className="w-[52px] flex justify-center items-center flex-shrink-0">
+                    <Icon size={22} className={clsx(
+                      "transition-transform duration-300",
+                      isActive ? "text-white" : "text-text-muted group-hover:text-teal-600 group-hover:scale-110"
                     )} />
                   </div>
                   <span className={clsx(
-                    "trans-all whitespace-nowrap overflow-hidden font-medium text-[13px]",
+                    "trans-all whitespace-nowrap overflow-hidden font-bold text-[14px]",
                     isOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-4 w-0"
                   )}>
                     {t(item.nameKey)}

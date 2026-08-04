@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { PiArrowRight } from 'react-icons/pi';
 import type { ClassListItem } from '../_types';
 import { useLanguage } from '@/context/LanguageContext';
+import clsx from 'clsx';
 
 interface Props {
   classes: ClassListItem[];
@@ -42,10 +43,10 @@ export default function ClassesTable({ classes }: Props) {
   };
 
   return (
-    <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border shadow-sm animate-fade-in-up stagger-1">
-      <div className="overflow-x-auto custom-scrollbar">
-        <table className="w-full text-left border-collapse min-w-[850px]">
-          <thead>
+    <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border shadow-sm animate-fade-in-up stagger-1 flex-1 flex flex-col min-h-0">
+      <div className="overflow-auto custom-scrollbar flex-1">
+        <table className="w-full text-left border-collapse min-w-[850px] relative">
+          <thead className="sticky top-0 z-10">
             <tr className="bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
               <th className="py-4 px-6 font-semibold">{t("classId")}</th>
               <th className="py-4 px-6 font-semibold">{t("className")}</th>
@@ -59,9 +60,9 @@ export default function ClassesTable({ classes }: Props) {
           </thead>
           <tbody>
             {classes.map((cls, idx) => (
-              <tr key={idx} className="border-b border-surface-border/50 last:border-0 hover:bg-surface-card-hover trans-color group">
+              <tr key={idx} className="border-b border-surface-border/50 last:border-0 row-hover group">
                 <td className="py-5 px-6">
-                  <span className="font-bold text-accent font-heading text-base">{cls.id}</span>
+                  <span className="font-bold text-accent dark:text-emerald-400 font-heading text-base">{cls.id}</span>
                 </td>
                 <td className="py-5 px-6">
                   <p className="text-text-primary font-semibold text-sm">{getClassNameText(cls.name)}</p>
@@ -92,12 +93,15 @@ export default function ClassesTable({ classes }: Props) {
                   </div>
                 </td>
                 <td className="py-5 px-6 text-center">
-                  <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold trans-all text-white"
-                    style={{
-                      background: cls.status === 'ongoing' ? 'linear-gradient(135deg, #10b981, #059669)' : cls.status === 'upcoming' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #64748b, #475569)',
-                      boxShadow: cls.status === 'ongoing' ? '0 4px 12px rgba(16, 185, 129, 0.3)' : cls.status === 'upcoming' ? '0 4px 12px rgba(245, 158, 11, 0.3)' : 'none',
-                    }}>
-                    {cls.status === 'ongoing' && <span className="w-1.5 h-1.5 rounded-full bg-white mr-1.5 animate-pulse"></span>}
+                  <span className={clsx(
+                    "inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap trans-all hover:-translate-y-0.5",
+                    cls.status === 'ongoing'
+                      ? "bg-emerald-600 text-white shadow-sm shadow-emerald-200/50"
+                      : cls.status === 'upcoming'
+                        ? "bg-amber-500 text-white shadow-sm shadow-amber-200/50"
+                        : "bg-slate-500 text-white shadow-sm shadow-slate-200/50"
+                  )}>
+                    {cls.status === 'ongoing' && <span className="w-1.5 h-1.5 rounded-full bg-white/80 mr-1.5 animate-pulse"></span>}
                     {getStatusText(cls.status)}
                   </span>
                 </td>

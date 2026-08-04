@@ -23,9 +23,9 @@ export default function LecturerStudentsPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="h-full flex flex-col gap-6 relative">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in-up">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in-up shrink-0">
         <div>
           <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">
             {language === 'vi' ? 'Quản lý Sinh viên' : 'Student Management'}
@@ -45,13 +45,13 @@ export default function LecturerStudentsPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3 animate-fade-in-up">
+      <div className="flex flex-wrap gap-3 animate-fade-in-up shrink-0">
         {/* Class Dropdown */}
         <div className="relative">
           <select
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
-            className="appearance-none bg-surface-card border border-surface-border rounded-2xl px-4 py-2.5 pr-10 text-sm font-medium text-text-primary cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500/20 trans-all min-w-[220px]"
+            className="appearance-none bg-surface-card border border-surface-border rounded-2xl px-4 py-2.5 pr-10 text-sm font-medium text-text-primary cursor-pointer focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent/20 trans-all min-w-[220px] shadow-sm"
           >
             {CLASS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -63,7 +63,7 @@ export default function LecturerStudentsPage() {
         </div>
 
         {/* Search */}
-        <div className="flex items-center bg-surface-card rounded-2xl px-4 py-2 border border-surface-border trans-all focus-within:border-teal-500 flex-1 min-w-[200px] max-w-md">
+        <div className="flex items-center bg-surface-card rounded-2xl px-4 py-2.5 border border-surface-border trans-all focus-within:border-accent shadow-sm flex-1 min-w-[200px] max-w-md">
           <PiMagnifyingGlass className="text-text-muted mr-2 flex-shrink-0" size={18} />
           <input
             type="text"
@@ -75,8 +75,8 @@ export default function LecturerStudentsPage() {
         </div>
 
         {/* Count */}
-        <div className="flex items-center px-4 py-2 rounded-2xl bg-teal-500/10 border border-teal-500/20">
-          <span className="text-sm font-semibold text-teal-700">
+        <div className="flex items-center px-4 py-2.5 rounded-2xl bg-accent/10 border border-accent/20">
+          <span className="text-sm font-semibold text-accent">
             {filteredStudents.length} {language === 'vi' ? 'sinh viên' : 'students'}
           </span>
         </div>

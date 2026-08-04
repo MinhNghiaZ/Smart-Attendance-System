@@ -129,6 +129,7 @@ export default function CameraFrame({
   }, [language]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     startCamera();
     return () => {
       // Dừng camera khi component unmount
@@ -182,23 +183,7 @@ export default function CameraFrame({
 
   return (
     <>
-      {/* CSS Keyframes for custom horizontal animations */}
-      <style dangerouslySetInnerHTML={{ __html: `
-        @keyframes bounceHorizontal {
-          0%, 100% { transform: translateX(0); }
-          50% { transform: translateX(-6px); }
-        }
-        @keyframes bounceHorizontalRight {
-          0%, 100% { transform: translateX(0); }
-          50% { transform: translateX(6px); }
-        }
-        .animate-bounce-horizontal {
-          animation: bounceHorizontal 1.5s infinite;
-        }
-        .animate-bounce-horizontal-right {
-          animation: bounceHorizontalRight 1.5s infinite;
-        }
-      `}} />
+
 
       {/* Camera Container */}
       <motion.div
@@ -208,8 +193,8 @@ export default function CameraFrame({
         className="flex justify-center mb-5"
       >
         <div
-          className={`relative w-[280px] h-[340px] rounded-3xl overflow-hidden bg-gray-900 shadow-xl border-4 transition-all duration-500 ${
-            cameraError ? 'border-white' : facePresent ? 'border-blue-500 shadow-blue-500/50' : 'border-red-500 shadow-red-500/50'
+          className={`relative w-[280px] h-[340px] rounded-[2.5rem] overflow-hidden bg-gray-950 shadow-2xl transition-all duration-700 ring-4 ${
+            cameraError ? 'ring-white/10' : facePresent ? 'ring-blue-500 shadow-[0_0_60px_rgba(59,130,246,0.4)]' : 'ring-red-500 shadow-[0_0_60px_rgba(239,68,68,0.5)]'
           }`}
         >
           {/* Error State */}

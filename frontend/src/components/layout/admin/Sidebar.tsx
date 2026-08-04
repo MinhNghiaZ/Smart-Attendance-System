@@ -32,15 +32,15 @@ export default function Sidebar({ isOpen }: SidebarProps) {
   return (
     <aside
       className={clsx(
-        "bg-surface-card h-screen flex-shrink-0 trans-all flex flex-col z-20 relative border-r border-surface-border",
+        "bg-surface-card h-screen flex-shrink-0 transition-all duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] flex flex-col z-20 relative border-r border-surface-border",
         "shadow-[4px_0_24px_rgba(0,0,0,0.02)]",
-        isOpen ? "w-[260px]" : "w-[72px]"
+        isOpen ? "w-[260px]" : "w-[76px]"
       )}
     >
       {/* Logo Area */}
-      <div className="h-[72px] flex items-center justify-center border-b border-surface-border">
-        <div className="flex items-center gap-2 overflow-hidden px-4 w-full">
-          <div className="w-10 h-10 flex-shrink-0 bg-accent/10 rounded-2xl flex items-center justify-center font-bold text-xl text-accent shadow-sm trans-all">
+      <div className="h-[76px] flex items-center justify-center border-b border-surface-border">
+        <div className="flex items-center gap-3 overflow-hidden px-4 w-full">
+          <div className="w-[42px] h-[42px] flex-shrink-0 bg-emerald-50 rounded-[14px] flex items-center justify-center font-extrabold text-xl text-emerald-600 shadow-inner trans-all">
             S
           </div>
           <div className={clsx(
@@ -67,22 +67,21 @@ export default function Sidebar({ isOpen }: SidebarProps) {
                 <Link
                   href={item.href}
                   className={clsx(
-                    "flex items-center h-12 rounded-2xl trans-all group relative overflow-hidden",
+                    "flex items-center h-[52px] rounded-[16px] transition-all duration-300 ease-out group relative overflow-hidden mb-1",
                     isActive
-                      ? "text-white shadow-md"
-                      : "text-text-secondary hover:bg-surface-bg hover:text-accent"
+                      ? "text-white shadow-[0_8px_20px_rgba(16,185,129,0.3)] bg-gradient-to-br from-emerald-500 to-emerald-700"
+                      : "text-text-secondary hover:bg-surface-card-hover hover:text-emerald-600"
                   )}
-                  style={isActive ? { background: 'linear-gradient(135deg, #6366f1, #4f46e5)' } : undefined}
                   title={!isOpen ? t(item.nameKey) : undefined}
                 >
-                  <div className="w-[48px] flex justify-center items-center flex-shrink-0">
-                    <Icon size={20} className={clsx(
-                      "trans-all",
-                      isActive ? "text-white" : "text-text-secondary group-hover:text-accent group-hover:scale-110"
+                  <div className="w-[52px] flex justify-center items-center flex-shrink-0">
+                    <Icon size={22} className={clsx(
+                      "transition-transform duration-300",
+                      isActive ? "text-white" : "text-text-muted group-hover:text-emerald-600 group-hover:scale-110"
                     )} />
                   </div>
                   <span className={clsx(
-                    "trans-all whitespace-nowrap overflow-hidden font-medium text-[13px]",
+                    "trans-all whitespace-nowrap overflow-hidden font-bold text-[14px]",
                     isOpen ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-4 w-0"
                   )}>
                     {t(item.nameKey)}
@@ -95,15 +94,15 @@ export default function Sidebar({ isOpen }: SidebarProps) {
       </nav>
 
       {/* Bottom Logo */}
-      <div className="border-t border-surface-border py-4 px-3 flex items-center justify-center">
+      <div className="border-t border-surface-border py-6 px-3 flex items-center justify-center">
         <div className={clsx(
-          "transition-all duration-300 flex justify-center items-center",
-          isOpen ? "h-16 w-full" : "h-10 w-10"
+          "transition-all duration-300 flex justify-center items-center opacity-75 hover:opacity-100 trans-opacity",
+          isOpen ? "h-10 w-full" : "h-8 w-8"
         )}>
           <img
             src="/Logo-DH-Quoc-Te-Mien-Dong-EIU.webp"
             alt="EIU Logo"
-            className="max-h-full max-w-full object-contain"
+            className="max-h-full max-w-full object-contain filter dark:brightness-150"
           />
         </div>
       </div>

@@ -4,10 +4,12 @@ import { PiPlus, PiMagnifyingGlass } from 'react-icons/pi';
 import { MOCK_ROOMS } from './_utils';
 import RoomsTable from './_components/RoomsTable';
 import { useLanguage } from '@/context/LanguageContext';
+import AddRoomModal from './_components/AddRoomModal';
 
 export default function RoomsPage() {
   const { t, language } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
+  const [isAddOpen, setIsAddOpen] = useState(false);
 
   const filteredRooms = MOCK_ROOMS.filter(r => 
     r.room.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -15,8 +17,9 @@ export default function RoomsPage() {
   );
 
   return (
-    <div className="p-4 sm:p-8 space-y-8 animate-fade-in">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="h-full flex flex-col gap-6 relative">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 animate-fade-in-up">
         <div>
           <h1 className="text-3xl font-heading font-bold text-text-primary">{t("adminRoomsTitle")}</h1>
           <p className="text-text-secondary mt-1">{t("adminRoomsSubtitle")}</p>
@@ -30,19 +33,21 @@ export default function RoomsPage() {
               placeholder={t("searchRoomPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full sm:w-64 pl-11 pr-4 py-2.5 rounded-2xl bg-surface-input border border-surface-border/50 text-sm text-text-primary focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent trans-all"
+              className="w-full sm:w-56 pl-11 pr-4 py-2.5 rounded-2xl bg-surface-input border border-surface-border/50 text-sm text-text-primary focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent trans-all"
             />
           </div>
-          <button className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl font-semibold text-sm trans-all active:scale-95 bg-accent text-white hover:bg-accent-hover shadow-lg hover:shadow-accent/25">
+          <button onClick={() => setIsAddOpen(true)} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-semibold text-sm trans-all active:scale-95 bg-accent text-white hover:bg-accent-hover shadow-lg hover:shadow-accent/25">
             <PiPlus size={18} />
             <span>{t("addRoom")}</span>
           </button>
         </div>
       </div>
 
-      <div className="animate-fade-in-up">
+      <div className="animate-fade-in-up flex-1 flex flex-col min-h-0">
         <RoomsTable rooms={filteredRooms} />
       </div>
+
+      <AddRoomModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} />
     </div>
   );
 }

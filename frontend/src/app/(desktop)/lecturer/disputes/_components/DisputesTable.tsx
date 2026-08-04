@@ -14,17 +14,17 @@ export default function DisputesTable({ disputes, onViewDispute }: Props) {
 
   const getStatusBadge = (status: Dispute['status']) => {
     switch (status) {
-      case 'pending': return { label: language === 'vi' ? 'Chờ duyệt' : 'Pending', icon: PiClock, cls: 'bg-amber-500/10 text-amber-600 border-amber-500/20' };
-      case 'approved': return { label: language === 'vi' ? 'Đã duyệt' : 'Approved', icon: PiCheckCircle, cls: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' };
-      case 'rejected': return { label: language === 'vi' ? 'Từ chối' : 'Rejected', icon: PiXCircle, cls: 'bg-red-500/10 text-red-500 border-red-500/20' };
+      case 'pending': return { label: language === 'vi' ? 'Chờ duyệt' : 'Pending', icon: PiClock, cls: 'bg-amber-500 text-white shadow-sm shadow-amber-200/50' };
+      case 'approved': return { label: language === 'vi' ? 'Đã duyệt' : 'Approved', icon: PiCheckCircle, cls: 'bg-emerald-600 text-white shadow-sm shadow-emerald-200/50' };
+      case 'rejected': return { label: language === 'vi' ? 'Từ chối' : 'Rejected', icon: PiXCircle, cls: 'bg-red-500 text-white shadow-sm shadow-red-200/50' };
     }
   };
 
   return (
-    <div className="bg-surface-card rounded-2xl border border-surface-border trans-color animate-fade-in-up overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead>
+    <div className="bg-surface-card rounded-2xl border border-surface-border trans-color animate-fade-in-up overflow-hidden flex-1 flex flex-col min-h-0">
+      <div className="overflow-auto custom-scrollbar flex-1">
+        <table className="w-full relative">
+          <thead className="sticky top-0 z-10 bg-surface-input">
             <tr className="border-b border-surface-border">
               <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Sinh viên' : 'Student'}</th>
               <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Lớp' : 'Class'}</th>
@@ -77,7 +77,7 @@ export default function DisputesTable({ disputes, onViewDispute }: Props) {
                   </td>
                   <td className="px-5 py-4">
                     <span className={clsx(
-                      "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold border",
+                      "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[10px] font-semibold whitespace-nowrap trans-all hover:-translate-y-0.5",
                       badge.cls
                     )}>
                       <BadgeIcon size={10} />

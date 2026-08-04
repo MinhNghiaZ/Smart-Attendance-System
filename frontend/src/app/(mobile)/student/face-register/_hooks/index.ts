@@ -57,8 +57,8 @@ export function useFaceRegister() {
       setCapturedImages((prev) => ({ ...prev, [stepId]: data.filepath }));
       setCapturedSteps((prev) => [...prev, stepId]);
       toast.success(`Đã lưu ảnh góc ${stepLabel.toLowerCase()}`);
-    } catch (err: any) {
-      const errorMsg = err.message || 'Lỗi kết nối mạng hoặc lỗi máy ảnh.';
+    } catch (err: unknown) {
+      const errorMsg = (err as Error).message || 'Lỗi kết nối mạng hoặc lỗi máy ảnh.';
       setError(errorMsg);
       toast.error(errorMsg);
     } finally {

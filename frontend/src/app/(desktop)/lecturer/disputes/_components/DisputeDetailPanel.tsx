@@ -111,7 +111,7 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
                 {language === 'vi' ? 'Bằng chứng đính kèm' : 'Attached Evidence'}
               </h4>
               <div className="p-4 rounded-2xl bg-surface-bg border border-surface-border flex items-center gap-3">
-                <div className="w-16 h-16 rounded-xl bg-gray-200 flex items-center justify-center text-gray-400">
+                <div className="w-16 h-16 rounded-xl bg-surface-border flex items-center justify-center text-text-muted">
                   📷
                 </div>
                 <div>

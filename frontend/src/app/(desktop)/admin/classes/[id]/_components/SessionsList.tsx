@@ -1,8 +1,9 @@
 "use client";
-import { PiCalendarBlank, PiClock, PiMapPin, PiCheckCircle, PiWarning, PiXCircle } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { ClassSession } from '../_types';
 import { useLanguage } from '@/context/LanguageContext';
+
+import { PiCaretLeft, PiCaretRight } from 'react-icons/pi';
 
 interface Props {
   sessions: ClassSession[];
@@ -13,75 +14,58 @@ interface Props {
 export default function SessionsList({ sessions, selectedSessionId, onSelectSession }: Props) {
   const { language } = useLanguage();
 
+  const currentIndex = sessions.findIndex(s => s.sessionId === selectedSessionId);
+  const currentSession = sessions[currentIndex] || sessions[0];
+  
+  if (!currentSession) return null;
+
+  const handlePrev = () => {
+    if (currentIndex > 0) {
+      onSelectSession(sessions[currentIndex - 1].sessionId);
+    }
+  };
+
+  const handleNext = () => {
+    if (currentIndex < sessions.length - 1) {
+      onSelectSession(sessions[currentIndex + 1].sessionId);
+    }
+  };
+
+  const attendancePercent = Math.round((currentSession.presentCount / currentSession.totalStudents) * 100);
+  const percentColor = attendancePercent >= 90
+    ? 'text-emerald-600'
+    : attendancePercent >= 80
+      ? 'text-amber-500'
+      : 'text-red-500';
+
   return (
-    <div className="bg-surface-card rounded-2xl border border-surface-border trans-color overflow-hidden">
-      <div className="p-5 border-b border-surface-border">
-        <h3 className="font-heading text-lg font-bold text-text-primary">
-          {language === 'vi' ? 'Danh sách buổi học' : 'Session List'}
-        </h3>
-        <p className="text-text-muted text-xs mt-0.5">
-          {language === 'vi' ? 'Chọn buổi học để xem/chỉnh sửa điểm danh' : 'Select a session to view/edit attendance'}
-        </p>
+    <div className="bg-surface-card rounded-xl border border-surface-border trans-color flex items-center gap-1 px-1.5 py-1 min-w-max">
+      <button 
+        onClick={handlePrev} 
+        disabled={currentIndex === 0}
+        className="p-1.5 rounded-lg text-text-muted hover:text-accent hover:bg-accent/10 disabled:opacity-30 trans-all"
+      >
+        <PiCaretLeft size={16} />
+      </button>
+
+      <div className="flex items-center gap-2 px-2">
+        <span className="text-[13px] font-bold text-text-primary whitespace-nowrap">{currentSession.date}</span>
+        <span className="text-[11px] font-medium text-text-muted whitespace-nowrap">{currentSession.dayOfWeek}</span>
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+          <span className="text-emerald-600">✓{currentSession.presentCount}</span>
+          <span className="text-amber-500">!{currentSession.lateCount}</span>
+          <span className="text-red-500">✗{currentSession.absentCount}</span>
+          <span className={clsx("font-extrabold", percentColor)}>{attendancePercent}%</span>
+        </div>
       </div>
-      <div className="divide-y divide-surface-border/50">
-        {sessions.map((session) => {
-          const isSelected = session.sessionId === selectedSessionId;
-          const attendancePercent = Math.round((session.presentCount / session.totalStudents) * 100);
-          return (
-            <button
-              key={session.sessionId}
-              onClick={() => onSelectSession(session.sessionId)}
-              className={clsx(
-                "w-full text-left px-5 py-4 trans-all hover:bg-surface-card-hover group",
-                isSelected && "bg-teal-500/5 border-l-3 border-l-teal-500"
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className={clsx(
-                    "w-10 h-10 rounded-xl flex items-center justify-center text-white text-xs font-bold",
-                    isSelected
-                      ? "bg-gradient-to-br from-teal-500 to-teal-700"
-                      : "bg-surface-input text-text-muted"
-                  )}
-                  style={isSelected ? {} : undefined}
-                  >
-                    <PiCalendarBlank size={18} className={isSelected ? "text-white" : "text-text-muted"} />
-                  </div>
-                  <div>
-                    <p className={clsx("text-sm font-semibold", isSelected ? "text-teal-700" : "text-text-primary")}>
-                      {session.date}
-                    </p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-[11px] text-text-muted">{session.dayOfWeek}</span>
-                      <span className="text-[11px] text-text-muted flex items-center gap-1">
-                        <PiClock size={10} /> {session.startTime} - {session.endTime}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 text-xs">
-                  <div className="flex items-center gap-1 text-emerald-600">
-                    <PiCheckCircle size={12} /> {session.presentCount}
-                  </div>
-                  <div className="flex items-center gap-1 text-amber-600">
-                    <PiWarning size={12} /> {session.lateCount}
-                  </div>
-                  <div className="flex items-center gap-1 text-red-500">
-                    <PiXCircle size={12} /> {session.absentCount}
-                  </div>
-                  <span className={clsx(
-                    "ml-2 font-bold",
-                    attendancePercent >= 90 ? "text-emerald-600" : attendancePercent >= 80 ? "text-amber-600" : "text-red-500"
-                  )}>
-                    {attendancePercent}%
-                  </span>
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+
+      <button 
+        onClick={handleNext} 
+        disabled={currentIndex === sessions.length - 1}
+        className="p-1.5 rounded-lg text-text-muted hover:text-accent hover:bg-accent/10 disabled:opacity-30 trans-all"
+      >
+        <PiCaretRight size={16} />
+      </button>
     </div>
   );
 }

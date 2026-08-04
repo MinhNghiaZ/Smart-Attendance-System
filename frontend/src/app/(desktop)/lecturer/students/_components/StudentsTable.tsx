@@ -19,10 +19,10 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
   };
 
   return (
-    <div className="bg-surface-card rounded-2xl border border-surface-border trans-color animate-fade-in-up overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead>
+    <div className="bg-surface-card rounded-2xl border border-surface-border trans-color animate-fade-in-up overflow-hidden flex-1 flex flex-col min-h-0">
+      <div className="overflow-auto custom-scrollbar flex-1">
+        <table className="w-full relative">
+          <thead className="sticky top-0 z-10 bg-surface-input">
             <tr className="border-b border-surface-border">
               <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'MSSV' : 'ID'}</th>
               <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Sinh viên' : 'Student'}</th>
@@ -95,11 +95,12 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
                 </td>
                 <td className="px-5 py-3.5">
                   <span className={clsx(
-                    "px-2.5 py-1 rounded-full text-[10px] font-semibold border",
+                    "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[10px] font-semibold whitespace-nowrap trans-all hover:-translate-y-0.5",
                     student.isActive
-                      ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
-                      : 'bg-red-500/10 text-red-500 border-red-500/20'
+                      ? "bg-emerald-600 text-white shadow-sm shadow-emerald-200/50"
+                      : "bg-slate-500 text-white shadow-sm shadow-slate-200/50"
                   )}>
+                    {student.isActive && <span className="w-1.5 h-1.5 rounded-full bg-white/80 animate-pulse"></span>}
                     {student.isActive ? (language === 'vi' ? 'Hoạt động' : 'Active') : (language === 'vi' ? 'Khóa' : 'Locked')}
                   </span>
                 </td>

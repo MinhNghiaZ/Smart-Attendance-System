@@ -16,51 +16,54 @@ export default function LecturerClassDetailPage() {
   const { attendance, handleStatusChange } = useAttendance();
   const { language } = useLanguage();
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(MOCK_SESSIONS[0]?.sessionId || null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   return (
-    <div className="space-y-6">
+    <div className="h-full flex flex-col gap-3">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in-up">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 animate-fade-in-up">
         <div className="flex items-center gap-4">
           <Link href="/lecturer/classes" className="p-2 rounded-xl bg-surface-card border border-surface-border hover:bg-surface-card-hover text-text-muted hover:text-teal-600 trans-color">
             <PiCaretLeft size={20} />
           </Link>
           <div>
-            <h1 className="font-heading text-2xl font-bold text-text-primary tracking-tight">
-              {language === 'vi' ? 'Chi tiết lớp' : 'Class details'}: <span style={{ color: '#0d9488' }}>{classId}</span>
+            <h1 className="font-heading text-3xl font-extrabold text-text-primary tracking-tight">
+              {language === 'vi' ? 'Chi tiết lớp' : 'Class details'}: <span className="text-teal-600">{classId}</span>
             </h1>
-            <p className="text-text-muted text-sm mt-1">
+            <p className="text-text-muted font-medium text-[15px] mt-1">
               {CLASS_INFO.name} • {CLASS_INFO.room} • {CLASS_INFO.schedule} • {CLASS_INFO.time}
             </p>
           </div>
         </div>
-        <button className="flex items-center gap-2 text-white px-4 py-2 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
+        <button className="flex items-center gap-2 text-white px-4 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
                 style={{ background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)' }}>
           <PiFloppyDisk size={18} />
           {language === 'vi' ? 'Lưu thay đổi' : 'Save changes'}
         </button>
       </div>
 
-      {/* Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Sessions List */}
-        <div className="lg:col-span-4 space-y-6">
-          <SessionsList
-            sessions={MOCK_SESSIONS}
-            selectedSessionId={selectedSessionId}
-            onSelectSession={setSelectedSessionId}
-          />
+      {/* Compact Controls Row */}
+      <div className="flex flex-col xl:flex-row gap-4 shrink-0">
+        <SessionsList
+          sessions={MOCK_SESSIONS}
+          selectedSessionId={selectedSessionId}
+          onSelectSession={setSelectedSessionId}
+        />
+        <div className="flex-1 min-w-0">
           <AttendanceReport sessions={MOCK_SESSIONS} />
         </div>
+      </div>
 
-        {/* Right: Attendance Table */}
-        <div className="lg:col-span-8">
-          <AttendanceTable
-            students={MOCK_SESSION_STUDENTS}
-            attendance={attendance}
-            onStatusChange={handleStatusChange}
-          />
-        </div>
+      {/* Table – HERO ELEMENT – fills remaining space */}
+      <div className="flex-1 flex flex-col min-h-0">
+        <AttendanceTable
+          students={MOCK_SESSION_STUDENTS}
+          attendance={attendance}
+          onStatusChange={handleStatusChange}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          totalStudents={CLASS_INFO.enrollmentCount}
+        />
       </div>
     </div>
   );

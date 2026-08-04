@@ -54,19 +54,19 @@ export default function Header({ toggleSidebar }: HeaderProps) {
   const results = getSearchResults();
 
   return (
-    <header className="h-[72px] bg-surface-card border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-50 sticky top-0 trans-color">
+    <header className="h-[76px] bg-surface-card/90 backdrop-blur-md border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-50 sticky top-0 transition-colors duration-300">
       <div className="flex items-center gap-5">
         <button
           onClick={toggleSidebar}
-          className="text-text-muted hover:text-accent trans-color p-2.5 rounded-2xl hover:bg-accent/5 focus:outline-none"
+          className="text-text-muted hover:text-emerald-600 transition-colors p-2.5 rounded-[14px] hover:bg-emerald-50 focus:outline-none"
         >
-          <PiList size={22} />
+          <PiList size={24} />
         </button>
 
         {/* Search Bar */}
         <div className="relative hidden md:block">
-          <div className="flex items-center bg-surface-input rounded-2xl px-5 py-2.5 w-72 lg:w-96 trans-all focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-accent/30 focus-within:shadow-md border border-surface-border focus-within:border-accent/20">
-            <PiMagnifyingGlass className="text-text-muted mr-3 flex-shrink-0" size={18} />
+          <div className="flex items-center bg-surface-input rounded-2xl px-5 py-3 w-72 lg:w-96 transition-all duration-300 focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-surface-border focus-within:border-emerald-500/30">
+            <PiMagnifyingGlass className="text-text-muted mr-3 flex-shrink-0" size={20} />
             <input
               type="text"
               placeholder={t("adminHeaderSearch")}
@@ -76,7 +76,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
                 setShowDropdown(true);
               }}
               onFocus={() => setShowDropdown(true)}
-              className="bg-transparent border-none outline-none text-sm w-full text-text-primary placeholder-text-muted"
+              className="bg-transparent border-none outline-none text-[14px] font-medium w-full text-text-primary placeholder-text-muted"
             />
           </div>
 
@@ -88,9 +88,9 @@ export default function Header({ toggleSidebar }: HeaderProps) {
                 className="fixed inset-0 z-30" 
                 onClick={() => setShowDropdown(false)} 
               />
-              <div className="absolute top-[52px] left-0 w-full bg-surface-card border border-surface-border rounded-2xl shadow-xl z-40 overflow-hidden py-2 animate-fade-in-up">
+              <div className="absolute top-[60px] left-0 w-full bg-surface-card border border-surface-border rounded-[20px] shadow-[0_10px_40px_rgba(0,0,0,0.08)] z-40 overflow-hidden py-3 animate-fade-in-up">
                 {results.length === 0 ? (
-                  <div className="px-5 py-3 text-xs text-text-muted font-medium">
+                  <div className="px-5 py-4 text-[13px] text-text-muted font-medium text-center">
                     {language === 'vi' ? 'Không tìm thấy kết quả' : 'No results found'}
                   </div>
                 ) : (
@@ -106,19 +106,19 @@ export default function Header({ toggleSidebar }: HeaderProps) {
                           router.push(`/admin/users?select=${item.id}`);
                         }
                       }}
-                      className="w-full text-left px-5 py-2.5 hover:bg-surface-card-hover flex flex-col cursor-pointer border-b border-surface-border/30 last:border-0"
+                      className="w-full text-left px-5 py-3 hover:bg-surface-card-hover flex flex-col cursor-pointer border-b border-surface-border/50 last:border-0 transition-colors"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-semibold text-text-primary">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[14px] font-bold text-text-primary">
                           {item.name}
                         </span>
-                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-accent/10 text-accent">
+                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 tracking-wider">
                           {item.type === 'class' 
                             ? (language === 'vi' ? 'Lớp học' : 'Class') 
                             : (language === 'vi' ? 'Người dùng' : 'User')}
                         </span>
                       </div>
-                      <span className="text-[11px] text-text-muted mt-0.5 font-medium">
+                      <span className="text-[12px] text-text-muted font-medium">
                         {item.type === 'class' ? item.code : `${item.mssv} • ${item.email}`}
                       </span>
                     </button>
@@ -130,54 +130,52 @@ export default function Header({ toggleSidebar }: HeaderProps) {
         </div>
       </div>
 
-      <div className="flex items-center gap-3 lg:gap-4">
+      <div className="flex items-center gap-3 lg:gap-5">
         {/* Language Toggle */}
         <button
           onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
-          className="flex h-10 w-10 items-center justify-center rounded-2xl bg-surface-input hover:bg-accent/5 trans-all overflow-hidden cursor-pointer"
+          className="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] bg-surface-input hover:bg-emerald-50 transition-colors overflow-hidden cursor-pointer"
           title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
           aria-label="Đổi ngôn ngữ"
         >
           <img
             src={language === 'vi' ? '/flag-vn.svg' : '/flag-uk.svg'}
             alt={language === 'vi' ? 'Tiếng Việt' : 'English'}
-            className="h-5 w-7 object-cover rounded shadow-sm"
+            className="h-5 w-[26px] object-cover rounded shadow-sm"
           />
         </button>
 
         {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
-          className="p-2.5 rounded-2xl trans-all hover:bg-accent/5 text-text-muted hover:text-accent focus:outline-none"
+          className="p-2.5 rounded-[14px] transition-colors hover:bg-emerald-50 text-text-muted hover:text-emerald-600 focus:outline-none"
           title={theme === 'light' ? t("adminHeaderSwitchDark") : t("adminHeaderSwitchLight")}
         >
-          {theme === 'light' ? <PiMoon size={20} /> : <PiSun size={20} />}
+          {theme === 'light' ? <PiMoon size={22} /> : <PiSun size={22} />}
         </button>
 
-
-
-        <div className="w-px h-8 bg-surface-border hidden sm:block"></div>
+        <div className="w-px h-8 bg-surface-border hidden sm:block mx-2"></div>
 
         {/* Profile */}
-        <div className="flex items-center gap-3 p-2 rounded-2xl">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold shadow-md"
-               style={{ background: 'linear-gradient(135deg, #6366f1, #4f46e5)' }}>
+        <div className="flex items-center gap-3 p-1.5 rounded-[18px] hover:bg-surface-card-hover transition-colors cursor-pointer border border-transparent hover:border-surface-border">
+          <div className="w-10 h-10 rounded-[14px] flex items-center justify-center text-white font-extrabold shadow-[0_4px_10px_rgba(16,185,129,0.3)]"
+               style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
             AD
           </div>
-          <div className="hidden sm:block text-left">
-            <p className="text-sm font-semibold text-text-primary">Admin System</p>
-            <p className="text-xs text-text-muted font-medium">{t("adminHeaderProfileRole")}</p>
+          <div className="hidden sm:block text-left mr-2">
+            <p className="text-[14px] font-extrabold text-text-primary leading-tight">Admin System</p>
+            <p className="text-[12px] text-text-muted font-medium">{t("adminHeaderProfileRole")}</p>
           </div>
         </div>
 
         {/* Logout Button */}
         <button
           onClick={() => setShowLogoutConfirm(true)}
-          className="p-2.5 rounded-2xl trans-all bg-surface-input border border-surface-border text-text-muted hover:text-red-500 hover:bg-red-500/10 hover:border-red-500/20 focus:outline-none cursor-pointer"
+          className="p-2.5 rounded-[14px] transition-all bg-rose-50 border border-rose-100 text-rose-500 hover:text-white hover:bg-rose-500 hover:shadow-[0_4px_12px_rgba(244,63,94,0.3)] focus:outline-none cursor-pointer"
           title={t("logout")}
           aria-label="Đăng xuất"
         >
-          <PiSignOut size={20} />
+          <PiSignOut size={22} />
         </button>
       </div>
 

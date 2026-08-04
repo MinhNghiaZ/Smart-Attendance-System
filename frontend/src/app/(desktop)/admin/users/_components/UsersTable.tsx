@@ -28,10 +28,10 @@ export default function UsersTable({ users, onSelectUser }: Props) {
   };
 
   return (
-    <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border shadow-sm animate-fade-in-up stagger-1">
-      <div className="overflow-x-auto custom-scrollbar">
-        <table className="w-full text-left border-collapse min-w-[1000px]">
-          <thead>
+    <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border shadow-sm animate-fade-in-up stagger-1 flex-1 flex flex-col min-h-0">
+      <div className="overflow-auto custom-scrollbar flex-1">
+        <table className="w-full text-left border-collapse min-w-[1000px] relative">
+          <thead className="sticky top-0 z-10">
             <tr className="bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
               <th className="py-4 px-6 font-semibold">{language === 'vi' ? 'Người Dùng' : 'User'}</th>
               <th className="py-4 px-6 font-semibold">{language === 'vi' ? 'MSSV / Mã GV' : 'ID'}</th>
@@ -49,7 +49,7 @@ export default function UsersTable({ users, onSelectUser }: Props) {
               const face = faceStatus(user.faceImages, user.faceRequired);
               return (
                 <tr key={user.id}
-                    className="border-b border-surface-border/50 last:border-0 hover:bg-surface-card-hover trans-color group cursor-pointer"
+                    className="border-b border-surface-border/50 last:border-0 row-hover group cursor-pointer"
                     onClick={() => onSelectUser(user)}>
                   <td className="py-4 px-6">
                     <div className="flex items-center gap-3">
@@ -60,10 +60,10 @@ export default function UsersTable({ users, onSelectUser }: Props) {
                       </div>
                     </div>
                   </td>
-                  <td className="py-4 px-6 text-text-secondary font-medium text-sm font-mono">{user.mssv}</td>
+                  <td className="py-4 px-6 text-blue-600 dark:text-blue-400 font-bold text-sm font-mono">{user.mssv}</td>
                   <td className="py-4 px-6">
                     <span className={clsx(
-                       "text-xs font-bold px-2.5 py-1 rounded-md",
+                       "text-xs font-bold px-2.5 py-1 rounded-md whitespace-nowrap",
                        user.role === 'lecturer' ? "bg-accent/10 text-accent" : "bg-blue-500/10 text-blue-600"
                     )}>{user.role === 'lecturer' ? t('lecturer') : t('student')}</span>
                   </td>
@@ -87,9 +87,13 @@ export default function UsersTable({ users, onSelectUser }: Props) {
                   <td className="py-4 px-6 text-text-secondary text-sm font-semibold">{user.enrolledSubjects.length} {language === 'vi' ? 'môn' : 'subjects'}</td>
                   <td className="py-4 px-6 text-text-muted text-xs">{getDaysAgoText(daysAgo(user.lastActive))}</td>
                   <td className="py-4 px-6 text-center">
-                    <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold text-white"
-                          style={{ background: user.status === 'active' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #64748b, #475569)' }}>
-                      {user.status === 'active' && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>}
+                    <span className={clsx(
+                      "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap trans-all hover:-translate-y-0.5",
+                      user.status === 'active'
+                        ? "bg-emerald-600 text-white shadow-sm shadow-emerald-200/50"
+                        : "bg-slate-500 text-white shadow-sm shadow-slate-200/50"
+                    )}>
+                      {user.status === 'active' && <span className="w-1.5 h-1.5 rounded-full bg-white/80 animate-pulse"></span>}
                       {user.status === 'active' ? t("active") : t("inactive")}
                     </span>
                   </td>

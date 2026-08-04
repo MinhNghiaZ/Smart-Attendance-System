@@ -20,6 +20,7 @@ const listVariants = {
   },
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const itemVariants: any = {
   hidden: { opacity: 0, y: 16, scale: 0.98 },
   visible: {

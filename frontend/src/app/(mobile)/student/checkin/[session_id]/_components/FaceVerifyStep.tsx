@@ -340,23 +340,7 @@ export default function FaceVerifyStep({
       transition={{ duration: 0.35, ease: 'easeOut' }}
       className="px-5 py-4 flex flex-col items-center"
     >
-      {/* CSS Keyframes for custom horizontal animations */}
-      <style dangerouslySetInnerHTML={{ __html: `
-        @keyframes bounceHorizontal {
-          0%, 100% { transform: translateX(0); }
-          50% { transform: translateX(-6px); }
-        }
-        @keyframes bounceHorizontalRight {
-          0%, 100% { transform: translateX(0); }
-          50% { transform: translateX(6px); }
-        }
-        .animate-bounce-horizontal {
-          animation: bounceHorizontal 1.5s infinite;
-        }
-        .animate-bounce-horizontal-right {
-          animation: bounceHorizontalRight 1.5s infinite;
-        }
-      `}} />
+
 
       {/* Title */}
       <div className="text-center mb-6">
@@ -370,8 +354,8 @@ export default function FaceVerifyStep({
 
       {/* Face scan frame */}
       <div className="relative mb-5 w-full flex justify-center">
-        <div className={`relative w-[280px] h-[340px] rounded-3xl overflow-hidden bg-gray-900 shadow-xl border-4 transition-all duration-500 ${
-            cameraError ? 'border-white' : detectionStatus === 'detected' ? 'border-blue-500 shadow-blue-500/50' : detectionStatus === 'lost' ? 'border-red-500 shadow-red-500/50' : 'border-white'
+        <div className={`relative w-[280px] h-[340px] rounded-[2.5rem] overflow-hidden bg-gray-950 shadow-2xl transition-all duration-700 ring-4 ${
+            cameraError ? 'ring-white/10' : detectionStatus === 'detected' ? 'ring-blue-500 shadow-[0_0_60px_rgba(59,130,246,0.4)]' : detectionStatus === 'lost' ? 'ring-red-500 shadow-[0_0_60px_rgba(239,68,68,0.5)]' : detectionStatus === 'scanning' ? 'ring-violet-500/60 shadow-[0_0_40px_rgba(139,92,246,0.3)]' : 'ring-white/10'
           }`}>
           
           {/* Error State Overlay */}
@@ -475,42 +459,52 @@ export default function FaceVerifyStep({
 
           {/* Failed State Overlay */}
           {isFailed && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center p-5 bg-rose-50 border-4 border-rose-400 text-center z-20">
+            <motion.div 
+              initial={{ y: '100%', opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              className="absolute inset-0 flex flex-col items-center justify-center p-6 bg-black/60 backdrop-blur-xl ring-4 ring-inset ring-red-500 text-center z-20 rounded-[2.5rem]"
+            >
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                className="mb-4"
+                transition={{ delay: 0.1, type: 'spring', stiffness: 300, damping: 20 }}
+                className="mb-5"
               >
-                <PiWarningCircle size={72} className="text-red-500" />
+                <PiWarningCircle size={80} className="text-red-400 drop-shadow-[0_0_20px_rgba(239,68,68,0.6)]" />
               </motion.div>
-              <h3 className="text-base font-bold text-red-900 mb-2 leading-tight">
+              <h3 className="text-xl font-extrabold text-white mb-2 leading-tight">
                 {t("faceVerifyFailed")}
               </h3>
-              <p className="text-[13px] text-red-700 mb-6 max-w-[220px] leading-relaxed">
+              <p className="text-sm text-red-200 mb-7 max-w-[220px] leading-relaxed">
                 {result?.message || t("faceVerifyFailedDesc")}
               </p>
               <button
                 onClick={handleRetryVerification}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm shadow-md shadow-red-200 transition-all active:scale-95 hover:bg-red-700 cursor-pointer"
+                className="flex items-center gap-2.5 px-7 py-3 rounded-2xl bg-red-600 text-white font-bold text-sm shadow-[0_8px_30px_rgba(220,38,38,0.4)] transition-all active:scale-[0.97] hover:bg-red-500 cursor-pointer"
               >
-                <PiArrowCounterClockwise className="h-4 w-4" />
+                <PiArrowCounterClockwise className="h-5 w-5" />
                 {t("retry")}
               </button>
-            </div>
+            </motion.div>
           )}
 
           {/* Success State Overlay */}
           {isVerified && (
-            <div className="absolute inset-0 flex items-center justify-center bg-emerald-50 border-4 border-emerald-400">
+            <motion.div 
+              initial={{ y: '100%', opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-xl ring-4 ring-inset ring-emerald-500 z-20 rounded-[2.5rem]"
+            >
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                transition={{ delay: 0.1, type: 'spring', stiffness: 300, damping: 20 }}
               >
-                <PiCheckCircle size={100} className="text-emerald-500" />
+                <PiCheckCircle size={100} className="text-emerald-400 drop-shadow-[0_0_30px_rgba(16,185,129,0.7)]" />
               </motion.div>
-            </div>
+            </motion.div>
           )}
 
           {/* Loading / Uploading Overlay */}

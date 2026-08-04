@@ -12,6 +12,7 @@ import clsx from 'clsx';
 import type { User, ActivityLog } from '../_types';
 import { ALL_SUBJECTS, SUBJECT_NAMES } from '../_utils';
 import { useLanguage } from '@/context/LanguageContext';
+import ConfirmModal from '../../_components/ConfirmModal';
 
 interface Props {
   user: User | null;
@@ -120,23 +121,23 @@ function SubjectDropdown({
 }
 
 /* ─── Tab: Thông tin ─── */
-function TabInfo({
-  user, editName, setEditName,
-}: {
-  user: User; editName: string; setEditName: (v: string) => void;
-}) {
+function TabInfo({ user, editName, setEditName, onAction }: { user: User, editName: string, setEditName: (v: string) => void, onAction: (type: 'lock' | 'reset', title: string, message: string) => void }) {
   const { t, language } = useLanguage();
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      {/* Left: Stats */}
-      <div className="space-y-4">
-        <div className={clsx("grid gap-3", user.role === "student" ? "grid-cols-2" : "grid-cols-1")}>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      {/* Left: Info */}
+      <div className="space-y-6">
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 gap-4">
           <div className="bg-surface-input rounded-2xl p-4 text-center">
             <PiUserFocus size={20} className="mx-auto text-accent mb-1" />
-            <p className="text-lg font-bold text-text-primary">{user.faceImages}/{user.faceRequired}</p>
+            <p className="text-lg font-bold text-text-primary">
+              {user.faceImages}
+              <span className="text-sm text-text-muted">/{user.faceRequired}</span>
+            </p>
             <p className="text-[10px] text-text-muted uppercase font-semibold">Face Data</p>
           </div>
-          {user.role === "student" && (
+          {user.role === 'student' && user.attendanceRate !== undefined && (
             <div className="bg-surface-input rounded-2xl p-4 text-center">
               <PiCalendarCheck size={20} className="mx-auto text-sp-present mb-1" />
               <p className="text-lg font-bold text-text-primary">{user.attendanceRate}%</p>
@@ -163,7 +164,7 @@ function TabInfo({
           <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
             {user.role === "lecturer" ? (language === 'vi' ? "Mã giảng viên" : "Lecturer ID") : (language === 'vi' ? "Mã sinh viên" : "Student ID")}
           </label>
-          <div className="w-full bg-surface-input border border-surface-border rounded-2xl px-4 py-3 text-sm text-text-primary">
+          <div className="w-full bg-surface-input border border-surface-border rounded-2xl px-4 py-3 text-sm text-text-primary font-mono text-blue-600 dark:text-blue-400 font-bold">
             {user.mssv}
           </div>
         </div>
@@ -182,7 +183,10 @@ function TabInfo({
       {/* Right: Actions */}
       <div className="space-y-3">
         <h3 className="text-xs uppercase text-text-muted font-semibold tracking-wider">{language === 'vi' ? 'Hành động' : 'Actions'}</h3>
-        <button className="w-full flex items-center gap-3 px-4 py-3 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group">
+        <button 
+          onClick={() => onAction('reset', language === 'vi' ? 'Reset mật khẩu' : 'Reset Password', language === 'vi' ? `Bạn có chắc chắn muốn đặt lại mật khẩu của ${user.name} về mặc định?` : `Are you sure you want to reset ${user.name}'s password to default?`)}
+          className="w-full flex items-center gap-3 px-4 py-3 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group"
+        >
           <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 trans-all">
             <PiKey size={18} className="text-amber-600" />
           </div>
@@ -192,6 +196,13 @@ function TabInfo({
           </div>
         </button>
         <button
+          onClick={() => {
+            const title = user.status === 'active' ? (language === 'vi' ? 'Khóa tài khoản' : 'Lock Account') : (language === 'vi' ? 'Kích hoạt tài khoản' : 'Reactivate Account');
+            const message = user.status === 'active' 
+              ? (language === 'vi' ? `Bạn có chắc chắn muốn khóa tài khoản của ${user.name}? Người dùng này sẽ không thể đăng nhập vào hệ thống.` : `Are you sure you want to lock ${user.name}'s account? They will not be able to log in.`)
+              : (language === 'vi' ? `Bạn muốn kích hoạt lại tài khoản của ${user.name}?` : `Do you want to reactivate ${user.name}'s account?`);
+            onAction('lock', title, message);
+          }}
           className={clsx(
             "w-full flex items-center gap-3 px-4 py-3 border rounded-2xl trans-all group",
             user.status === "active"
@@ -478,8 +489,28 @@ export default function UserDetailPanel({
     setTimeout(() => setActiveTab('info'), 300);
   };
 
+  const [confirmAction, setConfirmAction] = useState<{ type: 'lock' | 'reset' | null, title: string, message: string }>({ type: null, title: '', message: '' });
+
+  const handleConfirm = () => {
+    if (confirmAction.type === 'lock') {
+      console.log('Lock user', user?.id);
+      // Toggle status logic here
+    } else if (confirmAction.type === 'reset') {
+      console.log('Reset password', user?.id);
+    }
+  };
+
   return (
     <>
+      <ConfirmModal
+        isOpen={confirmAction.type !== null}
+        title={confirmAction.title}
+        message={confirmAction.message}
+        type={confirmAction.type === 'lock' ? 'lock' : 'warning'}
+        onConfirm={handleConfirm}
+        onCancel={() => setConfirmAction({ type: null, title: '', message: '' })}
+        confirmText={confirmAction.type === 'lock' && user?.status !== 'active' ? (language === 'vi' ? 'Kích hoạt' : 'Reactivate') : undefined}
+      />
       {/* Overlay */}
       <div
         className={clsx(
@@ -559,9 +590,9 @@ export default function UserDetailPanel({
               </div>
 
               {/* ─── Tab Content ─── */}
-              <div className="px-8 py-6">
+              <div className="px-8 py-6 flex-1 overflow-y-auto custom-scrollbar">
                 {activeTab === 'info' && (
-                  <TabInfo user={user} editName={editName} setEditName={setEditName} />
+                  <TabInfo user={user} editName={editName} setEditName={setEditName} onAction={(type, title, message) => setConfirmAction({ type, title, message })} />
                 )}
                 {activeTab === 'subjects' && (
                   <TabSubjects

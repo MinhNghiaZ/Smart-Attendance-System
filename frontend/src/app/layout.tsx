@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Outfit } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import Toaster from "@/components/ui/Toaster";
 
-const font = Plus_Jakarta_Sans({ subsets: ["latin"] });
+const font = Outfit({ 
+  subsets: ["latin"],
+  variable: "--font-outfit",
+});
 
 export const metadata: Metadata = {
   title: "Smart Attendance System",
@@ -25,7 +28,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${font.className} overflow-x-hidden w-full`}>
+      <body className={`${font.variable} font-sans overflow-x-hidden w-full`}>
         <LanguageProvider>
           {children}
           <Toaster />

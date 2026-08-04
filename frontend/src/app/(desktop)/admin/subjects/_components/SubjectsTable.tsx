@@ -1,7 +1,9 @@
 "use client";
+import { useState } from 'react';
 import { PiPencil, PiTrash } from 'react-icons/pi';
 import type { Subject } from '../_types';
 import { useLanguage } from '@/context/LanguageContext';
+import ConfirmModal from '../../_components/ConfirmModal';
 
 interface Props {
   subjects: Subject[];
@@ -9,6 +11,7 @@ interface Props {
 
 export default function SubjectsTable({ subjects }: Props) {
   const { t, language } = useLanguage();
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const getSubjectNameText = (name: string) => {
     if (language === 'vi') return name;
@@ -24,11 +27,11 @@ export default function SubjectsTable({ subjects }: Props) {
   };
 
   return (
-    <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border/50">
-      <div className="overflow-x-auto custom-scrollbar">
-        <table className="w-full text-left border-collapse min-w-[600px]">
-          <thead>
-            <tr className="bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
+    <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border shadow-sm flex-1 flex flex-col min-h-0">
+      <div className="overflow-auto custom-scrollbar flex-1">
+        <table className="w-full text-left border-collapse min-w-[600px] relative">
+          <thead className="sticky top-0 z-10 bg-surface-input">
+            <tr className="text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
               <th className="py-4 px-6 font-semibold">{t("classId")}</th>
               <th className="py-4 px-6 font-semibold">{t("subjectName")}</th>
               <th className="py-4 px-6 font-semibold text-center">{t("credits")}</th>
@@ -56,7 +59,7 @@ export default function SubjectsTable({ subjects }: Props) {
                     <button className="p-2 text-text-muted hover:text-blue-500 hover:bg-blue-500/10 rounded-xl trans-all">
                       <PiPencil size={16} />
                     </button>
-                    <button className="p-2 text-text-muted hover:text-red-500 hover:bg-red-500/10 rounded-xl trans-all">
+                    <button onClick={() => setDeleteId(sub.id)} className="p-2 text-text-muted hover:text-red-500 hover:bg-red-500/10 rounded-xl trans-all">
                       <PiTrash size={16} />
                     </button>
                   </div>
@@ -66,6 +69,14 @@ export default function SubjectsTable({ subjects }: Props) {
           </tbody>
         </table>
       </div>
+      <ConfirmModal
+        isOpen={deleteId !== null}
+        title={language === 'vi' ? 'Xóa Môn Học' : 'Delete Subject'}
+        message={language === 'vi' ? 'Bạn có chắc chắn muốn xóa môn học này? Hành động này không thể hoàn tác.' : 'Are you sure you want to delete this subject? This action cannot be undone.'}
+        type="delete"
+        onConfirm={() => console.log('Delete subject', deleteId)}
+        onCancel={() => setDeleteId(null)}
+      />
     </div>
   );
 }

@@ -226,7 +226,7 @@ function LoginForm() {
         initial={{ y: 20, opacity: 1 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.1, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-20 -mt-6 bg-white rounded-t-3xl px-6 pt-8 pb-10 min-h-[54vh]"
+        className="relative z-20 -mt-6 bg-white rounded-t-[2.5rem] px-6 pt-10 pb-10 min-h-[54vh] shadow-[0_-10px_40px_rgba(0,0,0,0.1)]"
       >
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Username Input */}
@@ -239,7 +239,7 @@ function LoginForm() {
               {t("username")}
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
                 <PiUser className={`w-5 h-5 transition-colors duration-200 ${errors.username ? 'text-red-500' : 'text-gray-400 group-focus-within:text-blue-500'}`} />
               </div>
               <input
@@ -250,10 +250,10 @@ function LoginForm() {
                   if (errors.username) setErrors(prev => ({ ...prev, username: undefined }));
                 }}
                 placeholder={t("usernamePlaceholder")}
-                className={`w-full pl-12 pr-4 py-3.5 bg-gray-50 border rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:bg-white transition-all duration-200 text-sm ${
+                className={`w-full pl-12 pr-4 py-3.5 bg-slate-50/70 backdrop-blur-sm border rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:bg-white transition-all duration-300 text-sm shadow-inner hover:bg-slate-50 ${
                   errors.username
                     ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
-                    : 'border-gray-200 focus:ring-blue-500/30 focus:border-blue-500'
+                    : 'border-slate-200 focus:ring-blue-500/20 focus:border-blue-500 hover:border-slate-300'
                 }`}
               />
             </div>
@@ -272,7 +272,7 @@ function LoginForm() {
               {t("password")}
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
                 <PiLock className={`w-5 h-5 transition-colors duration-200 ${errors.password ? 'text-red-500' : 'text-gray-400 group-focus-within:text-blue-500'}`} />
               </div>
               <input
@@ -283,10 +283,10 @@ function LoginForm() {
                   if (errors.password) setErrors(prev => ({ ...prev, password: undefined }));
                 }}
                 placeholder={t("passwordPlaceholder")}
-                className={`w-full pl-12 pr-12 py-3.5 bg-gray-50 border rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:bg-white transition-all duration-200 text-sm ${
+                className={`w-full pl-12 pr-12 py-3.5 bg-slate-50/70 backdrop-blur-sm border rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:bg-white transition-all duration-300 text-sm shadow-inner hover:bg-slate-50 ${
                   errors.password
                     ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
-                    : 'border-gray-200 focus:ring-blue-500/30 focus:border-blue-500'
+                    : 'border-slate-200 focus:ring-blue-500/20 focus:border-blue-500 hover:border-slate-300'
                 }`}
               />
               <button
@@ -339,7 +339,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full relative py-4 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white font-semibold rounded-2xl shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40 active:scale-[0.98] disabled:opacity-80 disabled:cursor-not-allowed transition-all duration-200 text-sm flex items-center justify-center gap-2 overflow-hidden group"
+              className="w-full relative py-4 bg-gradient-to-r from-[#2563eb] to-[#1e3a8a] text-white font-bold rounded-2xl shadow-[0_8px_30px_rgb(37,99,235,0.3)] hover:shadow-[0_8px_40px_rgb(37,99,235,0.5)] active:scale-[0.97] disabled:opacity-80 disabled:cursor-not-allowed transition-all duration-300 text-sm flex items-center justify-center gap-2 overflow-hidden group"
             >
               {/* Shimmer effect */}
               <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/15 to-transparent" />

@@ -26,23 +26,23 @@ export default function StatsGrid({ stats }: Props) {
         return (
           <div key={idx}
             className={clsx(
-              "relative bg-surface-card border border-surface-border rounded-2xl p-6 text-text-primary trans-all hover:-translate-y-1 hover:border-surface-border/80 cursor-default group animate-fade-in-up overflow-hidden shadow-sm",
+              "relative bg-surface-card border border-surface-border rounded-3xl p-7 text-text-primary trans-all hover:-translate-y-1.5 hover:shadow-lg hover:border-surface-border cursor-default group animate-fade-in-up overflow-hidden shadow-sm",
               `stagger-${idx + 1}`
             )}
           >
             <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-20 blur-[30px]" style={{ background: stat.gradient }} />
             <div className="relative z-10 flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-text-muted mb-1 uppercase tracking-wider">{getStatTitle(stat.title)}</p>
-                <h3 className="font-heading text-3xl font-bold">{stat.value}</h3>
+                <p className="text-[13px] font-bold text-text-muted mb-2 uppercase tracking-wider">{getStatTitle(stat.title)}</p>
+                <h3 className="font-heading text-4xl font-extrabold text-text-primary tracking-tight">{stat.value}</h3>
               </div>
               <div className="w-12 h-12 rounded-xl bg-surface-input border border-surface-border flex items-center justify-center trans-all group-hover:scale-110">
                 <Icon size={24} className="text-text-secondary group-hover:text-accent" />
               </div>
             </div>
-            <div className="relative z-10 flex items-center gap-1.5 mt-4 text-xs font-medium text-accent">
+            <div className="relative z-10 flex items-center gap-1.5 mt-6 text-[12px] font-bold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 w-fit px-3 py-1.5 rounded-lg shadow-sm shadow-emerald-200">
               <PiTrendUp size={14} />
-              <span>+12% <span className="text-text-muted font-normal">{t("adminDashboardWeekTrend")}</span></span>
+              <span>+12% <span className="opacity-80 font-medium">{t("adminDashboardWeekTrend")}</span></span>
             </div>
           </div>
         );

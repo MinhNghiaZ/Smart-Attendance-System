@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { PiArrowRight, PiChalkboardTeacher } from 'react-icons/pi';
 import type { ClassItem } from '../_types';
 import { useLanguage } from '@/context/LanguageContext';
+import clsx from 'clsx';
 
 interface Props {
   classes: ClassItem[];
@@ -36,14 +37,14 @@ export default function ClassMonitorTable({ classes }: Props) {
   };
 
   return (
-    <div className="bg-surface-card rounded-2xl overflow-hidden trans-all animate-fade-in-up stagger-4 border border-surface-border">
-      <div className="p-6 border-b border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="bg-surface-card rounded-3xl overflow-hidden trans-all animate-fade-in-up stagger-4 border border-surface-border shadow-sm">
+      <div className="p-7 border-b border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-heading text-xl font-bold text-text-primary flex items-center gap-2">
-            <PiChalkboardTeacher className="text-2xl text-accent" />
+          <h2 className="font-heading text-2xl font-extrabold text-text-primary flex items-center gap-2.5">
+            <PiChalkboardTeacher className="text-3xl text-accent" />
             {t("adminDashboardClassMonitor")}
           </h2>
-          <p className="text-sm text-text-muted mt-0.5">{t("adminDashboardClassMonitorDesc")}</p>
+          <p className="text-[15px] font-medium text-text-muted mt-1">{t("adminDashboardClassMonitorDesc")}</p>
         </div>
         <Link href="/admin/classes" className="text-sm font-semibold px-4 py-2 rounded-2xl trans-all hover:-translate-y-0.5 bg-accent/10 text-accent hover:bg-accent/20">
           {t("adminDashboardViewAll")}
@@ -53,65 +54,68 @@ export default function ClassMonitorTable({ classes }: Props) {
       <div className="overflow-x-auto custom-scrollbar">
         <table className="w-full text-left border-collapse min-w-[850px]">
           <thead>
-            <tr className="bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
-              <th className="py-4 px-6 font-semibold">{t("classId")}</th>
-              <th className="py-4 px-6 font-semibold">{t("className")}</th>
-              <th className="py-4 px-6 font-semibold">{t("classRoom")}</th>
-              <th className="py-4 px-6 font-semibold">{t("classLecturer")}</th>
-              <th className="py-4 px-6 font-semibold">{t("classSchedule")}</th>
-              <th className="py-4 px-6 font-semibold min-w-[160px]">{t("classSize")}</th>
-              <th className="py-4 px-6 font-semibold text-center">{t("classStatus")}</th>
-              <th className="py-4 px-6 font-semibold text-right"></th>
+            <tr className="bg-surface-input text-text-muted text-xs font-bold uppercase tracking-wider border-b border-surface-border">
+              <th className="py-4 px-7">{t("classId")}</th>
+              <th className="py-4 px-7">{t("className")}</th>
+              <th className="py-4 px-7">{t("classRoom")}</th>
+              <th className="py-4 px-7">{t("classLecturer")}</th>
+              <th className="py-4 px-7">{t("classSchedule")}</th>
+              <th className="py-4 px-7 min-w-[160px]">{t("classSize")}</th>
+              <th className="py-4 px-7 text-center">{t("classStatus")}</th>
+              <th className="py-4 px-7 text-right"></th>
             </tr>
           </thead>
           <tbody>
             {classes.map((cls, idx) => (
-              <tr key={idx} className="border-b border-surface-border/50 last:border-0 hover:bg-surface-card-hover trans-color group">
-                <td className="py-5 px-6">
-                  <span className="font-bold text-accent font-heading text-base">{cls.id}</span>
+              <tr key={idx} className="border-b border-surface-border last:border-0 row-hover group">
+                <td className="py-4 px-7">
+                  <span className="font-extrabold text-blue-600 dark:text-blue-400 font-heading text-[15px]">{cls.id}</span>
                 </td>
-                <td className="py-5 px-6">
-                  <p className="text-text-primary font-semibold text-sm">{getClassNameText(cls.name)}</p>
+                <td className="py-4 px-7">
+                  <p className="text-text-primary font-bold text-[15px]">{getClassNameText(cls.name)}</p>
                 </td>
-                <td className="py-5 px-6 text-text-secondary font-medium text-sm">{cls.room}</td>
-                <td className="py-5 px-6 text-text-secondary text-sm">{cls.lecturer}</td>
-                <td className="py-5 px-6">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold text-text-primary">{getScheduleText(cls.schedule)}</span>
-                    <span className="inline-flex items-center px-2 py-1 rounded-lg text-xs font-medium bg-surface-input text-text-secondary w-fit">
+                <td className="py-4 px-7 text-text-secondary font-semibold text-[15px]">{cls.room}</td>
+                <td className="py-4 px-7 text-text-muted font-medium text-[15px]">{cls.lecturer}</td>
+                <td className="py-4 px-7">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[15px] font-bold text-text-primary">{getScheduleText(cls.schedule)}</span>
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[13px] font-semibold bg-surface-input text-text-secondary w-fit">
                       {cls.time}
                     </span>
                   </div>
                 </td>
-                <td className="py-5 px-6">
-                  <div className="flex flex-col gap-2">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-text-primary font-bold">{cls.attendance}</span>
-                      <span className="text-text-muted">{cls.progress}%</span>
+                <td className="py-4 px-7">
+                  <div className="flex flex-col gap-2.5">
+                    <div className="flex justify-between text-[13px]">
+                      <span className="text-text-primary font-extrabold">{cls.attendance}</span>
+                      <span className="text-text-muted font-bold">{cls.progress}%</span>
                     </div>
-                    <div className="w-full h-2 bg-surface-input rounded-full overflow-hidden">
-                      <div className="h-full rounded-full trans-all"
+                    <div className="w-full h-2.5 bg-surface-border rounded-full overflow-hidden shadow-inner">
+                      <div className="h-full rounded-full"
                         style={{
-                          width: `${cls.progress}%`,
+                          width: '100%',
+                          transform: `scaleX(${cls.progress / 100})`,
+                          transformOrigin: 'left',
                           background: cls.progress >= 80 ? 'linear-gradient(135deg, #10b981, #059669)' : cls.progress >= 50 ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #ef4444, #dc2626)',
-                          transition: 'width 1s ease-out',
+                          transition: 'transform 1s cubic-bezier(0.4, 0, 0.2, 1)',
                         }}></div>
                     </div>
                   </div>
                 </td>
-                <td className="py-5 px-6 text-center">
-                  <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold trans-all text-white"
-                    style={{
-                      background: cls.status === 'ongoing' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #f59e0b, #d97706)',
-                      boxShadow: cls.status === 'ongoing' ? '0 4px 12px rgba(16, 185, 129, 0.3)' : '0 4px 12px rgba(245, 158, 11, 0.3)',
-                    }}>
-                    {cls.status === 'ongoing' && <span className="w-1.5 h-1.5 rounded-full bg-white mr-1.5 animate-pulse"></span>}
+                <td className="py-4 px-7 text-center">
+                  <span className={clsx(
+                    "inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold trans-all hover:-translate-y-0.5",
+                    cls.status === 'ongoing'
+                      ? "bg-emerald-600 text-white shadow-sm shadow-emerald-200/50"
+                      : "bg-amber-500 text-white shadow-sm shadow-amber-200/50"
+                  )}>
+                    {cls.status === 'ongoing' && <span className="w-1.5 h-1.5 rounded-full bg-white/80 mr-1.5 animate-pulse"></span>}
                     {cls.status === 'ongoing' ? t("classOngoing") : t("classUpcoming")}
                   </span>
                 </td>
-                <td className="py-5 px-6 text-right">
-                  <Link href={`/admin/classes/${cls.id}`} className="inline-flex text-text-muted hover:text-accent trans-color p-2 rounded-xl hover:bg-accent/5">
-                    <PiArrowRight size={18} />
+                <td className="py-4 px-7 text-right">
+                  <Link href={`/admin/classes/${cls.id}`} className="inline-flex text-text-muted hover:text-blue-600 trans-color p-2 rounded-xl hover:bg-surface-card-hover">
+                    <PiArrowRight size={20} />
                   </Link>
                 </td>
               </tr>
