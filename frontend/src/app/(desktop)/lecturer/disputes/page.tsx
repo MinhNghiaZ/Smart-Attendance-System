@@ -6,10 +6,10 @@ import DisputesTable from './_components/DisputesTable';
 import DisputeDetailPanel from './_components/DisputeDetailPanel';
 import { MOCK_DISPUTES } from './_utils';
 import type { Dispute, DisputeStatus } from './_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 
 export default function LecturerDisputesPage() {
-  const { language } = useLanguage();
+  const language = useLocale();
   const [disputes, setDisputes] = useState(MOCK_DISPUTES);
   const [selectedDispute, setSelectedDispute] = useState<Dispute | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);

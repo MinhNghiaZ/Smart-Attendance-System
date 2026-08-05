@@ -3,7 +3,7 @@ import { PiUserFocus, PiPencilSimple } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { User } from '../_types';
 import { daysAgo, faceStatus } from '../_utils';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 
 interface Props {
   users: User[];
@@ -11,7 +11,8 @@ interface Props {
 }
 
 export default function UsersTable({ users, onSelectUser }: Props) {
-  const { t, language } = useLanguage();
+  const language = useLocale();
+  const t = useTranslations('Admin');
 
   const getFaceLabel = (label: string) => {
     if (language === 'vi') return label;

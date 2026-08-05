@@ -7,13 +7,16 @@ import HistoryList from './_components/HistoryList';
 import Select from '@/components/ui/Select';
 import { MOCK_ATTENDANCE_RECORDS, computeSummaryStats, SEMESTERS, sortRecords } from './_utils';
 import type { FilterStatus, SortOption } from './_types';
+import { useTranslations, useLocale } from 'next-intl';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function HistoryPage() {
   const [filter, setFilter] = useState<FilterStatus>('all');
   const [semester, setSemester] = useState<string>(SEMESTERS[0]);
   const [sort, setSort] = useState<SortOption>('date_desc');
-  const { t, language, setLanguage } = useLanguage();
+  const { setLanguage } = useLanguage();
+  const tStudent = useTranslations('Student');
+  const language = useLocale();
 
   const semesterRecords = useMemo(() => {
     return MOCK_ATTENDANCE_RECORDS.filter(r => r.semester === semester);
@@ -38,10 +41,10 @@ export default function HistoryPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="font-heading text-xl font-bold text-white tracking-tight">
-              {t("historyTitle")}
+              {tStudent("historyTitle")}
             </h1>
             <p className="text-sm text-blue-200 mt-1">
-              {t("historySubtitle")}
+              {tStudent("historySubtitle")}
             </p>
           </div>
           <button

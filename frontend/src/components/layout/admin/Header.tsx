@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { PiList, PiMagnifyingGlass, PiSun, PiMoon, PiSignOut } from 'react-icons/pi';
 import { useTheme } from './AdminLayoutWrapper';
 import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ALL_CLASSES } from '@/app/(desktop)/admin/classes/_utils';
@@ -15,7 +16,10 @@ interface HeaderProps {
 
 export default function Header({ toggleSidebar }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
-  const { language, setLanguage, t } = useLanguage();
+  const { setLanguage } = useLanguage();
+  const tAdmin = useTranslations('Admin');
+  const tCommon = useTranslations('Common');
+  const language = useLocale();
   const router = useRouter();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -69,7 +73,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
             <PiMagnifyingGlass className="text-text-muted mr-3 flex-shrink-0" size={20} />
             <input
               type="text"
-              placeholder={t("adminHeaderSearch")}
+              placeholder={tAdmin("adminHeaderSearch")}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -149,7 +153,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
         <button
           onClick={toggleTheme}
           className="p-2.5 rounded-[14px] transition-colors hover:bg-emerald-50 text-text-muted hover:text-emerald-600 focus:outline-none"
-          title={theme === 'light' ? t("adminHeaderSwitchDark") : t("adminHeaderSwitchLight")}
+          title={theme === 'light' ? tAdmin("adminHeaderSwitchDark") : tAdmin("adminHeaderSwitchLight")}
         >
           {theme === 'light' ? <PiMoon size={22} /> : <PiSun size={22} />}
         </button>
@@ -164,7 +168,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
           </div>
           <div className="hidden sm:block text-left mr-2">
             <p className="text-[14px] font-extrabold text-text-primary leading-tight">Admin System</p>
-            <p className="text-[12px] text-text-muted font-medium">{t("adminHeaderProfileRole")}</p>
+            <p className="text-[12px] text-text-muted font-medium">{tAdmin("adminHeaderProfileRole")}</p>
           </div>
         </div>
 
@@ -172,7 +176,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
         <button
           onClick={() => setShowLogoutConfirm(true)}
           className="p-2.5 rounded-[14px] transition-all bg-rose-50 border border-rose-100 text-rose-500 hover:text-white hover:bg-rose-500 hover:shadow-[0_4px_12px_rgba(244,63,94,0.3)] focus:outline-none cursor-pointer"
-          title={t("logout")}
+          title={tCommon("logout")}
           aria-label="Đăng xuất"
         >
           <PiSignOut size={22} />
@@ -206,7 +210,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
               </h3>
 
               <p className="mt-2.5 text-[13.5px] font-medium text-text-secondary leading-relaxed px-1">
-                {t('logoutConfirm')}
+                {tCommon('logoutConfirm')}
               </p>
 
               <div className="mt-6 flex w-full gap-3">
@@ -214,7 +218,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
                   onClick={() => setShowLogoutConfirm(false)}
                   className="flex-1 py-3 px-4 rounded-xl bg-surface-input hover:bg-surface-card-hover active:scale-[0.98] transition-all text-text-primary text-[14px] font-bold text-center cursor-pointer"
                 >
-                  {t('cancel')}
+                  {tCommon('cancel')}
                 </button>
                 <button
                   onClick={() => {
@@ -223,7 +227,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
                   }}
                   className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 active:scale-[0.98] transition-all text-white text-[14px] font-bold text-center shadow-lg shadow-red-500/20 cursor-pointer"
                 >
-                  {t('logout')}
+                  {tCommon('logout')}
                 </button>
               </div>
             </motion.div>

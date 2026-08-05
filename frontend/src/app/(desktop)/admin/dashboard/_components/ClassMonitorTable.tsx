@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { PiArrowRight, PiChalkboardTeacher } from 'react-icons/pi';
 import type { ClassItem } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 import clsx from 'clsx';
 
 interface Props {
@@ -10,7 +10,8 @@ interface Props {
 }
 
 export default function ClassMonitorTable({ classes }: Props) {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Admin');
+  const language = useLocale();
 
   const getClassNameText = (name: string) => {
     if (language === 'en') return name;

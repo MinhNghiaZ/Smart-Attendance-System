@@ -1,7 +1,7 @@
 "use client";
 import { PiWarningCircle, PiTrash, PiShieldSlash, PiX } from 'react-icons/pi';
 import clsx from 'clsx';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 export type ConfirmActionType = 'delete' | 'lock' | 'warning';
 
@@ -20,7 +20,7 @@ export default function ConfirmModal({
   isOpen, title, message, type = 'warning',
   onConfirm, onCancel, confirmText, cancelText
 }: Props) {
-  const { t, language } = useLanguage();
+  const tCommon = useTranslations('Common');
 
   if (!isOpen) return null;
 
@@ -54,13 +54,13 @@ export default function ConfirmModal({
               onClick={onCancel}
               className="px-4 py-2 rounded-xl text-sm font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-card border border-transparent hover:border-surface-border trans-all"
             >
-              {cancelText || t("cancel")}
+              {cancelText || tCommon("cancel")}
             </button>
             <button 
               onClick={() => { onConfirm(); onCancel(); }}
               className={clsx("px-5 py-2 rounded-xl text-sm font-semibold trans-all hover:-translate-y-0.5 active:translate-y-0", btnClass)}
             >
-              {confirmText || (language === 'vi' ? 'Xác nhận' : 'Confirm')}
+              {confirmText || tCommon("confirm")}
             </button>
           </div>
         </div>

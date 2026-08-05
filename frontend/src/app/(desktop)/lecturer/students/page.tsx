@@ -6,10 +6,10 @@ import StudentDetailPanel from './_components/StudentDetailPanel';
 import CreateStudentModal from './_components/CreateStudentModal';
 import { LECTURER_STUDENTS, CLASS_OPTIONS } from './_utils';
 import { useStudentPanel, useCreateModal } from './_hooks';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 
 export default function LecturerStudentsPage() {
-  const { language } = useLanguage();
+  const language = useLocale();
   const { selectedStudent, isPanelOpen, openPanel, closePanel } = useStudentPanel();
   const { isModalOpen, openModal, closeModal } = useCreateModal();
   const [selectedClass, setSelectedClass] = useState('all');

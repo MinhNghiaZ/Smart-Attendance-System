@@ -11,7 +11,7 @@ import { parseCameraError, CameraErrorDetail } from '../../_utils/cameraErrors';
 import CameraErrorState from './CameraErrorState';
 import { CameraPolyfill } from '../../_utils/CameraPolyfill';
 import { checkForVirtualCamera, type VirtualCameraCheckResult } from '../../_utils/VirtualCameraGuard';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 
 interface CameraFrameProps {
   activeStep: FaceRegisterStep;
@@ -89,7 +89,8 @@ export default function CameraFrame({
   const [cameraError, setCameraError] = useState<CameraErrorDetail | null>(null);
   const [facePresent, setFacePresent] = useState(false);
   const [virtualCameraBlocked, setVirtualCameraBlocked] = useState<VirtualCameraCheckResult | null>(null);
-  const { t, language } = useLanguage();
+  const language = useLocale();
+  const t = useTranslations('Student');
 
   // Khởi động camera bằng CameraPolyfill + kiểm tra Virtual Camera
   const startCamera = useCallback(async () => {
@@ -119,12 +120,12 @@ export default function CameraFrame({
           videoRef.current?.play().then(() => {
             setIsCameraReady(true);
           }).catch(err => {
-            setCameraError(parseCameraError(err, language));
+            setCameraError(parseCameraError(err, language as 'vi' | 'en'));
           });
         };
       }
     } catch (err: any) {
-      setCameraError(parseCameraError(err, language));
+      setCameraError(parseCameraError(err, language as 'vi' | 'en'));
     }
   }, [language]);
 

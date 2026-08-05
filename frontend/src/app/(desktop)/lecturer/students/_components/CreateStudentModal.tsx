@@ -1,7 +1,7 @@
 "use client";
 import { PiX, PiUploadSimple } from 'react-icons/pi';
 import clsx from 'clsx';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 
 interface Props {
   isOpen: boolean;
@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function CreateStudentModal({ isOpen, onClose }: Props) {
-  const { language } = useLanguage();
+  const language = useLocale();
 
   if (!isOpen) return null;
 

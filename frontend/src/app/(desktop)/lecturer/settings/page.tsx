@@ -1,9 +1,9 @@
 "use client";
 import { PiLock, PiUser, PiEnvelope, PiShieldCheck } from 'react-icons/pi';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 
 export default function LecturerSettingsPage() {
-  const { language } = useLanguage();
+  const language = useLocale();
 
   return (
     <div className="space-y-8 max-w-2xl">

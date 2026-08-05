@@ -2,7 +2,7 @@
 import { PiClock, PiCheckCircle, PiXCircle, PiEye } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { Dispute } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 
 interface Props {
   disputes: Dispute[];
@@ -10,7 +10,7 @@ interface Props {
 }
 
 export default function DisputesTable({ disputes, onViewDispute }: Props) {
-  const { language } = useLanguage();
+  const language = useLocale();
 
   const getStatusBadge = (status: Dispute['status']) => {
     switch (status) {

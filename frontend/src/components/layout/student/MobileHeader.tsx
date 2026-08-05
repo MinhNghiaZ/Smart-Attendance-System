@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { PiCaretLeft } from "react-icons/pi";
 
 import { useLanguage } from "@/context/LanguageContext";
-
+import { useLocale } from "next-intl";
 interface MobileHeaderProps {
   title: string;
   showBack?: boolean;
@@ -17,7 +17,8 @@ export default function MobileHeader({
   onBack,
 }: MobileHeaderProps) {
   const router = useRouter();
-  const { language, setLanguage } = useLanguage();
+  const { setLanguage } = useLanguage();
+  const language = useLocale();
 
   const handleBack = () => {
     if (onBack) {

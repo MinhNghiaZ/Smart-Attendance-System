@@ -20,10 +20,13 @@ import { MOCK_USERS } from "@/app/(desktop)/admin/users/_utils";
 import { loginSchema } from "@/lib/validators";
 import toast from "react-hot-toast";
 import { useLanguage } from "@/context/LanguageContext";
+import { useTranslations, useLocale } from "next-intl";
 
 function LoginForm() {
   const router = useRouter();
-  const { language, setLanguage, t } = useLanguage();
+  const { setLanguage } = useLanguage();
+  const t = useTranslations("Login");
+  const language = useLocale();
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [username, setUsername] = useState("");

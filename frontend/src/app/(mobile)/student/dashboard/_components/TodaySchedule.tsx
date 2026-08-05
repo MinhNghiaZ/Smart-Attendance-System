@@ -4,7 +4,7 @@ import { PiBookOpen, PiClock, PiDoor } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import type { TodaySession } from '../_types';
 import { getStatusConfig } from '../_utils';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 interface TodayScheduleProps {
   sessions: TodaySession[];
@@ -28,7 +28,7 @@ const cardVariants: any = {
 };
 
 export default function TodaySchedule({ sessions }: TodayScheduleProps) {
-  const { t } = useLanguage();
+  const t = useTranslations('Common');
 
   return (
     <div className="px-5 mt-6 pb-8">

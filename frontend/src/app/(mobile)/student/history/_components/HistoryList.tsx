@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { PiUserFocus, PiMapPin, PiPencilSimple, PiTray } from 'react-icons/pi';
 import type { AttendanceRecord, FilterStatus } from '../_types';
 import { getStatusConfig, filterRecords, FILTER_TABS } from '../_utils';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 
 interface HistoryListProps {
   records: AttendanceRecord[];
@@ -39,12 +39,14 @@ const itemVariants: any = {
 
 export default function HistoryList({ records, filter, onFilterChange }: HistoryListProps) {
   const filteredRecords = filterRecords(records, filter);
-  const { t, language } = useLanguage();
+  const language = useLocale();
+  const tCommon = useTranslations('Common');
+  const tStudent = useTranslations('Student');
 
   const getTabLabel = (key: string) => {
     switch (key) {
       case 'all': return language === 'vi' ? 'Tất cả' : 'All';
-      case 'present': return t('status_present');
+      case 'present': return tCommon('status_present');
       case 'late': return language === 'vi' ? 'Trễ' : 'Late';
       case 'absent': return language === 'vi' ? 'Vắng' : 'Absent';
       default: return key;
@@ -83,8 +85,8 @@ export default function HistoryList({ records, filter, onFilterChange }: History
             <div className="flex h-20 w-20 items-center justify-center rounded-full bg-surface-input mb-4">
               <PiTray className="h-10 w-10 text-text-muted" />
             </div>
-            <p className="text-sm font-medium text-text-secondary">{t("noData")}</p>
-            <p className="text-xs text-text-muted mt-1">{t("noAttendanceRecord")}</p>
+            <p className="text-sm font-medium text-text-secondary">{tStudent("noData")}</p>
+            <p className="text-xs text-text-muted mt-1">{tStudent("noAttendanceRecord")}</p>
           </motion.div>
         ) : (
           <motion.div
@@ -105,7 +107,8 @@ export default function HistoryList({ records, filter, onFilterChange }: History
 }
 
 function AttendanceCard({ record }: { record: AttendanceRecord }) {
-  const { t, language } = useLanguage();
+  const language = useLocale();
+  const tCommon = useTranslations('Common');
   const statusConfig = getStatusConfig(record.status);
 
   const getMethodInfo = (method: AttendanceRecord['method']) => {
@@ -119,10 +122,10 @@ function AttendanceCard({ record }: { record: AttendanceRecord }) {
 
   const getStatusLabel = (status: string) => {
     switch (status) {
-      case 'present': return t('status_present');
-      case 'late': return t('status_late');
-      case 'absent': return t('status_absent');
-      case 'excused': return t('status_excused');
+      case 'present': return tCommon('status_present');
+      case 'late': return tCommon('status_late');
+      case 'absent': return tCommon('status_absent');
+      case 'excused': return tCommon('status_excused');
       default: return status;
     }
   };

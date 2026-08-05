@@ -2,7 +2,7 @@
 import { PiX, PiKey, PiTrash, PiWarning } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { LecturerStudent } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 
 interface Props {
   student: LecturerStudent | null;
@@ -11,7 +11,7 @@ interface Props {
 }
 
 export default function StudentDetailPanel({ student, isOpen, onClose }: Props) {
-  const { language } = useLanguage();
+  const language = useLocale();
 
   if (!student) return null;
 

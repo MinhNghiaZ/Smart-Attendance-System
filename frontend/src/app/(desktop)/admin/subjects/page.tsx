@@ -4,11 +4,12 @@ import { PiPlus, PiMagnifyingGlass, PiBookOpen, PiCalendar } from 'react-icons/p
 import { MOCK_SUBJECTS, MOCK_SEMESTERS } from './_utils';
 import SubjectsTable from './_components/SubjectsTable';
 import SemestersTable from './_components/SemestersTable';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 import AddSubjectModal from './_components/AddSubjectModal';
 
 export default function SubjectsPage() {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Admin');
+  const language = useLocale();
   const [activeTab, setActiveTab] = useState<'subjects' | 'semesters'>('subjects');
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);

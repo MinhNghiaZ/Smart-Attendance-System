@@ -2,14 +2,15 @@
 import { PiTrendUp } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { StatCard } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 
 interface Props {
   stats: StatCard[];
 }
 
 export default function StatsGrid({ stats }: Props) {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Admin');
+  const language = useLocale();
 
   const getStatTitle = (title: string) => {
     if (title === 'Tổng Lớp Học') return language === 'vi' ? 'Tổng Lớp Học' : 'Total Classes';

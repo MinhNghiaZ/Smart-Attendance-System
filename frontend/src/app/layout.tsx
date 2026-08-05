@@ -4,6 +4,9 @@ import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import Toaster from "@/components/ui/Toaster";
 import QueryProvider from "@/context/QueryProvider";
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages } from 'next-intl/server';
+
 const font = Outfit({ 
   subsets: ["latin"],
   variable: "--font-outfit",
@@ -21,20 +24,25 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
+  const messages = await getMessages();
+
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body className={`${font.variable} font-sans overflow-x-hidden w-full`}>
-        <QueryProvider>
-          <LanguageProvider>
-            {children}
-            <Toaster />
-          </LanguageProvider>
-        </QueryProvider>
+        <NextIntlClientProvider messages={messages}>
+          <QueryProvider>
+            <LanguageProvider>
+              {children}
+              <Toaster />
+            </LanguageProvider>
+          </QueryProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

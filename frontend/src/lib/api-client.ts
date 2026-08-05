@@ -40,6 +40,17 @@ const axiosInstance: AxiosInstance = axios.create({
   },
 });
 
+axiosInstance.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    const localeMatch = document.cookie.match(new RegExp('(^| )NEXT_LOCALE=([^;]+)'));
+    const locale = localeMatch ? localeMatch[2] : 'vi';
+    if (config.headers) {
+      config.headers['Accept-Language'] = locale;
+    }
+  }
+  return config;
+});
+
 // Helper sleep
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

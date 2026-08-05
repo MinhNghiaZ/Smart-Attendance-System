@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { PiPencil, PiTrash, PiMapPin } from 'react-icons/pi';
 import type { Room } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 import ConfirmModal from '../../_components/ConfirmModal';
 
 interface Props {
@@ -10,7 +10,8 @@ interface Props {
 }
 
 export default function RoomsTable({ rooms }: Props) {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Admin');
+  const language = useLocale();
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   return (

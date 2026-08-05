@@ -11,7 +11,7 @@ import {
 import clsx from 'clsx';
 import type { User, ActivityLog } from '../_types';
 import { ALL_SUBJECTS, SUBJECT_NAMES } from '../_utils';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 import ConfirmModal from '../../_components/ConfirmModal';
 
 interface Props {
@@ -56,7 +56,7 @@ function SubjectDropdown({
   onAdd: (code: string) => void;
   label?: string;
 }) {
-  const { language } = useLanguage();
+  const language = useLocale();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -122,7 +122,8 @@ function SubjectDropdown({
 
 /* ─── Tab: Thông tin ─── */
 function TabInfo({ user, editName, setEditName, onAction }: { user: User, editName: string, setEditName: (v: string) => void, onAction: (type: 'lock' | 'reset', title: string, message: string) => void }) {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Admin');
+  const language = useLocale();
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
       {/* Left: Info */}
@@ -246,7 +247,7 @@ function TabSubjects({
 }: {
   user: User; editSubjects: string[]; addSubject: (c: string) => void; removeSubject: (c: string) => void;
 }) {
-  const { language } = useLanguage();
+  const language = useLocale();
   if (user.role === "student") {
     return (
       <div className="space-y-4">
@@ -383,7 +384,7 @@ function TabSubjects({
 
 /* ─── Tab: Lịch sử ─── */
 function TabHistory({ user }: { user: User }) {
-  const { language } = useLanguage();
+  const language = useLocale();
   const logs = user.activityLogs ?? [];
 
   const getActionText = (action: string) => {
@@ -473,7 +474,8 @@ export default function UserDetailPanel({
   user, isOpen, editName, setEditName, editSubjects,
   addSubject, removeSubject, onClose,
 }: Props) {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Admin');
+  const language = useLocale();
   const [activeTab, setActiveTab] = useState<TabKey>('info');
 
   /* ─── Tab definitions ─── */

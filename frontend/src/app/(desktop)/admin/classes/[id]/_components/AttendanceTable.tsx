@@ -2,7 +2,7 @@
 import clsx from 'clsx';
 import { PiUsers, PiMagnifyingGlass } from 'react-icons/pi';
 import type { SessionStudent, AttendanceStatus } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 
 interface Props {
   students: SessionStudent[];
@@ -21,7 +21,7 @@ const STATUS_OPTIONS: { value: AttendanceStatus; labelVi: string; labelEn: strin
 ];
 
 export default function AttendanceTable({ students, attendance, onStatusChange, searchQuery, onSearchChange, totalStudents }: Props) {
-  const { language } = useLanguage();
+  const language = useLocale();
 
   const filteredStudents = students.filter((student) => {
     if (!searchQuery) return true;

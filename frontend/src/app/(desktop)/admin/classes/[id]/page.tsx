@@ -9,13 +9,13 @@ import AttendanceTable from './_components/AttendanceTable';
 import AttendanceReport from './_components/AttendanceReport';
 import { useAttendance } from './_hooks';
 import { MOCK_SESSIONS, MOCK_SESSION_STUDENTS, CLASS_INFO } from './_utils';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 export default function ClassDetailPage() {
   const params = useParams();
   const classId = params.id as string;
   const { attendance, handleStatusChange } = useAttendance();
-  const { t } = useLanguage();
+  const t = useTranslations('Admin');
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(MOCK_SESSIONS[0]?.sessionId || null);
   const [searchQuery, setSearchQuery] = useState('');
 

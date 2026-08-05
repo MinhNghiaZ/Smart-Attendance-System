@@ -2,7 +2,7 @@
 import { PiX, PiCheckCircle, PiXCircle, PiWarning, PiCalendarBlank, PiUser, PiClock } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { Dispute } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 
 interface Props {
   dispute: Dispute | null;
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove, onReject }: Props) {
-  const { language } = useLanguage();
+  const language = useLocale();
 
   if (!dispute) return null;
 

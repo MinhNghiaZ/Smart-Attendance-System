@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react';
 import type { CheckinStep, FaceResult, LocationResult } from '../_types';
 import { simulateLocationVerify } from '../_utils';
 import toast from 'react-hot-toast';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 /**
  * Hook quản lý luồng điểm danh 2 lớp: Face → Location → Success.
@@ -14,7 +14,7 @@ import { useLanguage } from '@/context/LanguageContext';
  * Client KHÔNG ĐƯỢC biết tọa độ phòng học hay bán kính cho phép.
  */
 export function useCheckin() {
-  const { t } = useLanguage();
+  const t = useTranslations('Student');
   const [currentStep, setCurrentStep] = useState<CheckinStep>('face');
   const [faceResult, setFaceResult] = useState<FaceResult | null>(null);
   const [locationResult, setLocationResult] = useState<LocationResult | null>(null);

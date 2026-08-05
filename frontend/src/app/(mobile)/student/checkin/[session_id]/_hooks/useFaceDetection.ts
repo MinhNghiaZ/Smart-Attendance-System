@@ -5,7 +5,7 @@ import {
   FaceDetector,
   FilesetResolver,
 } from '@mediapipe/tasks-vision';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 /**
  * MediaPipe model & WASM CDN paths.
@@ -38,7 +38,7 @@ const EMPTY_RESULT: FaceDetectionResult = {
  * - Tự cleanup khi unmount.
  */
 export function useFaceDetection() {
-  const { t } = useLanguage();
+  const t = useTranslations('Student');
   const detectorRef = useRef<FaceDetector | null>(null);
   const [isModelLoaded, setIsModelLoaded] = useState(false);
   const [modelError, setModelError] = useState<string | null>(null);

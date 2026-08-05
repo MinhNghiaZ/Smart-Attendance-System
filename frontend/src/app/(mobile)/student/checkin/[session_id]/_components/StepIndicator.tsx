@@ -2,14 +2,14 @@
 
 import { PiCheck } from 'react-icons/pi';
 import type { CheckinStep } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 interface StepIndicatorProps {
   currentStep: CheckinStep;
 }
 
 export default function StepIndicator({ currentStep }: StepIndicatorProps) {
-  const { t } = useLanguage();
+  const t = useTranslations('Student');
 
   const steps = [
     { key: 'face' as const, label: t("stepFace") },

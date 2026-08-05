@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { PiCheckCircle, PiWarning, PiXCircle, PiChartBar, PiX, PiCalendarBlank, PiCalendar, PiCalendarDots } from 'react-icons/pi';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 import type { ClassSession } from '../_types';
 import clsx from 'clsx';
 
@@ -109,7 +109,7 @@ function ExportModal({ type, onClose, onConfirm, language }: ExportModalProps) {
 }
 
 export default function AttendanceReport({ sessions }: Props) {
-  const { language } = useLanguage();
+  const language = useLocale();
   const [exportModal, setExportModal] = useState<'excel' | 'pdf' | null>(null);
 
   const totalPresent = sessions.reduce((sum, s) => sum + s.presentCount, 0);

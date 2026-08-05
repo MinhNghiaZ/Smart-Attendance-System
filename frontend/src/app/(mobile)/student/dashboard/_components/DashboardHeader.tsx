@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PiSignOut } from 'react-icons/pi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
+import { useTranslations, useLocale } from 'next-intl';
 import { useLanguage } from '@/context/LanguageContext';
 import type { StudentUser } from '../_types';
 
@@ -13,7 +14,9 @@ interface DashboardHeaderProps {
 
 export default function DashboardHeader({ user }: DashboardHeaderProps) {
   const router = useRouter();
-  const { language, setLanguage, t } = useLanguage();
+  const { setLanguage } = useLanguage();
+  const t = useTranslations('Common');
+  const language = useLocale();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const handleLogout = () => {

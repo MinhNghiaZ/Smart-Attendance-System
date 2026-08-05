@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import { PiCalendarBlank, PiCheckCircle, PiClock, PiXCircle } from 'react-icons/pi';
 import type { AttendanceSummaryStats } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 
 interface AttendanceSummaryProps {
   stats: AttendanceSummaryStats;
@@ -61,14 +61,15 @@ const cardVariants: any = {
 };
 
 export default function AttendanceSummary({ stats }: AttendanceSummaryProps) {
-  const { t, language } = useLanguage();
+  const language = useLocale();
+  const tCommon = useTranslations('Common');
 
   const getCardLabel = (key: string) => {
     switch (key) {
       case 'total': return language === 'vi' ? 'Tổng cộng' : 'Total';
-      case 'present': return t('status_present');
-      case 'late': return t('status_late');
-      case 'absent': return t('status_absent');
+      case 'present': return tCommon('status_present');
+      case 'late': return tCommon('status_late');
+      case 'absent': return tCommon('status_absent');
       default: return '';
     }
   };

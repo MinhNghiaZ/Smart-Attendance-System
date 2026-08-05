@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { PiMagnifyingGlass, PiFunnel } from 'react-icons/pi';
 import ClassesTable from './_components/ClassesTable';
 import { ALL_CLASSES, sortClasses } from './_utils';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 export default function ClassesPage() {
-  const { t } = useLanguage();
+  const t = useTranslations('Admin');
   const [search, setSearch] = useState('');
 
   const filtered = sortClasses(ALL_CLASSES).filter(cls => {

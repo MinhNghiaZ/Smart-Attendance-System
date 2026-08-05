@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { PiX, PiUserPlus, PiFloppyDisk, PiUser, PiEnvelopeSimple, PiIdentificationBadge } from 'react-icons/pi';
 import clsx from 'clsx';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 
 interface Props {
   isOpen: boolean;
@@ -10,7 +10,8 @@ interface Props {
 }
 
 export default function AddUserModal({ isOpen, onClose }: Props) {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Admin');
+  const language = useLocale();
   const [role, setRole] = useState<'student' | 'lecturer'>('student');
 
   if (!isOpen) return null;

@@ -1,6 +1,6 @@
 "use client";
 import { PiCheckCircle, PiWarning, PiXCircle } from 'react-icons/pi';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 import type { ClassSession } from '../_types';
 
 interface Props {
@@ -8,7 +8,7 @@ interface Props {
 }
 
 export default function AttendanceReport({ sessions }: Props) {
-  const { language } = useLanguage();
+  const language = useLocale();
 
   const totalPresent = sessions.reduce((sum, s) => sum + s.presentCount, 0);
   const totalLate = sessions.reduce((sum, s) => sum + s.lateCount, 0);

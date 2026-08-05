@@ -6,12 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useFaceRegister } from './_hooks';
 import CameraFrame from './_components/CameraFrame';
 import SuccessState from './_components/SuccessState';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import MobileHeader from '@/components/layout/student/MobileHeader';
 
 export default function FaceRegisterPage() {
   const router = useRouter();
-  const { t } = useLanguage();
+  const t = useTranslations('Student');
   const {
     capturedSteps,
     capturedPreviews,

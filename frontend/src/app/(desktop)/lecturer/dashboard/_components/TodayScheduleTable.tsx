@@ -3,14 +3,16 @@ import { PiClock, PiMapPin, PiCaretRight } from 'react-icons/pi';
 import clsx from 'clsx';
 import Link from 'next/link';
 import type { TodayClassItem } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 
 interface Props {
   classes: TodayClassItem[];
 }
 
 export default function TodayScheduleTable({ classes }: Props) {
-  const { t, language } = useLanguage();
+  const language = useLocale();
+  const tAdmin = useTranslations('Admin');
+  const tLecturer = useTranslations('Lecturer');
 
   const getStatusLabel = (status: TodayClassItem['status']) => {
     if (status === 'ongoing') return language === 'vi' ? 'Đang diễn ra' : 'Ongoing';
@@ -29,14 +31,14 @@ export default function TodayScheduleTable({ classes }: Props) {
       {/* Header */}
       <div className="flex items-center justify-between p-6 pb-4">
         <div>
-          <h2 className="font-heading text-xl font-bold text-text-primary">{t('lecturerDashboardTodaySchedule')}</h2>
-          <p className="text-text-muted text-sm mt-0.5">{t('lecturerDashboardTodayScheduleDesc')}</p>
+          <h2 className="font-heading text-xl font-bold text-text-primary">{tLecturer('lecturerDashboardTodaySchedule')}</h2>
+          <p className="text-text-muted text-sm mt-0.5">{tLecturer('lecturerDashboardTodayScheduleDesc')}</p>
         </div>
         <Link href="/lecturer/classes"
           className="flex items-center gap-1 text-sm font-semibold trans-all hover:gap-2"
           style={{ color: '#0d9488' }}
         >
-          {t('adminDashboardViewAll')} <PiCaretRight size={14} />
+          {tAdmin('adminDashboardViewAll')} <PiCaretRight size={14} />
         </Link>
       </div>
 
@@ -45,13 +47,13 @@ export default function TodayScheduleTable({ classes }: Props) {
         <table className="w-full">
           <thead>
             <tr className="border-t border-surface-border">
-              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('classId')}</th>
-              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('className')}</th>
-              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('classRoom')}</th>
+              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classId')}</th>
+              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('className')}</th>
+              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classRoom')}</th>
               <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Giờ học' : 'Time'}</th>
-              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('classSize')}</th>
-              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('classStatus')}</th>
-              <th className="text-right px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('actions')}</th>
+              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classSize')}</th>
+              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classStatus')}</th>
+              <th className="text-right px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('actions')}</th>
             </tr>
           </thead>
           <tbody>

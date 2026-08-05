@@ -1,0 +1,23 @@
+{
+  "validation": {
+    "NOT_EMPTY": "{property} should not be empty",
+    "IS_EMAIL": "{property} must be an email",
+    "IS_STRING": "{property} must be a string",
+    "INVALID_DATA": "Invalid data. Please check again."
+  },
+  "Common": {
+    "error": "Internal server error. Please try again later."
+  },
+  "auth": {
+    "USER_NOT_FOUND": "User not found",
+    "INVALID_CREDENTIALS": "Username or password is incorrect",
+    "UNAUTHORIZED": "Unauthorized",
+    "FORBIDDEN": "Forbidden resource"
+  },
+  "attendance": {
+    "NOT_IN_TIME": "Not in attendance time",
+    "INVALID_LOCATION": "Invalid location",
+    "FACE_MISMATCH": "Face does not match",
+    "SUCCESS": "Attendance successful"
+  }
+}

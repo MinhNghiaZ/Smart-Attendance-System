@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PiHouse, PiClock } from "react-icons/pi";
-import { useLanguage } from "@/context/LanguageContext";
+import { useTranslations } from "next-intl";
 
 interface TabItem {
   labelKey: 'homeTab' | 'historyTab';
@@ -18,7 +18,7 @@ const tabs: TabItem[] = [
 
 export default function BottomTabBar() {
   const pathname = usePathname();
-  const { t } = useLanguage();
+  const t = useTranslations("Common");
 
   return (
     <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-50 bg-white border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] safe-area-bottom">

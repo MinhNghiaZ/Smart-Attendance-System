@@ -10,7 +10,7 @@ import {
   PiGear,
 } from 'react-icons/pi';
 import clsx from 'clsx';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -27,7 +27,7 @@ const navItems = [
 
 export default function Sidebar({ isOpen }: SidebarProps) {
   const pathname = usePathname();
-  const { t } = useLanguage();
+  const t = useTranslations('Admin');
 
   return (
     <aside

@@ -2,7 +2,7 @@
 import { PiPencilSimple, PiCheckCircle, PiXCircle, PiClock } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { LecturerStudent } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 
 interface Props {
   students: LecturerStudent[];
@@ -10,7 +10,7 @@ interface Props {
 }
 
 export default function StudentsTable({ students, onEditStudent }: Props) {
-  const { language } = useLanguage();
+  const language = useLocale();
 
   const getAttendanceColor = (rate: number) => {
     if (rate >= 90) return 'text-emerald-600';

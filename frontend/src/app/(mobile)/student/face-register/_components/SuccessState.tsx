@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { PiConfetti, PiShieldCheck } from 'react-icons/pi';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 interface SuccessStateProps {
   onReset: () => void;
@@ -12,7 +12,7 @@ interface SuccessStateProps {
 /** Màn hình thành công sau khi hoàn tất đăng ký khuôn mặt 3 bước */
 export default function SuccessState({ onReset }: SuccessStateProps) {
   const router = useRouter();
-  const { t } = useLanguage();
+  const t = useTranslations('Student');
 
   return (
     <motion.div

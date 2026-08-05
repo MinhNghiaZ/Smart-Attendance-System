@@ -3,14 +3,14 @@ import { PiClock, PiMapPin, PiUsers, PiCaretRight } from 'react-icons/pi';
 import clsx from 'clsx';
 import Link from 'next/link';
 import type { LecturerClassItem } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 
 interface Props {
   classes: LecturerClassItem[];
 }
 
 export default function AssignedClassesTable({ classes }: Props) {
-  const { language } = useLanguage();
+  const language = useLocale();
 
   const getAttendanceColor = (rate: number) => {
     if (rate >= 90) return 'text-emerald-600';

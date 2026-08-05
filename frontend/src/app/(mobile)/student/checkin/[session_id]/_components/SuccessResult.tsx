@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { PiCheckCircle, PiClock, PiClockCounterClockwise } from 'react-icons/pi';
 import { motion } from 'framer-motion';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 import { PiBookOpen } from 'react-icons/pi';
 
 interface SuccessResultProps {
@@ -12,7 +12,9 @@ interface SuccessResultProps {
 }
 
 export default function SuccessResult({ subjectName }: SuccessResultProps) {
-  const { t, language } = useLanguage();
+  const language = useLocale();
+  const tStudent = useTranslations('Student');
+  const tCommon = useTranslations('Common');
   const timestamp = useMemo(() => {
     const now = new Date();
     const locale = language === 'vi' ? 'vi-VN' : 'en-US';
@@ -90,7 +92,7 @@ export default function SuccessResult({ subjectName }: SuccessResultProps) {
         transition={{ delay: 0.5 }}
         className="text-2xl font-bold text-emerald-600 mb-2 text-center"
       >
-        {t("checkinSuccess")}
+        {tStudent("checkinSuccess")}
       </motion.h2>
 
       <motion.p
@@ -99,7 +101,7 @@ export default function SuccessResult({ subjectName }: SuccessResultProps) {
         transition={{ delay: 0.6 }}
         className="text-sm text-gray-500 mb-6 text-center"
       >
-        {t("checkinSuccessDesc")}
+        {tStudent("checkinSuccessDesc")}
       </motion.p>
 
       {/* Success info card */}
@@ -138,7 +140,7 @@ export default function SuccessResult({ subjectName }: SuccessResultProps) {
             </div>
             <div>
               <p className="text-xs text-emerald-600/70 font-medium">
-                {t("checkinTime")}
+                {tStudent("checkinTime")}
               </p>
               <p className="text-lg font-bold text-emerald-800">
                 {timestamp.time}
@@ -150,18 +152,18 @@ export default function SuccessResult({ subjectName }: SuccessResultProps) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <p className="text-xs text-emerald-600/70 font-medium">{t("checkinDate")}</p>
+              <p className="text-xs text-emerald-600/70 font-medium">{tStudent("checkinDate")}</p>
               <p className="text-sm font-semibold text-emerald-800">
                 {timestamp.date}
               </p>
             </div>
             <div>
               <p className="text-xs text-emerald-600/70 font-medium">
-                {t("checkinStatus")}
+                {tStudent("checkinStatus")}
               </p>
               <p className="text-sm font-semibold text-emerald-700 flex items-center gap-1">
                 <PiCheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                {t("status_present")}
+                {tCommon("status_present")}
               </p>
             </div>
           </div>
@@ -212,7 +214,7 @@ export default function SuccessResult({ subjectName }: SuccessResultProps) {
           className="flex items-center justify-center gap-2 w-full h-[52px] rounded-2xl border-2 border-blue-500 text-blue-600 font-bold text-[15px] transition-all duration-300 hover:bg-blue-50 active:scale-[0.98]"
         >
           <PiClockCounterClockwise size={18} />
-          {t("backToHistory")}
+          {tStudent("backToHistory")}
         </Link>
       </motion.div>
     </motion.div>

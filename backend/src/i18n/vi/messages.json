@@ -1,0 +1,23 @@
+{
+  "validation": {
+    "NOT_EMPTY": "{property} không được để trống",
+    "IS_EMAIL": "{property} phải là định dạng email hợp lệ",
+    "IS_STRING": "{property} phải là chuỗi",
+    "INVALID_DATA": "Dữ liệu không hợp lệ. Vui lòng kiểm tra lại."
+  },
+  "Common": {
+    "error": "Máy chủ gặp sự cố. Vui lòng thử lại sau."
+  },
+  "auth": {
+    "USER_NOT_FOUND": "Không tìm thấy người dùng",
+    "INVALID_CREDENTIALS": "Tên đăng nhập hoặc mật khẩu không chính xác",
+    "UNAUTHORIZED": "Chưa xác thực",
+    "FORBIDDEN": "Không có quyền truy cập"
+  },
+  "attendance": {
+    "NOT_IN_TIME": "Chưa tới thời gian điểm danh",
+    "INVALID_LOCATION": "Vị trí không hợp lệ",
+    "FACE_MISMATCH": "Khuôn mặt không khớp",
+    "SUCCESS": "Điểm danh thành công"
+  }
+}

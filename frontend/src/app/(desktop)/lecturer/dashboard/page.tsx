@@ -3,10 +3,11 @@
 import StatsGrid from './_components/StatsGrid';
 import TodayScheduleTable from './_components/TodayScheduleTable';
 import { LECTURER_STATS, TODAY_CLASSES } from './_utils';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 
 export default function LecturerDashboard() {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Lecturer');
+  const language = useLocale();
 
   const formattedDate = new Date().toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', {
     day: 'numeric',

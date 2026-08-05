@@ -1,6 +1,6 @@
 "use client";
 import { PiX, PiPlus, PiFloppyDisk, PiBookOpen, PiCode } from 'react-icons/pi';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 
 interface Props {
   isOpen: boolean;
@@ -8,7 +8,8 @@ interface Props {
 }
 
 export default function AddSubjectModal({ isOpen, onClose }: Props) {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Admin');
+  const language = useLocale();
 
   if (!isOpen) return null;
 

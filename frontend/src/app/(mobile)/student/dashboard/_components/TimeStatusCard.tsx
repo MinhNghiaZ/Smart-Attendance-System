@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { PiScanSmiley, PiBookOpen } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import { getDayLabel, formatDate, MOCK_TODAY_SESSIONS } from '../_utils';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 import type { TodaySession } from '../_types';
 import Link from 'next/link';
 
@@ -50,7 +50,9 @@ function getSessionStatus(sessions: TodaySession[], now: Date): SessionStatus | 
 export default function TimeStatusCard() {
   const [now, setNow] = useState<Date>(new Date());
   const [mounted, setMounted] = useState(false);
-  const { language, t } = useLanguage();
+  const language = useLocale();
+  const tCommon = useTranslations('Common');
+  const tStudent = useTranslations('Student');
 
   useEffect(() => {
     setMounted(true);
@@ -83,7 +85,7 @@ export default function TimeStatusCard() {
           {/* Left side */}
           <div className="flex flex-col gap-1">
             <p className="text-[13px] font-medium text-text-muted">
-              {getDayLabel(now, language)}, {formatDate(now)}
+              {getDayLabel(now, language as 'vi' | 'en')}, {formatDate(now)}
             </p>
             <div className="flex items-baseline gap-0.5">
               <span className="font-heading text-[40px] font-bold leading-none tracking-tight text-text-primary">
@@ -107,7 +109,7 @@ export default function TimeStatusCard() {
                     isCheckedIn ? 'text-emerald-600' : 'text-red-500'
                   }`}
                 >
-                  {isCheckedIn ? t('checkedIn') : t('notCheckedIn')}
+                  {isCheckedIn ? tCommon('checkedIn') : tCommon('notCheckedIn')}
                 </span>
               </div>
 
@@ -117,15 +119,15 @@ export default function TimeStatusCard() {
                 {activeStatus ? (
                   activeStatus.type === 'in-progress' ? (
                     <span className="text-text-secondary">
-                      {t("ongoing")}: <strong className="text-blue-500 font-bold">{activeStatus.session.subject_name}</strong>
+                      {tStudent("ongoing")}: <strong className="text-blue-500 font-bold">{activeStatus.session.subject_name}</strong>
                     </span>
                   ) : (
                     <span className="text-text-secondary">
-                      {t("next")}: <strong className="text-text-primary font-bold">{activeStatus.session.subject_name}</strong> {t("inTime")} <span className="text-blue-500 font-bold">{activeStatus.minutesUntil}{t("minutesShort")}</span>
+                      {tStudent("next")}: <strong className="text-text-primary font-bold">{activeStatus.session.subject_name}</strong> {tStudent("inTime")} <span className="text-blue-500 font-bold">{activeStatus.minutesUntil}{tStudent("minutesShort")}</span>
                     </span>
                   )
                 ) : (
-                  <span className="text-text-muted font-medium">{t("noMoreClasses")}</span>
+                  <span className="text-text-muted font-medium">{tStudent("noMoreClasses")}</span>
                 )}
               </div>
             </div>
@@ -150,7 +152,7 @@ export default function TimeStatusCard() {
                 <PiScanSmiley className="h-7 w-7 text-white" />
               </motion.div>
               <span className="text-[10px] font-semibold text-blue-600 leading-tight text-center max-w-[64px] truncate">
-                {t('checkin')}
+                {tCommon('checkin')}
               </span>
             </Link>
           ) : (

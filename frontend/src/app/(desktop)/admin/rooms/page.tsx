@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { PiPlus, PiMagnifyingGlass } from 'react-icons/pi';
 import { MOCK_ROOMS } from './_utils';
 import RoomsTable from './_components/RoomsTable';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 import AddRoomModal from './_components/AddRoomModal';
 
 export default function RoomsPage() {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Admin');
+  const language = useLocale();
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
 

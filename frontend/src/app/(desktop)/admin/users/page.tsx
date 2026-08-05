@@ -6,12 +6,12 @@ import { useEffect, useState } from 'react';
 import { useUserFilter, useUserPanel } from './_hooks';
 import UsersTable from './_components/UsersTable';
 import UserDetailPanel from './_components/UserDetailPanel';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import { MOCK_USERS } from './_utils';
 import AddUserModal from './_components/AddUserModal';
 
 export default function UsersPage() {
-  const { t } = useLanguage();
+  const t = useTranslations('Admin');
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const { search, setSearch, roleFilter, setRoleFilter, filtered } = useUserFilter();
   const {

@@ -13,6 +13,8 @@ import configuration from './config/configuration';
 import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { RedisModule } from './redis/redis.module';
+import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
+import * as path from 'path';
 
 @Module({
   imports: [
@@ -40,16 +42,26 @@ import { RedisModule } from './redis/redis.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        throttlers: [{
-          ttl: config.get<number>('throttle.ttl', 60_000),
-          limit: config.get<number>('throttle.limit', 100),
-        }],
+        throttlers: [
+          {
+            ttl: config.get<number>('throttle.ttl', 60_000),
+            limit: config.get<number>('throttle.limit', 100),
+          },
+        ],
       }),
     }),
     DatabaseModule,
     RedisModule,
     AttendanceModule,
     AuthModule,
+    I18nModule.forRoot({
+      fallbackLanguage: 'vi',
+      loaderOptions: {
+        path: path.join(__dirname, '..', 'i18n'),
+        watch: true,
+      },
+      resolvers: [new AcceptLanguageResolver()],
+    }),
   ],
   controllers: [AppController],
   providers: [
@@ -64,6 +76,3 @@ import { RedisModule } from './redis/redis.module';
   ],
 })
 export class AppModule {}
-
-
-

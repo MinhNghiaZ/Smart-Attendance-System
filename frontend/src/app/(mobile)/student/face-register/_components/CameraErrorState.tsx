@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import { PiCameraSlash, PiLock, PiArrowCounterClockwise, PiWarning, PiXCircle } from 'react-icons/pi';
 import { CameraErrorDetail } from '../../_utils/cameraErrors';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 interface CameraErrorStateProps {
   error: CameraErrorDetail;
@@ -11,7 +11,7 @@ interface CameraErrorStateProps {
 }
 
 export default function CameraErrorState({ error, onRetry }: CameraErrorStateProps) {
-  const { t } = useLanguage();
+  const t = useTranslations('Student');
 
   const getIcon = () => {
     switch (error.iconType) {

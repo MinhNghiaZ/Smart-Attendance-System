@@ -3,10 +3,11 @@
 import StatsGrid from './_components/StatsGrid';
 import ClassMonitorTable from './_components/ClassMonitorTable';
 import { STATS, ACTIVE_CLASSES } from './_utils';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 
 export default function AdminDashboard() {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Admin');
+  const language = useLocale();
 
   const formattedDate = new Date('2026-05-11').toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', {
     day: 'numeric',

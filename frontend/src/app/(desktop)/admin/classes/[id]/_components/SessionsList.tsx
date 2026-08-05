@@ -1,7 +1,7 @@
 "use client";
 import clsx from 'clsx';
 import type { ClassSession } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 
 import { PiCaretLeft, PiCaretRight } from 'react-icons/pi';
 
@@ -12,7 +12,7 @@ interface Props {
 }
 
 export default function SessionsList({ sessions, selectedSessionId, onSelectSession }: Props) {
-  const { language } = useLanguage();
+  const language = useLocale();
 
   const currentIndex = sessions.findIndex(s => s.sessionId === selectedSessionId);
   const currentSession = sessions[currentIndex] || sessions[0];

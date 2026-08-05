@@ -7,11 +7,11 @@ import FaceVerifyStep from './_components/FaceVerifyStep';
 import LocationVerifyStep from './_components/LocationVerifyStep';
 import SuccessResult from './_components/SuccessResult';
 import { useCheckin } from './_hooks';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import { MOCK_SESSION } from './_utils';
 
 export default function CheckinPage() {
-  const { t } = useLanguage();
+  const t = useTranslations('Common');
   const {
     currentStep,
     faceResult,

@@ -17,7 +17,7 @@ import { CameraPolyfill } from '../../../_utils/CameraPolyfill';
 import { checkForVirtualCamera, type VirtualCameraCheckResult } from '../../../_utils/VirtualCameraGuard';
 import { useFaceDetection } from '../_hooks/useFaceDetection';
 import toast from 'react-hot-toast';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useLocale } from 'next-intl';
 
 interface FaceVerifyStepProps {
   onVerify: () => void;
@@ -38,7 +38,8 @@ export default function FaceVerifyStep({
   isProcessing,
   result,
 }: FaceVerifyStepProps) {
-  const { t, language } = useLanguage();
+  const t = useTranslations('Student');
+  const language = useLocale();
   const isVerified = result?.verified === true;
   const isFailed = result !== null && result.verified === false;
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -92,13 +93,13 @@ export default function FaceVerifyStep({
             setIsCameraReady(true);
             setDetectionStatus(isModelLoaded ? 'scanning' : 'loading_model');
           }).catch(err => {
-            setCameraError(parseCameraError(err, language));
+            setCameraError(parseCameraError(err, language as 'vi' | 'en'));
             setDetectionStatus('idle');
           });
         };
       }
     } catch (err: any) {
-      setCameraError(parseCameraError(err, language));
+      setCameraError(parseCameraError(err, language as 'vi' | 'en'));
       setDetectionStatus('idle');
     }
   }, [isModelLoaded, language]);

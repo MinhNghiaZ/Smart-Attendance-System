@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { PiMapPin, PiCaretDown, PiCaretUp, PiDeviceMobile, PiCaretRight, PiAppleLogo, PiX } from 'react-icons/pi';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLocale } from 'next-intl';
 import Image from 'next/image';
 
 type Platform = 'android' | 'ios';
@@ -96,7 +96,7 @@ export default function LocationGuide() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activePlatform, setActivePlatform] = useState<Platform>('android');
   const [expandedStep, setExpandedStep] = useState<number | null>(0);
-  const { language } = useLanguage();
+  const language = useLocale();
 
   const steps = activePlatform === 'android' ? ANDROID_STEPS : IOS_STEPS;
 

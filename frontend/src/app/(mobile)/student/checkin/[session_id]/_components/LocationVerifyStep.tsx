@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { PiMapPin, PiNavigationArrow, PiSpinner, PiCheckCircle, PiWifiHigh } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import type { LocationResult } from '../_types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 interface LocationVerifyStepProps {
   onVerify: () => void;
@@ -19,7 +19,7 @@ export default function LocationVerifyStep({
 }: LocationVerifyStepProps) {
   const isVerified = result?.verified === true;
   const hasTriggered = useRef(false);
-  const { t } = useLanguage();
+  const t = useTranslations('Student');
 
   useEffect(() => {
     if (!hasTriggered.current && !result && !isProcessing) {
