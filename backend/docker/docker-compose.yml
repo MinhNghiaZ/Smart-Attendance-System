@@ -24,7 +24,7 @@ services:
     # The $$ escaping is required in docker-compose to output a literal $ for the shell inside the container.
     command: /bin/sh -c "redis-server --requirepass $$REDIS_PASSWORD"
     environment:
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - REDIS_PASSWORD=123456
     ports:
       # PRODUCTION NOTE: Remove this port binding before deploying.
       # Redis must NOT be accessible from the host network in production.
