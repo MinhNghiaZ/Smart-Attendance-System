@@ -59,9 +59,9 @@ Raw image → Face detection → Crop với scale=2.7 → Resize 80×80 → Norm
 
 #### Output
 ```python
-output = [real_score, fake_score]  # softmax probabilities, sum = 1.0
-# real_score > 0.5 → Live
-# fake_score > 0.5 → Spoof
+output = [fake_score, real_score]  # softmax probabilities, sum = 1.0
+# Index 0 (fake_score) > 0.5 → Spoof
+# Index 1 (real_score) > 0.5 → Live
 ```
 
 ### 1.3 Khả năng phát hiện

@@ -1,6 +1,6 @@
 """Pydantic response / request schemas."""
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 # ── Anti-Spoofing ─────────────────────────────
@@ -66,3 +66,20 @@ class PersonInfo(BaseModel):
 class PersonListResponse(BaseModel):
     total: int
     persons: list[PersonInfo]
+
+
+# ── Verify (canonical NestJS integration endpoint) ────────────────────────────
+
+class VerifyResponse(BaseModel):
+    """Response for POST /api/faces/verify.
+
+    Returned to NestJS after liveness check + ArcFace embedding extraction.
+    The embedding is a 512-dimensional float vector representing the face.
+    NestJS stores/compares this vector via pgvector (<=> Cosine distance).
+    """
+
+    is_real: bool = Field(description="True if liveness check passed (or FAS disabled)")
+    real_score: float = Field(description="Anti-spoof real-face probability [0.0, 1.0]")
+    fake_score: float = Field(description="Anti-spoof fake-face probability [0.0, 1.0]")
+    embedding: list[float] = Field(description="512-dimensional ArcFace embedding vector")
+    bbox: BBox = Field(description="Bounding box of the detected face")

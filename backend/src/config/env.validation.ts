@@ -55,6 +55,17 @@ class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   ALLOWED_ORIGIN: string;
+
+  // AI Service
+  @IsString()
+  @IsNotEmpty()
+  AI_SERVICE_URL: string;
+
+  @IsNumber()
+  @Min(500)
+  @Max(30000)
+  @IsOptional()
+  AI_SERVICE_TIMEOUT_MS?: number;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

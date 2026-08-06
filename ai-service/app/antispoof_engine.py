@@ -4,12 +4,15 @@ Anti-Spoofing Engine — singleton wrapper for MiniFASNetV2 ONNX model.
 Uses Silent-Face-Anti-Spoofing preprocessing:
   1. Crop face from full image with scale=2.7
   2. Resize → 80×80
-  3. Normalize: float32, (pixel - 127.5) / 128.0
+  3. Keep float32 on [0, 255] range — MiniFASNetV2 is trained WITHOUT
+     the (pixel - 127.5) / 128.0 normalization. Do NOT apply it.
   4. Transpose: HWC → CHW
   5. Add batch dim: [1, 3, 80, 80]
 
 Reference: https://github.com/yakhyo/face-anti-spoofing
 """
+
+from typing import cast
 
 import cv2
 import numpy as np
@@ -128,7 +131,9 @@ def _preprocess(image: np.ndarray, bbox: list[int]) -> np.ndarray:
 
 
 def _softmax(x: np.ndarray) -> np.ndarray:
-    """Numerically stable softmax."""
+    """Numerically stable softmax. Handles both rank-1 (N,) and rank-2 (B, N) tensors."""
+    if x.ndim == 1:
+        x = x[np.newaxis, :]  # (N,) → (1, N) to allow axis=1 ops
     e_x = np.exp(x - np.max(x, axis=1, keepdims=True))
     return e_x / np.sum(e_x, axis=1, keepdims=True)
 
@@ -158,13 +163,13 @@ def predict(img: np.ndarray, bbox: list[int]) -> dict:
     input_tensor = _preprocess(img, bbox)
 
     # Inference
-    raw_output = session.run([_output_name], {_input_name: input_tensor})[0]
+    raw_output = cast(np.ndarray, session.run([_output_name], {_input_name: input_tensor})[0])
 
     # Softmax → probabilities
     probs = _softmax(raw_output)[0]  # shape: (2,)
 
-    # Output convention for Silent-FAS: [fake_prob, real_prob]
-    # Index 0 = fake, Index 1 = real
+    # Output convention for Silent-FAS (MiniFASNetV2): [fake_prob, real_prob]
+    # Index 0 = fake (spoof), Index 1 = real (live)
     fake_score = float(probs[0])
     real_score = float(probs[1])
 

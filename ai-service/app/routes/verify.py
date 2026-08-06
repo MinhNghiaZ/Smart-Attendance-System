@@ -1,0 +1,95 @@
+"""Canonical face verification endpoint.
+
+POST /api/faces/verify
+  - Accepts a single face image (multipart/form-data).
+  - Runs anti-spoof liveness detection (MiniFASNetV2) if FAS_ENABLED.
+  - Extracts a 512-dimensional ArcFace embedding (InsightFace buffalo_l).
+  - Returns liveness result + embedding to the NestJS backend.
+  - Does NOT persist any data — fully stateless.
+
+HTTP Status Code Contract (enforced for single-retry-layer policy):
+  - 200 OK              : Liveness passed, embedding extracted successfully.
+  - 400 Bad Request     : Client/input validation failures — not retryable.
+                          error_code: NO_FACE_DETECTED | MULTIPLE_FACES_DETECTED
+  - 403 Forbidden       : Spoof detected — not retryable.
+                          error_code: SPOOF_DETECTED
+  - 422 Unprocessable   : FastAPI automatic schema validation failure.
+  - 500 Internal        : Transient server/infrastructure fault — retryable by BullMQ.
+"""
+
+from fastapi import APIRouter, File, HTTPException, UploadFile
+
+from app import antispoof_engine, config, face_engine
+from app.schemas import BBox, VerifyResponse
+
+router = APIRouter(prefix="/api/faces", tags=["faces"])
+
+
+@router.post("/verify", response_model=VerifyResponse, summary="Liveness + embedding extraction")
+async def verify_face(
+    file: UploadFile = File(..., description="Cropped 1:1 face image (JPEG/PNG)"),
+) -> VerifyResponse:
+    """Run liveness detection and extract a 512-dim ArcFace embedding.
+
+    Returns the embedding to NestJS for pgvector comparison.
+    Never stores anything to disk.
+    """
+    image_bytes = await file.read()
+
+    # ── 1. Detect faces ───────────────────────────────────────────────────────
+    img, faces = face_engine.detect_faces_with_image(image_bytes)
+
+    if not faces:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "No face detected in the image",
+                "error_code": "NO_FACE_DETECTED",
+            },
+        )
+
+    if len(faces) > 1:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "Multiple faces detected — exactly 1 required",
+                "error_code": "MULTIPLE_FACES_DETECTED",
+            },
+        )
+
+    best_face = faces[0]
+    b = best_face["bbox"]
+    bbox = BBox(x1=int(b[0]), y1=int(b[1]), x2=int(b[2]), y2=int(b[3]))
+
+    # ── 2. Anti-spoof liveness check ─────────────────────────────────────────
+    is_real = True
+    real_score = 1.0
+    fake_score = 0.0
+
+    if config.FAS_ENABLED:
+        result = antispoof_engine.predict(img, best_face["bbox"])
+        is_real = result["is_real"]
+        real_score = result["real_score"]
+        fake_score = result["fake_score"]
+
+        if not is_real:
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "message": "Spoof detected — fake face rejected",
+                    "error_code": "SPOOF_DETECTED",
+                    "real_score": round(real_score, 4),
+                    "fake_score": round(fake_score, 4),
+                },
+            )
+
+    # ── 3. Extract embedding (512-dim float vector) ───────────────────────────
+    embedding: list[float] = [float(v) for v in best_face["embedding"]]
+
+    return VerifyResponse(
+        is_real=is_real,
+        real_score=round(real_score, 4),
+        fake_score=round(fake_score, 4),
+        embedding=embedding,
+        bbox=bbox,
+    )

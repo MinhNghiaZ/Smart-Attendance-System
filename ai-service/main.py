@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import config, face_engine, embedding_store, antispoof_engine
 from app.routes.face import router as face_router
+from app.routes.verify import router as verify_router
 
 
 # ──────────────────────────────────────────────
@@ -54,6 +55,7 @@ app.add_middleware(
 
 # Routes
 app.include_router(face_router)
+app.include_router(verify_router)
 
 
 @app.get("/health")

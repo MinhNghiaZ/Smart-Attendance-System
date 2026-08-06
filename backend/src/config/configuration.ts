@@ -21,5 +21,9 @@ export default () => ({
     ttl: parseInt(process.env.THROTTLE_TTL_MS ?? '60000', 10),
     limit: parseInt(process.env.THROTTLE_LIMIT ?? '100', 10),
   },
+  aiService: {
+    baseUrl: process.env.AI_SERVICE_URL ?? 'http://localhost:8000',
+    timeoutMs: parseInt(process.env.AI_SERVICE_TIMEOUT_MS ?? '5000', 10),
+  },
 });
 

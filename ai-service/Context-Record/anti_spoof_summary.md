@@ -51,6 +51,15 @@ Tài liệu này tóm tắt toàn bộ quá trình nghiên cứu, phát triển,
    * *Sai lầm:* Sử dụng lát cắt `image[cy1:cy2, cx1:cx2]` khiến ảnh bị hụt đi 1 hàng và 1 cột pixel, đồng thời có nguy cơ méo tỷ lệ khuôn mặt.
    * *Khắc phục:* Đồng bộ chính xác với logic gốc của Silent-FAS bằng cách sử dụng lát cắt mở `image[cy1 : cy2 + 1, cx1 : cx2 + 1]`.
 
+3. **Lỗi Đảo Ngược Index Output (`[fake_prob, real_prob]`):**
+   * *Sai lầm:* Đảo nhầm `real_score = probs[0]` và `fake_score = probs[1]`.
+   * *Thực tế:* Quy ước output của mô hình MiniFASNet (Silent-FAS) là `[fake_prob, real_prob]` — trong đó **Index 0 = Fake (Spoof)** và **Index 1 = Real (Live)**. Việc gán nhầm làm cho ảnh thật nhận `real_score` cực thấp (~0.01-0.05) và bị chẩn đoán nhầm thành `SPOOF_DETECTED` cho 100% trường hợp.
+   * *Khắc phục:* Đảm bảo gán đúng `fake_score = float(probs[0])` và `real_score = float(probs[1])` trong `antispoof_engine.py`.
+
+4. **Quên Rebuild Container khi Cập Nhật Mã Nguồn Python (`--build`):**
+   * *Lưu ý:* `docker-compose.yml` chỉ mount volume chứa dữ liệu `./ai-service/data:/app/data` mà không mount hot-reload cho mã nguồn `./ai-service/app`.
+   * *Khắc phục:* Mọi thay đổi trong code Python (`verify.py`, `antispoof_engine.py`,...) bắt buộc phải khởi động lại container bằng `docker compose up --build ai-service` để Docker build lại image mới.
+
 ---
 
 ## 3. Trạng Thái Hiện Tại và Xác Minh

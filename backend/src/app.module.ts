@@ -5,6 +5,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AiClientModule } from './ai-client/ai-client.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
@@ -12,6 +13,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
 import configuration from './config/configuration';
 import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
+import { FaceRecognitionModule } from './face-recognition/face-recognition.module';
 import { RedisModule } from './redis/redis.module';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
 import * as path from 'path';
@@ -52,6 +54,8 @@ import * as path from 'path';
     }),
     DatabaseModule,
     RedisModule,
+    AiClientModule,
+    FaceRecognitionModule,
     AttendanceModule,
     AuthModule,
     I18nModule.forRoot({
