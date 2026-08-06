@@ -29,14 +29,14 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
       <div className="flex items-center gap-5">
         <button
           onClick={toggleSidebar}
-          className="text-text-muted hover:text-teal-600 transition-colors p-2.5 rounded-[14px] hover:bg-teal-50 focus:outline-none"
+          className="text-text-muted hover:text-amber-600 transition-colors p-2.5 rounded-[14px] hover:bg-amber-50 focus:outline-none"
         >
           <PiList size={24} />
         </button>
 
         {/* Search Bar */}
         <div className="relative hidden md:block">
-          <div className="flex items-center bg-surface-input rounded-2xl px-5 py-3 w-72 lg:w-96 transition-all duration-300 focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-teal-500/20 focus-within:shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-surface-border focus-within:border-teal-500/30">
+          <div className="flex items-center bg-surface-input rounded-2xl px-5 py-3 w-72 lg:w-96 transition-all duration-300 focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-amber-500/20 focus-within:shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-surface-border focus-within:border-amber-500/30">
             <PiMagnifyingGlass className="text-text-muted mr-3 flex-shrink-0" size={20} />
             <input
               type="text"
@@ -53,7 +53,7 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
         {/* Language Toggle */}
         <button
           onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
-          className="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] bg-surface-input hover:bg-teal-50 transition-colors overflow-hidden cursor-pointer"
+          className="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] bg-surface-input hover:bg-amber-50 transition-colors overflow-hidden cursor-pointer"
           title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
           aria-label="Đổi ngôn ngữ"
         >
@@ -67,7 +67,7 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
         {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
-          className="p-2.5 rounded-[14px] transition-colors hover:bg-teal-50 text-text-muted hover:text-teal-600 focus:outline-none"
+          className="p-2.5 rounded-[14px] transition-colors hover:bg-amber-50 text-text-muted hover:text-amber-600 focus:outline-none"
           title={theme === 'light' ? tAdmin("adminHeaderSwitchDark") : tAdmin("adminHeaderSwitchLight")}
         >
           {theme === 'light' ? <PiMoon size={22} /> : <PiSun size={22} />}
@@ -77,8 +77,8 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
 
         {/* Profile */}
         <div className="flex items-center gap-3 p-1.5 rounded-[18px] hover:bg-surface-card-hover transition-colors cursor-pointer border border-transparent hover:border-surface-border">
-          <div className="w-10 h-10 rounded-[14px] flex items-center justify-center text-white font-extrabold shadow-[0_4px_10px_rgba(20,184,166,0.3)]"
-               style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)' }}>
+          <div className="w-10 h-10 rounded-[14px] flex items-center justify-center text-white font-extrabold shadow-[0_4px_10px_rgba(245,158,11,0.3)]"
+               style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}>
             LC
           </div>
           <div className="hidden sm:block text-left mr-2">

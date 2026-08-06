@@ -51,7 +51,7 @@ export default function DisputesTable({ disputes, onViewDispute }: Props) {
                     </div>
                   </td>
                   <td className="px-5 py-4">
-                    <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-teal-500/10 text-teal-600 border border-teal-500/20">
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-600 border border-amber-500/20">
                       {dispute.classId}
                     </span>
                   </td>
@@ -62,7 +62,7 @@ export default function DisputesTable({ disputes, onViewDispute }: Props) {
                   <td className="px-5 py-4 max-w-[250px]">
                     <p className="text-xs text-text-secondary line-clamp-2">{dispute.reason}</p>
                     {dispute.evidenceUrl && (
-                      <span className="text-[10px] text-teal-600 font-semibold mt-0.5 inline-block">
+                      <span className="text-[10px] text-amber-600 font-semibold mt-0.5 inline-block">
                         📎 {language === 'vi' ? 'Có bằng chứng' : 'Has evidence'}
                       </span>
                     )}
@@ -87,7 +87,7 @@ export default function DisputesTable({ disputes, onViewDispute }: Props) {
                   <td className="px-5 py-4 text-right">
                     <button
                       onClick={() => onViewDispute(dispute)}
-                      className="p-2 rounded-xl text-text-muted hover:text-teal-600 hover:bg-teal-500/10 trans-all"
+                      className="p-2 rounded-xl text-text-muted hover:text-amber-600 hover:bg-amber-500/10 trans-all"
                       title={language === 'vi' ? 'Xem chi tiết' : 'View details'}
                     >
                       <PiEye size={16} />

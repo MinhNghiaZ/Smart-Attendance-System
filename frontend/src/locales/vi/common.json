@@ -138,7 +138,7 @@
     "searchRoomPlaceholder": "Tìm phòng học, tòa nhà...",
     "addRoom": "Thêm phòng",
     "building": "Tòa Nhà",
-    "gpsCoordinates: ": "Tọa Độ GPS",
+    "gpsCoordinates": "Tọa Độ GPS",
     "radius": "Bán Kính (m)",
     "subjectName": "Tên Môn",
     "credits": "Tín Chỉ",
@@ -151,7 +151,11 @@
     "subjectSingular": "môn học",
     "semesterSingular": "học kỳ",
     "subjects": "Môn học",
-    "semesters": "Học kỳ"
+    "semesters": "Học kỳ",
+    "history": "Lịch sử",
+    "cancel": "Hủy",
+    "add": "Thêm",
+    "save": "Lưu"
   },
   "Student": {
     "historyTitle": "Lịch sử điểm danh",

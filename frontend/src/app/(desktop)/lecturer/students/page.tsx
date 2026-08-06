@@ -37,7 +37,7 @@ export default function LecturerStudentsPage() {
         <button
           onClick={openModal}
           className="flex items-center gap-2 text-white px-5 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg"
-          style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)', boxShadow: '0 4px 15px rgba(13, 148, 136, 0.3)' }}
+          style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}
         >
           <PiPlus size={16} />
           {language === 'vi' ? 'Tạo tài khoản SV' : 'Create Student'}

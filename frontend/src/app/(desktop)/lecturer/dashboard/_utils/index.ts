@@ -2,7 +2,7 @@ import { PiUsers, PiGraduationCap, PiCheckCircle, PiClock } from 'react-icons/pi
 import type { LecturerStatCard, TodayClassItem } from '../_types';
 
 export const LECTURER_STATS: LecturerStatCard[] = [
-  { title: "Lớp Phụ Trách", value: "6", icon: PiGraduationCap, gradient: "linear-gradient(135deg, #0d9488, #0f766e)", shadowColor: "rgba(13, 148, 136, 0.3)" },
+  { title: "Lớp Phụ Trách", value: "6", icon: PiGraduationCap, gradient: "linear-gradient(135deg, #f59e0b, #d97706)", shadowColor: "rgba(245, 158, 11, 0.3)" },
   { title: "Sinh Viên", value: "186", icon: PiUsers, gradient: "linear-gradient(135deg, #3b82f6, #2563eb)", shadowColor: "rgba(59, 130, 246, 0.3)" },
   { title: "Tỷ lệ Chuyên Cần", value: "91%", icon: PiCheckCircle, gradient: "linear-gradient(135deg, #10b981, #059669)", shadowColor: "rgba(16, 185, 129, 0.3)" },
   { title: "Buổi Dạy Hôm Nay", value: "3", icon: PiClock, gradient: "linear-gradient(135deg, #f59e0b, #d97706)", shadowColor: "rgba(245, 158, 11, 0.3)" },

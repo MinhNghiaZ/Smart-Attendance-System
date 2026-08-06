@@ -50,7 +50,7 @@ export default function AttendanceReport({ sessions }: Props) {
         <div className="flex items-center gap-2 shrink-0">
           <button
             className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white trans-all hover:-translate-y-0.5 whitespace-nowrap"
-            style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)' }}>
+            style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}>
             Excel
           </button>
           <button

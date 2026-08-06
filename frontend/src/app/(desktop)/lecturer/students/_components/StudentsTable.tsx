@@ -13,7 +13,7 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
   const language = useLocale();
 
   const getAttendanceColor = (rate: number) => {
-    if (rate >= 90) return 'text-emerald-600';
+    if (rate >= 90) return 'text-amber-600';
     if (rate >= 80) return 'text-amber-600';
     return 'text-red-500';
   };
@@ -45,7 +45,7 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
                 <td className="px-5 py-3.5">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                         style={{ background: student.isActive ? 'linear-gradient(135deg, #0d9488, #0f766e)' : 'linear-gradient(135deg, #9ca3af, #6b7280)' }}>
+                         style={{ background: student.isActive ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #9ca3af, #6b7280)' }}>
                       {student.avatar}
                     </div>
                     <div>
@@ -55,7 +55,7 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
                   </div>
                 </td>
                 <td className="px-5 py-3.5">
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-teal-500/10 text-teal-600 border border-teal-500/20">
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-600 border border-amber-500/20">
                     {student.classId}
                   </span>
                 </td>
@@ -66,7 +66,7 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
                       {language === 'vi' ? 'Chờ xóa' : 'Pending delete'}
                     </span>
                   ) : student.faceRegistered ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/10 text-amber-600 border border-amber-500/20">
                       <PiCheckCircle size={10} />
                       {language === 'vi' ? 'Đã đăng ký' : 'Registered'}
                     </span>
@@ -87,7 +87,7 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
                         className="h-full rounded-full"
                         style={{
                           width: `${student.attendanceRate}%`,
-                          background: student.attendanceRate >= 90 ? '#10b981' : student.attendanceRate >= 80 ? '#f59e0b' : '#ef4444',
+                          background: student.attendanceRate >= 90 ? '#f59e0b' : student.attendanceRate >= 80 ? '#d97706' : '#ef4444',
                         }}
                       />
                     </div>
@@ -97,7 +97,7 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
                   <span className={clsx(
                     "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[10px] font-semibold whitespace-nowrap trans-all hover:-translate-y-0.5",
                     student.isActive
-                      ? "bg-emerald-600 text-white shadow-sm shadow-emerald-200/50"
+                      ? "bg-amber-500 text-white shadow-sm shadow-amber-200/50"
                       : "bg-slate-500 text-white shadow-sm shadow-slate-200/50"
                   )}>
                     {student.isActive && <span className="w-1.5 h-1.5 rounded-full bg-white/80 animate-pulse"></span>}
@@ -107,7 +107,7 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
                 <td className="px-5 py-3.5 text-right">
                   <button
                     onClick={() => onEditStudent(student)}
-                    className="p-2 rounded-xl text-text-muted hover:text-teal-600 hover:bg-teal-500/10 trans-all"
+                    className="p-2 rounded-xl text-text-muted hover:text-amber-600 hover:bg-amber-500/10 trans-all"
                     title={language === 'vi' ? 'Chỉnh sửa' : 'Edit'}
                   >
                     <PiPencilSimple size={16} />

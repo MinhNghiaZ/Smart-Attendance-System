@@ -13,13 +13,13 @@ export default function AssignedClassesTable({ classes }: Props) {
   const language = useLocale();
 
   const getAttendanceColor = (rate: number) => {
-    if (rate >= 90) return 'text-emerald-600';
+    if (rate >= 90) return 'text-amber-600';
     if (rate >= 80) return 'text-amber-600';
     return 'text-red-500';
   };
 
   const getAttendanceBg = (rate: number) => {
-    if (rate >= 90) return 'bg-emerald-500';
+    if (rate >= 90) return 'bg-amber-500';
     if (rate >= 80) return 'bg-amber-500';
     return 'bg-red-500';
   };
@@ -47,7 +47,7 @@ export default function AssignedClassesTable({ classes }: Props) {
                 idx < classes.length - 1 && "border-b border-surface-border/50"
               )}>
                 <td className="px-6 py-4">
-                  <span className="font-bold text-sm" style={{ color: '#0d9488' }}>{cls.id}</span>
+                  <span className="font-bold text-sm" style={{ color: '#f59e0b' }}>{cls.id}</span>
                 </td>
                 <td className="px-6 py-4">
                   <p className="text-sm font-semibold text-text-primary">{cls.name}</p>
@@ -92,7 +92,7 @@ export default function AssignedClassesTable({ classes }: Props) {
                   <span className={clsx(
                     "inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap trans-all hover:-translate-y-0.5",
                     cls.status === 'active'
-                      ? "bg-emerald-600 text-white shadow-sm shadow-emerald-200/50"
+                      ? "bg-amber-500 text-white shadow-sm shadow-amber-200/50"
                       : "bg-slate-500 text-white shadow-sm shadow-slate-200/50"
                   )}>
                     {cls.status === 'active' && <span className="w-1.5 h-1.5 rounded-full bg-white/80 mr-1.5 animate-pulse"></span>}
@@ -104,7 +104,7 @@ export default function AssignedClassesTable({ classes }: Props) {
                 <td className="px-6 py-4 text-right">
                   <Link
                     href={`/lecturer/classes/${cls.id}`}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold trans-all hover:gap-2 text-text-muted hover:text-teal-600"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold trans-all hover:gap-2 text-text-muted hover:text-amber-600"
                   >
                     {language === 'vi' ? 'Chi tiết' : 'Details'}
                     <PiCaretRight size={12} />

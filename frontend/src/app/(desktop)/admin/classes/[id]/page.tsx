@@ -28,7 +28,7 @@ export default function ClassDetailPage() {
             <PiCaretLeft size={20} />
           </Link>
           <div>
-            <h1 className="font-heading text-3xl font-extrabold text-text-primary tracking-tight">
+            <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">
               {t("classDetailTitle")} <span className="text-emerald-600">{classId}</span>
             </h1>
             <p className="text-text-muted font-medium text-[15px] mt-1">

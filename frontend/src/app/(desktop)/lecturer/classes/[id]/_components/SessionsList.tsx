@@ -39,7 +39,7 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
       <button
         onClick={handlePrev}
         disabled={currentIndex === 0}
-        className="p-1.5 rounded-lg text-text-muted hover:text-teal-600 hover:bg-teal-500/10 disabled:opacity-30 trans-all"
+        className="p-1.5 rounded-lg text-text-muted hover:text-amber-600 hover:bg-amber-500/10 disabled:opacity-30 trans-all"
       >
         <PiCaretLeft size={16} />
       </button>
@@ -58,7 +58,7 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
       <button
         onClick={handleNext}
         disabled={currentIndex === sessions.length - 1}
-        className="p-1.5 rounded-lg text-text-muted hover:text-teal-600 hover:bg-teal-500/10 disabled:opacity-30 trans-all"
+        className="p-1.5 rounded-lg text-text-muted hover:text-amber-600 hover:bg-amber-500/10 disabled:opacity-30 trans-all"
       >
         <PiCaretRight size={16} />
       </button>

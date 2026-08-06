@@ -40,7 +40,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
   };
 
   const getMethodColor = (method: SessionStudent['method']) => {
-    if (method === 'face_recognition') return 'bg-teal-500/10 text-teal-600 border-teal-500/20';
+    if (method === 'face_recognition') return 'bg-amber-500/10 text-amber-600 border-amber-500/20';
     if (method === 'manual') return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
     return 'bg-surface-input text-text-muted border-surface-border';
   };
@@ -50,19 +50,19 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
       {/* Table Header Bar */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-surface-border shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-500/15 flex items-center justify-center">
-            <PiUsers size={20} className="text-teal-600" />
+          <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-500/15 flex items-center justify-center">
+            <PiUsers size={20} className="text-amber-600" />
           </div>
           <div className="flex items-center gap-2.5">
             <h3 className="font-heading text-[16px] font-extrabold text-text-primary">
               {language === 'vi' ? 'Danh sách sinh viên' : 'Student Attendance'}
             </h3>
-            <span className="px-2.5 py-1 rounded-full text-[12px] font-bold bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400">
+            <span className="px-2.5 py-1 rounded-full text-[12px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
               {totalStudents} {language === 'vi' ? 'SV' : 'students'}
             </span>
           </div>
         </div>
-        <div className="flex items-center bg-surface-bg rounded-xl px-3 py-2 border border-surface-border trans-all focus-within:border-teal-400 focus-within:shadow-[0_0_0_3px_rgba(13,148,136,0.1)]">
+        <div className="flex items-center bg-surface-bg rounded-xl px-3 py-2 border border-surface-border trans-all focus-within:border-amber-400 focus-within:shadow-[0_0_0_3px_rgba(245,158,11,0.1)]">
           <PiMagnifyingGlass className="text-text-muted mr-2 shrink-0" size={16} />
           <input
             type="text"
@@ -93,7 +93,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
               const currentStatus = attendance[student.enrollmentId] || student.status;
               return (
                 <tr key={student.enrollmentId} className={clsx(
-                  "trans-color hover:bg-teal-50/50 dark:hover:bg-teal-500/5",
+                  "trans-color hover:bg-amber-50/50 dark:hover:bg-amber-500/5",
                   idx < filteredStudents.length - 1 && "border-b border-surface-border/40",
                   idx % 2 === 1 && "bg-surface-input/40"
                 )}>
@@ -106,7 +106,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-[14px] font-extrabold flex-shrink-0 shadow-md"
-                           style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)' }}>
+                           style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}>
                         {student.avatar}
                       </div>
                       <div>

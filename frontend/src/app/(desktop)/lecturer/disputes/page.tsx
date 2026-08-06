@@ -78,7 +78,7 @@ export default function LecturerDisputesPage() {
                   ? "text-white shadow-lg"
                   : "bg-surface-card border-surface-border text-text-muted hover:bg-surface-card-hover"
               )}
-              style={isActive ? { background: 'linear-gradient(135deg, #0d9488, #0f766e)', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(13, 148, 136, 0.25)' } : undefined}
+              style={isActive ? { background: 'linear-gradient(135deg, #f59e0b, #d97706)', borderColor: 'transparent', boxShadow: '0 4px 12px rgba(245, 158, 11, 0.25)' } : undefined}
             >
               <Icon size={16} />
               {tab.label}

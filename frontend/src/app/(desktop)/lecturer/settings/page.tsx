@@ -20,7 +20,7 @@ export default function LecturerSettingsPage() {
       {/* Account Info (Read-only) */}
       <div className="bg-surface-card rounded-2xl border border-surface-border p-6 trans-color animate-fade-in-up">
         <h2 className="font-heading text-lg font-bold text-text-primary mb-5 flex items-center gap-2">
-          <PiUser size={20} style={{ color: '#0d9488' }} />
+          <PiUser size={20} style={{ color: '#f59e0b' }} />
           {language === 'vi' ? 'Thông tin tài khoản' : 'Account Information'}
         </h2>
         <div className="space-y-4">
@@ -43,8 +43,8 @@ export default function LecturerSettingsPage() {
             <div>
               <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Vai trò' : 'Role'}</label>
               <div className="mt-1.5 px-4 py-3 rounded-2xl bg-surface-bg border border-surface-border text-sm font-medium flex items-center gap-2">
-                <PiShieldCheck size={14} style={{ color: '#0d9488' }} />
-                <span style={{ color: '#0d9488' }}>{language === 'vi' ? 'Giảng viên (Lecturer)' : 'Lecturer'}</span>
+                <PiShieldCheck size={14} style={{ color: '#f59e0b' }} />
+                <span style={{ color: '#f59e0b' }}>{language === 'vi' ? 'Giảng viên (Lecturer)' : 'Lecturer'}</span>
               </div>
             </div>
             <div>
@@ -60,7 +60,7 @@ export default function LecturerSettingsPage() {
       {/* Change Password */}
       <div className="bg-surface-card rounded-2xl border border-surface-border p-6 trans-color animate-fade-in-up">
         <h2 className="font-heading text-lg font-bold text-text-primary mb-5 flex items-center gap-2">
-          <PiLock size={20} style={{ color: '#0d9488' }} />
+          <PiLock size={20} style={{ color: '#f59e0b' }} />
           {language === 'vi' ? 'Đổi mật khẩu' : 'Change Password'}
         </h2>
         <div className="space-y-4">
@@ -71,7 +71,7 @@ export default function LecturerSettingsPage() {
             <input
               type="password"
               placeholder="••••••••"
-              className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500/20 trans-all"
+              className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
             />
           </div>
           <div>
@@ -81,7 +81,7 @@ export default function LecturerSettingsPage() {
             <input
               type="password"
               placeholder="••••••••"
-              className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500/20 trans-all"
+              className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
             />
           </div>
           <div>
@@ -91,12 +91,12 @@ export default function LecturerSettingsPage() {
             <input
               type="password"
               placeholder="••••••••"
-              className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500/20 trans-all"
+              className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
             />
           </div>
           <button
             className="w-full sm:w-auto px-6 py-3 rounded-2xl text-white text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg mt-2"
-            style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)', boxShadow: '0 4px 15px rgba(13, 148, 136, 0.3)' }}
+            style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}
           >
             {language === 'vi' ? 'Cập nhật mật khẩu' : 'Update Password'}
           </button>

@@ -38,7 +38,7 @@ export default function LecturerSidebar({ isOpen }: SidebarProps) {
       {/* Logo Area */}
       <div className="h-[76px] flex items-center justify-center border-b border-surface-border">
         <div className="flex items-center gap-3 overflow-hidden px-4 w-full">
-          <div className="w-[42px] h-[42px] flex-shrink-0 bg-teal-50 rounded-[14px] flex items-center justify-center font-extrabold text-xl text-teal-600 shadow-inner trans-all">
+          <div className="w-[42px] h-[42px] flex-shrink-0 bg-amber-50 rounded-[14px] flex items-center justify-center font-extrabold text-xl text-amber-600 shadow-inner trans-all">
             S
           </div>
           <div className={clsx(
@@ -67,15 +67,15 @@ export default function LecturerSidebar({ isOpen }: SidebarProps) {
                   className={clsx(
                     "flex items-center h-[52px] rounded-[16px] transition-all duration-300 ease-out group relative overflow-hidden mb-1",
                     isActive
-                      ? "text-white shadow-[0_8px_20px_rgba(20,184,166,0.3)] bg-gradient-to-br from-teal-500 to-teal-700"
-                      : "text-text-secondary hover:bg-surface-card-hover hover:text-teal-600"
+                      ? "text-white shadow-[0_8px_20px_rgba(245,158,11,0.3)] bg-gradient-to-br from-amber-500 to-amber-700"
+                      : "text-text-secondary hover:bg-surface-card-hover hover:text-amber-600"
                   )}
                   title={!isOpen ? t(item.nameKey) : undefined}
                 >
                   <div className="w-[52px] flex justify-center items-center flex-shrink-0">
                     <Icon size={22} className={clsx(
                       "transition-transform duration-300",
-                      isActive ? "text-white" : "text-text-muted group-hover:text-teal-600 group-hover:scale-110"
+                      isActive ? "text-white" : "text-text-muted group-hover:text-amber-600 group-hover:scale-110"
                     )} />
                   </div>
                   <span className={clsx(

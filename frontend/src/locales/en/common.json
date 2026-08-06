@@ -81,7 +81,7 @@
     "adminSidebarRooms": "Rooms & GPS",
     "adminSidebarSettings": "Settings",
     "adminDashboardTitle": "Dashboard",
-    "adminDashboardSubtitle: ": "Overview of today's attendance",
+    "adminDashboardSubtitle": "Overview of today's attendance",
     "adminDashboardExport": "Export Report",
     "adminDashboardWeekTrend": "compared to last week",
     "adminDashboardClassMonitor": "Class Monitor",
@@ -151,7 +151,11 @@
     "subjectSingular": "subject",
     "semesterSingular": "semester",
     "subjects": "Subjects",
-    "semesters": "Semesters"
+    "semesters": "Semesters",
+    "history": "History",
+    "cancel": "Cancel",
+    "add": "Add",
+    "save": "Save"
   },
   "Student": {
     "historyTitle": "Attendance History",

@@ -22,7 +22,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     const savedLang = localStorage.getItem('app_lang') as Language;
     
     const initialLang = cookieLang || savedLang || 'vi';
-    if (initialLang === 'vi' || initialLang === 'en') {
+    if ((initialLang === 'vi' || initialLang === 'en') && initialLang !== 'vi') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLanguageState(initialLang);
     }
   }, []);

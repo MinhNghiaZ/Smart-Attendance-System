@@ -23,12 +23,12 @@ export default function LecturerClassDetailPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 animate-fade-in-up">
         <div className="flex items-center gap-4">
-          <Link href="/lecturer/classes" className="p-2 rounded-xl bg-surface-card border border-surface-border hover:bg-surface-card-hover text-text-muted hover:text-teal-600 trans-color">
+          <Link href="/lecturer/classes" className="p-2 rounded-xl bg-surface-card border border-surface-border hover:bg-surface-card-hover text-text-muted hover:text-amber-600 trans-color">
             <PiCaretLeft size={20} />
           </Link>
           <div>
-            <h1 className="font-heading text-3xl font-extrabold text-text-primary tracking-tight">
-              {language === 'vi' ? 'Chi tiết lớp' : 'Class details'}: <span className="text-teal-600">{classId}</span>
+            <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">
+              {language === 'vi' ? 'Chi tiết lớp' : 'Class details'}: <span className="text-amber-600">{classId}</span>
             </h1>
             <p className="text-text-muted font-medium text-[15px] mt-1">
               {CLASS_INFO.name} • {CLASS_INFO.room} • {CLASS_INFO.schedule} • {CLASS_INFO.time}
@@ -36,7 +36,7 @@ export default function LecturerClassDetailPage() {
           </div>
         </div>
         <button className="flex items-center gap-2 text-white px-4 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
-                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)' }}>
+                style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}>
           <PiFloppyDisk size={18} />
           {language === 'vi' ? 'Lưu thay đổi' : 'Save changes'}
         </button>

@@ -48,7 +48,7 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
           {/* Student Info */}
           <div className="flex items-center gap-4 p-4 rounded-2xl bg-surface-bg border border-surface-border">
             <div className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold"
-                 style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)' }}>
+                 style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}>
               <PiUser size={22} />
             </div>
             <div>
@@ -115,7 +115,7 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
                   📷
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-teal-600">{language === 'vi' ? 'Ảnh chụp màn hình' : 'Screenshot'}</p>
+                  <p className="text-sm font-semibold text-amber-600">{language === 'vi' ? 'Ảnh chụp màn hình' : 'Screenshot'}</p>
                   <p className="text-[11px] text-text-muted">{language === 'vi' ? 'Nhấn để xem ảnh lớn' : 'Click to view full size'}</p>
                 </div>
               </div>
@@ -156,7 +156,7 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
             <button
               onClick={() => onApprove(dispute.id)}
               className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-white font-semibold text-sm trans-all hover:-translate-y-0.5 hover:shadow-lg"
-              style={{ background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)' }}
+              style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 12px rgba(245, 158, 11, 0.25)' }}
             >
               <PiCheckCircle size={18} />
               {language === 'vi' ? 'Phê duyệt' : 'Approve'}

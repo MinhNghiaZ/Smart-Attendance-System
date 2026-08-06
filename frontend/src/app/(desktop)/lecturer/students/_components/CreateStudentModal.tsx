@@ -40,7 +40,7 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
               <input
                 type="text"
                 placeholder={language === 'vi' ? 'VD: 21110001' : 'e.g. 21110001'}
-                className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500/20 trans-all"
+                className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
               />
             </div>
             <div>
@@ -50,7 +50,7 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
               <input
                 type="text"
                 placeholder={language === 'vi' ? 'VD: Nguyễn Văn An' : 'e.g. John Doe'}
-                className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500/20 trans-all"
+                className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
               />
             </div>
             <div>
@@ -58,7 +58,7 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
               <input
                 type="email"
                 placeholder={language === 'vi' ? 'VD: an.nv@eiu.edu.vn' : 'e.g. an.nv@eiu.edu.vn'}
-                className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500/20 trans-all"
+                className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
               />
             </div>
 
@@ -68,7 +68,7 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
                 {language === 'vi' ? 'Hoặc nhập từ Excel' : 'Or import from Excel'}
               </p>
               <button
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border-2 border-dashed border-surface-border text-text-muted hover:text-teal-600 hover:border-teal-500/30 hover:bg-teal-500/5 trans-all"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border-2 border-dashed border-surface-border text-text-muted hover:text-amber-600 hover:border-amber-500/30 hover:bg-amber-500/5 trans-all"
               >
                 <PiUploadSimple size={18} />
                 <span className="text-sm font-medium">
@@ -91,7 +91,7 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
             </button>
             <button
               className="flex-1 px-4 py-2.5 rounded-2xl text-white text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg"
-              style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)', boxShadow: '0 4px 12px rgba(13, 148, 136, 0.25)' }}
+              style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 12px rgba(245, 158, 11, 0.25)' }}
             >
               {language === 'vi' ? 'Tạo tài khoản' : 'Create Account'}
             </button>

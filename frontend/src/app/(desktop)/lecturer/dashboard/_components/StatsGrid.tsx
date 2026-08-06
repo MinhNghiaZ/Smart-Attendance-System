@@ -37,10 +37,10 @@ export default function StatsGrid({ stats }: Props) {
                 <h3 className="font-heading text-3xl font-bold">{stat.value}</h3>
               </div>
               <div className="w-12 h-12 rounded-xl bg-surface-input border border-surface-border flex items-center justify-center trans-all group-hover:scale-110">
-                <Icon size={24} className="text-text-secondary group-hover:text-teal-500" />
+                <Icon size={24} className="text-text-secondary group-hover:text-amber-500" />
               </div>
             </div>
-            <div className="relative z-10 flex items-center gap-1.5 mt-4 text-xs font-medium text-teal-500">
+            <div className="relative z-10 flex items-center gap-1.5 mt-4 text-xs font-medium text-amber-500">
               <PiTrendUp size={14} />
               <span>+8% <span className="text-text-muted font-normal">{language === 'vi' ? 'so với tuần trước' : 'vs last week'}</span></span>
             </div>

@@ -21,7 +21,7 @@ export default function TodayScheduleTable({ classes }: Props) {
   };
 
   const getStatusColor = (status: TodayClassItem['status']) => {
-    if (status === 'ongoing') return 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20';
+    if (status === 'ongoing') return 'bg-amber-500/10 text-amber-600 border-amber-500/20';
     if (status === 'upcoming') return 'bg-amber-500/10 text-amber-600 border-amber-500/20';
     return 'bg-gray-500/10 text-gray-500 border-gray-500/20';
   };
@@ -36,7 +36,7 @@ export default function TodayScheduleTable({ classes }: Props) {
         </div>
         <Link href="/lecturer/classes"
           className="flex items-center gap-1 text-sm font-semibold trans-all hover:gap-2"
-          style={{ color: '#0d9488' }}
+          style={{ color: '#f59e0b' }}
         >
           {tAdmin('adminDashboardViewAll')} <PiCaretRight size={14} />
         </Link>
@@ -63,7 +63,7 @@ export default function TodayScheduleTable({ classes }: Props) {
                 idx < classes.length - 1 && "border-b border-surface-border/50"
               )}>
                 <td className="px-6 py-4">
-                  <span className="font-bold text-sm" style={{ color: '#0d9488' }}>{cls.id}</span>
+                  <span className="font-bold text-sm" style={{ color: '#f59e0b' }}>{cls.id}</span>
                 </td>
                 <td className="px-6 py-4">
                   <p className="text-sm font-semibold text-text-primary">{cls.name}</p>
@@ -106,7 +106,7 @@ export default function TodayScheduleTable({ classes }: Props) {
                   <Link
                     href={`/lecturer/classes/${cls.id}`}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white trans-all hover:-translate-y-0.5 hover:shadow-lg"
-                    style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)', boxShadow: '0 4px 12px rgba(13, 148, 136, 0.25)' }}
+                    style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 12px rgba(245, 158, 11, 0.25)' }}
                   >
                     {language === 'vi' ? 'Điểm danh' : 'Attendance'}
                     <PiCaretRight size={12} />
