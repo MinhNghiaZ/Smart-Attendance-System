@@ -83,7 +83,11 @@ export class FaceRecognitionService {
     const resolved = Number.isFinite(value) ? value : DEFAULT_MIN_CONFIDENCE;
 
     // 3. Back-fill cache
-    await this.redis.set(CONFIG_CACHE_KEY, String(resolved), CONFIG_CACHE_TTL_SECONDS);
+    await this.redis.set(
+      CONFIG_CACHE_KEY,
+      String(resolved),
+      CONFIG_CACHE_TTL_SECONDS,
+    );
 
     return resolved;
   }
@@ -167,7 +171,10 @@ export class FaceRecognitionService {
    * @param embedding  512-dimensional ArcFace vector from the AI service.
    * @throws {Error}   If the studentId does not exist in student_profile.
    */
-  async registerStudentFace(studentId: string, embedding: number[]): Promise<void> {
+  async registerStudentFace(
+    studentId: string,
+    embedding: number[],
+  ): Promise<void> {
     const vectorStr = formatVectorForPg(embedding);
 
     this.logger.log(`Registering face embedding for student ${studentId}`);
@@ -179,7 +186,9 @@ export class FaceRecognitionService {
     `;
 
     if (affectedRows === 0) {
-      throw new Error(`student_profile row not found for student_id=${studentId}`);
+      throw new Error(
+        `student_profile row not found for student_id=${studentId}`,
+      );
     }
 
     this.logger.log(`Face embedding registered for student ${studentId}`);

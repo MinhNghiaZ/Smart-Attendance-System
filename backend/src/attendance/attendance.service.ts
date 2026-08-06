@@ -1,18 +1,33 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import { Queue } from 'bullmq';
-import { ATTENDANCE_QUEUE_NAME, ATTENDANCE_QUEUE_RETRY_ATTEMPTS, ATTENDANCE_QUEUE_RETRY_DELAY_MS, ATTENDANCE_SUBMIT_JOB_NAME } from './constants/attendance-queue.constants';
+import {
+  ATTENDANCE_QUEUE_NAME,
+  ATTENDANCE_QUEUE_RETRY_ATTEMPTS,
+  ATTENDANCE_QUEUE_RETRY_DELAY_MS,
+  ATTENDANCE_SUBMIT_JOB_NAME,
+} from './constants/attendance-queue.constants';
 import { SubmitAttendanceDto } from './dto/submit-attendance.dto';
-import type { AttendanceQueuedResponse, AttendanceSubmissionJobData, AttendanceSubmissionJobResult } from './types/attendance-job.types';
+import type {
+  AttendanceQueuedResponse,
+  AttendanceSubmissionJobData,
+  AttendanceSubmissionJobResult,
+} from './types/attendance-job.types';
 
 @Injectable()
 export class AttendanceService {
   constructor(
     @InjectQueue(ATTENDANCE_QUEUE_NAME)
-    private readonly attendanceQueue: Queue<AttendanceSubmissionJobData, AttendanceSubmissionJobResult>,
+    private readonly attendanceQueue: Queue<
+      AttendanceSubmissionJobData,
+      AttendanceSubmissionJobResult
+    >,
   ) {}
 
-  async enqueueCheckIn(studentId: string, dto: SubmitAttendanceDto): Promise<AttendanceQueuedResponse> {
+  async enqueueCheckIn(
+    studentId: string,
+    dto: SubmitAttendanceDto,
+  ): Promise<AttendanceQueuedResponse> {
     const jobId = `${studentId}:${dto.sessionId}`;
 
     const job = await this.attendanceQueue.add(

@@ -3,8 +3,14 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { AttendanceStatus, CheckInMethod } from '../generated/prisma/enums';
 import { PrismaService } from '../database/prisma.service';
-import { ATTENDANCE_QUEUE_NAME, ATTENDANCE_SUBMIT_JOB_NAME } from './constants/attendance-queue.constants';
-import type { AttendanceSubmissionJobData, AttendanceSubmissionJobResult } from './types/attendance-job.types';
+import {
+  ATTENDANCE_QUEUE_NAME,
+  ATTENDANCE_SUBMIT_JOB_NAME,
+} from './constants/attendance-queue.constants';
+import type {
+  AttendanceSubmissionJobData,
+  AttendanceSubmissionJobResult,
+} from './types/attendance-job.types';
 
 @Processor(ATTENDANCE_QUEUE_NAME)
 @Injectable()
@@ -15,7 +21,9 @@ export class AttendanceProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<AttendanceSubmissionJobData, AttendanceSubmissionJobResult>): Promise<AttendanceSubmissionJobResult> {
+  async process(
+    job: Job<AttendanceSubmissionJobData, AttendanceSubmissionJobResult>,
+  ): Promise<AttendanceSubmissionJobResult> {
     if (job.name !== ATTENDANCE_SUBMIT_JOB_NAME) {
       throw new NotFoundException(`Unsupported attendance job: ${job.name}`);
     }
@@ -49,7 +57,9 @@ export class AttendanceProcessor extends WorkerHost {
     });
 
     if (!enrollment) {
-      throw new NotFoundException(`Enrollment not found for student ${studentId}`);
+      throw new NotFoundException(
+        `Enrollment not found for student ${studentId}`,
+      );
     }
 
     const attendance = await this.prisma.attendance.upsert({
@@ -62,7 +72,7 @@ export class AttendanceProcessor extends WorkerHost {
       update: {
         updatedBy: submittedBy,
         note,
-        checkInMethod: checkInMethod as CheckInMethod,
+        checkInMethod: checkInMethod,
         status: AttendanceStatus.pending,
       },
       create: {
@@ -70,7 +80,7 @@ export class AttendanceProcessor extends WorkerHost {
         sessionId,
         updatedBy: submittedBy,
         note,
-        checkInMethod: checkInMethod as CheckInMethod,
+        checkInMethod: checkInMethod,
         status: AttendanceStatus.pending,
         checkedInAt: new Date(),
       },
@@ -80,7 +90,9 @@ export class AttendanceProcessor extends WorkerHost {
       },
     });
 
-    this.logger.log(`Attendance job ${job.id} processed for session ${sessionId}`);
+    this.logger.log(
+      `Attendance job ${job.id} processed for session ${sessionId}`,
+    );
 
     return {
       attendanceId: attendance.attendanceId,

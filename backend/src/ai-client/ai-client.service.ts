@@ -56,8 +56,14 @@ export class AiServiceClient {
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
   ) {
-    this.baseUrl = this.configService.get<string>('aiService.baseUrl', 'http://localhost:8000');
-    this.timeoutMs = this.configService.get<number>('aiService.timeoutMs', 5000);
+    this.baseUrl = this.configService.get<string>(
+      'aiService.baseUrl',
+      'http://localhost:8000',
+    );
+    this.timeoutMs = this.configService.get<number>(
+      'aiService.timeoutMs',
+      5000,
+    );
   }
 
   /**
@@ -109,7 +115,9 @@ export class AiServiceClient {
       // Narrow to AxiosError for structured HTTP error handling
       if (err instanceof AxiosError && err.response) {
         const status = err.response.status;
-        const detail = err.response.data?.detail as FastApiErrorDetail | undefined;
+        const detail = err.response.data?.detail as
+          | FastApiErrorDetail
+          | undefined;
         const errorCode = detail?.error_code ?? '';
 
         this.logger.warn(
@@ -130,12 +138,16 @@ export class AiServiceClient {
         }
 
         // ── 5xx — transient, allow BullMQ to retry ────────────────────────
-        this.logger.error(`AI service 5xx error (status=${status}) — marking retryable`);
+        this.logger.error(
+          `AI service 5xx error (status=${status}) — marking retryable`,
+        );
         throw new AiServiceUnavailableException(err);
       }
 
       // Network / timeout failures — also retryable
-      this.logger.error(`AI service network failure: ${(err as Error).message}`);
+      this.logger.error(
+        `AI service network failure: ${(err as Error).message}`,
+      );
       throw new AiServiceUnavailableException(err as Error);
     }
   }

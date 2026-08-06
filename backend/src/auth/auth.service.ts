@@ -35,12 +35,20 @@ export class AuthService {
   private async generateTokens(
     userId: string,
     roleName: string,
-  ): Promise<{ accessToken: string; refreshToken: string; atExp: number; rtExp: number }> {
+  ): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    atExp: number;
+    rtExp: number;
+  }> {
     const atJti = randomUUID();
     const rtJti = randomUUID();
     const now = Math.floor(Date.now() / 1000);
 
-    const atExpiresIn = this.configService.get<string>('jwt.accessExpiresIn', '15m') as StringValue;
+    const atExpiresIn = this.configService.get<string>(
+      'jwt.accessExpiresIn',
+      '15m',
+    ) as StringValue;
     const rtExpiresIn = this.configService.get<string>(
       'jwt.refreshExpiresIn',
       '7d',
@@ -53,11 +61,17 @@ export class AuthService {
           role: roleName as JwtPayload['role'],
           jti: atJti,
         } satisfies Omit<JwtPayload, 'iat' | 'exp'>,
-        { secret: this.configService.get<string>('jwt.secret'), expiresIn: atExpiresIn },
+        {
+          secret: this.configService.get<string>('jwt.secret'),
+          expiresIn: atExpiresIn,
+        },
       ),
       this.jwtService.signAsync(
         { sub: userId, jti: rtJti },
-        { secret: this.configService.get<string>('jwt.refreshSecret'), expiresIn: rtExpiresIn },
+        {
+          secret: this.configService.get<string>('jwt.refreshSecret'),
+          expiresIn: rtExpiresIn,
+        },
       ),
     ]);
 
@@ -88,8 +102,13 @@ export class AuthService {
    * protect against subdomain takeover attacks. Ensure the cookie Domain attribute is
    * not set (defaults to the exact origin hostname) when deploying across subdomains.
    */
-  private setAuthCookies(res: Response, accessToken: string, refreshToken: string): void {
-    const isProduction = this.configService.get<string>('NODE_ENV') === 'production';
+  private setAuthCookies(
+    res: Response,
+    accessToken: string,
+    refreshToken: string,
+  ): void {
+    const isProduction =
+      this.configService.get<string>('NODE_ENV') === 'production';
     const cookieBase = {
       httpOnly: true,
       secure: isProduction,
@@ -123,7 +142,11 @@ export class AuthService {
     ttlSeconds: number,
   ): Promise<void> {
     const fingerprint = createHash('sha256').update(refreshToken).digest('hex');
-    await this.redisService.set(`rt_fingerprint:${userId}`, fingerprint, ttlSeconds);
+    await this.redisService.set(
+      `rt_fingerprint:${userId}`,
+      fingerprint,
+      ttlSeconds,
+    );
   }
 
   // ─── Public Methods ───────────────────────────────────────────────────────
@@ -160,10 +183,16 @@ export class AuthService {
 
     // 5. Store RT fingerprint in Redis (fail-closed per OD-1 Option A).
     try {
-      await this.storeRefreshFingerprint(user.userId, refreshToken, 7 * 24 * 60 * 60);
+      await this.storeRefreshFingerprint(
+        user.userId,
+        refreshToken,
+        7 * 24 * 60 * 60,
+      );
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Redis unavailable during login for user ${user.userId}: ${message}`);
+      this.logger.error(
+        `Redis unavailable during login for user ${user.userId}: ${message}`,
+      );
       throw new ServiceUnavailableException(
         'Authentication service temporarily unavailable. Please try again.',
       );
@@ -173,10 +202,19 @@ export class AuthService {
     this.setAuthCookies(res, accessToken, refreshToken);
 
     // 7. Respond — token strings are never exposed in the response body.
-    res.json({ message: 'Login successful', userId: user.userId, role: user.role.roleName });
+    res.json({
+      message: 'Login successful',
+      userId: user.userId,
+      role: user.role.roleName,
+    });
   }
 
-  async logout(jti: string, exp: number, userId: string, res: Response): Promise<void> {
+  async logout(
+    jti: string,
+    exp: number,
+    userId: string,
+    res: Response,
+  ): Promise<void> {
     // 1. Blacklist the AT by its jti for its remaining lifetime.
     const ttl = Math.max(0, exp - Math.floor(Date.now() / 1000));
     if (ttl > 0) {
@@ -209,7 +247,10 @@ export class AuthService {
     // 1. Verify RT signature.
     let rtPayload: { sub: string; jti: string };
     try {
-      rtPayload = await this.jwtService.verifyAsync<{ sub: string; jti: string }>(refreshToken, {
+      rtPayload = await this.jwtService.verifyAsync<{
+        sub: string;
+        jti: string;
+      }>(refreshToken, {
         secret: this.configService.get<string>('jwt.refreshSecret'),
       });
     } catch {
@@ -219,14 +260,20 @@ export class AuthService {
     const { sub: userId } = rtPayload;
 
     // 2. Compute incoming RT fingerprint.
-    const incomingFingerprint = createHash('sha256').update(refreshToken).digest('hex');
+    const incomingFingerprint = createHash('sha256')
+      .update(refreshToken)
+      .digest('hex');
 
     // 3. Fetch stored fingerprint from Redis.
-    const storedFingerprint = await this.redisService.get(`rt_fingerprint:${userId}`);
+    const storedFingerprint = await this.redisService.get(
+      `rt_fingerprint:${userId}`,
+    );
 
     // 4. Fingerprint match — detects replay and expired sessions.
     if (!storedFingerprint || storedFingerprint !== incomingFingerprint) {
-      throw new UnauthorizedException('Refresh token reuse detected or session expired');
+      throw new UnauthorizedException(
+        'Refresh token reuse detected or session expired',
+      );
     }
 
     // 5. Verify user still exists and is active.
@@ -240,10 +287,8 @@ export class AuthService {
     }
 
     // 6. Generate new token pair (rotation).
-    const { accessToken: newAt, refreshToken: newRt } = await this.generateTokens(
-      user.userId,
-      user.role.roleName,
-    );
+    const { accessToken: newAt, refreshToken: newRt } =
+      await this.generateTokens(user.userId, user.role.roleName);
 
     // 7. Overwrite fingerprint with new RT.
     await this.storeRefreshFingerprint(user.userId, newRt, 7 * 24 * 60 * 60);
@@ -254,4 +299,3 @@ export class AuthService {
     res.json({ message: 'Token refreshed' });
   }
 }
-

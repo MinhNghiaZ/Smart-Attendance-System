@@ -48,7 +48,7 @@ export class JwtAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request>();
 
     // Step 3 — Cookie extraction.
-    const token = (request.cookies as Record<string, string | undefined>)['access_token'];
+    const token = request.cookies['access_token'];
     if (!token) {
       throw new UnauthorizedException('No token provided');
     }
@@ -65,7 +65,9 @@ export class JwtAuthGuard implements CanActivate {
 
     // Step 5 — Redis blacklist check.
     // Errors propagate intentionally — if Redis is unavailable the guard fails closed (401).
-    const isRevoked = await this.redisService.exists(`blacklist:${payload.jti}`);
+    const isRevoked = await this.redisService.exists(
+      `blacklist:${payload.jti}`,
+    );
     if (isRevoked) {
       throw new UnauthorizedException('Token has been revoked');
     }
@@ -81,4 +83,3 @@ export class JwtAuthGuard implements CanActivate {
     return true;
   }
 }
-

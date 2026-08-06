@@ -26,4 +26,3 @@ export default () => ({
     timeoutMs: parseInt(process.env.AI_SERVICE_TIMEOUT_MS ?? '5000', 10),
   },
 });
-

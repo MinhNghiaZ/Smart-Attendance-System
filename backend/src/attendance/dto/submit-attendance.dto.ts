@@ -1,4 +1,10 @@
-import { IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { CheckInMethod } from '../../generated/prisma/enums';
 import type { AttendanceCheckInMethod } from '../types/attendance-job.types';
 

@@ -15,6 +15,7 @@ import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { FaceRecognitionModule } from './face-recognition/face-recognition.module';
 import { RedisModule } from './redis/redis.module';
+import { NetworkModule } from './network/network.module';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
 import * as path from 'path';
 
@@ -33,7 +34,8 @@ import * as path from 'path';
         connection: {
           host: config.get<string>('redis.host', 'localhost'),
           port: config.get<number>('redis.port', 6379),
-          password: config.get<string | undefined>('redis.password') ?? undefined,
+          password:
+            config.get<string | undefined>('redis.password') ?? undefined,
         },
       }),
     }),
@@ -54,6 +56,7 @@ import * as path from 'path';
     }),
     DatabaseModule,
     RedisModule,
+    NetworkModule,
     AiClientModule,
     FaceRecognitionModule,
     AttendanceModule,

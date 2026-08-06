@@ -1,4 +1,12 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
@@ -17,7 +25,12 @@ export class AuthController {
    * This compensates for the deliberate 'Account is inactive' distinct error message (OD-3).
    */
   @Public()
-  @Throttle({ default: { limit: parseInt(process.env.THROTTLE_LOGIN_LIMIT ?? '5', 10), ttl: 60_000 } })
+  @Throttle({
+    default: {
+      limit: parseInt(process.env.THROTTLE_LOGIN_LIMIT ?? '5', 10),
+      ttl: 60_000,
+    },
+  })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -56,9 +69,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: false }) res: Response,
   ): Promise<void> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-    const refreshToken: string = (req.cookies as Record<string, string>)['refresh_token'] ?? '';
+    const refreshToken: string = req.cookies['refresh_token'] ?? '';
     await this.authService.refresh(refreshToken, res);
   }
 }
-

@@ -7,7 +7,10 @@ import { HttpException, HttpStatus } from '@nestjs/common';
  */
 export class NoFaceDetectedException extends HttpException {
   constructor() {
-    super('No face detected in the submitted image', HttpStatus.UNPROCESSABLE_ENTITY);
+    super(
+      'No face detected in the submitted image',
+      HttpStatus.UNPROCESSABLE_ENTITY,
+    );
   }
 }
 

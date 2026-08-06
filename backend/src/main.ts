@@ -22,7 +22,10 @@ async function bootstrap() {
 
   // CORS origin is read from ALLOWED_ORIGIN env var (validated at startup).
   const configService = app.get(ConfigService);
-  const allowedOrigin = configService.get<string>('cors.allowedOrigin', 'http://localhost:3000');
+  const allowedOrigin = configService.get<string>(
+    'cors.allowedOrigin',
+    'http://localhost:3000',
+  );
 
   app.enableCors({
     origin: [allowedOrigin],
@@ -33,5 +36,3 @@ async function bootstrap() {
   await app.listen(process.env.PORT ?? 3001);
 }
 bootstrap();
-
-

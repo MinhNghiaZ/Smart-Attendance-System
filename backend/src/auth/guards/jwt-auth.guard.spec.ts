@@ -167,7 +167,10 @@ describe('JwtAuthGuard', () => {
     jwtService.verifyAsync.mockResolvedValue(payload);
     redisService.exists.mockResolvedValue(false);
 
-    const request = { cookies: { access_token: 'good-token' }, user: undefined };
+    const request = {
+      cookies: { access_token: 'good-token' },
+      user: undefined,
+    };
     const ctx = {
       getType: () => 'http',
       getHandler: jest.fn(),

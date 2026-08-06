@@ -15,7 +15,7 @@ function makeEmbedding(seed = 0): number[] {
 
 const STUDENT_ID = 'aaaaaaaa-0000-7000-8000-000000000001';
 const MOCK_DISTANCE = 0.08; // cosine distance → similarity = 0.92 (above 0.85)
-const MOCK_DISTANCE_TOO_FAR = 0.20; // similarity = 0.80 (below 0.85)
+const MOCK_DISTANCE_TOO_FAR = 0.2; // similarity = 0.80 (below 0.85)
 
 // ── vector.utils tests ───────────────────────────────────────────────────────
 
@@ -63,7 +63,9 @@ describe('vector.utils', () => {
 
 describe('FaceRecognitionService', () => {
   let service: FaceRecognitionService;
-  let prisma: jest.Mocked<Pick<PrismaService, '$queryRaw' | '$executeRaw' | 'systemConfiguration'>>;
+  let prisma: jest.Mocked<
+    Pick<PrismaService, '$queryRaw' | '$executeRaw' | 'systemConfiguration'>
+  >;
   let redis: jest.Mocked<Pick<RedisService, 'get' | 'set'>>;
 
   const mockEmbedding = makeEmbedding();
@@ -91,8 +93,8 @@ describe('FaceRecognitionService', () => {
     }).compile();
 
     service = module.get(FaceRecognitionService);
-    prisma = module.get(PrismaService) as never;
-    redis = module.get(RedisService) as never;
+    prisma = module.get(PrismaService);
+    redis = module.get(RedisService);
   });
 
   // ── Threshold resolution ──────────────────────────────────────────────────
@@ -107,18 +109,28 @@ describe('FaceRecognitionService', () => {
     it('returns Redis cached value when present', async () => {
       (redis.get as jest.Mock).mockResolvedValue('0.80');
       const result = await service.resolveMinConfidence();
-      expect(result).toBe(0.80);
-      expect((prisma.systemConfiguration as jest.Mocked<typeof prisma.systemConfiguration>).findUnique).not.toHaveBeenCalled();
+      expect(result).toBe(0.8);
+      expect(
+        (
+          prisma.systemConfiguration as jest.Mocked<
+            typeof prisma.systemConfiguration
+          >
+        ).findUnique,
+      ).not.toHaveBeenCalled();
     });
 
     it('reads DB value and caches it on Redis miss', async () => {
       (redis.get as jest.Mock).mockResolvedValue(null);
       (
-        (prisma.systemConfiguration as jest.Mocked<typeof prisma.systemConfiguration>).findUnique as jest.Mock
+        (
+          prisma.systemConfiguration as jest.Mocked<
+            typeof prisma.systemConfiguration
+          >
+        ).findUnique as jest.Mock
       ).mockResolvedValue({ configValue: '0.90' });
 
       const result = await service.resolveMinConfidence();
-      expect(result).toBe(0.90);
+      expect(result).toBe(0.9);
       expect(redis.set).toHaveBeenCalledWith(
         'config:face_recognition.min_confidence',
         '0.9',
@@ -129,7 +141,11 @@ describe('FaceRecognitionService', () => {
     it('falls back to default 0.85 when DB has no config row', async () => {
       (redis.get as jest.Mock).mockResolvedValue(null);
       (
-        (prisma.systemConfiguration as jest.Mocked<typeof prisma.systemConfiguration>).findUnique as jest.Mock
+        (
+          prisma.systemConfiguration as jest.Mocked<
+            typeof prisma.systemConfiguration
+          >
+        ).findUnique as jest.Mock
       ).mockResolvedValue(null);
 
       const result = await service.resolveMinConfidence();
@@ -170,7 +186,7 @@ describe('FaceRecognitionService', () => {
 
       expect(result.isMatch).toBe(false);
       expect(result.failureReason).toBe('LOW_SIMILARITY');
-      expect(result.similarity).toBeCloseTo(0.80, 5);
+      expect(result.similarity).toBeCloseTo(0.8, 5);
     });
 
     it('returns isMatch=false with NOT_REGISTERED when no embedding row exists', async () => {
@@ -190,9 +206,13 @@ describe('FaceRecognitionService', () => {
       ]);
 
       // Override threshold to 0.80 → 0.82 >= 0.80 → should match
-      const result = await service.verifyStudentFace(STUDENT_ID, mockEmbedding, 0.80);
+      const result = await service.verifyStudentFace(
+        STUDENT_ID,
+        mockEmbedding,
+        0.8,
+      );
       expect(result.isMatch).toBe(true);
-      expect(result.minConfidenceThreshold).toBe(0.80);
+      expect(result.minConfidenceThreshold).toBe(0.8);
       expect(redis.get).not.toHaveBeenCalled();
     });
   });
@@ -202,15 +222,17 @@ describe('FaceRecognitionService', () => {
   describe('registerStudentFace', () => {
     it('calls $executeRaw and resolves when row is updated', async () => {
       (prisma.$executeRaw as jest.Mock).mockResolvedValue(1);
-      await expect(service.registerStudentFace(STUDENT_ID, mockEmbedding)).resolves.toBeUndefined();
+      await expect(
+        service.registerStudentFace(STUDENT_ID, mockEmbedding),
+      ).resolves.toBeUndefined();
       expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     });
 
     it('throws when no student_profile row exists (affectedRows=0)', async () => {
       (prisma.$executeRaw as jest.Mock).mockResolvedValue(0);
-      await expect(service.registerStudentFace(STUDENT_ID, mockEmbedding)).rejects.toThrow(
-        'student_profile row not found',
-      );
+      await expect(
+        service.registerStudentFace(STUDENT_ID, mockEmbedding),
+      ).rejects.toThrow('student_profile row not found');
     });
 
     it('throws when embedding has wrong dimension', async () => {

@@ -30,7 +30,10 @@ import { RolesGuard } from './guards/roles.guard';
         signOptions: {
           // ConfigService returns string; cast is safe — values are validated as
           // duration strings by EnvironmentVariables in env.validation.ts.
-          expiresIn: configService.get<string>('jwt.accessExpiresIn', '15m') as StringValue,
+          expiresIn: configService.get<string>(
+            'jwt.accessExpiresIn',
+            '15m',
+          ) as StringValue,
         },
         global: true,
       }),
@@ -41,4 +44,3 @@ import { RolesGuard } from './guards/roles.guard';
   exports: [JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}
-

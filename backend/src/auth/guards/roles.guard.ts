@@ -15,10 +15,9 @@ export class RolesGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     // Step 1 — Read roles metadata from the handler or its parent class.
-    const requiredRoles = this.reflector.getAllAndOverride<Array<'admin' | 'lecturer' | 'student'>>(
-      ROLES_KEY,
-      [context.getHandler(), context.getClass()],
-    );
+    const requiredRoles = this.reflector.getAllAndOverride<
+      Array<'admin' | 'lecturer' | 'student'>
+    >(ROLES_KEY, [context.getHandler(), context.getClass()]);
 
     // Step 2 — No @Roles() present: pass through.
     // Routes decorated only with @Public() have already returned in JwtAuthGuard.
@@ -39,4 +38,3 @@ export class RolesGuard implements CanActivate {
     throw new ForbiddenException('Insufficient role');
   }
 }
-

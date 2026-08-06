@@ -62,17 +62,23 @@ describe('Route Audit (E2E) — fail-closed policy', () => {
   });
 
   it('POST /auth/login (@Public): should return 400 without body (validation)', async () => {
-    const res = await supertest(app.getHttpServer()).post('/auth/login').send({});
+    const res = await supertest(app.getHttpServer())
+      .post('/auth/login')
+      .send({});
     expect(res.status).toBe(400);
   });
 
   it('POST /auth/refresh (@Public): should return 401 without cookie', async () => {
-    const res = await supertest(app.getHttpServer()).post('/auth/refresh').send();
+    const res = await supertest(app.getHttpServer())
+      .post('/auth/refresh')
+      .send();
     expect(res.status).toBe(401);
   });
 
   it('POST /auth/logout (@Roles): should return 401 without a token', async () => {
-    const res = await supertest(app.getHttpServer()).post('/auth/logout').send();
+    const res = await supertest(app.getHttpServer())
+      .post('/auth/logout')
+      .send();
     expect(res.status).toBe(401);
   });
 
@@ -96,7 +102,9 @@ describe('Route Audit (E2E) — fail-closed policy', () => {
     const router = expressApp._events?.request?._router;
 
     if (!router?.stack) {
-      console.warn('Could not introspect router stack — skipping exhaustive route audit.');
+      console.warn(
+        'Could not introspect router stack — skipping exhaustive route audit.',
+      );
       return;
     }
 
@@ -113,18 +121,35 @@ describe('Route Audit (E2E) — fail-closed policy', () => {
     const unprotectedRoutes: string[] = [];
 
     for (const { method, path } of routes) {
-      if (PUBLIC_200_ROUTES.some((r) => r.method === method && r.path === path)) continue;
-      if (PUBLIC_NON_AUTH_ROUTES.some((r) => r.method === method && r.path === path)) continue;
+      if (PUBLIC_200_ROUTES.some((r) => r.method === method && r.path === path))
+        continue;
+      if (
+        PUBLIC_NON_AUTH_ROUTES.some(
+          (r) => r.method === method && r.path === path,
+        )
+      )
+        continue;
 
       // Fire an unauthenticated request — must NOT return 2xx.
       let res: supertest.Response;
       switch (method) {
-        case 'GET':    res = await agent.get(path); break;
-        case 'POST':   res = await agent.post(path); break;
-        case 'PUT':    res = await agent.put(path); break;
-        case 'PATCH':  res = await agent.patch(path); break;
-        case 'DELETE': res = await agent.delete(path); break;
-        default:       continue;
+        case 'GET':
+          res = await agent.get(path);
+          break;
+        case 'POST':
+          res = await agent.post(path);
+          break;
+        case 'PUT':
+          res = await agent.put(path);
+          break;
+        case 'PATCH':
+          res = await agent.patch(path);
+          break;
+        case 'DELETE':
+          res = await agent.delete(path);
+          break;
+        default:
+          continue;
       }
 
       if (res.status >= 200 && res.status < 300) {

@@ -68,7 +68,9 @@ class EnvironmentVariables {
   AI_SERVICE_TIMEOUT_MS?: number;
 }
 
-export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {
+export function validateEnv(
+  config: Record<string, unknown>,
+): EnvironmentVariables {
   const validated = plainToInstance(EnvironmentVariables, config, {
     enableImplicitConversion: true,
   });
@@ -85,4 +87,3 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
 
   return validated;
 }
-

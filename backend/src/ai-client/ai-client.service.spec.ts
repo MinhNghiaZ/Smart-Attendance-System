@@ -23,7 +23,10 @@ function mockResponse<T>(data: T, status = 200): AxiosResponse<T> {
 }
 
 /** Build a minimal AxiosError mock with a JSON response body. */
-function mockAxiosError(status: number, detail: Record<string, unknown>): AxiosError {
+function mockAxiosError(
+  status: number,
+  detail: Record<string, unknown>,
+): AxiosError {
   const error = new AxiosError('Request failed');
   error.response = {
     data: { detail },
@@ -74,12 +77,17 @@ describe('AiServiceClient', () => {
     httpService = module.get(HttpService);
   });
 
-  const fakeRequest = { imageBuffer: Buffer.from('fake-image'), filename: 'test.jpg' };
+  const fakeRequest = {
+    imageBuffer: Buffer.from('fake-image'),
+    filename: 'test.jpg',
+  };
 
   // ── Happy path ─────────────────────────────────────────────────────────────
 
   it('returns camelCase VerifyFaceResponse on HTTP 200', async () => {
-    (httpService.post as jest.Mock).mockReturnValue(of(mockResponse(SUCCESSFUL_PAYLOAD)));
+    (httpService.post as jest.Mock).mockReturnValue(
+      of(mockResponse(SUCCESSFUL_PAYLOAD)),
+    );
 
     const result = await service.verifyFace(fakeRequest);
 
@@ -96,20 +104,30 @@ describe('AiServiceClient', () => {
     (httpService.post as jest.Mock).mockReturnValue(
       throwError(() => mockAxiosError(400, { error_code: 'NO_FACE_DETECTED' })),
     );
-    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(NoFaceDetectedException);
+    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
+      NoFaceDetectedException,
+    );
   });
 
   it('throws MultipleFacesDetectedException on HTTP 400 / MULTIPLE_FACES_DETECTED', async () => {
     (httpService.post as jest.Mock).mockReturnValue(
-      throwError(() => mockAxiosError(400, { error_code: 'MULTIPLE_FACES_DETECTED' })),
+      throwError(() =>
+        mockAxiosError(400, { error_code: 'MULTIPLE_FACES_DETECTED' }),
+      ),
     );
-    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(MultipleFacesDetectedException);
+    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
+      MultipleFacesDetectedException,
+    );
   });
 
   it('throws LivenessFailedException on HTTP 403 / SPOOF_DETECTED', async () => {
     (httpService.post as jest.Mock).mockReturnValue(
       throwError(() =>
-        mockAxiosError(403, { error_code: 'SPOOF_DETECTED', real_score: 0.12, fake_score: 0.88 }),
+        mockAxiosError(403, {
+          error_code: 'SPOOF_DETECTED',
+          real_score: 0.12,
+          fake_score: 0.88,
+        }),
       ),
     );
     const err = await service.verifyFace(fakeRequest).catch((e) => e);
@@ -121,22 +139,32 @@ describe('AiServiceClient', () => {
 
   it('throws AiServiceUnavailableException on HTTP 500', async () => {
     (httpService.post as jest.Mock).mockReturnValue(
-      throwError(() => mockAxiosError(500, { message: 'Internal server error' })),
+      throwError(() =>
+        mockAxiosError(500, { message: 'Internal server error' }),
+      ),
     );
-    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(AiServiceUnavailableException);
+    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
+      AiServiceUnavailableException,
+    );
   });
 
   it('throws AiServiceUnavailableException on network timeout (no response)', async () => {
     const timeoutError = new AxiosError('timeout of 5000ms exceeded');
     // Simulate ECONNABORTED — no response property
-    (httpService.post as jest.Mock).mockReturnValue(throwError(() => timeoutError));
-    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(AiServiceUnavailableException);
+    (httpService.post as jest.Mock).mockReturnValue(
+      throwError(() => timeoutError),
+    );
+    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
+      AiServiceUnavailableException,
+    );
   });
 
   // ── Single-attempt verification ─────────────────────────────────────────────
 
   it('calls the AI service exactly once per verifyFace() invocation', async () => {
-    (httpService.post as jest.Mock).mockReturnValue(of(mockResponse(SUCCESSFUL_PAYLOAD)));
+    (httpService.post as jest.Mock).mockReturnValue(
+      of(mockResponse(SUCCESSFUL_PAYLOAD)),
+    );
     await service.verifyFace(fakeRequest);
     expect(httpService.post).toHaveBeenCalledTimes(1);
   });

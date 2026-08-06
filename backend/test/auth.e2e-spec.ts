@@ -19,10 +19,18 @@ import { CustomValidationPipe } from '../src/common/pipes/validation.pipe';
 const VALID_CREDENTIALS = { username: 'admin', password: 'SeedPass@2025' };
 
 /** Extract a named cookie value from a supertest response. */
-function extractCookie(res: supertest.Response, name: string): string | undefined {
-  const setCookieHeader = res.headers['set-cookie'] as string[] | string | undefined;
+function extractCookie(
+  res: supertest.Response,
+  name: string,
+): string | undefined {
+  const setCookieHeader = res.headers['set-cookie'] as
+    | string[]
+    | string
+    | undefined;
   if (!setCookieHeader) return undefined;
-  const cookies = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader];
+  const cookies = Array.isArray(setCookieHeader)
+    ? setCookieHeader
+    : [setCookieHeader];
   const match = cookies.find((c) => c.startsWith(`${name}=`));
   if (!match) return undefined;
   return match.split(';')[0].split('=').slice(1).join('=');
@@ -43,7 +51,11 @@ describe('Auth Flows (E2E)', () => {
     // does not block sequential login calls during the E2E suite.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const IORedis = require('ioredis') as typeof import('ioredis');
-    const redisClient = new IORedis.default({ host: 'localhost', port: 6379, lazyConnect: true });
+    const redisClient = new IORedis.default({
+      host: 'localhost',
+      port: 6379,
+      lazyConnect: true,
+    });
     await redisClient.connect();
     await redisClient.flushdb();
     await redisClient.quit();
@@ -95,7 +107,10 @@ describe('Auth Flows (E2E)', () => {
       const body = res.body as Record<string, unknown>;
       expect(body).not.toHaveProperty('accessToken');
       expect(body).not.toHaveProperty('refreshToken');
-      expect(body).toMatchObject({ message: 'Login successful', role: 'admin' });
+      expect(body).toMatchObject({
+        message: 'Login successful',
+        role: 'admin',
+      });
     });
   });
 
@@ -114,7 +129,9 @@ describe('Auth Flows (E2E)', () => {
         .post('/auth/logout')
         .set('Cookie', cookieHeader([['access_token', at]]));
       expect(logoutRes.status).toBe(200);
-      expect((logoutRes.body as Record<string, unknown>).message).toBe('Logged out successfully');
+      expect((logoutRes.body as Record<string, unknown>).message).toBe(
+        'Logged out successfully',
+      );
 
       // 3. Attempt to use the same (now-blacklisted) AT
       const reuseRes = await server
@@ -147,7 +164,9 @@ describe('Auth Flows (E2E)', () => {
         .post('/auth/refresh')
         .set('Cookie', cookieHeader([['refresh_token', rt]]));
       expect(refreshRes.status).toBe(200);
-      expect((refreshRes.body as Record<string, unknown>).message).toBe('Token refreshed');
+      expect((refreshRes.body as Record<string, unknown>).message).toBe(
+        'Token refreshed',
+      );
 
       // New cookies must be issued
       const newAt = extractCookie(refreshRes, 'access_token');
@@ -158,7 +177,10 @@ describe('Auth Flows (E2E)', () => {
 
     it('replay of old RT after rotation: returns 401 reuse detected', async () => {
       // Use a separate seed user to avoid fingerprint conflicts with other tests.
-      const lecCredentials = { username: 'lec_nguyen', password: 'SeedPass@2025' };
+      const lecCredentials = {
+        username: 'lec_nguyen',
+        password: 'SeedPass@2025',
+      };
 
       // 1. Login as lecturer
       const loginRes = await server.post('/auth/login').send(lecCredentials);

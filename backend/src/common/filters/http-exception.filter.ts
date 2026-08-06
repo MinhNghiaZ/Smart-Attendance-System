@@ -14,9 +14,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const i18n = I18nContext.current();
-    
+
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
-    let message = i18n ? i18n.t('messages.Common.error') : 'Máy chủ gặp sự cố. Vui lòng thử lại sau.';
+    let message = i18n
+      ? i18n.t('messages.Common.error')
+      : 'Máy chủ gặp sự cố. Vui lòng thử lại sau.';
     let code = 'SERVER_ERROR';
     let details: any = undefined;
 
@@ -25,20 +27,36 @@ export class HttpExceptionFilter implements ExceptionFilter {
       const exceptionResponse = exception.getResponse();
 
       if (typeof exceptionResponse === 'string') {
-        message = i18n ? i18n.t(`messages.auth.${exceptionResponse}`, { defaultValue: exceptionResponse as any }) : exceptionResponse;
-      } else if (typeof exceptionResponse === 'object' && exceptionResponse !== null) {
+        message = i18n
+          ? i18n.t(`messages.auth.${exceptionResponse}`, {
+              defaultValue: exceptionResponse as any,
+            })
+          : exceptionResponse;
+      } else if (
+        typeof exceptionResponse === 'object' &&
+        exceptionResponse !== null
+      ) {
         const resObj = exceptionResponse as any;
         const rawMessage = resObj.message || message;
-        message = i18n ? i18n.t(`messages.auth.${rawMessage}`, { defaultValue: rawMessage as any }) : rawMessage;
+        message = i18n
+          ? i18n.t(`messages.auth.${rawMessage}`, {
+              defaultValue: rawMessage,
+            })
+          : rawMessage;
         code = resObj.code || this.mapStatusToErrorCode(status);
-        details = resObj.details || (resObj.message !== message ? resObj : undefined);
+        details =
+          resObj.details || (resObj.message !== message ? resObj : undefined);
       }
     } else {
       console.error('Unhandled server exception:', exception);
     }
 
     if (code === 'VALIDATION_ERROR') {
-      message = i18n ? i18n.t('messages.validation.INVALID_DATA', { defaultValue: 'Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.' as any }) : message;
+      message = i18n
+        ? i18n.t('messages.validation.INVALID_DATA', {
+            defaultValue: 'Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.' as any,
+          })
+        : message;
     }
 
     response.status(status).json({

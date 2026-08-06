@@ -9,7 +9,8 @@ export class CustomValidationPipe extends ValidationPipe {
       exceptionFactory: (errors) => {
         const formattedErrors = errors.map((err) => ({
           field: err.property,
-          message: Object.values(err.constraints || {})[0] || 'Dữ liệu không hợp lệ.',
+          message:
+            Object.values(err.constraints || {})[0] || 'Dữ liệu không hợp lệ.',
         }));
         return new BadRequestException({
           code: 'VALIDATION_ERROR',

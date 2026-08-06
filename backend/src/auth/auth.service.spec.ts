@@ -76,16 +76,18 @@ describe('AuthService', () => {
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn().mockImplementation((key: string, fallback?: string) => {
-              const map: Record<string, string> = {
-                'jwt.secret': 'test-access-secret-min-32-chars-aaaa',
-                'jwt.refreshSecret': 'test-refresh-secret-min-32-chars-bbbb',
-                'jwt.accessExpiresIn': '15m',
-                'jwt.refreshExpiresIn': '7d',
-                NODE_ENV: 'test',
-              };
-              return map[key] ?? fallback ?? null;
-            }),
+            get: jest
+              .fn()
+              .mockImplementation((key: string, fallback?: string) => {
+                const map: Record<string, string> = {
+                  'jwt.secret': 'test-access-secret-min-32-chars-aaaa',
+                  'jwt.refreshSecret': 'test-refresh-secret-min-32-chars-bbbb',
+                  'jwt.accessExpiresIn': '15m',
+                  'jwt.refreshExpiresIn': '7d',
+                  NODE_ENV: 'test',
+                };
+                return map[key] ?? fallback ?? null;
+              }),
           },
         },
       ],
@@ -134,7 +136,10 @@ describe('AuthService', () => {
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
       const res = buildRes();
 
-      await service.login({ username: 'admin', password: 'SeedPass@2025' }, res);
+      await service.login(
+        { username: 'admin', password: 'SeedPass@2025' },
+        res,
+      );
 
       expect(redis.set).toHaveBeenCalledWith(
         expect.stringContaining('rt_fingerprint:'),
@@ -146,7 +151,10 @@ describe('AuthService', () => {
         expect.objectContaining({ message: 'Login successful', role: 'admin' }),
       );
       // Token strings must NOT appear in the body
-      const body = (res.json as jest.Mock).mock.calls[0][0] as Record<string, unknown>;
+      const body = (res.json as jest.Mock).mock.calls[0][0] as Record<
+        string,
+        unknown
+      >;
       expect(body).not.toHaveProperty('accessToken');
       expect(body).not.toHaveProperty('refreshToken');
     });
@@ -181,7 +189,9 @@ describe('AuthService', () => {
       );
       expect(redis.del).toHaveBeenCalledWith('rt_fingerprint:user-uuid-1');
       expect(res.clearCookie).toHaveBeenCalledTimes(2);
-      expect(res.json).toHaveBeenCalledWith({ message: 'Logged out successfully' });
+      expect(res.json).toHaveBeenCalledWith({
+        message: 'Logged out successfully',
+      });
     });
 
     it('already-expired AT: skips blacklist SET (TTL would be 0), still deletes fingerprint', async () => {
@@ -224,7 +234,9 @@ describe('AuthService', () => {
       redis.get.mockResolvedValue('different-fingerprint');
       const res = buildRes();
       await expect(service.refresh('some-valid-rt', res)).rejects.toThrow(
-        new UnauthorizedException('Refresh token reuse detected or session expired'),
+        new UnauthorizedException(
+          'Refresh token reuse detected or session expired',
+        ),
       );
     });
 
@@ -235,7 +247,9 @@ describe('AuthService', () => {
       redis.get.mockResolvedValue(null);
       const res = buildRes();
       await expect(service.refresh('some-valid-rt', res)).rejects.toThrow(
-        new UnauthorizedException('Refresh token reuse detected or session expired'),
+        new UnauthorizedException(
+          'Refresh token reuse detected or session expired',
+        ),
       );
     });
 
