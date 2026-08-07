@@ -21,13 +21,13 @@ export default function StatsGrid({ stats }: Props) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex items-center gap-2">
       {stats.map((stat, idx) => {
         const Icon = stat.icon;
         return (
           <div key={idx}
             className={clsx(
-              "flex items-center gap-3 bg-surface-card border border-surface-border rounded-xl px-3.5 py-2 trans-all hover:-translate-y-0.5 hover:shadow-md hover:border-accent/30 cursor-default group animate-fade-in-up shadow-sm h-[52px]",
+              "flex items-center gap-2 bg-surface-card border border-surface-border rounded-xl px-2.5 py-1.5 shrink-0 trans-all hover:-translate-y-0.5 hover:shadow-md hover:border-accent/30 cursor-default group animate-fade-in-up shadow-sm h-[48px]",
               `stagger-${idx + 1}`
             )}
           >
