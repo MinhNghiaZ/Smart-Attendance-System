@@ -20,29 +20,27 @@ export default function StatsGrid({ stats }: Props) {
   };
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+    <div className="flex flex-wrap items-center gap-3">
       {stats.map((stat, idx) => {
         const Icon = stat.icon;
         return (
           <div key={idx}
             className={clsx(
-              "relative bg-surface-card border border-surface-border rounded-2xl p-6 text-text-primary trans-all hover:-translate-y-1 hover:border-surface-border/80 cursor-default group animate-fade-in-up overflow-hidden shadow-sm",
+              "flex items-center gap-3 bg-surface-card border border-surface-border rounded-xl px-3.5 py-2 trans-all hover:-translate-y-0.5 hover:shadow-md hover:border-amber-500/30 cursor-default group animate-fade-in-up shadow-sm h-[52px]",
               `stagger-${idx + 1}`
             )}
           >
-            <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-20 blur-[30px]" style={{ background: stat.gradient }} />
-            <div className="relative z-10 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-text-muted mb-1 uppercase tracking-wider">{getStatTitle(stat.title)}</p>
-                <h3 className="font-heading text-3xl font-bold">{stat.value}</h3>
-              </div>
-              <div className="w-12 h-12 rounded-xl bg-surface-input border border-surface-border flex items-center justify-center trans-all group-hover:scale-110">
-                <Icon size={24} className="text-text-secondary group-hover:text-amber-500" />
-              </div>
+            <div className="w-9 h-9 rounded-lg bg-surface-input flex items-center justify-center group-hover:scale-105 trans-all">
+              <Icon size={18} className="text-text-secondary group-hover:text-amber-500" />
             </div>
-            <div className="relative z-10 flex items-center gap-1.5 mt-4 text-xs font-medium text-amber-500">
-              <PiTrendUp size={14} />
-              <span>+8% <span className="text-text-muted font-normal">{language === 'vi' ? 'so với tuần trước' : 'vs last week'}</span></span>
+            <div className="flex flex-col justify-center">
+              <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider leading-none mb-1">{getStatTitle(stat.title)}</p>
+              <div className="flex items-end gap-1.5 leading-none">
+                <h3 className="font-heading text-lg font-extrabold text-text-primary tracking-tight leading-none">{stat.value}</h3>
+                <span className="text-[10px] font-bold text-emerald-600 flex items-center bg-emerald-50 dark:bg-emerald-500/10 px-1 rounded-sm">
+                  <PiTrendUp size={10} className="mr-0.5" /> 8%
+                </span>
+              </div>
             </div>
           </div>
         );

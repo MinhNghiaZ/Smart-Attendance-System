@@ -39,7 +39,7 @@ export default function ClassMonitorTable({ classes }: Props) {
 
   return (
     <div className="bg-surface-card rounded-3xl overflow-hidden trans-all animate-fade-in-up stagger-4 border border-surface-border shadow-sm">
-      <div className="p-7 border-b border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-5 border-b border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="font-heading text-2xl font-extrabold text-text-primary flex items-center gap-2.5">
             <PiChalkboardTeacher className="text-3xl text-accent" />
@@ -56,28 +56,28 @@ export default function ClassMonitorTable({ classes }: Props) {
         <table className="w-full text-left border-collapse min-w-[850px]">
           <thead>
             <tr className="bg-surface-input text-text-muted text-xs font-bold uppercase tracking-wider border-b border-surface-border">
-              <th className="py-4 px-7">{t("classId")}</th>
-              <th className="py-4 px-7">{t("className")}</th>
-              <th className="py-4 px-7">{t("classRoom")}</th>
-              <th className="py-4 px-7">{t("classLecturer")}</th>
-              <th className="py-4 px-7">{t("classSchedule")}</th>
-              <th className="py-4 px-7 min-w-[160px]">{t("classSize")}</th>
-              <th className="py-4 px-7 text-center">{t("classStatus")}</th>
-              <th className="py-4 px-7 text-right"></th>
+              <th className="py-3 px-5">{t("classId")}</th>
+              <th className="py-3 px-5">{t("className")}</th>
+              <th className="py-3 px-5">{t("classRoom")}</th>
+              <th className="py-3 px-5">{t("classLecturer")}</th>
+              <th className="py-3 px-5">{t("classSchedule")}</th>
+              <th className="py-3 px-5 min-w-[160px]">{t("classSize")}</th>
+              <th className="py-3 px-5 text-center">{t("classStatus")}</th>
+              <th className="py-3 px-5 text-right"></th>
             </tr>
           </thead>
           <tbody>
             {classes.map((cls, idx) => (
               <tr key={idx} className="border-b border-surface-border last:border-0 row-hover group">
-                <td className="py-4 px-7">
+                <td className="py-3 px-5">
                   <span className="font-extrabold text-blue-600 dark:text-blue-400 font-heading text-[15px]">{cls.id}</span>
                 </td>
-                <td className="py-4 px-7">
+                <td className="py-3 px-5">
                   <p className="text-text-primary font-bold text-[15px]">{getClassNameText(cls.name)}</p>
                 </td>
-                <td className="py-4 px-7 text-text-secondary font-semibold text-[15px]">{cls.room}</td>
-                <td className="py-4 px-7 text-text-muted font-medium text-[15px]">{cls.lecturer}</td>
-                <td className="py-4 px-7">
+                <td className="py-3 px-5 text-text-secondary font-semibold text-[15px]">{cls.room}</td>
+                <td className="py-3 px-5 text-text-muted font-medium text-[15px]">{cls.lecturer}</td>
+                <td className="py-3 px-5">
                   <div className="flex flex-col gap-1.5">
                     <span className="text-[15px] font-bold text-text-primary">{getScheduleText(cls.schedule)}</span>
                     <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[13px] font-semibold bg-surface-input text-text-secondary w-fit">
@@ -85,7 +85,7 @@ export default function ClassMonitorTable({ classes }: Props) {
                     </span>
                   </div>
                 </td>
-                <td className="py-4 px-7">
+                <td className="py-3 px-5">
                   <div className="flex flex-col gap-2.5">
                     <div className="flex justify-between text-[13px]">
                       <span className="text-text-primary font-extrabold">{cls.attendance}</span>
@@ -103,7 +103,7 @@ export default function ClassMonitorTable({ classes }: Props) {
                     </div>
                   </div>
                 </td>
-                <td className="py-4 px-7 text-center">
+                <td className="py-3 px-5 text-center">
                   <span className={clsx(
                     "inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold trans-all hover:-translate-y-0.5",
                     cls.status === 'ongoing'
@@ -114,7 +114,7 @@ export default function ClassMonitorTable({ classes }: Props) {
                     {cls.status === 'ongoing' ? t("classOngoing") : t("classUpcoming")}
                   </span>
                 </td>
-                <td className="py-4 px-7 text-right">
+                <td className="py-3 px-5 text-right">
                   <Link href={`/admin/classes/${cls.id}`} className="inline-flex text-text-muted hover:text-blue-600 trans-color p-2 rounded-xl hover:bg-surface-card-hover">
                     <PiArrowRight size={20} />
                   </Link>

@@ -32,7 +32,6 @@
   body {
     @apply bg-surface-bg text-text-primary antialiased;
     font-family: var(--font-body);
-    min-width: 1920px;
   }
 
   /* Prevent text selection on interactive elements */

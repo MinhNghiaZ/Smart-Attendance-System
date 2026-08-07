@@ -21,29 +21,27 @@ export default function StatsGrid({ stats }: Props) {
   };
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+    <div className="flex flex-wrap items-center gap-3">
       {stats.map((stat, idx) => {
         const Icon = stat.icon;
         return (
           <div key={idx}
             className={clsx(
-              "relative bg-surface-card border border-surface-border rounded-3xl p-7 text-text-primary trans-all hover:-translate-y-1.5 hover:shadow-lg hover:border-surface-border cursor-default group animate-fade-in-up overflow-hidden shadow-sm",
+              "flex items-center gap-3 bg-surface-card border border-surface-border rounded-xl px-3.5 py-2 trans-all hover:-translate-y-0.5 hover:shadow-md hover:border-accent/30 cursor-default group animate-fade-in-up shadow-sm h-[52px]",
               `stagger-${idx + 1}`
             )}
           >
-            <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-20 blur-[30px]" style={{ background: stat.gradient }} />
-            <div className="relative z-10 flex items-center justify-between">
-              <div>
-                <p className="text-[13px] font-bold text-text-muted mb-2 uppercase tracking-wider">{getStatTitle(stat.title)}</p>
-                <h3 className="font-heading text-4xl font-extrabold text-text-primary tracking-tight">{stat.value}</h3>
-              </div>
-              <div className="w-12 h-12 rounded-xl bg-surface-input border border-surface-border flex items-center justify-center trans-all group-hover:scale-110">
-                <Icon size={24} className="text-text-secondary group-hover:text-accent" />
-              </div>
+            <div className="w-9 h-9 rounded-lg bg-surface-input flex items-center justify-center group-hover:scale-105 trans-all">
+              <Icon size={18} className="text-text-secondary group-hover:text-accent" />
             </div>
-            <div className="relative z-10 flex items-center gap-1.5 mt-6 text-[12px] font-bold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 w-fit px-3 py-1.5 rounded-lg shadow-sm shadow-emerald-200">
-              <PiTrendUp size={14} />
-              <span>+12% <span className="opacity-80 font-medium">{t("adminDashboardWeekTrend")}</span></span>
+            <div className="flex flex-col justify-center">
+              <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider leading-none mb-1">{getStatTitle(stat.title)}</p>
+              <div className="flex items-end gap-1.5 leading-none">
+                <h3 className="font-heading text-lg font-extrabold text-text-primary tracking-tight leading-none">{stat.value}</h3>
+                <span className="text-[10px] font-bold text-emerald-600 flex items-center bg-emerald-50 dark:bg-emerald-500/10 px-1 rounded-sm">
+                  <PiTrendUp size={10} className="mr-0.5" /> 12%
+                </span>
+              </div>
             </div>
           </div>
         );

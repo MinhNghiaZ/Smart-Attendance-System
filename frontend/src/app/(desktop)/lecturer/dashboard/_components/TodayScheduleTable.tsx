@@ -29,7 +29,7 @@ export default function TodayScheduleTable({ classes }: Props) {
   return (
     <div className="bg-surface-card rounded-2xl border border-surface-border trans-color animate-fade-in-up overflow-hidden shadow-sm">
       {/* Header */}
-      <div className="flex items-center justify-between p-6 pb-4">
+      <div className="flex items-center justify-between p-5 pb-3">
         <div>
           <h2 className="font-heading text-xl font-bold text-text-primary">{tLecturer('lecturerDashboardTodaySchedule')}</h2>
           <p className="text-text-muted text-sm mt-0.5">{tLecturer('lecturerDashboardTodayScheduleDesc')}</p>
@@ -47,13 +47,13 @@ export default function TodayScheduleTable({ classes }: Props) {
         <table className="w-full">
           <thead>
             <tr className="border-t border-surface-border">
-              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classId')}</th>
-              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('className')}</th>
-              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classRoom')}</th>
-              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Giờ học' : 'Time'}</th>
-              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classSize')}</th>
-              <th className="text-left px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classStatus')}</th>
-              <th className="text-right px-6 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('actions')}</th>
+              <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classId')}</th>
+              <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('className')}</th>
+              <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classRoom')}</th>
+              <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Giờ học' : 'Time'}</th>
+              <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classSize')}</th>
+              <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classStatus')}</th>
+              <th className="text-right px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -62,25 +62,25 @@ export default function TodayScheduleTable({ classes }: Props) {
                 "trans-color hover:bg-surface-card-hover group",
                 idx < classes.length - 1 && "border-b border-surface-border/50"
               )}>
-                <td className="px-6 py-4">
+                <td className="px-5 py-3">
                   <span className="font-bold text-sm" style={{ color: '#f59e0b' }}>{cls.id}</span>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-5 py-3">
                   <p className="text-sm font-semibold text-text-primary">{cls.name}</p>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-5 py-3">
                   <div className="flex items-center gap-1.5 text-sm text-text-secondary">
                     <PiMapPin size={14} className="text-text-muted" />
                     {cls.room}
                   </div>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-5 py-3">
                   <div className="flex items-center gap-1.5 text-sm text-text-secondary">
                     <PiClock size={14} className="text-text-muted" />
                     {cls.time}
                   </div>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-5 py-3">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-text-primary">{cls.attendance}</span>
                     <div className="w-16 h-1.5 bg-surface-border rounded-full overflow-hidden">
@@ -94,7 +94,7 @@ export default function TodayScheduleTable({ classes }: Props) {
                     </div>
                   </div>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-5 py-3">
                   <span className={clsx(
                     "px-3 py-1 rounded-full text-xs font-semibold border",
                     getStatusColor(cls.status)
@@ -102,7 +102,7 @@ export default function TodayScheduleTable({ classes }: Props) {
                     {getStatusLabel(cls.status)}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-right">
+                <td className="px-5 py-3 text-right">
                   <Link
                     href={`/lecturer/classes/${cls.id}`}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white trans-all hover:-translate-y-0.5 hover:shadow-lg"
