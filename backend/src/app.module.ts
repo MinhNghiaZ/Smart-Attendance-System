@@ -14,6 +14,7 @@ import configuration from './config/configuration';
 import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { FaceRecognitionModule } from './face-recognition/face-recognition.module';
+import { GeofencingModule } from './geofencing/geofencing.module';
 import { RedisModule } from './redis/redis.module';
 import { NetworkModule } from './network/network.module';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
@@ -57,6 +58,7 @@ import * as path from 'path';
     DatabaseModule,
     RedisModule,
     NetworkModule,
+    GeofencingModule,
     AiClientModule,
     FaceRecognitionModule,
     AttendanceModule,
