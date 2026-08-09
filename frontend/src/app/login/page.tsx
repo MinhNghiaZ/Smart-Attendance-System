@@ -21,6 +21,7 @@ import { loginSchema } from "@/lib/validators";
 import toast from "react-hot-toast";
 import { useLanguage } from "@/context/LanguageContext";
 import { useTranslations, useLocale } from "next-intl";
+import { useLogin } from "@/lib/api/hooks/auth";
 
 function LoginForm() {
   const router = useRouter();
@@ -31,9 +32,11 @@ function LoginForm() {
   const [rememberMe, setRememberMe] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
   const [shake, setShake] = useState(false);
+
+  const { mutate: login, isPending } = useLogin();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,32 +56,44 @@ function LoginForm() {
       return;
     }
 
-    setIsLoading(true);
     console.log("Login attempt:", { username, password, rememberMe });
     
-    // Giả lập API call với các tài khoản kiểm thử
-    setTimeout(() => {
-      setIsLoading(false);
-      if (username === "admin" && password === "admin123") {
-        toast.success(t("loginSuccessAdmin"));
-        window.location.href = "/admin/dashboard";
-      } else if (username === "lecturer" && password === "lecturer123") {
-        toast.success(t("loginSuccessLecturer"));
-        window.location.href = "/lecturer/dashboard";
-      } else if (username === "student" && password === "student123") {
-        toast.success(t("loginSuccessStudent"));
-        window.location.href = "/student/dashboard";
-      } else {
-        setShake(true);
-        setTimeout(() => setShake(false), 500);
-        toast.error(t("loginError"));
+    login(
+      { username, password, rememberMe },
+      {
+        onSuccess: (data: any) => {
+          toast.success(t("loginSuccess" + (data.role ? data.role.charAt(0).toUpperCase() + data.role.slice(1) : "")));
+          if (data.role === "admin") {
+            window.location.href = "/admin/dashboard";
+          } else if (data.role === "lecturer") {
+            window.location.href = "/lecturer/dashboard";
+          } else {
+            window.location.href = "/student/dashboard";
+          }
+        },
+        onError: (err: any) => {
+          setShake(true);
+          setTimeout(() => setShake(false), 500);
+          
+          let translatedError = err?.message || t("loginError");
+          if (err?.code) {
+             // Look up translated error by code, fallback to raw message
+             const key = `errors.${err.code}` as any;
+             const translation = t(key);
+             if (translation && !translation.startsWith("Login.errors")) {
+                translatedError = translation;
+             }
+          }
+          
+          toast.error(translatedError);
+        },
       }
-    }, 1200);
+    );
   };
 
   const loginWithGoogle = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
-      setIsLoading(true);
+      setIsGoogleLoading(true);
       try {
         const userInfo = await axios.get("https://www.googleapis.com/oauth2/v3/userinfo", {
           headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
@@ -102,7 +117,7 @@ function LoginForm() {
       } catch (error) {
         toast.error("Đăng nhập bằng Google thất bại");
       } finally {
-        setIsLoading(false);
+        setIsGoogleLoading(false);
       }
     },
     onError: () => toast.error("Đăng nhập bằng Google thất bại"),
@@ -341,13 +356,13 @@ function LoginForm() {
           >
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isPending || isGoogleLoading}
               className="w-full relative py-4 bg-gradient-to-r from-[#2563eb] to-[#1e3a8a] text-white font-bold rounded-2xl shadow-[0_8px_30px_rgb(37,99,235,0.3)] hover:shadow-[0_8px_40px_rgb(37,99,235,0.5)] active:scale-[0.97] disabled:opacity-80 disabled:cursor-not-allowed transition-all duration-300 text-sm flex items-center justify-center gap-2 overflow-hidden group"
             >
               {/* Shimmer effect */}
               <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/15 to-transparent" />
 
-              {isLoading ? (
+              {isPending ? (
                 <motion.div
                   className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full"
                   animate={{ rotate: 360 }}
@@ -382,10 +397,19 @@ function LoginForm() {
           >
             <button
               type="button"
+              disabled={isPending || isGoogleLoading}
               onClick={() => loginWithGoogle()}
-              className="w-full py-3.5 bg-white border border-gray-200 rounded-2xl text-gray-700 font-medium hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] transition-all duration-200 text-sm flex items-center justify-center gap-3 shadow-sm hover:shadow-md"
+              className="w-full py-3.5 bg-white border border-gray-200 rounded-2xl text-gray-700 font-medium hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] transition-all duration-200 text-sm flex items-center justify-center gap-3 shadow-sm hover:shadow-md disabled:opacity-80 disabled:cursor-not-allowed"
             >
-              <PiGoogleLogo className="w-5 h-5 text-blue-500" />
+              {isGoogleLoading ? (
+                <motion.div
+                  className="w-5 h-5 border-2 border-gray-300 border-t-gray-600 rounded-full"
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                />
+              ) : (
+                <PiGoogleLogo className="w-5 h-5 text-blue-500" />
+              )}
               <span>{t("googleLogin")}</span>
             </button>
           </motion.div>

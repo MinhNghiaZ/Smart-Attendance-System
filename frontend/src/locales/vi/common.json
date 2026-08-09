@@ -66,7 +66,13 @@
     "loginSuccessAdmin": "Đăng nhập Admin thành công!",
     "loginSuccessStudent": "Đăng nhập Sinh viên thành công!",
     "loginSuccessLecturer": "Đăng nhập Giảng viên thành công!",
-    "loginError": "Tên đăng nhập hoặc mật khẩu không chính xác."
+    "loginError": "Tên đăng nhập hoặc mật khẩu không chính xác.",
+    "errors": {
+      "TOO_MANY_REQUESTS": "Bạn đã thao tác quá nhiều lần. Vui lòng đợi một lát rồi thử lại.",
+      "UNAUTHORIZED": "Sai tên đăng nhập hoặc mật khẩu.",
+      "SERVER_ERROR": "Máy chủ gặp sự cố. Vui lòng thử lại sau.",
+      "NETWORK_ERROR": "Lỗi kết nối mạng."
+    }
   },
   "Admin": {
     "adminHeaderSearch": "Tìm kiếm lớp học, sinh viên...",

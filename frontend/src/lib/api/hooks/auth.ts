@@ -7,7 +7,7 @@ export function useLogin() {
   
   return useMutation({
     mutationFn: async (credentials: Record<string, string>) => {
-      const response = await apiClient.post<{ token: string; user: User }>('/auth/login', credentials);
+      const response = await apiClient.post<{ token: string; user: User }>('/auth/login', credentials, { skipAuthRedirect: true });
       return response.data;
     },
     onSuccess: (data) => {

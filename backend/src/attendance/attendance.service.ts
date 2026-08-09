@@ -27,6 +27,7 @@ export class AttendanceService {
   async enqueueCheckIn(
     studentId: string,
     dto: SubmitAttendanceDto,
+    ipAddress: string,
   ): Promise<AttendanceQueuedResponse> {
     const jobId = `${studentId}:${dto.sessionId}`;
 
@@ -38,6 +39,10 @@ export class AttendanceService {
         submittedBy: studentId,
         checkInMethod: dto.checkInMethod ?? 'SELF_CHECKIN',
         note: dto.note,
+        ipAddress,
+        gpsLat: dto.gpsLat,
+        gpsLng: dto.gpsLng,
+        imageBase64: dto.imageBase64,
       },
       {
         jobId,

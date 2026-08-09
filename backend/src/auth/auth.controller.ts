@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
@@ -12,6 +13,7 @@ import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { Public } from './decorators/public.decorator';
 import { Roles } from './decorators/roles.decorator';
+import { CurrentUserResponseDto } from './dto/current-user-response.dto';
 import { LoginDto } from './dto/login.dto';
 
 @Controller('auth')
@@ -71,5 +73,16 @@ export class AuthController {
   ): Promise<void> {
     const refreshToken: string = req.cookies['refresh_token'] ?? '';
     await this.authService.refresh(refreshToken, res);
+  }
+
+  /**
+   * GET /auth/me
+   * Requires a valid Access Token. Any authenticated role is permitted.
+   * Returns the current user's public profile (no password, no tokens).
+   */
+  @Roles('admin', 'lecturer', 'student')
+  @Get('me')
+  async me(@Req() req: Request): Promise<CurrentUserResponseDto> {
+    return this.authService.getMe(req.user!.sub);
   }
 }

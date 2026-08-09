@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 /**
  * LoginDto — validated input for POST /auth/login.
@@ -15,4 +15,12 @@ export class LoginDto {
   @IsNotEmpty()
   @MaxLength(128)
   password: string;
+
+  /**
+   * If true, refresh token TTL could be extended in the future.
+   * Currently accepted but not used — prevents 400 from forbidNonWhitelisted.
+   */
+  @IsBoolean()
+  @IsOptional()
+  rememberMe?: boolean;
 }

@@ -66,7 +66,13 @@
     "loginSuccessAdmin": "Admin login successful!",
     "loginSuccessStudent": "Student login successful!",
     "loginSuccessLecturer": "Lecturer login successful!",
-    "loginError": "Incorrect username or password."
+    "loginError": "Incorrect username or password.",
+    "errors": {
+      "TOO_MANY_REQUESTS": "Too many attempts. Please try again later.",
+      "UNAUTHORIZED": "Incorrect username or password.",
+      "SERVER_ERROR": "Server error. Please try again later.",
+      "NETWORK_ERROR": "Network connection error."
+    }
   },
   "Admin": {
     "adminHeaderSearch": "Search classes, students...",

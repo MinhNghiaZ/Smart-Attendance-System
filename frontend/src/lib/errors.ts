@@ -31,6 +31,7 @@ export enum ErrorCode {
   NETWORK_ERROR = 'NETWORK_ERROR',
   TIMEOUT = 'TIMEOUT',
   SERVER_ERROR = 'SERVER_ERROR',
+  TOO_MANY_REQUESTS = 'TOO_MANY_REQUESTS',
   NOT_FOUND = 'NOT_FOUND',
   UNKNOWN = 'UNKNOWN',
 }
@@ -57,6 +58,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   [ErrorCode.NETWORK_ERROR]: 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng.',
   [ErrorCode.TIMEOUT]: 'Yêu cầu đã hết thời gian chờ. Vui lòng thử lại.',
   [ErrorCode.SERVER_ERROR]: 'Máy chủ gặp sự cố. Vui lòng thử lại sau.',
+  [ErrorCode.TOO_MANY_REQUESTS]: 'Bạn đã thao tác quá nhiều lần. Vui lòng đợi một lát rồi thử lại.',
   [ErrorCode.NOT_FOUND]: 'Không tìm thấy tài nguyên yêu cầu.',
   [ErrorCode.UNKNOWN]: 'Đã xảy ra lỗi không xác định.',
 };
@@ -127,7 +129,7 @@ function mapStatusToErrorCode(statusCode: number): ErrorCode {
     case 408: return ErrorCode.TIMEOUT;
     case 409: return ErrorCode.ALREADY_CHECKED_IN;
     case 422: return ErrorCode.VALIDATION_ERROR;
-    case 429: return ErrorCode.SERVER_ERROR; // Rate limited
+    case 429: return ErrorCode.TOO_MANY_REQUESTS;
     default:
       if (statusCode >= 500) return ErrorCode.SERVER_ERROR;
       return ErrorCode.UNKNOWN;

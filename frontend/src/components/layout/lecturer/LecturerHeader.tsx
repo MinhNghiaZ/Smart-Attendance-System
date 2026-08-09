@@ -25,6 +25,7 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   return (
+    <>
     <header className="h-[76px] bg-surface-card/90 backdrop-blur-md border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-50 sticky top-0 transition-colors duration-300">
       <div className="flex items-center gap-5">
         <button
@@ -98,6 +99,8 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
         </button>
       </div>
 
+      </header>
+
       {/* Custom Logout Confirmation Modal */}
       <AnimatePresence>
         {showLogoutConfirm && (
@@ -105,7 +108,7 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-gray-900/40 backdrop-blur-sm p-4"
             onClick={() => setShowLogoutConfirm(false)}
           >
             <motion.div
@@ -149,6 +152,6 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </>
   );
 }

@@ -137,6 +137,11 @@ export class AiServiceClient {
           throw new LivenessFailedException(detail?.real_score ?? 0);
         }
 
+        // Any other 4xx is a client error, should not be retried
+        if (status >= 400 && status < 500) {
+          throw new Error(`AI Service Client Error (${status}): ${detail?.message || 'unknown error'}`);
+        }
+
         // ── 5xx — transient, allow BullMQ to retry ────────────────────────
         this.logger.error(
           `AI service 5xx error (status=${status}) — marking retryable`,

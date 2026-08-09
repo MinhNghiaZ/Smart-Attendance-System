@@ -1,0 +1,174 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AttendanceProcessor } from './attendance.processor';
+import { PrismaService } from '../database/prisma.service';
+import { NetworkService } from '../network/network.service';
+import { GeofencingService } from '../geofencing/geofencing.service';
+import { AiServiceClient } from '../ai-client/ai-client.service';
+import { FaceRecognitionService } from '../face-recognition/face-recognition.service';
+import { Job } from 'bullmq';
+import { ATTENDANCE_SUBMIT_JOB_NAME } from './constants/attendance-queue.constants';
+import { AiServiceUnavailableException } from '../ai-client/exceptions/ai-client.exceptions';
+import { AttendanceStatus } from '../generated/prisma/enums';
+
+describe('AttendanceProcessor', () => {
+  let processor: AttendanceProcessor;
+  let prismaService: jest.Mocked<PrismaService>;
+  let networkService: jest.Mocked<NetworkService>;
+  let geofencingService: jest.Mocked<GeofencingService>;
+  let aiClient: jest.Mocked<AiServiceClient>;
+  let faceRecognition: jest.Mocked<FaceRecognitionService>;
+
+  beforeEach(async () => {
+    // Mock the dependencies
+    prismaService = {
+      classSession: { findUnique: jest.fn() },
+      enrollment: { findFirst: jest.fn() },
+      attendance: { upsert: jest.fn(), update: jest.fn() },
+    } as any;
+
+    networkService = {
+      isIpAllowed: jest.fn(),
+    } as any;
+
+    geofencingService = {
+      isStudentInRoomRange: jest.fn(),
+    } as any;
+
+    aiClient = {
+      verifyFace: jest.fn(),
+    } as any;
+
+    faceRecognition = {
+      verifyStudentFace: jest.fn(),
+    } as any;
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        AttendanceProcessor,
+        { provide: PrismaService, useValue: prismaService },
+        { provide: NetworkService, useValue: networkService },
+        { provide: GeofencingService, useValue: geofencingService },
+        { provide: AiServiceClient, useValue: aiClient },
+        { provide: FaceRecognitionService, useValue: faceRecognition },
+      ],
+    }).compile();
+
+    processor = module.get<AttendanceProcessor>(AttendanceProcessor);
+  });
+
+  const mockJob = (data: any) => ({
+    id: '1',
+    name: ATTENDANCE_SUBMIT_JOB_NAME,
+    data,
+  } as unknown as Job);
+
+  const defaultJobData = {
+    studentId: 'student-1',
+    sessionId: 'session-1',
+    submittedBy: 'student-1',
+    note: '',
+    checkInMethod: 'auto',
+    ipAddress: '192.168.1.1',
+    gpsLat: 10.0,
+    gpsLng: 106.0,
+    imageBase64: 'base64str',
+  };
+
+  const defaultSessionData = {
+    sessionId: 'session-1',
+    networkValidationEnabled: true,
+    gpsValidationEnabled: true,
+    faceValidationEnabled: true,
+    schedule: { sectionId: 'section-1', roomId: 'room-1' },
+  };
+
+  it('should be defined', () => {
+    expect(processor).toBeDefined();
+  });
+
+  describe('process', () => {
+    beforeEach(() => {
+      prismaService.classSession.findUnique.mockResolvedValue(defaultSessionData as any);
+      prismaService.enrollment.findFirst.mockResolvedValue({ enrollmentId: 'enroll-1' } as any);
+      prismaService.attendance.upsert.mockResolvedValue({ attendanceId: 'att-1', status: AttendanceStatus.pending } as any);
+      prismaService.attendance.update.mockResolvedValue({ attendanceId: 'att-1', status: AttendanceStatus.absent } as any);
+    });
+
+    it('should fail Layer 1 if IP is not allowed', async () => {
+      networkService.isIpAllowed.mockResolvedValue(false);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(networkService.isIpAllowed).toHaveBeenCalledWith('192.168.1.1');
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ status: AttendanceStatus.absent, note: expect.stringContaining('IP_NOT_ALLOWED') })
+      }));
+      expect(result.failureReason).toBe('IP_NOT_ALLOWED');
+    });
+
+    it('should fail Layer 2 if GPS is out of range', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({
+        isWithinRange: false,
+        distanceMetres: 100,
+        allowedRadiusMetres: 50,
+        failureReason: 'OUT_OF_RANGE'
+      });
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(geofencingService.isStudentInRoomRange).toHaveBeenCalled();
+      expect(result.failureReason).toBe('OUT_OF_RANGE');
+    });
+
+    it('should throw AiServiceUnavailableException for 5xx errors (retryable)', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({ isWithinRange: true, distanceMetres: 10 } as any);
+      aiClient.verifyFace.mockRejectedValue(new AiServiceUnavailableException(new Error('500')));
+
+      await expect(processor.process(mockJob(defaultJobData))).rejects.toThrow(AiServiceUnavailableException);
+    });
+
+    it('should fail Layer 3 if Face validation fails with generic error (hard fail)', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({ isWithinRange: true, distanceMetres: 10 } as any);
+      aiClient.verifyFace.mockRejectedValue(new Error('Some API error'));
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.failureReason).toBe('Error');
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ status: AttendanceStatus.absent })
+      }));
+    });
+
+    it('should fail Layer 3b if face similarity is too low', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({ isWithinRange: true, distanceMetres: 10 } as any);
+      aiClient.verifyFace.mockResolvedValue({ embedding: [0.1] } as any);
+      faceRecognition.verifyStudentFace.mockResolvedValue({ isMatch: false, failureReason: 'LOW_SIMILARITY', similarity: 0.5 });
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.failureReason).toBe('LOW_SIMILARITY');
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ status: AttendanceStatus.absent })
+      }));
+    });
+
+    it('should mark as present if all layers pass', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({ isWithinRange: true, distanceMetres: 10 } as any);
+      aiClient.verifyFace.mockResolvedValue({ embedding: [0.1] } as any);
+      faceRecognition.verifyStudentFace.mockResolvedValue({ isMatch: true, similarity: 0.99 });
+      prismaService.attendance.update.mockResolvedValue({ attendanceId: 'att-1', status: AttendanceStatus.present } as any);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.status).toBe(AttendanceStatus.present);
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(expect.objectContaining({
+        data: { status: AttendanceStatus.present }
+      }));
+    });
+  });
+});

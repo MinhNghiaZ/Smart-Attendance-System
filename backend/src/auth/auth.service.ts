@@ -12,6 +12,7 @@ import type { Response } from 'express';
 import type { StringValue } from 'ms';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { CurrentUserResponseDto } from './dto/current-user-response.dto';
 import { LoginDto } from './dto/login.dto';
 import type { JwtPayload } from './types/jwt-payload.interface';
 
@@ -297,5 +298,43 @@ export class AuthService {
     this.setAuthCookies(res, newAt, newRt);
 
     res.json({ message: 'Token refreshed' });
+  }
+
+  /**
+   * GET /auth/me — return the currently authenticated user's public profile.
+   * The userId comes from the verified JWT payload (set by JwtAuthGuard).
+   * This endpoint never exposes password, tokens, or internal join columns.
+   */
+  async getMe(userId: string): Promise<CurrentUserResponseDto> {
+    const user = await this.prisma.user.findUnique({
+      where: { userId },
+      select: {
+        userId: true,
+        username: true,
+        fullName: true,
+        email: true,
+        avatarUrl: true,
+        isActive: true,
+        createdAt: true,
+        role: { select: { roleName: true } },
+      },
+    });
+
+    if (!user) {
+      // Should never happen — JWT was valid and user existed at login.
+      // If it does, the token is stale (user deleted after issuing).
+      throw new UnauthorizedException('User not found');
+    }
+
+    return {
+      userId: user.userId,
+      username: user.username,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role.roleName,
+      avatarUrl: user.avatarUrl ?? null,
+      isActive: user.isActive,
+      createdAt: user.createdAt ?? null,
+    };
   }
 }
