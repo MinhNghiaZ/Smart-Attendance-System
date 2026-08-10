@@ -124,7 +124,7 @@ function LoginForm() {
   });
 
   return (
-    <div className="min-h-screen w-full max-w-[480px] mx-auto relative overflow-hidden bg-white">
+    <div className="min-h-dvh flex flex-col w-full max-w-[480px] mx-auto relative overflow-hidden bg-white">
       {/* Floating Language Switcher at Top Right */}
       <div className="absolute top-4 right-4 z-50">
         <button
@@ -143,7 +143,7 @@ function LoginForm() {
       </div>
 
       {/* ===== TOP GRADIENT SECTION ===== */}
-      <div className="relative h-[46vh] min-h-[340px] bg-gradient-to-br from-[#2563eb] via-[#3b82f6] to-[#1d4ed8] overflow-hidden">
+      <div className="relative h-[40vh] min-h-[280px] shrink-0 bg-gradient-to-br from-[#2563eb] via-[#3b82f6] to-[#1d4ed8] overflow-hidden">
         {/* Animated floating particles */}
         <div className="absolute inset-0 overflow-hidden">
           <motion.div
@@ -244,7 +244,7 @@ function LoginForm() {
         initial={{ y: 20, opacity: 1 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.1, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-20 -mt-6 bg-white rounded-t-[2.5rem] px-6 pt-10 pb-10 min-h-[54vh] shadow-[0_-10px_40px_rgba(0,0,0,0.1)]"
+        className="relative z-20 -mt-6 bg-white rounded-t-[2.5rem] px-6 pt-10 pb-10 flex-1 shadow-[0_-10px_40px_rgba(0,0,0,0.1)]"
       >
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Username Input */}

@@ -29,7 +29,7 @@ export default function HistoryPage() {
   }, [semesterRecords, sort]);
 
   return (
-    <div className="min-h-screen bg-surface-bg trans-color">
+    <div className="min-h-dvh bg-surface-bg trans-color">
       {/* Header with gradient */}
       <div
         className="px-5 pt-12 pb-14"

@@ -24,7 +24,7 @@ export default function FaceRegisterPage() {
   } = useFaceRegister();
 
   return (
-    <div className="min-h-screen bg-[#f0f6ff] flex flex-col">
+    <div className="min-h-dvh bg-[#f0f6ff] flex flex-col">
       {/* Header */}
       <MobileHeader title={t("faceRegisterTitle")} showBack={true} />
 

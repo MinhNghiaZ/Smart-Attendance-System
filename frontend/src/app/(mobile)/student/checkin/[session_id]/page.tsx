@@ -23,7 +23,7 @@ export default function CheckinPage() {
   } = useCheckin();
 
   return (
-    <div className="min-h-screen bg-[#f0f6ff] flex flex-col pb-6">
+    <div className="min-h-dvh bg-[#f0f6ff] flex flex-col pb-6">
       {/* Sticky Mobile Header */}
       <MobileHeader title={t("checkin")} showBack={true} />
 
