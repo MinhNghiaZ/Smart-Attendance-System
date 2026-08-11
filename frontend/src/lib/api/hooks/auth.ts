@@ -6,8 +6,22 @@ export function useLogin() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async (credentials: Record<string, string>) => {
+    mutationFn: async (credentials: Record<string, any>) => {
       const response = await apiClient.post<{ token: string; user: User }>('/auth/login', credentials, { skipAuthRedirect: true });
+      return response.data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(['currentUser'], data.user);
+    },
+  });
+}
+
+export function useGoogleLoginMutation() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (credentials: { token: string }) => {
+      const response = await apiClient.post<{ token: string; user: User }>('/auth/google', credentials, { skipAuthRedirect: true });
       return response.data;
     },
     onSuccess: (data) => {

@@ -155,6 +155,7 @@ async function main(): Promise<void> {
     { username: 'stu_2211006', fullName: 'Đặng Thị Quỳnh', email: 'quynh.dang@student.hcmut.edu.vn' },
     { username: 'stu_2211007', fullName: 'Bùi Văn Sơn',    email: 'son.bui@student.hcmut.edu.vn' },
     { username: 'stu_2211008', fullName: 'Hoàng Thị Tú',   email: 'tu.hoang@student.hcmut.edu.vn' },
+    { username: 'stu_minhnghia', fullName: 'Minh Nghĩa',   email: 'nghia.tran@student.eiu.edu.vn' },
   ];
 
   const studentUsers = await Promise.all(

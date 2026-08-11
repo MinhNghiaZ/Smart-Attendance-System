@@ -15,10 +15,31 @@ import { Public } from './decorators/public.decorator';
 import { Roles } from './decorators/roles.decorator';
 import { CurrentUserResponseDto } from './dto/current-user-response.dto';
 import { LoginDto } from './dto/login.dto';
+import { GoogleLoginDto } from './dto/google-login.dto';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  /**
+   * POST /auth/google
+   * Public — accepts a Google access token.
+   */
+  @Public()
+  @Throttle({
+    default: {
+      limit: parseInt(process.env.THROTTLE_LOGIN_LIMIT ?? '5', 10),
+      ttl: 60_000,
+    },
+  })
+  @Post('google')
+  @HttpCode(HttpStatus.OK)
+  async googleLogin(
+    @Body() dto: GoogleLoginDto,
+    @Res({ passthrough: false }) res: Response,
+  ): Promise<void> {
+    await this.authService.googleLogin(dto, res);
+  }
 
   /**
    * POST /auth/login

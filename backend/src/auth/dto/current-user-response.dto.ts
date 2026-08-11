@@ -13,4 +13,5 @@ export class CurrentUserResponseDto {
   readonly avatarUrl: string | null;
   readonly isActive: boolean;
   readonly createdAt: Date | null;
+  readonly hasRegisteredFace?: boolean;
 }

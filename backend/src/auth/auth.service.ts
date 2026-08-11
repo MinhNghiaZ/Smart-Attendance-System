@@ -15,7 +15,8 @@ import { RedisService } from '../redis/redis.service';
 import { CurrentUserResponseDto } from './dto/current-user-response.dto';
 import { LoginDto } from './dto/login.dto';
 import type { JwtPayload } from './types/jwt-payload.interface';
-
+import { GoogleLoginDto } from './dto/google-login.dto';
+import axios from 'axios';
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -150,32 +151,10 @@ export class AuthService {
     );
   }
 
-  // ─── Public Methods ───────────────────────────────────────────────────────
-
-  async login(dto: LoginDto, res: Response): Promise<void> {
-    // 1. Fetch user — same generic error for not-found and wrong-password (enumeration prevention).
-    const user = await this.prisma.user.findUnique({
-      where: { username: dto.username },
-      include: { role: true },
-    });
-
-    if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    // 2. Inactive check.
-    // Architectural decision (OD-3): distinct message to improve IT support UX on an
-    // institutional intranet. Rate limiting provides an enumeration compensating control.
-    if (!user.isActive) {
-      throw new UnauthorizedException('Account is inactive');
-    }
-
-    // 3. Password comparison.
-    const passwordValid = await bcrypt.compare(dto.password, user.password);
-    if (!passwordValid) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
+  /**
+   * Helper to finish login process: generates tokens, sets cookies, and sends response.
+   */
+  private async completeLogin(user: any, res: Response): Promise<void> {
     // 4. Generate tokens.
     const { accessToken, refreshToken } = await this.generateTokens(
       user.userId,
@@ -202,12 +181,87 @@ export class AuthService {
     // 6. Set cookies.
     this.setAuthCookies(res, accessToken, refreshToken);
 
-    // 7. Respond — token strings are never exposed in the response body.
+    // 7. Check if student has registered face data
+    let hasRegisteredFace = false;
+    if (user.role.roleName === 'student') {
+      const result: any[] = await this.prisma.$queryRaw`
+        SELECT (face_embedding IS NOT NULL) as has_face_data
+        FROM student_profile
+        WHERE student_id = ${user.userId}::uuid
+      `;
+      if (result.length > 0) {
+        hasRegisteredFace = result[0].has_face_data;
+      }
+    }
+
+    // 8. Respond — token strings are never exposed in the response body.
     res.json({
       message: 'Login successful',
       userId: user.userId,
       role: user.role.roleName,
+      hasRegisteredFace,
     });
+  }
+
+  // ─── Public Methods ───────────────────────────────────────────────────────
+
+  async login(dto: LoginDto, res: Response): Promise<void> {
+    // 1. Fetch user — same generic error for not-found and wrong-password (enumeration prevention).
+    const user = await this.prisma.user.findUnique({
+      where: { username: dto.username },
+      include: { role: true },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // 2. Inactive check.
+    // Architectural decision (OD-3): distinct message to improve IT support UX on an
+    // institutional intranet. Rate limiting provides an enumeration compensating control.
+    if (!user.isActive) {
+      throw new UnauthorizedException('Account is inactive');
+    }
+
+    // 3. Password comparison.
+    const passwordValid = await bcrypt.compare(dto.password, user.password);
+    if (!passwordValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    await this.completeLogin(user, res);
+  }
+
+  async googleLogin(dto: GoogleLoginDto, res: Response): Promise<void> {
+    let email: string;
+    try {
+      const { data } = await axios.get('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${dto.token}` },
+      });
+      email = data.email;
+    } catch (error) {
+      this.logger.error('Google token verification failed', error);
+      throw new UnauthorizedException('Xác thực Google thất bại');
+    }
+
+    if (!email) {
+      throw new UnauthorizedException('Không thể lấy email từ Google');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      include: { role: true },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Email chưa được đăng ký trong hệ thống!');
+    }
+
+    if (!user.isActive) {
+      throw new UnauthorizedException('Account is inactive');
+    }
+
+    await this.completeLogin(user, res);
   }
 
   async logout(
@@ -326,6 +380,18 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
+    let hasRegisteredFace = false;
+    if (user.role.roleName === 'student') {
+      const result: any[] = await this.prisma.$queryRaw`
+        SELECT (face_embedding IS NOT NULL) as has_face_data
+        FROM student_profile
+        WHERE student_id = ${userId}::uuid
+      `;
+      if (result.length > 0) {
+        hasRegisteredFace = result[0].has_face_data;
+      }
+    }
+
     return {
       userId: user.userId,
       username: user.username,
@@ -335,6 +401,7 @@ export class AuthService {
       avatarUrl: user.avatarUrl ?? null,
       isActive: user.isActive,
       createdAt: user.createdAt ?? null,
+      hasRegisteredFace,
     };
   }
 }

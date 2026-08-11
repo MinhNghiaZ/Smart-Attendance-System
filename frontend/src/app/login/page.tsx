@@ -21,7 +21,7 @@ import { loginSchema } from "@/lib/validators";
 import toast from "react-hot-toast";
 import { useLanguage } from "@/context/LanguageContext";
 import { useTranslations, useLocale } from "next-intl";
-import { useLogin } from "@/lib/api/hooks/auth";
+import { useLogin, useGoogleLoginMutation } from "@/lib/api/hooks/auth";
 
 function LoginForm() {
   const router = useRouter();
@@ -68,7 +68,11 @@ function LoginForm() {
           } else if (data.role === "lecturer") {
             window.location.href = "/lecturer/dashboard";
           } else {
-            window.location.href = "/student/dashboard";
+            if (data.hasRegisteredFace === false) {
+              window.location.href = "/student/face-register";
+            } else {
+              window.location.href = "/student/dashboard";
+            }
           }
         },
         onError: (err: any) => {
@@ -91,34 +95,40 @@ function LoginForm() {
     );
   };
 
+  const { mutate: googleLoginApi, isPending: isGoogleApiLoading } = useGoogleLoginMutation();
+
   const loginWithGoogle = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
-      setIsGoogleLoading(true);
-      try {
-        const userInfo = await axios.get("https://www.googleapis.com/oauth2/v3/userinfo", {
-          headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-        });
-        const email = userInfo.data.email;
-        
-        // Find user in mock data
-        const matchedUser = MOCK_USERS.find(u => u.email === email);
-        if (matchedUser) {
-          toast.success(t("loginSuccessStudent") || "Login successful");
-          if (matchedUser.role === 'admin') {
-            window.location.href = "/admin/dashboard";
-          } else if (matchedUser.role === 'lecturer') {
-            window.location.href = "/lecturer/dashboard";
-          } else {
-            window.location.href = "/student/dashboard";
-          }
-        } else {
-          toast.error("Tài khoản chưa được đăng ký trong hệ thống!");
+    onSuccess: (tokenResponse) => {
+      googleLoginApi(
+        { token: tokenResponse.access_token },
+        {
+          onSuccess: (data: any) => {
+            toast.success(t("loginSuccess" + (data.role ? data.role.charAt(0).toUpperCase() + data.role.slice(1) : "")));
+            if (data.role === "admin") {
+              window.location.href = "/admin/dashboard";
+            } else if (data.role === "lecturer") {
+              window.location.href = "/lecturer/dashboard";
+            } else {
+              if (data.hasRegisteredFace === false) {
+                window.location.href = "/student/face-register";
+              } else {
+                window.location.href = "/student/dashboard";
+              }
+            }
+          },
+          onError: (err: any) => {
+            let translatedError = err?.message || t("loginError");
+            if (err?.code) {
+               const key = `errors.${err.code}` as any;
+               const translation = t(key);
+               if (translation && !translation.startsWith("Login.errors")) {
+                  translatedError = translation;
+               }
+            }
+            toast.error(translatedError);
+          },
         }
-      } catch (error) {
-        toast.error("Đăng nhập bằng Google thất bại");
-      } finally {
-        setIsGoogleLoading(false);
-      }
+      );
     },
     onError: () => toast.error("Đăng nhập bằng Google thất bại"),
   });
@@ -397,11 +407,11 @@ function LoginForm() {
           >
             <button
               type="button"
-              disabled={isPending || isGoogleLoading}
+              disabled={isPending || isGoogleApiLoading}
               onClick={() => loginWithGoogle()}
               className="w-full py-3.5 bg-white border border-gray-200 rounded-2xl text-gray-700 font-medium hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] transition-all duration-200 text-sm flex items-center justify-center gap-3 shadow-sm hover:shadow-md disabled:opacity-80 disabled:cursor-not-allowed"
             >
-              {isGoogleLoading ? (
+              {isGoogleApiLoading ? (
                 <motion.div
                   className="w-5 h-5 border-2 border-gray-300 border-t-gray-600 rounded-full"
                   animate={{ rotate: 360 }}
