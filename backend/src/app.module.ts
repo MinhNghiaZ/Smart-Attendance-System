@@ -8,6 +8,7 @@ import { AppService } from './app.service';
 import { AiClientModule } from './ai-client/ai-client.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { AuthModule } from './auth/auth.module';
+import { BiometricsModule } from './biometrics/biometrics.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import configuration from './config/configuration';
@@ -19,6 +20,7 @@ import { RedisModule } from './redis/redis.module';
 import { NetworkModule } from './network/network.module';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
 import * as path from 'path';
+
 
 @Module({
   imports: [
@@ -62,6 +64,7 @@ import * as path from 'path';
     AiClientModule,
     FaceRecognitionModule,
     AttendanceModule,
+    BiometricsModule,
     AuthModule,
     I18nModule.forRoot({
       fallbackLanguage: 'vi',

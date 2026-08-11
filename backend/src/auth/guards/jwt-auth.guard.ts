@@ -47,11 +47,15 @@ export class JwtAuthGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<Request>();
 
-    // Step 3 — Cookie extraction.
-    const token = request.cookies['access_token'];
+    // Step 3 — Token extraction (HttpOnly cookie or Authorization Bearer header).
+    const token =
+      request.cookies?.['access_token'] ??
+      this.extractTokenFromHeader(request);
+
     if (!token) {
       throw new UnauthorizedException('No token provided');
     }
+
 
     // Step 4 — JWT signature and expiry verification.
     let payload: JwtPayload;
@@ -82,4 +86,10 @@ export class JwtAuthGuard implements CanActivate {
 
     return true;
   }
+
+  private extractTokenFromHeader(request: Request): string | undefined {
+    const [type, token] = request.headers.authorization?.split(' ') ?? [];
+    return type === 'Bearer' ? token : undefined;
+  }
 }
+

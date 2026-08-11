@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { OrthogonalTransformService } from '../common/crypto/orthogonal-transform.service';
 import { FaceMatchResultDto } from './dto/face-match-result.dto';
 import { formatVectorForPg } from './utils/vector.utils';
 
@@ -33,6 +34,15 @@ const CONFIG_CACHE_KEY = 'config:face_recognition.min_confidence';
  * `student_profile.face_embedding` is declared as Unsupported("vector(512)")
  * in schema.prisma and is therefore omitted from the generated Prisma Client types.
  *
+ * Orthogonal Transform Encapsulation
+ * ────────────────────────────────────
+ * OrthogonalTransformService is injected here and applied internally.
+ * All callers (BiometricsService, AttendanceProcessor) pass RAW embeddings.
+ * This ensures:
+ *   - stored embeddings are always in transformed space (M × e_raw)
+ *   - query embeddings are transformed before pgvector comparison
+ *   - callers never hold or manipulate the secret matrix directly
+ *
  * Index note: 1:1 verification filters on student_id (Primary Key, B-Tree index).
  * The Cosine distance operator (<=>) runs in-memory on the single matched row.
  * The HNSW index (student_profile_face_embedding_hnsw_idx) is preserved for
@@ -45,7 +55,9 @@ export class FaceRecognitionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
+    private readonly transform: OrthogonalTransformService,
   ) {}
+
 
   // ── Threshold resolution ────────────────────────────────────────────────────
 
@@ -98,24 +110,32 @@ export class FaceRecognitionService {
    * Compare a query embedding against the registered face embedding for a
    * specific student using pgvector Cosine distance.
    *
+   * The raw query embedding is transformed via OrthogonalTransformService
+   * before comparison. This is identical to how the stored embedding was
+   * transformed at registration time, preserving cosine distance exactly.
+   *
    * Uses the B-Tree primary key index on student_id for O(1) row lookup.
    * Distance is calculated in-memory on the single matched row.
    *
    * @param studentId         UUID of the student to verify.
-   * @param queryEmbedding    512-dimensional ArcFace vector from the AI service.
+   * @param rawQueryEmbedding 512-dimensional ArcFace vector from the AI service (un-transformed).
    * @param overrideThreshold Optional threshold override (bypasses DB / cache).
    */
   async verifyStudentFace(
     studentId: string,
-    queryEmbedding: number[],
+    rawQueryEmbedding: number[],
     overrideThreshold?: number,
   ): Promise<FaceMatchResultDto> {
-    const vectorStr = formatVectorForPg(queryEmbedding);
+    // Apply secret orthogonal transformation: e'_query = M × e_raw_query
+    // Both stored and query vectors are in the same transformed space.
+    const transformedQuery = this.transform.transform(rawQueryEmbedding);
+    const vectorStr = formatVectorForPg(transformedQuery);
     const minConfidence = await this.resolveMinConfidence(overrideThreshold);
 
     this.logger.debug(
       `Verifying face for student ${studentId} (minConfidence=${minConfidence})`,
     );
+
 
     // $queryRaw with tagged template — Prisma sanitises all interpolated params
     const rows = await this.prisma.$queryRaw<VerifyQueryRow[]>`
@@ -164,26 +184,65 @@ export class FaceRecognitionService {
   /**
    * Store or update a student's face embedding in student_profile.
    *
-   * Uses $executeRaw because face_embedding is an Unsupported("vector(512)")
-   * column — Prisma Client's update() would silently omit it.
+   * The raw embedding is transformed via OrthogonalTransformService before
+   * storage. Callers always pass the raw embedding from the AI service.
    *
-   * @param studentId  UUID of the student.
-   * @param embedding  512-dimensional ArcFace vector from the AI service.
-   * @throws {Error}   If the studentId does not exist in student_profile.
+   * Uses a single $executeRaw statement to atomically update both the pgvector
+   * column (Unsupported — omitted by Prisma Client) and ordinary metadata
+   * columns in one round-trip.
+   *
+   * @param studentId          UUID of the student.
+   * @param rawEmbedding       512-dimensional ArcFace vector (un-transformed).
+   * @param metadata           Optional biometric image metadata to persist.
+   * @throws {Error}           If the studentId does not exist in student_profile.
    */
   async registerStudentFace(
     studentId: string,
-    embedding: number[],
+    rawEmbedding: number[],
+    metadata?: {
+      encryptedImagePath: string;
+      imageMimeType: string;
+      imageSizeBytes: number;
+      matrixVersion?: number;
+    },
   ): Promise<void> {
-    const vectorStr = formatVectorForPg(embedding);
+    // Apply secret orthogonal transformation: e' = M × e_raw
+    const transformedEmbedding = this.transform.transform(rawEmbedding);
+    const vectorStr = formatVectorForPg(transformedEmbedding);
 
     this.logger.log(`Registering face embedding for student ${studentId}`);
 
-    const affectedRows: number = await this.prisma.$executeRaw`
-      UPDATE student_profile
-      SET face_embedding = ${vectorStr}::vector
-      WHERE student_id = ${studentId}::uuid
-    `;
+    const matrixVersion = metadata?.matrixVersion ?? 1;
+    const now = new Date();
+
+    let affectedRows: number;
+
+    if (metadata) {
+      // Update face_embedding + all biometric metadata in a single raw query
+      // to avoid two round-trips and guarantee atomic row state.
+      affectedRows = await this.prisma.$executeRaw`
+        UPDATE student_profile
+        SET
+          face_embedding       = ${vectorStr}::vector,
+          encrypted_image_path = ${metadata.encryptedImagePath},
+          image_mime_type      = ${metadata.imageMimeType},
+          image_size_bytes     = ${metadata.imageSizeBytes},
+          matrix_version       = ${matrixVersion},
+          registered_at        = COALESCE(registered_at, ${now}),
+          updated_at           = ${now}
+        WHERE student_id = ${studentId}::uuid
+      `;
+    } else {
+      // Embedding-only update (no image metadata) — preserves existing metadata.
+      affectedRows = await this.prisma.$executeRaw`
+        UPDATE student_profile
+        SET
+          face_embedding = ${vectorStr}::vector,
+          matrix_version = ${matrixVersion},
+          updated_at     = ${now}
+        WHERE student_id = ${studentId}::uuid
+      `;
+    }
 
     if (affectedRows === 0) {
       throw new Error(

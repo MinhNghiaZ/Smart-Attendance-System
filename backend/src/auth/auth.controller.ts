@@ -9,6 +9,7 @@ import {
   Res,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { Public } from './decorators/public.decorator';
@@ -17,6 +18,7 @@ import { CurrentUserResponseDto } from './dto/current-user-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
 
+@ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -47,6 +49,13 @@ export class AuthController {
    * Throttle override: 5 requests / 60 s per IP (stricter than global 100/60 s).
    * This compensates for the deliberate 'Account is inactive' distinct error message (OD-3).
    */
+  @ApiOperation({
+    summary: 'Authenticate user with username and password',
+    description:
+      'Validates credentials and returns JWT access token in response body as well as setting HttpOnly cookie.',
+  })
+  @ApiResponse({ status: 200, description: 'Login successful, returns JWT access token' })
+  @ApiResponse({ status: 401, description: 'Invalid username or password / Account inactive' })
   @Public()
   @Throttle({
     default: {
@@ -58,6 +67,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() dto: LoginDto,
+
     @Res({ passthrough: false }) res: Response,
   ): Promise<void> {
     await this.authService.login(dto, res);

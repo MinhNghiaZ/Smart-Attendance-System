@@ -1,14 +1,17 @@
 import { plainToInstance } from 'class-transformer';
 import {
+  IsHexadecimal,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
+  Length,
   Max,
   Min,
   MinLength,
   validateSync,
 } from 'class-validator';
+
 
 class EnvironmentVariables {
   @IsString()
@@ -66,6 +69,27 @@ class EnvironmentVariables {
   @Max(30000)
   @IsOptional()
   AI_SERVICE_TIMEOUT_MS?: number;
+
+  // Biometrics — AES-256-GCM image encryption key
+  // Must be a 64-character hex string (encodes exactly 32 bytes / 256 bits).
+  // Generate: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  @IsString()
+  @IsNotEmpty()
+  @IsHexadecimal()
+  @Length(64, 64)
+  BIOMETRIC_ENCRYPTION_KEY: string;
+
+
+  // Biometrics — passphrase for deterministic orthogonal matrix generation
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(32)
+  EMBEDDING_TRANSFORM_SECRET: string;
+
+  // Biometrics — optional override for encrypted file storage root directory
+  @IsString()
+  @IsOptional()
+  BIOMETRIC_STORAGE_PATH?: string;
 }
 
 export function validateEnv(

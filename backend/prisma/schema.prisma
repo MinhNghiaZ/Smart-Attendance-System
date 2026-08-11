@@ -134,9 +134,26 @@ model User {
 
 // 3. student_profile — 1-to-1 extension of user (PK = FK, no default)
 //    face_embedding is NULLABLE vector — findMany() is safe (field silently omitted)
+//
+//    Biometric metadata fields (added: Task 9 — Biometric Face Registration):
+//      encrypted_image_path  — absolute path to the AES-256-GCM encrypted image file
+//                              stored on the backend filesystem (NOT in PostgreSQL).
+//      image_mime_type       — MIME type of the original upload (image/jpeg, etc.)
+//                              used to set Content-Type on secure retrieval responses.
+//      image_size_bytes      — size of the original plaintext image in bytes.
+//      matrix_version        — version of the orthogonal transform matrix used when
+//                              the face_embedding was stored. Supports future rotation.
+//      registered_at         — timestamp of the first successful biometric registration.
+//      updated_at            — auto-updated by Prisma @updatedAt on every write.
 model StudentProfile {
-  studentId     String                      @id @db.Uuid @map("student_id")
-  faceEmbedding Unsupported("vector(512)")? @map("face_embedding")
+  studentId          String                      @id @db.Uuid @map("student_id")
+  faceEmbedding      Unsupported("vector(512)")? @map("face_embedding")
+  encryptedImagePath String?                     @db.VarChar(500) @map("encrypted_image_path")
+  imageMimeType      String?                     @db.VarChar(50)  @map("image_mime_type")
+  imageSizeBytes     Int?                        @map("image_size_bytes")
+  matrixVersion      Int                         @default(1) @map("matrix_version")
+  registeredAt       DateTime?                   @db.Timestamptz(6) @map("registered_at")
+  updatedAt          DateTime?                   @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
 
   user User @relation(fields: [studentId], references: [userId], onDelete: Cascade)
 

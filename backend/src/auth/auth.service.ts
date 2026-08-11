@@ -194,7 +194,7 @@ export class AuthService {
       }
     }
 
-    // 8. Respond — token strings are never exposed in the response body.
+    // 8. Respond — token strings are stored exclusively in HttpOnly, SameSite cookies (OD-1).
     res.json({
       message: 'Login successful',
       userId: user.userId,
@@ -202,6 +202,8 @@ export class AuthService {
       hasRegisteredFace,
     });
   }
+
+
 
   // ─── Public Methods ───────────────────────────────────────────────────────
 
