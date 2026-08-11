@@ -106,16 +106,30 @@ model Role {
 
 // 2. user
 model User {
-  userId    String    @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("user_id")
-  roleId    String    @db.Uuid @map("role_id")
-  username  String    @unique @db.VarChar(255)
-  fullName  String    @db.VarChar(255) @map("full_name")
-  email     String    @unique @db.VarChar(255)
-  password  String    @db.VarChar(255)
-  avatarUrl String?   @db.VarChar(255) @map("avatar_url")
-  createdAt DateTime? @default(now()) @db.Timestamptz(6) @map("created_at")
-  updatedAt DateTime? @default(now()) @db.Timestamptz(6) @map("updated_at")
-  isActive  Boolean   @default(true) @map("is_active")
+  userId             String    @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("user_id")
+  roleId             String    @db.Uuid @map("role_id")
+  username           String    @unique @db.VarChar(255)
+  fullName           String    @db.VarChar(255) @map("full_name")
+  email              String    @unique @db.VarChar(255)
+  password           String    @db.VarChar(255)
+  avatarUrl          String?   @db.VarChar(255) @map("avatar_url")
+  createdAt          DateTime? @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt          DateTime? @default(now()) @db.Timestamptz(6) @map("updated_at")
+  isActive           Boolean   @default(true) @map("is_active")
+  // ── Task 8: User & Account Management ─────────────────────────────────────
+  // mustChangePassword — forces the user to change their password on next login
+  //   when the account was created or the password was reset by admin/lecturer.
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  // passwordChangedAt — records the timestamp of the last password change.
+  //   Used for refresh-token invalidation: if the user has an active RT issued
+  //   before a password reset, the RT is treated as stale on the next refresh.
+  passwordChangedAt  DateTime? @db.Timestamptz(6) @map("password_changed_at")
+  // createdBy / updatedBy — raw scalar UUID audit fields. Intentionally NOT
+  //   defined as Prisma @relation to avoid circular self-referencing relations
+  //   which would require dual named relations and complicate migrations.
+  //   Pattern matches AuditLog.actorId (raw UUID, no FK constraint enforced).
+  createdBy          String?   @db.Uuid @map("created_by")
+  updatedBy          String?   @db.Uuid @map("updated_by")
 
   // Relations
   role              Role                  @relation(fields: [roleId], references: [roleId], onDelete: Restrict)

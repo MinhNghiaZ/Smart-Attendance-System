@@ -35,6 +35,10 @@ export type UserMinAggregateOutputType = {
   createdAt: Date | null
   updatedAt: Date | null
   isActive: boolean | null
+  mustChangePassword: boolean | null
+  passwordChangedAt: Date | null
+  createdBy: string | null
+  updatedBy: string | null
 }
 
 export type UserMaxAggregateOutputType = {
@@ -48,6 +52,10 @@ export type UserMaxAggregateOutputType = {
   createdAt: Date | null
   updatedAt: Date | null
   isActive: boolean | null
+  mustChangePassword: boolean | null
+  passwordChangedAt: Date | null
+  createdBy: string | null
+  updatedBy: string | null
 }
 
 export type UserCountAggregateOutputType = {
@@ -61,6 +69,10 @@ export type UserCountAggregateOutputType = {
   createdAt: number
   updatedAt: number
   isActive: number
+  mustChangePassword: number
+  passwordChangedAt: number
+  createdBy: number
+  updatedBy: number
   _all: number
 }
 
@@ -76,6 +88,10 @@ export type UserMinAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   isActive?: true
+  mustChangePassword?: true
+  passwordChangedAt?: true
+  createdBy?: true
+  updatedBy?: true
 }
 
 export type UserMaxAggregateInputType = {
@@ -89,6 +105,10 @@ export type UserMaxAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   isActive?: true
+  mustChangePassword?: true
+  passwordChangedAt?: true
+  createdBy?: true
+  updatedBy?: true
 }
 
 export type UserCountAggregateInputType = {
@@ -102,6 +122,10 @@ export type UserCountAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   isActive?: true
+  mustChangePassword?: true
+  passwordChangedAt?: true
+  createdBy?: true
+  updatedBy?: true
   _all?: true
 }
 
@@ -188,6 +212,10 @@ export type UserGroupByOutputType = {
   createdAt: Date | null
   updatedAt: Date | null
   isActive: boolean
+  mustChangePassword: boolean
+  passwordChangedAt: Date | null
+  createdBy: string | null
+  updatedBy: string | null
   _count: UserCountAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
@@ -222,6 +250,10 @@ export type UserWhereInput = {
   createdAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
+  mustChangePassword?: Prisma.BoolFilter<"User"> | boolean
+  passwordChangedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  createdBy?: Prisma.UuidNullableFilter<"User"> | string | null
+  updatedBy?: Prisma.UuidNullableFilter<"User"> | string | null
   role?: Prisma.XOR<Prisma.RoleScalarRelationFilter, Prisma.RoleWhereInput>
   studentProfile?: Prisma.XOR<Prisma.StudentProfileNullableScalarRelationFilter, Prisma.StudentProfileWhereInput> | null
   lecturerProfile?: Prisma.XOR<Prisma.LecturerProfileNullableScalarRelationFilter, Prisma.LecturerProfileWhereInput> | null
@@ -244,6 +276,10 @@ export type UserOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  mustChangePassword?: Prisma.SortOrder
+  passwordChangedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  createdBy?: Prisma.SortOrderInput | Prisma.SortOrder
+  updatedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   role?: Prisma.RoleOrderByWithRelationInput
   studentProfile?: Prisma.StudentProfileOrderByWithRelationInput
   lecturerProfile?: Prisma.LecturerProfileOrderByWithRelationInput
@@ -269,6 +305,10 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
+  mustChangePassword?: Prisma.BoolFilter<"User"> | boolean
+  passwordChangedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  createdBy?: Prisma.UuidNullableFilter<"User"> | string | null
+  updatedBy?: Prisma.UuidNullableFilter<"User"> | string | null
   role?: Prisma.XOR<Prisma.RoleScalarRelationFilter, Prisma.RoleWhereInput>
   studentProfile?: Prisma.XOR<Prisma.StudentProfileNullableScalarRelationFilter, Prisma.StudentProfileWhereInput> | null
   lecturerProfile?: Prisma.XOR<Prisma.LecturerProfileNullableScalarRelationFilter, Prisma.LecturerProfileWhereInput> | null
@@ -291,6 +331,10 @@ export type UserOrderByWithAggregationInput = {
   createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  mustChangePassword?: Prisma.SortOrder
+  passwordChangedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  createdBy?: Prisma.SortOrderInput | Prisma.SortOrder
+  updatedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
   _min?: Prisma.UserMinOrderByAggregateInput
@@ -310,6 +354,10 @@ export type UserScalarWhereWithAggregatesInput = {
   createdAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   isActive?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
+  mustChangePassword?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
+  passwordChangedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+  createdBy?: Prisma.UuidNullableWithAggregatesFilter<"User"> | string | null
+  updatedBy?: Prisma.UuidNullableWithAggregatesFilter<"User"> | string | null
 }
 
 export type UserCreateInput = {
@@ -322,6 +370,10 @@ export type UserCreateInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   role: Prisma.RoleCreateNestedOneWithoutUsersInput
   studentProfile?: Prisma.StudentProfileCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileCreateNestedOneWithoutUserInput
@@ -344,6 +396,10 @@ export type UserUncheckedCreateInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   studentProfile?: Prisma.StudentProfileUncheckedCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionUncheckedCreateNestedManyWithoutLecturerInput
@@ -364,6 +420,10 @@ export type UserUpdateInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.RoleUpdateOneRequiredWithoutUsersNestedInput
   studentProfile?: Prisma.StudentProfileUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUpdateOneWithoutUserNestedInput
@@ -386,6 +446,10 @@ export type UserUncheckedUpdateInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   studentProfile?: Prisma.StudentProfileUncheckedUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUncheckedUpdateManyWithoutLecturerNestedInput
@@ -407,6 +471,10 @@ export type UserCreateManyInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
 }
 
 export type UserUpdateManyMutationInput = {
@@ -419,6 +487,10 @@ export type UserUpdateManyMutationInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type UserUncheckedUpdateManyInput = {
@@ -432,6 +504,10 @@ export type UserUncheckedUpdateManyInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type UserListRelationFilter = {
@@ -455,6 +531,10 @@ export type UserCountOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  mustChangePassword?: Prisma.SortOrder
+  passwordChangedAt?: Prisma.SortOrder
+  createdBy?: Prisma.SortOrder
+  updatedBy?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -468,6 +548,10 @@ export type UserMaxOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  mustChangePassword?: Prisma.SortOrder
+  passwordChangedAt?: Prisma.SortOrder
+  createdBy?: Prisma.SortOrder
+  updatedBy?: Prisma.SortOrder
 }
 
 export type UserMinOrderByAggregateInput = {
@@ -481,6 +565,10 @@ export type UserMinOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  mustChangePassword?: Prisma.SortOrder
+  passwordChangedAt?: Prisma.SortOrder
+  createdBy?: Prisma.SortOrder
+  updatedBy?: Prisma.SortOrder
 }
 
 export type UserScalarRelationFilter = {
@@ -677,6 +765,10 @@ export type UserCreateWithoutRoleInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   studentProfile?: Prisma.StudentProfileCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionCreateNestedManyWithoutLecturerInput
@@ -697,6 +789,10 @@ export type UserUncheckedCreateWithoutRoleInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   studentProfile?: Prisma.StudentProfileUncheckedCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionUncheckedCreateNestedManyWithoutLecturerInput
@@ -747,6 +843,10 @@ export type UserScalarWhereInput = {
   createdAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
+  mustChangePassword?: Prisma.BoolFilter<"User"> | boolean
+  passwordChangedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  createdBy?: Prisma.UuidNullableFilter<"User"> | string | null
+  updatedBy?: Prisma.UuidNullableFilter<"User"> | string | null
 }
 
 export type UserCreateWithoutStudentProfileInput = {
@@ -759,6 +859,10 @@ export type UserCreateWithoutStudentProfileInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   role: Prisma.RoleCreateNestedOneWithoutUsersInput
   lecturerProfile?: Prisma.LecturerProfileCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionCreateNestedManyWithoutLecturerInput
@@ -780,6 +884,10 @@ export type UserUncheckedCreateWithoutStudentProfileInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   lecturerProfile?: Prisma.LecturerProfileUncheckedCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionUncheckedCreateNestedManyWithoutLecturerInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutStudentInput
@@ -815,6 +923,10 @@ export type UserUpdateWithoutStudentProfileInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.RoleUpdateOneRequiredWithoutUsersNestedInput
   lecturerProfile?: Prisma.LecturerProfileUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUpdateManyWithoutLecturerNestedInput
@@ -836,6 +948,10 @@ export type UserUncheckedUpdateWithoutStudentProfileInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lecturerProfile?: Prisma.LecturerProfileUncheckedUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUncheckedUpdateManyWithoutLecturerNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutStudentNestedInput
@@ -855,6 +971,10 @@ export type UserCreateWithoutLecturerProfileInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   role: Prisma.RoleCreateNestedOneWithoutUsersInput
   studentProfile?: Prisma.StudentProfileCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionCreateNestedManyWithoutLecturerInput
@@ -876,6 +996,10 @@ export type UserUncheckedCreateWithoutLecturerProfileInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   studentProfile?: Prisma.StudentProfileUncheckedCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionUncheckedCreateNestedManyWithoutLecturerInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutStudentInput
@@ -911,6 +1035,10 @@ export type UserUpdateWithoutLecturerProfileInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.RoleUpdateOneRequiredWithoutUsersNestedInput
   studentProfile?: Prisma.StudentProfileUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUpdateManyWithoutLecturerNestedInput
@@ -932,6 +1060,10 @@ export type UserUncheckedUpdateWithoutLecturerProfileInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   studentProfile?: Prisma.StudentProfileUncheckedUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUncheckedUpdateManyWithoutLecturerNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutStudentNestedInput
@@ -951,6 +1083,10 @@ export type UserCreateWithoutClassSectionsInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   role: Prisma.RoleCreateNestedOneWithoutUsersInput
   studentProfile?: Prisma.StudentProfileCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileCreateNestedOneWithoutUserInput
@@ -972,6 +1108,10 @@ export type UserUncheckedCreateWithoutClassSectionsInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   studentProfile?: Prisma.StudentProfileUncheckedCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedCreateNestedOneWithoutUserInput
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutStudentInput
@@ -1007,6 +1147,10 @@ export type UserUpdateWithoutClassSectionsInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.RoleUpdateOneRequiredWithoutUsersNestedInput
   studentProfile?: Prisma.StudentProfileUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUpdateOneWithoutUserNestedInput
@@ -1028,6 +1172,10 @@ export type UserUncheckedUpdateWithoutClassSectionsInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   studentProfile?: Prisma.StudentProfileUncheckedUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedUpdateOneWithoutUserNestedInput
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutStudentNestedInput
@@ -1047,6 +1195,10 @@ export type UserCreateWithoutEnrollmentsInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   role: Prisma.RoleCreateNestedOneWithoutUsersInput
   studentProfile?: Prisma.StudentProfileCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileCreateNestedOneWithoutUserInput
@@ -1068,6 +1220,10 @@ export type UserUncheckedCreateWithoutEnrollmentsInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   studentProfile?: Prisma.StudentProfileUncheckedCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionUncheckedCreateNestedManyWithoutLecturerInput
@@ -1103,6 +1259,10 @@ export type UserUpdateWithoutEnrollmentsInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.RoleUpdateOneRequiredWithoutUsersNestedInput
   studentProfile?: Prisma.StudentProfileUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUpdateOneWithoutUserNestedInput
@@ -1124,6 +1284,10 @@ export type UserUncheckedUpdateWithoutEnrollmentsInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   studentProfile?: Prisma.StudentProfileUncheckedUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUncheckedUpdateManyWithoutLecturerNestedInput
@@ -1143,6 +1307,10 @@ export type UserCreateWithoutUpdatedAttendancesInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   role: Prisma.RoleCreateNestedOneWithoutUsersInput
   studentProfile?: Prisma.StudentProfileCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileCreateNestedOneWithoutUserInput
@@ -1164,6 +1332,10 @@ export type UserUncheckedCreateWithoutUpdatedAttendancesInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   studentProfile?: Prisma.StudentProfileUncheckedCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionUncheckedCreateNestedManyWithoutLecturerInput
@@ -1199,6 +1371,10 @@ export type UserUpdateWithoutUpdatedAttendancesInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.RoleUpdateOneRequiredWithoutUsersNestedInput
   studentProfile?: Prisma.StudentProfileUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUpdateOneWithoutUserNestedInput
@@ -1220,6 +1396,10 @@ export type UserUncheckedUpdateWithoutUpdatedAttendancesInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   studentProfile?: Prisma.StudentProfileUncheckedUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUncheckedUpdateManyWithoutLecturerNestedInput
@@ -1239,6 +1419,10 @@ export type UserCreateWithoutResolvedDisputesInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   role: Prisma.RoleCreateNestedOneWithoutUsersInput
   studentProfile?: Prisma.StudentProfileCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileCreateNestedOneWithoutUserInput
@@ -1260,6 +1444,10 @@ export type UserUncheckedCreateWithoutResolvedDisputesInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   studentProfile?: Prisma.StudentProfileUncheckedCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionUncheckedCreateNestedManyWithoutLecturerInput
@@ -1295,6 +1483,10 @@ export type UserUpdateWithoutResolvedDisputesInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.RoleUpdateOneRequiredWithoutUsersNestedInput
   studentProfile?: Prisma.StudentProfileUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUpdateOneWithoutUserNestedInput
@@ -1316,6 +1508,10 @@ export type UserUncheckedUpdateWithoutResolvedDisputesInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   studentProfile?: Prisma.StudentProfileUncheckedUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUncheckedUpdateManyWithoutLecturerNestedInput
@@ -1335,6 +1531,10 @@ export type UserCreateWithoutUpdatedConfigsInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   role: Prisma.RoleCreateNestedOneWithoutUsersInput
   studentProfile?: Prisma.StudentProfileCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileCreateNestedOneWithoutUserInput
@@ -1356,6 +1556,10 @@ export type UserUncheckedCreateWithoutUpdatedConfigsInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   studentProfile?: Prisma.StudentProfileUncheckedCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionUncheckedCreateNestedManyWithoutLecturerInput
@@ -1391,6 +1595,10 @@ export type UserUpdateWithoutUpdatedConfigsInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.RoleUpdateOneRequiredWithoutUsersNestedInput
   studentProfile?: Prisma.StudentProfileUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUpdateOneWithoutUserNestedInput
@@ -1412,6 +1620,10 @@ export type UserUncheckedUpdateWithoutUpdatedConfigsInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   studentProfile?: Prisma.StudentProfileUncheckedUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUncheckedUpdateManyWithoutLecturerNestedInput
@@ -1431,6 +1643,10 @@ export type UserCreateWithoutAuditLogsInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   role: Prisma.RoleCreateNestedOneWithoutUsersInput
   studentProfile?: Prisma.StudentProfileCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileCreateNestedOneWithoutUserInput
@@ -1452,6 +1668,10 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
   studentProfile?: Prisma.StudentProfileUncheckedCreateNestedOneWithoutUserInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedCreateNestedOneWithoutUserInput
   classSections?: Prisma.ClassSectionUncheckedCreateNestedManyWithoutLecturerInput
@@ -1487,6 +1707,10 @@ export type UserUpdateWithoutAuditLogsInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   role?: Prisma.RoleUpdateOneRequiredWithoutUsersNestedInput
   studentProfile?: Prisma.StudentProfileUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUpdateOneWithoutUserNestedInput
@@ -1508,6 +1732,10 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   studentProfile?: Prisma.StudentProfileUncheckedUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUncheckedUpdateManyWithoutLecturerNestedInput
@@ -1527,6 +1755,10 @@ export type UserCreateManyRoleInput = {
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
 }
 
 export type UserUpdateWithoutRoleInput = {
@@ -1539,6 +1771,10 @@ export type UserUpdateWithoutRoleInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   studentProfile?: Prisma.StudentProfileUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUpdateManyWithoutLecturerNestedInput
@@ -1559,6 +1795,10 @@ export type UserUncheckedUpdateWithoutRoleInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   studentProfile?: Prisma.StudentProfileUncheckedUpdateOneWithoutUserNestedInput
   lecturerProfile?: Prisma.LecturerProfileUncheckedUpdateOneWithoutUserNestedInput
   classSections?: Prisma.ClassSectionUncheckedUpdateManyWithoutLecturerNestedInput
@@ -1579,6 +1819,10 @@ export type UserUncheckedUpdateManyWithoutRoleInput = {
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mustChangePassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordChangedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -1668,6 +1912,10 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   createdAt?: boolean
   updatedAt?: boolean
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: boolean
+  createdBy?: boolean
+  updatedBy?: boolean
   role?: boolean | Prisma.RoleDefaultArgs<ExtArgs>
   studentProfile?: boolean | Prisma.User$studentProfileArgs<ExtArgs>
   lecturerProfile?: boolean | Prisma.User$lecturerProfileArgs<ExtArgs>
@@ -1691,6 +1939,10 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   createdAt?: boolean
   updatedAt?: boolean
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: boolean
+  createdBy?: boolean
+  updatedBy?: boolean
   role?: boolean | Prisma.RoleDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1705,6 +1957,10 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   createdAt?: boolean
   updatedAt?: boolean
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: boolean
+  createdBy?: boolean
+  updatedBy?: boolean
   role?: boolean | Prisma.RoleDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1719,9 +1975,13 @@ export type UserSelectScalar = {
   createdAt?: boolean
   updatedAt?: boolean
   isActive?: boolean
+  mustChangePassword?: boolean
+  passwordChangedAt?: boolean
+  createdBy?: boolean
+  updatedBy?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"userId" | "roleId" | "username" | "fullName" | "email" | "password" | "avatarUrl" | "createdAt" | "updatedAt" | "isActive", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"userId" | "roleId" | "username" | "fullName" | "email" | "password" | "avatarUrl" | "createdAt" | "updatedAt" | "isActive" | "mustChangePassword" | "passwordChangedAt" | "createdBy" | "updatedBy", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   role?: boolean | Prisma.RoleDefaultArgs<ExtArgs>
   studentProfile?: boolean | Prisma.User$studentProfileArgs<ExtArgs>
@@ -1765,6 +2025,10 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     createdAt: Date | null
     updatedAt: Date | null
     isActive: boolean
+    mustChangePassword: boolean
+    passwordChangedAt: Date | null
+    createdBy: string | null
+    updatedBy: string | null
   }, ExtArgs["result"]["user"]>
   composites: {}
 }
@@ -2207,6 +2471,10 @@ export interface UserFieldRefs {
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly isActive: Prisma.FieldRef<"User", 'Boolean'>
+  readonly mustChangePassword: Prisma.FieldRef<"User", 'Boolean'>
+  readonly passwordChangedAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly createdBy: Prisma.FieldRef<"User", 'String'>
+  readonly updatedBy: Prisma.FieldRef<"User", 'String'>
 }
     
 

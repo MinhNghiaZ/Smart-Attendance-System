@@ -18,6 +18,7 @@ import { FaceRecognitionModule } from './face-recognition/face-recognition.modul
 import { GeofencingModule } from './geofencing/geofencing.module';
 import { RedisModule } from './redis/redis.module';
 import { NetworkModule } from './network/network.module';
+import { UsersModule } from './users/users.module';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
 import * as path from 'path';
 
@@ -66,6 +67,7 @@ import * as path from 'path';
     AttendanceModule,
     BiometricsModule,
     AuthModule,
+    UsersModule,
     I18nModule.forRoot({
       fallbackLanguage: 'vi',
       loaderOptions: {
