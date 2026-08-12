@@ -1,36 +1,30 @@
 "use client";
-import { PiMagnifyingGlass, PiUserPlus } from 'react-icons/pi';
+import { PiMagnifyingGlass, PiUserPlus, PiCaretLeft, PiCaretRight } from 'react-icons/pi';
 import clsx from 'clsx';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useUserFilter, useUserPanel } from './_hooks';
 import UsersTable from './_components/UsersTable';
 import UserDetailPanel from './_components/UserDetailPanel';
 import { useTranslations } from 'next-intl';
-import { MOCK_USERS } from './_utils';
 import AddUserModal from './_components/AddUserModal';
 
 export default function UsersPage() {
   const t = useTranslations('Admin');
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
-  const { search, setSearch, roleFilter, setRoleFilter, filtered } = useUserFilter();
+  
+  const { 
+    search, setSearch, 
+    roleFilter, setRoleFilter, 
+    page, setPage,
+    users, totalPages,
+    isLoading
+  } = useUserFilter();
+  
   const {
     selectedUser, panelOpen, editName, setEditName, editSubjects,
     openPanel, closePanel, addSubject, removeSubject,
   } = useUserPanel();
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const selectId = params.get('select');
-      if (selectId) {
-        const user = MOCK_USERS.find(u => u.id === selectId);
-        if (user) {
-          openPanel(user);
-        }
-      }
-    }
-  }, [openPanel]);
 
   return (
     <div className="h-full flex flex-col gap-6 relative">
@@ -41,8 +35,8 @@ export default function UsersPage() {
           <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">{t("adminUsersTitle")}</h1>
           <p className="text-text-muted text-sm mt-1">{t("adminUsersSubtitle")}</p>
         </div>
-        <div className="flex gap-3">
-          <div className="flex items-center bg-surface-card rounded-2xl px-4 py-2.5 border border-surface-border trans-all focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/10 w-56">
+        <div className="flex flex-wrap gap-3">
+          <div className="flex items-center bg-surface-card rounded-2xl px-4 py-2.5 border border-surface-border trans-all focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/10 w-full sm:w-56">
             <PiMagnifyingGlass className="text-text-muted mr-2 flex-shrink-0" size={18} />
             <input type="text" placeholder={t("searchUserPlaceholder")}
               value={search} onChange={e => setSearch(e.target.value)}
@@ -71,7 +65,32 @@ export default function UsersPage() {
       </div>
 
       {/* Table */}
-      <UsersTable users={filtered} onSelectUser={openPanel} />
+      <UsersTable users={users} onSelectUser={openPanel} isLoading={isLoading} />
+      
+      {/* Pagination */}
+      {!isLoading && totalPages > 1 && (
+        <div className="flex items-center justify-between bg-surface-card px-6 py-3 rounded-2xl border border-surface-border shrink-0">
+          <span className="text-sm text-text-muted">
+            Trang {page} / {totalPages}
+          </span>
+          <div className="flex gap-2">
+            <button 
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="p-2 rounded-xl border border-surface-border hover:bg-surface-card-hover disabled:opacity-50 disabled:cursor-not-allowed trans-all"
+            >
+              <PiCaretLeft />
+            </button>
+            <button 
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="p-2 rounded-xl border border-surface-border hover:bg-surface-card-hover disabled:opacity-50 disabled:cursor-not-allowed trans-all"
+            >
+              <PiCaretRight />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Slide-over Panel */}
       <UserDetailPanel

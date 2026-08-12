@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ALL_CLASSES } from '@/app/(desktop)/admin/classes/_utils';
 import { MOCK_USERS } from '@/app/(desktop)/admin/users/_utils';
+import { useCurrentUser } from '@/lib/api/hooks/auth';
 
 interface HeaderProps {
   toggleSidebar: () => void;
@@ -21,6 +22,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
   const tCommon = useTranslations('Common');
   const language = useLocale();
   const router = useRouter();
+  const { data: user } = useCurrentUser();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
@@ -56,6 +58,11 @@ export default function Header({ toggleSidebar }: HeaderProps) {
   };
 
   const results = getSearchResults();
+
+  // Helper variables for user rendering
+  const displayName = user?.fullName || 'Admin System';
+  const displayRole = user?.role === 'admin' ? tAdmin("adminHeaderProfileRole") : user?.role || 'Administrator';
+  const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <>
@@ -163,13 +170,17 @@ export default function Header({ toggleSidebar }: HeaderProps) {
 
         {/* Profile */}
         <div className="flex items-center gap-3 p-1.5 rounded-[18px] hover:bg-surface-card-hover transition-colors cursor-pointer border border-transparent hover:border-surface-border">
-          <div className="w-10 h-10 rounded-[14px] flex items-center justify-center text-white font-extrabold shadow-[0_4px_10px_rgba(16,185,129,0.3)]"
-               style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
-            AD
-          </div>
+          {user?.avatarUrl ? (
+            <img src={user.avatarUrl} alt={displayName} className="w-10 h-10 rounded-[14px] object-cover shadow-[0_4px_10px_rgba(16,185,129,0.3)]" />
+          ) : (
+            <div className="w-10 h-10 rounded-[14px] flex items-center justify-center text-white font-extrabold shadow-[0_4px_10px_rgba(16,185,129,0.3)]"
+                 style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
+              {initial}
+            </div>
+          )}
           <div className="hidden sm:block text-left mr-2">
-            <p className="text-[14px] font-extrabold text-text-primary leading-tight">Admin System</p>
-            <p className="text-[12px] text-text-muted font-medium">{tAdmin("adminHeaderProfileRole")}</p>
+            <p className="text-[14px] font-extrabold text-text-primary leading-tight">{displayName}</p>
+            <p className="text-[12px] text-text-muted font-medium">{displayRole}</p>
           </div>
         </div>
 

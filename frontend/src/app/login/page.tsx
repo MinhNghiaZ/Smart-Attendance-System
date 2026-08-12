@@ -41,8 +41,11 @@ function LoginForm() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
+    
+    // Chuẩn hóa tên đăng nhập thành chữ thường (lowercase)
+    const normalizedUsername = username.trim().toLowerCase();
 
-    const result = loginSchema.safeParse({ username, password });
+    const result = loginSchema.safeParse({ username: normalizedUsername, password });
     if (!result.success) {
       const fieldErrors: { username?: string; password?: string } = {};
       result.error.issues.forEach((err) => {
@@ -56,10 +59,10 @@ function LoginForm() {
       return;
     }
 
-    console.log("Login attempt:", { username, password, rememberMe });
+    console.log("Login attempt:", { username: normalizedUsername, password, rememberMe });
     
     login(
-      { username, password, rememberMe },
+      { username: normalizedUsername, password, rememberMe },
       {
         onSuccess: (data: any) => {
           toast.success(t("loginSuccess" + (data.role ? data.role.charAt(0).toUpperCase() + data.role.slice(1) : "")));

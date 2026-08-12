@@ -54,7 +54,7 @@ export function useRegisterFace() {
   
   return useMutation({
     mutationFn: async (image: File | Blob) => {
-      const response = await apiClient.upload<{ success: boolean }>('/biometrics/register', { image });
+      const response = await apiClient.upload<{ success: boolean }>('/biometrics/register', { file: image });
       return response.data;
     },
     onSuccess: () => {

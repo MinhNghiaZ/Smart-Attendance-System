@@ -1,7 +1,7 @@
 "use client";
-import { useState, useCallback } from 'react';
-import type { User } from '../_types';
-import { MOCK_USERS } from '../_utils';
+import { useState, useCallback, useEffect } from 'react';
+import type { User } from '@/lib/types/api';
+import { useUsers } from '@/lib/api/hooks/users';
 
 export function useUserPanel() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -11,9 +11,8 @@ export function useUserPanel() {
 
   const openPanel = useCallback((user: User) => {
     setSelectedUser(user);
-    setEditName(user.name);
-    // For lecturers use assignedSubjects, for students use enrolledSubjects
-    setEditSubjects([...(user.role === 'lecturer' ? (user.assignedSubjects ?? user.enrolledSubjects) : user.enrolledSubjects)]);
+    setEditName(user.fullName);
+    setEditSubjects([]); // Mocks removed, subject assignment will be handled later
     setPanelOpen(true);
   }, []);
 
@@ -39,13 +38,36 @@ export function useUserPanel() {
 export function useUserFilter() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'lecturer'>('all');
+  const [page, setPage] = useState(1);
+  const limit = 10;
+  
+  // Custom debounce implementation
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1); // Reset page on new search
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [search]);
 
-  const filtered = MOCK_USERS.filter(u => {
-    const q = search.toLowerCase();
-    const matchSearch = u.name.toLowerCase().includes(q) || u.mssv.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
-    const matchRole = roleFilter === 'all' || u.role === roleFilter;
-    return matchSearch && matchRole;
-  });
+  // Reset page when role changes
+  useEffect(() => {
+    setPage(1);
+  }, [roleFilter]);
 
-  return { search, setSearch, roleFilter, setRoleFilter, filtered };
+  const { data, isLoading, isError } = useUsers(page, limit, roleFilter, debouncedSearch);
+
+  return { 
+    search, setSearch, 
+    roleFilter, setRoleFilter, 
+    page, setPage,
+    limit,
+    users: data?.data || [], 
+    total: data?.meta.total || 0,
+    totalPages: data?.meta.totalPages || 1,
+    isLoading,
+    isError
+  };
 }

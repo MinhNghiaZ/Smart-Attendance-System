@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     turbopackFileSystemCacheForDev: false
   },
   allowedDevOrigins: [
+    '192.168.1.179',
     '<DEV_TUNNEL>',
     '*.ngrok-free.dev',
     '*.ngrok-free.app',
@@ -18,7 +19,16 @@ const nextConfig: NextConfig = {
     '*.lhr.life',
     '*.pinggy.link',
     '*.pinggy.io'
-  ]
+  ],
+  async rewrites() {
+    return [
+      {
+        source: '/api/:path*',
+        // proxy to backend server
+        destination: `http://192.168.1.179:3001/:path*`,
+      },
+    ];
+  },
 };
 
 export default withNextIntl(nextConfig);

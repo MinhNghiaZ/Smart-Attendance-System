@@ -3,12 +3,26 @@ import React, { useState, useEffect } from 'react';
 import LecturerSidebar from './LecturerSidebar';
 import LecturerHeader from './LecturerHeader';
 import { ThemeContext } from '../admin/AdminLayoutWrapper';
+import { useCurrentUser } from '@/lib/api/hooks/auth';
+import { useRouter } from 'next/navigation';
+import { PiSpinner } from 'react-icons/pi';
 
 type Theme = 'light' | 'dark';
 
 export default function LecturerLayoutWrapper({ children }: { children: React.ReactNode }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [theme, setTheme] = useState<Theme>('light');
+  
+  const router = useRouter();
+  const { data: user, isError, isLoading } = useCurrentUser();
+
+  useEffect(() => {
+    if (isError) {
+      router.push('/login');
+    } else if (user && user.role !== 'lecturer') {
+      router.push('/login');
+    }
+  }, [isError, user, router]);
 
   useEffect(() => {
     const saved = localStorage.getItem('sas-theme') as Theme | null;
@@ -23,6 +37,16 @@ export default function LecturerLayoutWrapper({ children }: { children: React.Re
   };
 
   const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-surface-bg">
+        <PiSpinner className="animate-spin text-4xl text-primary" />
+      </div>
+    );
+  }
+
+  if (isError || (user && user.role !== 'lecturer')) return null;
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>

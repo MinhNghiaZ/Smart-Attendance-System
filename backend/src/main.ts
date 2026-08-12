@@ -23,13 +23,15 @@ async function bootstrap() {
 
   // CORS origin is read from ALLOWED_ORIGIN env var (validated at startup).
   const configService = app.get(ConfigService);
-  const allowedOrigin = configService.get<string>(
+  const allowedOriginStr = configService.get<string>(
     'cors.allowedOrigin',
     'http://localhost:3000',
   );
+  
+  const allowedOrigins = allowedOriginStr.split(',').map(o => o.trim());
 
   app.enableCors({
-    origin: [allowedOrigin],
+    origin: allowedOrigins,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });

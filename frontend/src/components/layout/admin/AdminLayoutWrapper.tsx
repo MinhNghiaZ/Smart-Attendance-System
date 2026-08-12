@@ -2,6 +2,9 @@
 import React, { useState, createContext, useContext, useEffect } from 'react';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import { useCurrentUser } from '@/lib/api/hooks/auth';
+import { useRouter } from 'next/navigation';
+import { PiSpinner } from 'react-icons/pi';
 
 type Theme = 'light' | 'dark';
 
@@ -20,6 +23,17 @@ export const useTheme = () => useContext(ThemeContext);
 export default function AdminLayoutWrapper({ children }: { children: React.ReactNode }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [theme, setTheme] = useState<Theme>('light');
+  
+  const router = useRouter();
+  const { data: user, isError, isLoading } = useCurrentUser();
+
+  useEffect(() => {
+    if (isError) {
+      router.push('/login');
+    } else if (user && user.role !== 'admin') {
+      router.push('/login');
+    }
+  }, [isError, user, router]);
 
   useEffect(() => {
     const saved = localStorage.getItem('sas-theme') as Theme | null;
@@ -34,6 +48,16 @@ export default function AdminLayoutWrapper({ children }: { children: React.React
   };
 
   const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-surface-bg">
+        <PiSpinner className="animate-spin text-4xl text-primary" />
+      </div>
+    );
+  }
+
+  if (isError || (user && user.role !== 'admin')) return null;
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>

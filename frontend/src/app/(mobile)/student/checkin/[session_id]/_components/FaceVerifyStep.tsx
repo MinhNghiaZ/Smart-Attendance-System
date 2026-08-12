@@ -15,7 +15,9 @@ import { parseCameraError, CameraErrorDetail } from '../../../_utils/cameraError
 import CameraErrorState from './CameraErrorState';
 import { CameraPolyfill } from '../../../_utils/CameraPolyfill';
 import { checkForVirtualCamera, type VirtualCameraCheckResult } from '../../../_utils/VirtualCameraGuard';
-import { useFaceDetection } from '../_hooks/useFaceDetection';
+import { useMediaPipeFace, type FaceStatus } from '@/lib/api/hooks/useMediaPipeFace';
+import { cropFaceToSquare } from '@/lib/utils/imageCrop';
+import { BoundingBox } from '@mediapipe/tasks-vision';
 import toast from 'react-hot-toast';
 import { useTranslations, useLocale } from 'next-intl';
 
@@ -46,7 +48,7 @@ export default function FaceVerifyStep({
   const streamRef = useRef<MediaStream | null>(null);
 
   // MediaPipe face detection hook
-  const { detectFace, isModelLoaded, modelError, modelProgress } = useFaceDetection();
+  const { detectFace, isModelLoaded, modelError, modelProgress } = useMediaPipeFace();
   
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<CameraErrorDetail | null>(null);
@@ -60,6 +62,7 @@ export default function FaceVerifyStep({
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const countdownValueRef = useRef<number>(3);
+  const lastBoundingBoxRef = useRef<BoundingBox | null>(null);
 
   const currentStepInfo = VERIFY_STEPS[0];
 
@@ -134,7 +137,11 @@ export default function FaceVerifyStep({
 
       const result = detectFace(video);
       setFacePresent(result.faceDetected);
+      setFaceStatus(result.status || 'none');
       setConfidence(result.confidence);
+      if (result.boundingBox) {
+        lastBoundingBoxRef.current = result.boundingBox;
+      }
     }, 200); // MediaPipe nhanh → check 200ms (5fps)
 
     return () => {
@@ -142,11 +149,13 @@ export default function FaceVerifyStep({
     };
   }, [isCameraReady, isModelLoaded, isVerified, isFailed, isUploading, isProcessing, cameraError, detectFace]);
 
+  const [faceStatus, setFaceStatus] = useState<FaceStatus>('none');
+
   // Điều khiển đếm ngược chụp ảnh tự động dựa trên hiện diện khuôn mặt
   useEffect(() => {
     if (!isCameraReady || isVerified || isFailed || isUploading || isProcessing) return;
 
-    if (facePresent) {
+    if (facePresent && faceStatus === 'good') {
       if (detectionStatus === 'idle' || detectionStatus === 'scanning' || detectionStatus === 'loading_model' || detectionStatus === 'lost') {
         setDetectionStatus('detected');
         startCountdown(); // Reset và đếm lại từ đầu khi có mặt
@@ -155,12 +164,12 @@ export default function FaceVerifyStep({
       if (detectionStatus === 'detected') {
         pauseCountdown();
         setDetectionStatus('lost');
-        // Reset đếm ngược khi khuôn mặt ra ngoài
+        // Reset đếm ngược khi khuôn mặt ra ngoài hoặc không hợp lệ
         setCountdown(null);
         countdownValueRef.current = 3;
       }
     }
-  }, [facePresent, isCameraReady, isVerified, isFailed, isUploading, isProcessing, detectionStatus]);
+  }, [facePresent, faceStatus, isCameraReady, isVerified, isFailed, isUploading, isProcessing, detectionStatus]);
 
   const startCountdown = useCallback(() => {
     if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
@@ -239,16 +248,26 @@ export default function FaceVerifyStep({
     
     setIsUploading(true);
 
-    const canvas = document.createElement('canvas');
-    canvas.width = videoRef.current.videoWidth;
-    canvas.height = videoRef.current.videoHeight;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    let imageSrc: string | null = null;
     
-    ctx.translate(canvas.width, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-    const imageSrc = canvas.toDataURL('image/jpeg', 0.8);
+    // Cắt 1:1 nếu có boundingBox, ngược lại chụp full
+    if (lastBoundingBoxRef.current) {
+      imageSrc = cropFaceToSquare(videoRef.current, lastBoundingBoxRef.current, 1.0, true);
+    }
+    
+    // Fallback nếu không có box hoặc lỗi cắt
+    if (!imageSrc) {
+      const canvas = document.createElement('canvas');
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+        imageSrc = canvas.toDataURL('image/jpeg', 0.8);
+      }
+    }
     
     if (imageSrc) {
       try {
@@ -397,6 +416,22 @@ export default function FaceVerifyStep({
                 <PiArrowCounterClockwise className="h-4 w-4" />
                 {t("retry")}
               </button>
+            </div>
+          )}
+
+          {/* Warning label inside camera when face is lost or invalid */}
+          {isCameraReady && isModelLoaded && !cameraError && faceStatus !== 'good' && !isUploading && !isProcessing && !isVerified && !isFailed && (
+            <div className="absolute top-4 left-4 right-4 bg-red-500/90 text-white text-[11px] font-bold py-2 px-3 rounded-xl flex items-center gap-2 shadow-lg backdrop-blur-sm z-10 animate-pulse">
+              <span>⚠️</span>
+              <span>
+                {faceStatus === 'none' 
+                  ? t("faceNotFound")
+                  : faceStatus === 'too_close' 
+                    ? t("faceTooClose")
+                    : faceStatus === 'too_far'
+                      ? t("faceTooFar")
+                      : t("faceNotCentered")}
+              </span>
             </div>
           )}
 

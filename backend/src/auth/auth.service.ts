@@ -108,6 +108,7 @@ export class AuthService {
     res: Response,
     accessToken: string,
     refreshToken: string,
+    rememberMe: boolean = false,
   ): void {
     const isProduction =
       this.configService.get<string>('NODE_ENV') === 'production';
@@ -117,18 +118,24 @@ export class AuthService {
       sameSite: 'strict' as const,
     };
 
+    // Access token is always short-lived
     res.cookie('access_token', accessToken, {
       ...cookieBase,
       maxAge: 15 * 60 * 1000,
       path: '/',
     });
 
-    res.cookie('refresh_token', refreshToken, {
+    // Refresh token is persistent if rememberMe is true, else it's a session cookie
+    const refreshTokenOptions: any = {
       ...cookieBase,
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      // Scope the RT cookie to the refresh endpoint only to limit exposure.
       path: '/auth/refresh',
-    });
+    };
+    
+    if (rememberMe) {
+      refreshTokenOptions.maxAge = 7 * 24 * 60 * 60 * 1000;
+    }
+
+    res.cookie('refresh_token', refreshToken, refreshTokenOptions);
   }
 
   /**
@@ -154,7 +161,7 @@ export class AuthService {
   /**
    * Helper to finish login process: generates tokens, sets cookies, and sends response.
    */
-  private async completeLogin(user: any, res: Response): Promise<void> {
+  private async completeLogin(user: any, res: Response, rememberMe: boolean = false): Promise<void> {
     // 4. Generate tokens.
     const { accessToken, refreshToken } = await this.generateTokens(
       user.userId,
@@ -179,7 +186,7 @@ export class AuthService {
     }
 
     // 6. Set cookies.
-    this.setAuthCookies(res, accessToken, refreshToken);
+    this.setAuthCookies(res, accessToken, refreshToken, rememberMe);
 
     // 7. Check if student has registered face data
     let hasRegisteredFace = false;
@@ -231,16 +238,19 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    await this.completeLogin(user, res);
+    await this.completeLogin(user, res, dto.rememberMe);
   }
 
   async googleLogin(dto: GoogleLoginDto, res: Response): Promise<void> {
     let email: string;
+    let picture: string | undefined;
+
     try {
       const { data } = await axios.get('https://www.googleapis.com/oauth2/v3/userinfo', {
         headers: { Authorization: `Bearer ${dto.token}` },
       });
       email = data.email;
+      picture = data.picture;
     } catch (error) {
       this.logger.error('Google token verification failed', error);
       throw new UnauthorizedException('Xác thực Google thất bại');
@@ -250,7 +260,7 @@ export class AuthService {
       throw new UnauthorizedException('Không thể lấy email từ Google');
     }
 
-    const user = await this.prisma.user.findUnique({
+    let user = await this.prisma.user.findUnique({
       where: { email },
       include: { role: true },
     });
@@ -263,7 +273,16 @@ export class AuthService {
       throw new UnauthorizedException('Account is inactive');
     }
 
-    await this.completeLogin(user, res);
+    // Ưu tiên cập nhật avatar từ Google nếu người dùng chưa có
+    if (picture && !user.avatarUrl) {
+      user = await this.prisma.user.update({
+        where: { userId: user.userId },
+        data: { avatarUrl: picture },
+        include: { role: true },
+      });
+    }
+
+    await this.completeLogin(user, res, true);
   }
 
   async logout(

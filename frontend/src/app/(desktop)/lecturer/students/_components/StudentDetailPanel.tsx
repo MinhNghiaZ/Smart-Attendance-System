@@ -8,6 +8,9 @@ import {
 import clsx from 'clsx';
 import type { LecturerStudent } from '../_types';
 import { useLocale } from 'next-intl';
+import ConfirmModal from '@/app/(desktop)/admin/_components/ConfirmModal';
+import { useResetStudentPassword } from '@/lib/api/hooks/studentAccounts';
+import toast from 'react-hot-toast';
 
 interface Props {
   student: LecturerStudent | null;
@@ -20,6 +23,9 @@ type TabKey = 'info' | 'actions';
 export default function StudentDetailPanel({ student, isOpen, onClose }: Props) {
   const language = useLocale();
   const [activeTab, setActiveTab] = useState<TabKey>('info');
+  const [confirmAction, setConfirmAction] = useState<{ type: 'reset' | null, title: string, message: string }>({ type: null, title: '', message: '' });
+
+  const { mutateAsync: resetPassword, isPending } = useResetStudentPassword();
 
   const handleClose = () => {
     onClose();
@@ -30,9 +36,37 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
     { key: 'info' as TabKey, label: language === 'vi' ? 'Thông tin' : 'Information', icon: PiUser },
     { key: 'actions' as TabKey, label: language === 'vi' ? 'Thao tác' : 'Actions', icon: PiShieldCheck },
   ];
+  
+  const handleConfirm = async () => {
+    if (!student) return;
+    if (confirmAction.type === 'reset') {
+      try {
+        const res = await resetPassword(student.id); // Note: we assume student.id is userId
+        if (res.temporaryPassword) {
+           toast.success(
+             language === 'vi' ? `Mật khẩu mới: ${res.temporaryPassword}` : `New password: ${res.temporaryPassword}`, 
+             { duration: 10000 }
+           );
+        } else {
+           toast.success(language === 'vi' ? "Đặt lại mật khẩu thành công" : "Password reset successfully");
+        }
+        setConfirmAction({ type: null, title: '', message: '' });
+      } catch (err: any) {
+        toast.error(err?.message || (language === 'vi' ? "Có lỗi xảy ra" : "An error occurred"));
+      }
+    }
+  };
 
   return (
     <>
+      <ConfirmModal
+        isOpen={confirmAction.type !== null}
+        title={confirmAction.title}
+        message={confirmAction.message}
+        type="warning"
+        onConfirm={handleConfirm}
+        onCancel={() => setConfirmAction({ type: null, title: '', message: '' })}
+      />
       {/* Overlay */}
       <div
         className={clsx(
@@ -197,7 +231,14 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                     </h3>
 
                     {/* Reset Password */}
-                    <button className="w-full flex items-center gap-3 px-4 py-3 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group">
+                    <button 
+                      onClick={() => setConfirmAction({
+                        type: 'reset',
+                        title: language === 'vi' ? 'Reset mật khẩu' : 'Reset Password',
+                        message: language === 'vi' ? `Bạn có chắc chắn muốn đặt lại mật khẩu cho ${student.name}?` : `Are you sure you want to reset ${student.name}'s password?`
+                      })}
+                      className="w-full flex items-center gap-3 px-4 py-3 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group"
+                    >
                       <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 trans-all">
                         <PiKey size={18} className="text-amber-600" />
                       </div>
@@ -212,12 +253,15 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                     </button>
 
                     {/* Lock / Unlock */}
-                    <button className={clsx(
-                      "w-full flex items-center gap-3 px-4 py-3 border rounded-2xl trans-all group",
-                      student.isActive
-                        ? "bg-surface-input hover:bg-sp-absent/10 border-surface-border"
-                        : "bg-surface-input hover:bg-sp-present/10 border-surface-border"
-                    )}>
+                    <button 
+                      className={clsx(
+                        "w-full flex items-center gap-3 px-4 py-3 border rounded-2xl trans-all group",
+                        student.isActive
+                          ? "bg-surface-input hover:bg-sp-absent/10 border-surface-border"
+                          : "bg-surface-input hover:bg-sp-present/10 border-surface-border"
+                      )}
+                      disabled // Not supported by API yet
+                    >
                       <div className={clsx(
                         "w-9 h-9 rounded-xl flex items-center justify-center trans-all",
                         student.isActive
@@ -229,15 +273,13 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                           : <PiShieldCheck size={18} className="text-sp-present" />}
                       </div>
                       <div className="text-left">
-                        <p className="text-sm font-semibold text-text-primary">
+                        <p className="text-sm font-semibold text-text-primary opacity-50">
                           {student.isActive
                             ? (language === 'vi' ? 'Khóa tài khoản' : 'Lock account')
                             : (language === 'vi' ? 'Kích hoạt lại' : 'Reactivate')}
                         </p>
-                        <p className="text-[11px] text-text-muted">
-                          {student.isActive
-                            ? (language === 'vi' ? 'Chặn sinh viên truy cập hệ thống' : 'Block student from system')
-                            : (language === 'vi' ? 'Cho phép đăng nhập trở lại' : 'Allow logging in again')}
+                        <p className="text-[11px] text-text-muted opacity-50">
+                          {language === 'vi' ? 'Chức năng chưa được hỗ trợ' : 'Feature not supported'}
                         </p>
                       </div>
                     </button>
@@ -250,7 +292,7 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                           ? "border-amber-500/30 bg-amber-500/5 cursor-not-allowed"
                           : "border-surface-border bg-surface-input hover:bg-sp-absent/5 hover:border-sp-absent/20"
                       )}
-                      disabled={student.faceDeleteRequested}
+                      disabled // Feature not supported yet
                     >
                       <div className={clsx(
                         "w-9 h-9 rounded-xl flex items-center justify-center trans-all",
@@ -262,32 +304,18 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                       </div>
                       <div className="text-left">
                         <p className={clsx(
-                          "text-sm font-semibold",
+                          "text-sm font-semibold opacity-50",
                           student.faceDeleteRequested ? "text-amber-700" : "text-text-primary"
                         )}>
                           {student.faceDeleteRequested
                             ? (language === 'vi' ? 'Đang chờ Admin duyệt xóa' : 'Pending Admin approval')
                             : (language === 'vi' ? 'Yêu cầu xóa Face Data' : 'Request Delete Face Data')}
                         </p>
-                        <p className="text-[11px] text-text-muted">
-                          {student.faceDeleteRequested
-                            ? (language === 'vi' ? 'Yêu cầu đã được gửi' : 'Request has been sent')
-                            : (language === 'vi' ? 'Gửi yêu cầu xóa dữ liệu khuôn mặt cho Admin' : 'Send face data deletion request to Admin')}
+                        <p className="text-[11px] text-text-muted opacity-50">
+                           {language === 'vi' ? 'Chức năng chưa được hỗ trợ' : 'Feature not supported'}
                         </p>
                       </div>
                     </button>
-
-                    {/* Pending warning */}
-                    {student.faceDeleteRequested && (
-                      <div className="flex items-start gap-2 px-4 py-3 rounded-2xl bg-amber-500/5 border border-amber-500/20">
-                        <PiWarning size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
-                        <p className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
-                          {language === 'vi'
-                            ? 'Yêu cầu xóa Face Data đã được gửi đến Admin. Vui lòng chờ duyệt.'
-                            : 'Face Data deletion request has been sent to Admin. Please wait for approval.'}
-                        </p>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>

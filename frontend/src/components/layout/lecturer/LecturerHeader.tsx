@@ -6,6 +6,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useCurrentUser } from '@/lib/api/hooks/auth';
 
 interface HeaderProps {
   toggleSidebar: () => void;
@@ -20,9 +21,15 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
   const tCommon = useTranslations('Common');
   const language = useLocale();
   const router = useRouter();
+  const { data: user } = useCurrentUser();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  // Helper variables for user rendering
+  const displayName = user?.fullName || tLecturer('lecturerHeaderProfileName');
+  const displayRole = user?.role === 'lecturer' ? tLecturer("lecturerHeaderProfileRole") : user?.role || 'Lecturer';
+  const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <>
@@ -78,13 +85,17 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
 
         {/* Profile */}
         <div className="flex items-center gap-3 p-1.5 rounded-[18px] hover:bg-surface-card-hover transition-colors cursor-pointer border border-transparent hover:border-surface-border">
-          <div className="w-10 h-10 rounded-[14px] flex items-center justify-center text-white font-extrabold shadow-[0_4px_10px_rgba(245,158,11,0.3)]"
-               style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}>
-            LC
-          </div>
+          {user?.avatarUrl ? (
+            <img src={user.avatarUrl} alt={displayName} className="w-10 h-10 rounded-[14px] object-cover shadow-[0_4px_10px_rgba(245,158,11,0.3)]" />
+          ) : (
+            <div className="w-10 h-10 rounded-[14px] flex items-center justify-center text-white font-extrabold shadow-[0_4px_10px_rgba(245,158,11,0.3)]"
+                 style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}>
+              {initial}
+            </div>
+          )}
           <div className="hidden sm:block text-left mr-2">
-            <p className="text-[14px] font-extrabold text-text-primary leading-tight">{tLecturer('lecturerHeaderProfileName')}</p>
-            <p className="text-[12px] text-text-muted font-medium">{tLecturer("lecturerHeaderProfileRole")}</p>
+            <p className="text-[14px] font-extrabold text-text-primary leading-tight">{displayName}</p>
+            <p className="text-[12px] text-text-muted font-medium">{displayRole}</p>
           </div>
         </div>
 

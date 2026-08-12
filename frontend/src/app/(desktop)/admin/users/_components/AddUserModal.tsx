@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { PiX, PiUserPlus, PiFloppyDisk, PiUser, PiEnvelopeSimple, PiIdentificationBadge } from 'react-icons/pi';
 import clsx from 'clsx';
 import { useTranslations, useLocale } from 'next-intl';
+import { useCreateUser } from '@/lib/api/hooks/users';
+import toast from 'react-hot-toast';
 
 interface Props {
   isOpen: boolean;
@@ -13,8 +15,35 @@ export default function AddUserModal({ isOpen, onClose }: Props) {
   const t = useTranslations('Admin');
   const language = useLocale();
   const [role, setRole] = useState<'student' | 'lecturer'>('student');
+  const [fullName, setFullName] = useState("");
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+
+  const { mutateAsync: createUser, isPending } = useCreateUser();
 
   if (!isOpen) return null;
+
+  const handleSubmit = async () => {
+    if (!fullName || !username || !email) {
+       toast.error("Vui lòng điền đầy đủ thông tin");
+       return;
+    }
+    try {
+      await createUser({
+         fullName,
+         username,
+         email,
+         roleName: role
+      } as any);
+      toast.success("Tạo người dùng thành công");
+      setFullName("");
+      setUsername("");
+      setEmail("");
+      onClose();
+    } catch (err: any) {
+      toast.error(err?.message || "Có lỗi xảy ra khi tạo người dùng");
+    }
+  };
 
   return (
     <>
@@ -62,7 +91,7 @@ export default function AddUserModal({ isOpen, onClose }: Props) {
               </label>
               <div className="relative">
                 <PiUser className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
-                <input type="text" placeholder={language === 'vi' ? 'Nhập họ và tên...' : 'Enter full name...'} className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all" />
+                <input type="text" value={fullName} onChange={e => setFullName(e.target.value)} placeholder={language === 'vi' ? 'Nhập họ và tên...' : 'Enter full name...'} className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all" />
               </div>
             </div>
 
@@ -72,7 +101,7 @@ export default function AddUserModal({ isOpen, onClose }: Props) {
               </label>
               <div className="relative">
                 <PiIdentificationBadge className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
-                <input type="text" placeholder={language === 'vi' ? 'Nhập mã số...' : 'Enter ID...'} className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all" />
+                <input type="text" value={username} onChange={e => setUsername(e.target.value)} placeholder={language === 'vi' ? 'Nhập mã số (ví dụ: stu_123)...' : 'Enter ID...'} className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all" />
               </div>
             </div>
 
@@ -82,18 +111,18 @@ export default function AddUserModal({ isOpen, onClose }: Props) {
               </label>
               <div className="relative">
                 <PiEnvelopeSimple className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
-                <input type="email" placeholder="email@hcmut.edu.vn" className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all" />
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="email@hcmut.edu.vn" className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all" />
               </div>
             </div>
           </div>
 
           <div className="px-6 py-4 bg-surface-input flex gap-3 justify-end border-t border-surface-border shrink-0">
-            <button onClick={onClose} className="px-5 py-2.5 rounded-xl text-sm font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-card border border-transparent hover:border-surface-border trans-all">
+            <button onClick={onClose} disabled={isPending} className="px-5 py-2.5 rounded-xl text-sm font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-card border border-transparent hover:border-surface-border trans-all disabled:opacity-50">
               {t('cancel')}
             </button>
-            <button className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white trans-all hover:-translate-y-0.5 shadow-lg active:translate-y-0" style={{ background: "linear-gradient(135deg, #10b981, #059669)", boxShadow: "0 4px 15px rgba(16, 185, 129, 0.3)" }}>
+            <button onClick={handleSubmit} disabled={isPending} className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white trans-all hover:-translate-y-0.5 shadow-lg active:translate-y-0 disabled:opacity-50" style={{ background: "linear-gradient(135deg, #10b981, #059669)", boxShadow: "0 4px 15px rgba(16, 185, 129, 0.3)" }}>
               <PiFloppyDisk size={18} />
-              {t('add')}
+              {isPending ? 'Đang thêm...' : t('add')}
             </button>
           </div>
           

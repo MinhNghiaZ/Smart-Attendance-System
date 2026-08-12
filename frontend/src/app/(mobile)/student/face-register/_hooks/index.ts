@@ -3,17 +3,32 @@
 import { useState, useCallback } from 'react';
 import { REGISTER_STEPS } from '../_utils';
 import toast from 'react-hot-toast';
+import { useRegisterFace } from '@/lib/api/hooks/attendance';
+
+// Helper to convert base64 dataURL to Blob
+function dataURLtoBlob(dataurl: string): Blob {
+  const arr = dataurl.split(',');
+  const mime = arr[0].match(/:(.*?);/)?.[1] || 'image/jpeg';
+  const bstr = atob(arr[1]);
+  let n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  while (n--) {
+    u8arr[n] = bstr.charCodeAt(n);
+  }
+  return new Blob([u8arr], { type: mime });
+}
 
 /**
  * Hook quản lý state machine cho luồng đăng ký khuôn mặt.
- * Xử lý logic chụp ảnh 3 bước (thẳng/trái/phải) và gửi về api/upload-temp.
+ * Xử lý logic chụp ảnh và gửi trực tiếp về Backend thông qua useRegisterFace.
  */
 export function useFaceRegister() {
   const [capturedSteps, setCapturedSteps] = useState<number[]>([]);
   const [capturedImages, setCapturedImages] = useState<Record<number, string>>({});
   const [capturedPreviews, setCapturedPreviews] = useState<Record<number, string>>({});
-  const [isCapturing, setIsCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const { mutateAsync: registerFace, isPending: isCapturing } = useRegisterFace();
 
   const isComplete = capturedSteps.length === REGISTER_STEPS.length;
   const activeStepIndex = Math.min(capturedSteps.length, REGISTER_STEPS.length - 1);
@@ -28,7 +43,6 @@ export function useFaceRegister() {
       return;
     }
 
-    setIsCapturing(true);
     setError(null);
 
     try {
@@ -36,35 +50,29 @@ export function useFaceRegister() {
       const stepId = step.id;
       const stepLabel = step.label;
 
-      const response = await fetch('/api/upload-temp', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ imageBase64: imageSrc }),
-      });
+      const blob = dataURLtoBlob(imageSrc);
+      const file = new File([blob], 'face.jpg', { type: 'image/jpeg' });
 
-      if (!response.ok) {
-        throw new Error('Không thể tải ảnh lên máy chủ. Vui lòng thử lại.');
-      }
-
-      const data = await response.json();
-      if (data.error) {
-        throw new Error(data.error.message || 'Lỗi tải ảnh.');
-      }
+      // Gọi API đăng ký khuôn mặt
+      await registerFace(file);
 
       setCapturedPreviews((prev) => ({ ...prev, [stepId]: imageSrc }));
-      setCapturedImages((prev) => ({ ...prev, [stepId]: data.filepath }));
+      setCapturedImages((prev) => ({ ...prev, [stepId]: 'success' }));
       setCapturedSteps((prev) => [...prev, stepId]);
-      toast.success(`Đã lưu ảnh góc ${stepLabel.toLowerCase()}`);
-    } catch (err: unknown) {
-      const errorMsg = (err as Error).message || 'Lỗi kết nối mạng hoặc lỗi máy ảnh.';
-      setError(errorMsg);
-      toast.error(errorMsg);
-    } finally {
-      setIsCapturing(false);
+      toast.success(`Đã đăng ký thành công góc ${stepLabel.toLowerCase()}`);
+    } catch (err: any) {
+      // Backend error code có thể là LIVENESS_FAILED, MULTIPLE_FACES, v.v.
+      const errorMsg = err?.message || 'Lỗi kết nối mạng hoặc lỗi máy ảnh.';
+      let displayMsg = errorMsg;
+      if (err?.code === 'LIVENESS_FAILED') {
+         displayMsg = 'Ảnh không qua được bài kiểm tra thực thể (Liveness). Vui lòng thử lại.';
+      } else if (err?.code === 'NO_FACE') {
+         displayMsg = 'Không tìm thấy khuôn mặt trong ảnh.';
+      }
+      setError(displayMsg);
+      toast.error(displayMsg);
     }
-  }, [isComplete, isCapturing, capturedSteps.length]);
+  }, [isComplete, isCapturing, capturedSteps.length, registerFace]);
 
   const handleReset = useCallback(() => {
     setCapturedSteps([]);

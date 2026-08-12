@@ -1,9 +1,15 @@
 export interface User {
-  id: string;
+  userId: string;
+  username: string;
   email: string;
   fullName: string;
-  role: 'ADMIN' | 'LECTURER' | 'STUDENT';
-  studentId?: string;
+  role: 'admin' | 'lecturer' | 'student';
+  avatarUrl: string | null;
+  isActive: boolean;
+  mustChangePassword: boolean;
+  createdAt: string | null;
+  temporaryPassword?: string;
+  studentId?: string; // Tạm thời để dùng cho frontend nếu cần
   hasFaceRegistered?: boolean;
 }
 

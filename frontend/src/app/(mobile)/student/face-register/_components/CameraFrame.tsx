@@ -13,6 +13,10 @@ import { CameraPolyfill } from '../../_utils/CameraPolyfill';
 import { checkForVirtualCamera, type VirtualCameraCheckResult } from '../../_utils/VirtualCameraGuard';
 import { useTranslations, useLocale } from 'next-intl';
 
+import { useMediaPipeFace, type FaceStatus } from '@/lib/api/hooks/useMediaPipeFace';
+import { cropFaceToSquare } from '@/lib/utils/imageCrop';
+import { BoundingBox } from '@mediapipe/tasks-vision';
+
 interface CameraFrameProps {
   activeStep: FaceRegisterStep;
   capturedCount: number;
@@ -21,61 +25,6 @@ interface CameraFrameProps {
   onCapture: (imageSrc: string | null) => void;
 }
 
-/**
- * Thuật toán phát hiện sự hiện diện của khuôn mặt (Lightweight Face Presence Detection)
- * Trích xuất pixel vùng trung tâm và phân tích độ sáng + sắc độ màu da.
- */
-function detectFacePresence(video: HTMLVideoElement): boolean {
-  const canvas = document.createElement('canvas');
-  const size = 120;
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return false;
-
-  const vw = video.videoWidth;
-  const vh = video.videoHeight;
-  if (vw === 0 || vh === 0) return false;
-
-  // Lấy vùng khung trung tâm lớn hơn để yêu cầu mặt chiếm > 50%
-  const sx = (vw - vw * 0.6) / 2;
-  const sy = (vh - vh * 0.6) / 2;
-  const sw = vw * 0.6;
-  const sh = vh * 0.6;
-
-  ctx.drawImage(video, sx, sy, sw, sh, 0, 0, size, size);
-  const imageData = ctx.getImageData(0, 0, size, size);
-  const data = imageData.data;
-
-  let totalBrightness = 0;
-  let skinPixels = 0;
-  const pixelCount = size * size;
-
-  for (let i = 0; i < data.length; i += 16) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
-    const brightness = (r + g + b) / 3;
-    totalBrightness += brightness;
-
-    // Phát hiện màu da cơ bản
-    if (r > 60 && g > 40 && b > 20 && r > g && r > b && (r - g) > 10 && brightness > 50 && brightness < 230) {
-      skinPixels++;
-    }
-  }
-
-  const sampledPixels = Math.floor(pixelCount / 4);
-  const avgBrightness = totalBrightness / sampledPixels;
-  const skinRatio = skinPixels / sampledPixels;
-
-  // Khuôn mặt phải chiếm trên 50% khung hình
-  return avgBrightness > 40 && avgBrightness < 240 && skinRatio > 0.50;
-}
-
-/** 
- * Khung Camera chứa webcam thực tế, Lottie quét khuôn mặt,
- * và 3 khung khuôn mặt SVG tương ứng 3 góc: Thẳng, Trái, Phải.
- */
 export default function CameraFrame({
   activeStep,
   capturedCount,
@@ -87,12 +36,34 @@ export default function CameraFrame({
   const streamRef = useRef<MediaStream | null>(null);
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<CameraErrorDetail | null>(null);
-  const [facePresent, setFacePresent] = useState(false);
   const [virtualCameraBlocked, setVirtualCameraBlocked] = useState<VirtualCameraCheckResult | null>(null);
   const language = useLocale();
   const t = useTranslations('Student');
 
-  // Khởi động camera bằng CameraPolyfill + kiểm tra Virtual Camera
+  const [facePresent, setFacePresent] = useState(false);
+  const [faceStatus, setFaceStatus] = useState<FaceStatus>('none');
+  const [autoCapturing, setAutoCapturing] = useState(false);
+  
+  // Handler khi MediaPipe xác định khuôn mặt đã ổn định đủ thời gian
+  const handleAutoCapture = useCallback((boundingBox: BoundingBox) => {
+    if (!videoRef.current || autoCapturing) return;
+    setAutoCapturing(true);
+    
+    // Cắt khuôn mặt với padding 1.0 (100%) theo chuẩn của InsightFace
+    const imageSrc = cropFaceToSquare(videoRef.current, boundingBox, 1.0, true);
+    onCapture(imageSrc);
+    
+    // Reset state auto-capturing sau khi onCapture hoàn thành (có thể isCapturing sẽ chặn UI rồi)
+    setTimeout(() => {
+       setAutoCapturing(false);
+    }, 1000);
+  }, [onCapture, autoCapturing]);
+
+  const { detectFace, isModelLoaded, modelError, modelProgress } = useMediaPipeFace(
+    handleAutoCapture,
+    isCameraReady && !isCapturing && !cameraError && !virtualCameraBlocked // Chỉ bật auto capture khi sắn sàng
+  );
+
   const startCamera = useCallback(async () => {
     try {
       setCameraError(null);
@@ -104,12 +75,10 @@ export default function CameraFrame({
         audio: false
       });
 
-      // ⚠️ SECURITY: Kiểm tra virtual camera TRƯỚC khi cho phép sử dụng
       const vcCheck = await checkForVirtualCamera(stream);
       if (vcCheck.isVirtual) {
         stream.getTracks().forEach(track => track.stop());
         setVirtualCameraBlocked(vcCheck);
-        console.warn('[Security] Virtual camera detected:', vcCheck.suspiciousDeviceName);
         return;
       }
       
@@ -130,62 +99,36 @@ export default function CameraFrame({
   }, [language]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     startCamera();
     return () => {
-      // Dừng camera khi component unmount
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
       }
     };
   }, [startCamera]);
 
-  // Vòng lặp phát hiện khuôn mặt mỗi 400ms
+  // Vòng lặp phát hiện khuôn mặt liên tục để update UI
   useEffect(() => {
-    if (!isCameraReady || isCapturing || cameraError) return;
+    if (!isCameraReady || isCapturing || cameraError || !isModelLoaded) return;
 
     const interval = setInterval(() => {
       const video = videoRef.current;
-      if (!video || video.readyState < 2) return;
+      if (!video) return;
 
-      const present = detectFacePresence(video);
-      setFacePresent(present);
-    }, 400);
+      const result = detectFace(video);
+      setFacePresent(result.faceDetected);
+      setFaceStatus(result.status || 'none');
+    }, 100);
 
     return () => clearInterval(interval);
-  }, [isCameraReady, isCapturing, cameraError]);
+  }, [isCameraReady, isCapturing, cameraError, isModelLoaded, detectFace]);
 
   const handleRetryCamera = () => {
     startCamera();
   };
 
-  const capturePhoto = useCallback(() => {
-    if (!videoRef.current || !facePresent) return;
-    
-    // Tạo canvas để chụp ảnh từ video
-    const canvas = document.createElement('canvas');
-    canvas.width = videoRef.current.videoWidth;
-    canvas.height = videoRef.current.videoHeight;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      // Scale -1, 1 để lật ảnh (mirror) như khi nhìn vào gương
-      ctx.translate(canvas.width, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-      const imageSrc = canvas.toDataURL('image/jpeg', 0.8);
-      onCapture(imageSrc);
-    }
-  }, [onCapture, facePresent]);
-
-  // Màu sắc động của khung hướng dẫn dựa trên việc phát hiện khuôn mặt
-  const strokeColor = facePresent ? '#3b82f6' : '#ef4444'; // Xanh khi có mặt, Đỏ khi mất mặt
-
-
-
   return (
     <>
-
-
       {/* Camera Container */}
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
@@ -195,12 +138,20 @@ export default function CameraFrame({
       >
         <div
           className={`relative w-[280px] h-[340px] rounded-[2.5rem] overflow-hidden bg-gray-950 shadow-2xl transition-all duration-700 ring-4 ${
-            cameraError ? 'ring-white/10' : facePresent ? 'ring-blue-500 shadow-[0_0_60px_rgba(59,130,246,0.4)]' : 'ring-red-500 shadow-[0_0_60px_rgba(239,68,68,0.5)]'
+            cameraError || modelError ? 'ring-white/10' : faceStatus === 'good' ? 'ring-blue-500 shadow-[0_0_60px_rgba(59,130,246,0.4)]' : 'ring-red-500 shadow-[0_0_60px_rgba(239,68,68,0.5)]'
           }`}
         >
           {/* Error State */}
           {cameraError && (
             <CameraErrorState error={cameraError} onRetry={handleRetryCamera} />
+          )}
+
+          {/* Model Error */}
+          {modelError && !cameraError && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-red-950/95 z-30 text-white px-5 text-center">
+              <p className="font-bold text-sm mb-1.5">Lỗi tải AI Model</p>
+              <p className="text-xs text-red-200">{modelError}</p>
+            </div>
           )}
 
           {/* Virtual Camera Blocked */}
@@ -227,7 +178,7 @@ export default function CameraFrame({
           )}
 
           {/* Video Stream */}
-          {!cameraError && (
+          {!cameraError && !modelError && (
             <video
               ref={videoRef}
               playsInline
@@ -236,28 +187,34 @@ export default function CameraFrame({
             />
           )}
 
-          {/* Warning label inside camera when face is lost */}
-          {isCameraReady && !cameraError && !facePresent && (
+          {/* Warning label inside camera when face is lost or invalid */}
+          {isCameraReady && isModelLoaded && !cameraError && faceStatus !== 'good' && !isCapturing && (
             <div className="absolute top-4 left-4 right-4 bg-red-500/90 text-white text-[11px] font-bold py-2 px-3 rounded-xl flex items-center gap-2 shadow-lg backdrop-blur-sm z-10 animate-pulse">
               <span>⚠️</span>
-              <span>{t("faceGuideCircle")}</span>
+              <span>
+                {faceStatus === 'none' 
+                  ? t("faceGuideCircle") 
+                  : faceStatus === 'too_close' 
+                    ? t("faceTooClose") 
+                    : faceStatus === 'too_far'
+                      ? t("faceTooFar")
+                      : t("faceNotCentered")}
+              </span>
             </div>
           )}
 
-
-
-          {/* Camera startup loader */}
-          {!cameraError && !isCameraReady && (
-            <div className="absolute inset-0 flex items-center justify-center text-gray-400 text-sm bg-gray-950">
-              <div className="flex flex-col items-center gap-2">
-                <div className="h-8 w-8 rounded-full border-2 border-gray-600 border-t-blue-500 animate-spin" />
-                <span>{t("startingCamera")}</span>
-              </div>
+          {/* AI Model Loading / Camera starting */}
+          {!cameraError && (!isCameraReady || !isModelLoaded) && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-300 text-sm bg-gray-950/80 backdrop-blur-sm z-20">
+              <div className="h-10 w-10 rounded-full border-4 border-gray-600 border-t-blue-500 animate-spin mb-3" />
+              <span className="font-medium">
+                {!isModelLoaded ? `Đang tải AI... ${modelProgress}%` : t("startingCamera")}
+              </span>
             </div>
           )}
 
           {/* Processing overlay */}
-          {isCapturing && (
+          {(isCapturing || autoCapturing) && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm z-10 text-white">
               <div className="h-10 w-10 rounded-full border-4 border-blue-300 border-t-blue-600 animate-spin mb-3" />
               <p className="font-semibold text-sm">{t("uploadingImage")}</p>
@@ -278,27 +235,37 @@ export default function CameraFrame({
         </p>
       </motion.div>
 
-      {/* Capture Button */}
-      <motion.button
+      {/* Capture Indicator (Replaces manual button) */}
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4 }}
-        onClick={capturePhoto}
-        disabled={isCapturing || !isCameraReady || !!cameraError || !facePresent || !!virtualCameraBlocked}
-        className={`w-full rounded-2xl py-4 text-base font-bold text-white shadow-lg transition-all duration-300 active:scale-[0.97] ${
-          isCapturing || !isCameraReady || !!cameraError || !facePresent || !!virtualCameraBlocked
-            ? 'bg-gray-300 shadow-none cursor-not-allowed text-gray-500'
-            : 'bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] shadow-blue-300/40 hover:shadow-xl'
+        className={`w-full rounded-2xl py-4 text-base font-bold text-center shadow-lg transition-all duration-300 ${
+          isCapturing || autoCapturing
+            ? 'bg-blue-600 text-white'
+            : !isCameraReady || !isModelLoaded
+              ? 'bg-gray-200 text-gray-500'
+              : faceStatus !== 'good'
+                ? 'bg-red-100 text-red-600'
+                : 'bg-green-100 text-green-700 border border-green-300 shadow-green-300/40'
         }`}
       >
-        {isCapturing
+        {isCapturing || autoCapturing
           ? t("processing")
-          : !isCameraReady
-            ? t("preparingCamera")
-            : !facePresent
-              ? t("faceGuideFrame")
-              : t("capture")}
-      </motion.button>
+          : !isModelLoaded
+            ? `Tải AI... ${modelProgress}%`
+            : !isCameraReady
+              ? t("preparingCamera")
+              : faceStatus === 'none'
+                ? t("faceGuideFrame")
+                : faceStatus === 'too_close'
+                  ? t("faceTooClose")
+                  : faceStatus === 'too_far'
+                    ? t("faceTooFar")
+                    : faceStatus === 'not_centered'
+                      ? t("faceNotCentered")
+                      : "Giữ yên khuôn mặt..."}
+      </motion.div>
     </>
   );
 }

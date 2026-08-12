@@ -1,7 +1,11 @@
 "use client";
+import { useState } from 'react';
 import { PiX, PiUploadSimple } from 'react-icons/pi';
 import clsx from 'clsx';
 import { useLocale } from 'next-intl';
+import { useCreateStudentAccount } from '@/lib/api/hooks/studentAccounts';
+import toast from 'react-hot-toast';
+import { CLASS_OPTIONS } from '../_utils';
 
 interface Props {
   isOpen: boolean;
@@ -10,8 +14,43 @@ interface Props {
 
 export default function CreateStudentModal({ isOpen, onClose }: Props) {
   const language = useLocale();
+  const [username, setUsername] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [sectionId, setSectionId] = useState(CLASS_OPTIONS[1].value);
+
+  const { mutateAsync: createStudent, isPending } = useCreateStudentAccount();
 
   if (!isOpen) return null;
+
+  const handleSubmit = async () => {
+    if (!username || !fullName || !email || !sectionId) {
+       toast.error(language === 'vi' ? "Vui lòng điền đầy đủ thông tin" : "Please fill in all fields");
+       return;
+    }
+    try {
+      const res = await createStudent({
+         username,
+         fullName,
+         email,
+         sectionId
+      });
+      if (res.temporaryPassword) {
+         toast.success(
+           language === 'vi' ? `Mật khẩu sinh viên: ${res.temporaryPassword}` : `Student password: ${res.temporaryPassword}`, 
+           { duration: 10000 }
+         );
+      } else {
+         toast.success(language === 'vi' ? "Tạo tài khoản sinh viên thành công" : "Student account created successfully");
+      }
+      setUsername("");
+      setFullName("");
+      setEmail("");
+      onClose();
+    } catch (err: any) {
+      toast.error(err?.message || (language === 'vi' ? "Có lỗi xảy ra" : "An error occurred"));
+    }
+  };
 
   return (
     <>
@@ -26,19 +65,21 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
             <h2 className="font-heading text-lg font-bold text-text-primary">
               {language === 'vi' ? 'Tạo tài khoản sinh viên' : 'Create Student Account'}
             </h2>
-            <button onClick={onClose} className="p-2 rounded-xl hover:bg-surface-card-hover text-text-muted trans-all">
+            <button onClick={onClose} disabled={isPending} className="p-2 rounded-xl hover:bg-surface-card-hover text-text-muted trans-all disabled:opacity-50">
               <PiX size={20} />
             </button>
           </div>
 
           {/* Form */}
-          <div className="p-6 space-y-5">
+          <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto custom-scrollbar">
             <div>
               <label className="block text-sm font-semibold text-text-primary mb-1.5">
                 {language === 'vi' ? 'Mã số sinh viên (MSSV)' : 'Student ID'}
               </label>
               <input
                 type="text"
+                value={username}
+                onChange={e => setUsername(e.target.value)}
                 placeholder={language === 'vi' ? 'VD: 21110001' : 'e.g. 21110001'}
                 className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
               />
@@ -49,6 +90,8 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
               </label>
               <input
                 type="text"
+                value={fullName}
+                onChange={e => setFullName(e.target.value)}
                 placeholder={language === 'vi' ? 'VD: Nguyễn Văn An' : 'e.g. John Doe'}
                 className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
               />
@@ -57,9 +100,23 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
               <label className="block text-sm font-semibold text-text-primary mb-1.5">Email</label>
               <input
                 type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
                 placeholder={language === 'vi' ? 'VD: an.nv@eiu.edu.vn' : 'e.g. an.nv@eiu.edu.vn'}
                 className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
               />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-text-primary mb-1.5">{language === 'vi' ? 'Lớp học phần' : 'Class Section'}</label>
+              <select
+                value={sectionId}
+                onChange={e => setSectionId(e.target.value)}
+                className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all cursor-pointer"
+              >
+                {CLASS_OPTIONS.filter(opt => opt.value !== 'all').map(opt => (
+                   <option key={opt.value} value={opt.value}>{language === 'vi' ? opt.label : opt.labelEn}</option>
+                ))}
+              </select>
             </div>
 
             {/* Import Excel Placeholder */}
@@ -85,15 +142,18 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
           <div className="flex gap-3 p-6 pt-0">
             <button
               onClick={onClose}
-              className="flex-1 px-4 py-2.5 rounded-2xl border border-surface-border text-text-primary text-sm font-semibold hover:bg-surface-card-hover trans-all"
+              disabled={isPending}
+              className="flex-1 px-4 py-2.5 rounded-2xl border border-surface-border text-text-primary text-sm font-semibold hover:bg-surface-card-hover trans-all disabled:opacity-50"
             >
               {language === 'vi' ? 'Hủy' : 'Cancel'}
             </button>
             <button
-              className="flex-1 px-4 py-2.5 rounded-2xl text-white text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg"
+              onClick={handleSubmit}
+              disabled={isPending}
+              className="flex-1 px-4 py-2.5 rounded-2xl text-white text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50"
               style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 12px rgba(245, 158, 11, 0.25)' }}
             >
-              {language === 'vi' ? 'Tạo tài khoản' : 'Create Account'}
+              {isPending ? 'Đang tạo...' : (language === 'vi' ? 'Tạo tài khoản' : 'Create Account')}
             </button>
           </div>
         </div>

@@ -37,23 +37,40 @@ export default function DashboardHeader({ user }: DashboardHeaderProps) {
       >
         <div className="flex items-center justify-between">
           {/* Left: Avatar + Greeting */}
-          <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm shrink-0">
-              <span className="text-lg font-bold text-white">
+          <div className="flex items-start gap-4">
+            {/* Avatar with subtle glow */}
+            <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-white/10 backdrop-blur-md shadow-[0_0_15px_rgba(255,255,255,0.1)] border border-white/20 shrink-0">
+              <span className="text-xl font-extrabold text-white">
                 {user.avatar_initial}
               </span>
+              {/* Online indicator dot */}
+              <div className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full bg-green-400 border-2 border-[#1e40af]" />
             </div>
-            <div className="text-left">
-              <p className="text-[12px] text-blue-100/80">{t('hello')}</p>
-              <h2 className="text-[17px] font-bold text-white leading-tight">
+            
+            {/* Info */}
+            <div className="text-left pt-0.5">
+              <p className="text-[11px] font-medium text-blue-100/70 tracking-wider uppercase mb-0.5">{t('hello')}</p>
+              <h2 className="text-lg font-bold text-white leading-none mb-2.5 tracking-tight">
                 {user.full_name}
               </h2>
-              <div className="flex flex-col gap-1 mt-1.5">
-                <div className="inline-flex items-center self-start rounded-md bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white tracking-wide uppercase">
-                  ID: {user.student_code}
+              
+              <div className="flex flex-col gap-2">
+                {/* ID Tag */}
+                <div className="inline-flex items-center gap-1.5 self-start rounded-lg bg-black/15 backdrop-blur-md border border-white/10 px-2 py-1 shadow-sm">
+                  <span className="bg-white/20 rounded text-[9px] font-bold px-1.5 py-0.5 text-white/90 uppercase tracking-widest">
+                    ID
+                  </span>
+                  <span className="text-[12px] font-semibold text-white tracking-wide pr-1">
+                    {user.student_code}
+                  </span>
                 </div>
-                <div className="opacity-95 text-[12px] text-blue-100/90 font-medium truncate max-w-[200px]">
-                  {user.email}
+                
+                {/* Email Tag */}
+                <div className="flex items-center gap-1.5 opacity-90 text-[12px] text-blue-50 font-medium">
+                  <svg className="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  </svg>
+                  <span className="truncate max-w-[180px]">{user.email}</span>
                 </div>
               </div>
             </div>
