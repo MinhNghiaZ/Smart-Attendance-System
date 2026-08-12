@@ -86,6 +86,12 @@ export class BiometricsService {
       );
     }
 
+    if (existingProfile.encryptedImagePath !== null) {
+      throw new ConflictException(
+        'Biometric data already exists for this student. Delete the existing data before re-registering.',
+      );
+    }
+
     const previousEncryptedPath = existingProfile.encryptedImagePath;
 
     // ── 3. Call AI service — liveness + embedding extraction ──────────────────

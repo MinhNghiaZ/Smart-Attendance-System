@@ -10,6 +10,7 @@ import type { LecturerStudent } from '../_types';
 import { useLocale } from 'next-intl';
 import ConfirmModal from '@/app/(desktop)/admin/_components/ConfirmModal';
 import { useResetStudentPassword } from '@/lib/api/hooks/studentAccounts';
+import { useDeleteBiometricData } from '@/lib/api/hooks/attendance';
 import toast from 'react-hot-toast';
 
 interface Props {
@@ -23,9 +24,10 @@ type TabKey = 'info' | 'actions';
 export default function StudentDetailPanel({ student, isOpen, onClose }: Props) {
   const language = useLocale();
   const [activeTab, setActiveTab] = useState<TabKey>('info');
-  const [confirmAction, setConfirmAction] = useState<{ type: 'reset' | null, title: string, message: string }>({ type: null, title: '', message: '' });
+  const [confirmAction, setConfirmAction] = useState<{ type: 'reset' | 'delete-face' | null, title: string, message: string }>({ type: null, title: '', message: '' });
 
-  const { mutateAsync: resetPassword, isPending } = useResetStudentPassword();
+  const { mutateAsync: resetPassword, isPending: isResetting } = useResetStudentPassword();
+  const { mutateAsync: deleteBiometric, isPending: isDeletingFace } = useDeleteBiometricData();
 
   const handleClose = () => {
     onClose();
@@ -48,13 +50,20 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
              { duration: 10000 }
            );
         } else {
-           toast.success(language === 'vi' ? "Đặt lại mật khẩu thành công" : "Password reset successfully");
+           toast.success(language === 'vi' ? 'Đã reset mật khẩu' : 'Password reset successful');
         }
-        setConfirmAction({ type: null, title: '', message: '' });
       } catch (err: any) {
-        toast.error(err?.message || (language === 'vi' ? "Có lỗi xảy ra" : "An error occurred"));
+        toast.error(err.response?.data?.message || (language === 'vi' ? 'Lỗi reset mật khẩu' : 'Error resetting password'));
+      }
+    } else if (confirmAction.type === 'delete-face') {
+      try {
+        await deleteBiometric(student.id);
+        toast.success(language === 'vi' ? 'Đã xóa dữ liệu khuôn mặt' : 'Face data deleted successfully');
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || (language === 'vi' ? 'Lỗi xóa dữ liệu khuôn mặt' : 'Error deleting face data'));
       }
     }
+    setConfirmAction({ type: null, title: '', message: '' });
   };
 
   return (
@@ -274,48 +283,52 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                       </div>
                       <div className="text-left">
                         <p className="text-sm font-semibold text-text-primary opacity-50">
-                          {student.isActive
-                            ? (language === 'vi' ? 'Khóa tài khoản' : 'Lock account')
-                            : (language === 'vi' ? 'Kích hoạt lại' : 'Reactivate')}
-                        </p>
-                        <p className="text-[11px] text-text-muted opacity-50">
-                          {language === 'vi' ? 'Chức năng chưa được hỗ trợ' : 'Feature not supported'}
-                        </p>
-                      </div>
-                    </button>
+                    <div className="flex gap-2 w-full mt-4">
+                      {/* Reset Password Button */}
+                      <button
+                        className="flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl border border-surface-border bg-surface-card hover:bg-surface-card-hover hover:border-sp-primary/30 trans-all group text-sm font-semibold"
+                        onClick={() => setConfirmAction({
+                          type: 'reset',
+                          title: language === 'vi' ? 'Đặt lại mật khẩu' : 'Reset Password',
+                          message: language === 'vi' 
+                            ? `Bạn có chắc chắn muốn đặt lại mật khẩu cho sinh viên ${student.name}? Mật khẩu mới sẽ được tạo ngẫu nhiên.`
+                            : `Are you sure you want to reset password for ${student.name}? A new random password will be generated.`
+                        })}
+                        disabled={isResetting || isDeletingFace}
+                      >
+                        <PiKey size={18} className="text-text-secondary group-hover:text-sp-primary trans-all" />
+                        <span className="text-text-primary group-hover:text-sp-primary trans-all">
+                          {language === 'vi' ? 'Đặt lại mật khẩu' : 'Reset Password'}
+                        </span>
+                      </button>
 
-                    {/* Request Delete Face Data */}
-                    <button
-                      className={clsx(
-                        "w-full flex items-center gap-3 px-4 py-3 rounded-2xl border trans-all group",
-                        student.faceDeleteRequested
-                          ? "border-amber-500/30 bg-amber-500/5 cursor-not-allowed"
-                          : "border-surface-border bg-surface-input hover:bg-sp-absent/5 hover:border-sp-absent/20"
-                      )}
-                      disabled // Feature not supported yet
-                    >
-                      <div className={clsx(
-                        "w-9 h-9 rounded-xl flex items-center justify-center trans-all",
-                        student.faceDeleteRequested
-                          ? "bg-amber-500/10"
-                          : "bg-sp-absent/10 group-hover:bg-sp-absent/20"
-                      )}>
-                        <PiTrash size={18} className={student.faceDeleteRequested ? "text-amber-600" : "text-sp-absent"} />
-                      </div>
-                      <div className="text-left">
-                        <p className={clsx(
-                          "text-sm font-semibold opacity-50",
-                          student.faceDeleteRequested ? "text-amber-700" : "text-text-primary"
-                        )}>
-                          {student.faceDeleteRequested
-                            ? (language === 'vi' ? 'Đang chờ Admin duyệt xóa' : 'Pending Admin approval')
-                            : (language === 'vi' ? 'Yêu cầu xóa Face Data' : 'Request Delete Face Data')}
-                        </p>
-                        <p className="text-[11px] text-text-muted opacity-50">
-                           {language === 'vi' ? 'Chức năng chưa được hỗ trợ' : 'Feature not supported'}
-                        </p>
-                      </div>
-                    </button>
+                      {/* Delete Face Data Button */}
+                      <button
+                        className={clsx(
+                          "flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl border trans-all group text-sm font-semibold",
+                          !student.faceRegistered
+                            ? "border-surface-border bg-surface-card opacity-50 cursor-not-allowed"
+                            : "border-amber-200 bg-amber-50 hover:bg-amber-100 hover:border-amber-300"
+                        )}
+                        onClick={() => {
+                          if (student.faceRegistered) {
+                            setConfirmAction({
+                              type: 'delete-face',
+                              title: language === 'vi' ? 'Xóa dữ liệu khuôn mặt' : 'Delete Face Data',
+                              message: language === 'vi' 
+                                ? `Bạn có chắc chắn muốn xóa dữ liệu sinh trắc học của sinh viên ${student.name}? Hành động này không thể hoàn tác.`
+                                : `Are you sure you want to delete biometric data for ${student.name}? This action cannot be undone.`
+                            });
+                          }
+                        }}
+                        disabled={!student.faceRegistered || isResetting || isDeletingFace}
+                      >
+                        <PiTrash size={18} className={!student.faceRegistered ? "text-text-muted" : "text-amber-600"} />
+                        <span className={!student.faceRegistered ? "text-text-muted" : "text-amber-700"}>
+                          {language === 'vi' ? 'Xóa Face Data' : 'Delete Face Data'}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

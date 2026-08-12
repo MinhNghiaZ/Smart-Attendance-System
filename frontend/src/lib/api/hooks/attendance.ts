@@ -62,3 +62,18 @@ export function useRegisterFace() {
     },
   });
 }
+export function useDeleteBiometricData() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (studentId: string) => {
+      await apiClient.delete(`/biometrics/${studentId}`);
+    },
+    onSuccess: (_, studentId) => {
+      // Invalidate relevant queries (e.g., student lists, profiles)
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+      // You might also want to invalidate specific user queries if they exist
+    },
+  });
+}

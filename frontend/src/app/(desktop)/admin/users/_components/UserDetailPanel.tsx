@@ -15,6 +15,7 @@ import { ALL_SUBJECTS, SUBJECT_NAMES } from '../_utils';
 import { useTranslations, useLocale } from 'next-intl';
 import ConfirmModal from '../../_components/ConfirmModal';
 import { useUpdateUser, useUpdateUserStatus, useResetPassword } from '@/lib/api/hooks/users';
+import { useDeleteBiometricData } from '@/lib/api/hooks/attendance';
 import toast from 'react-hot-toast';
 
 interface Props {
@@ -231,6 +232,30 @@ function TabInfo({ user, editName, setEditName, onAction }: { user: User, editNa
             </p>
           </div>
         </button>
+        {user.role === 'student' && (
+          <button
+            onClick={() => onAction('delete-face', language === 'vi' ? 'Xóa Face Data' : 'Delete Face Data', language === 'vi' ? `Bạn có chắc chắn muốn xóa dữ liệu khuôn mặt của sinh viên ${user.fullName}?` : `Are you sure you want to delete biometric data for ${user.fullName}?`)}
+            className={clsx(
+              "w-full flex items-center gap-3 px-4 py-3 border rounded-2xl trans-all group",
+              user.hasFaceRegistered
+                ? "bg-amber-50 hover:bg-amber-100 border-amber-200"
+                : "bg-surface-input border-surface-border opacity-50 cursor-not-allowed"
+            )}
+            disabled={!user.hasFaceRegistered}
+          >
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center trans-all bg-amber-500/10 group-hover:bg-amber-500/20">
+              <PiTrash size={18} className={user.hasFaceRegistered ? "text-amber-600" : "text-text-muted"} />
+            </div>
+            <div className="text-left">
+              <p className={clsx("text-sm font-semibold", user.hasFaceRegistered ? "text-amber-700" : "text-text-primary")}>
+                {language === 'vi' ? 'Xóa Face Data' : 'Delete Face Data'}
+              </p>
+              <p className="text-[11px] text-text-muted opacity-80">
+                {language === 'vi' ? 'Xóa dữ liệu sinh trắc học' : 'Clear biometric data'}
+              </p>
+            </div>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -287,6 +312,7 @@ export default function UserDetailPanel({
   const { mutateAsync: updateUser, isPending: isUpdating } = useUpdateUser();
   const { mutateAsync: updateStatus, isPending: isUpdatingStatus } = useUpdateUserStatus();
   const { mutateAsync: resetPassword, isPending: isResetting } = useResetPassword();
+  const { mutateAsync: deleteBiometric, isPending: isDeletingFace } = useDeleteBiometricData();
 
   /* ─── Tab definitions ─── */
   const TABS = useMemo(() => [
@@ -301,7 +327,7 @@ export default function UserDetailPanel({
     setTimeout(() => setActiveTab('info'), 300);
   };
 
-  const [confirmAction, setConfirmAction] = useState<{ type: 'lock' | 'reset' | null, title: string, message: string }>({ type: null, title: '', message: '' });
+  const [confirmAction, setConfirmAction] = useState<{ type: 'lock' | 'reset' | 'delete-face' | null, title: string, message: string }>({ type: null, title: '', message: '' });
 
   const handleConfirm = async () => {
     if (!user) return;
@@ -316,6 +342,9 @@ export default function UserDetailPanel({
         } else {
            toast.success("Đặt lại mật khẩu thành công");
         }
+      } else if (confirmAction.type === 'delete-face') {
+        await deleteBiometric(user.userId);
+        toast.success(language === 'vi' ? 'Đã xóa dữ liệu khuôn mặt' : 'Face data deleted successfully');
       }
       setConfirmAction({ type: null, title: '', message: '' });
       onClose(); // Đóng modal để UI cập nhật lại (hoặc có thể giữ modal và chỉ refetch)

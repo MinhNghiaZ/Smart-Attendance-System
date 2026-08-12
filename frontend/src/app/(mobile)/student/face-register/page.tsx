@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { PiCaretLeft, PiWarning } from 'react-icons/pi';
+import { PiCaretLeft, PiWarning, PiShieldCheck } from 'react-icons/pi';
 import { useRouter } from 'next/navigation';
 import { useFaceRegister } from './_hooks';
 import CameraFrame from './_components/CameraFrame';
@@ -9,9 +9,12 @@ import SuccessState from './_components/SuccessState';
 import { useTranslations } from 'next-intl';
 import MobileHeader from '@/components/layout/student/MobileHeader';
 
+import { useCurrentUser } from '@/lib/api/hooks/auth';
+
 export default function FaceRegisterPage() {
   const router = useRouter();
   const t = useTranslations('Student');
+  const { data: user } = useCurrentUser();
   const {
     capturedSteps,
     capturedPreviews,
@@ -22,6 +25,31 @@ export default function FaceRegisterPage() {
     handleCapture,
     handleReset,
   } = useFaceRegister();
+
+  if (user?.hasFaceRegistered) {
+    return (
+      <div className="min-h-dvh bg-[#f0f6ff] flex flex-col">
+        <MobileHeader title={t("faceRegisterTitle")} showBack={true} />
+        <div className="flex-1 px-5 py-6 flex flex-col items-center justify-center text-center">
+          <div className="bg-green-100 p-6 rounded-full mb-6">
+            <PiShieldCheck className="h-12 w-12 text-green-600" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">
+            {t("faceAlreadyRegistered")}
+          </h2>
+          <p className="text-sm text-gray-500 mb-8 max-w-[280px]">
+            {t("faceAlreadyRegisteredDesc")}
+          </p>
+          <button
+            onClick={() => router.push('/student/dashboard')}
+            className="w-full max-w-[280px] rounded-2xl bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] py-4 text-base font-bold text-white shadow-lg shadow-blue-300/40 transition-all hover:shadow-xl active:scale-[0.97]"
+          >
+            {t("backToHome")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-dvh bg-[#f0f6ff] flex flex-col">

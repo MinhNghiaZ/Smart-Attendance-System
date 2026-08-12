@@ -170,6 +170,8 @@
     "noAttendanceRecord": "Chưa có bản ghi điểm danh nào",
     "faceRegisterTitle": "Đăng ký khuôn mặt",
     "faceRegisterDesc": "Để sử dụng tính năng điểm danh, bạn cần đăng ký khuôn mặt của mình.",
+    "faceAlreadyRegistered": "Đã đăng ký khuôn mặt",
+    "faceAlreadyRegisteredDesc": "Khuôn mặt của bạn đã được đăng ký trên hệ thống. Nếu bạn muốn thay đổi, vui lòng liên hệ Giảng viên hoặc Quản trị viên để xóa dữ liệu cũ.",
     "checkinSuccess": "Điểm danh thành công!",
     "checkinSuccessDesc": "Thông tin đã được ghi nhận",
     "checkinTime": "Thời gian điểm danh",

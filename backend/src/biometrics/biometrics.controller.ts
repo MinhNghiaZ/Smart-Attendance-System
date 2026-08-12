@@ -203,17 +203,16 @@ export class BiometricsController {
   @ApiResponse({ status: 204, description: 'Biometric data deleted successfully' })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'Student profile not found' })
-  @Roles('student', 'admin')
+  @Roles('admin', 'lecturer')
   @Delete(':studentId')
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(
     @Req() req: Request,
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
-    this.enforceOwnerOrAdminPolicy(req, studentId);
+    await this.enforceImageAccessPolicy(req, studentId);
     await this.biometricsService.deleteBiometricData(studentId);
   }
-
 
   // ── Access policy helpers ────────────────────────────────────────────────────
 
@@ -253,14 +252,6 @@ export class BiometricsController {
       return;
     }
 
-    throw new ForbiddenException('Access denied');
-  }
-
-  /** Enforce that the actor is the student themselves or an admin. */
-  private enforceOwnerOrAdminPolicy(req: Request, studentId: string): void {
-    const { sub: actorId, role } = req.user!;
-    if (role === 'admin') return;
-    if (role === 'student' && actorId === studentId) return;
     throw new ForbiddenException('Access denied');
   }
 }
