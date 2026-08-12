@@ -1,19 +1,19 @@
 "use client";
 import { PiLock, PiUser, PiEnvelope, PiShieldCheck } from 'react-icons/pi';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 export default function LecturerSettingsPage() {
-  const language = useLocale();
+  const t = useTranslations('Lecturer.SettingsPage');
 
   return (
     <div className="space-y-8 max-w-2xl">
       {/* Page Header */}
       <div className="animate-fade-in-up">
         <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">
-          {language === 'vi' ? 'Cài đặt' : 'Settings'}
+          {t('title')}
         </h1>
         <p className="text-text-muted text-sm mt-1">
-          {language === 'vi' ? 'Quản lý thông tin tài khoản và bảo mật' : 'Manage account information and security'}
+          {t('subtitle')}
         </p>
       </div>
 
@@ -21,12 +21,12 @@ export default function LecturerSettingsPage() {
       <div className="bg-surface-card rounded-2xl border border-surface-border p-6 trans-color animate-fade-in-up">
         <h2 className="font-heading text-lg font-bold text-text-primary mb-5 flex items-center gap-2">
           <PiUser size={20} style={{ color: '#f59e0b' }} />
-          {language === 'vi' ? 'Thông tin tài khoản' : 'Account Information'}
+          {t('accountInfo')}
         </h2>
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Họ và tên' : 'Full Name'}</label>
+              <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{t('fullName')}</label>
               <div className="mt-1.5 px-4 py-3 rounded-2xl bg-surface-bg border border-surface-border text-sm text-text-primary font-medium">
                 Nguyễn Văn A
               </div>
@@ -41,16 +41,16 @@ export default function LecturerSettingsPage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Vai trò' : 'Role'}</label>
+              <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{t('role')}</label>
               <div className="mt-1.5 px-4 py-3 rounded-2xl bg-surface-bg border border-surface-border text-sm font-medium flex items-center gap-2">
                 <PiShieldCheck size={14} style={{ color: '#f59e0b' }} />
-                <span style={{ color: '#f59e0b' }}>{language === 'vi' ? 'Giảng viên (Lecturer)' : 'Lecturer'}</span>
+                <span style={{ color: '#f59e0b' }}>{t('lecturerRole')}</span>
               </div>
             </div>
             <div>
-              <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Lớp phụ trách' : 'Assigned Classes'}</label>
+              <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{t('assignedClasses')}</label>
               <div className="mt-1.5 px-4 py-3 rounded-2xl bg-surface-bg border border-surface-border text-sm text-text-primary font-medium">
-                6 {language === 'vi' ? 'lớp' : 'classes'}
+                6 {t('classesCount')}
               </div>
             </div>
           </div>
@@ -61,12 +61,12 @@ export default function LecturerSettingsPage() {
       <div className="bg-surface-card rounded-2xl border border-surface-border p-6 trans-color animate-fade-in-up">
         <h2 className="font-heading text-lg font-bold text-text-primary mb-5 flex items-center gap-2">
           <PiLock size={20} style={{ color: '#f59e0b' }} />
-          {language === 'vi' ? 'Đổi mật khẩu' : 'Change Password'}
+          {t('changePassword')}
         </h2>
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-semibold text-text-primary mb-1.5">
-              {language === 'vi' ? 'Mật khẩu hiện tại' : 'Current Password'}
+              {t('currentPassword')}
             </label>
             <input
               type="password"
@@ -76,7 +76,7 @@ export default function LecturerSettingsPage() {
           </div>
           <div>
             <label className="block text-sm font-semibold text-text-primary mb-1.5">
-              {language === 'vi' ? 'Mật khẩu mới' : 'New Password'}
+              {t('newPassword')}
             </label>
             <input
               type="password"
@@ -86,7 +86,7 @@ export default function LecturerSettingsPage() {
           </div>
           <div>
             <label className="block text-sm font-semibold text-text-primary mb-1.5">
-              {language === 'vi' ? 'Xác nhận mật khẩu mới' : 'Confirm New Password'}
+              {t('confirmNewPassword')}
             </label>
             <input
               type="password"
@@ -98,7 +98,7 @@ export default function LecturerSettingsPage() {
             className="w-full sm:w-auto px-6 py-3 rounded-2xl text-white text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg mt-2"
             style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}
           >
-            {language === 'vi' ? 'Cập nhật mật khẩu' : 'Update Password'}
+            {t('updatePassword')}
           </button>
         </div>
       </div>

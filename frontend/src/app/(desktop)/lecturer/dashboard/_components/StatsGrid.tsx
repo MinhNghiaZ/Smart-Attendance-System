@@ -2,20 +2,20 @@
 import { PiTrendUp } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { LecturerStatCard } from '../_types';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   stats: LecturerStatCard[];
 }
 
 export default function StatsGrid({ stats }: Props) {
-  const language = useLocale();
+  const t = useTranslations('Lecturer.StatsGrid');
 
   const getStatTitle = (title: string) => {
-    if (title === 'Lớp Phụ Trách') return language === 'vi' ? 'Lớp Phụ Trách' : 'Assigned Classes';
-    if (title === 'Sinh Viên') return language === 'vi' ? 'Sinh Viên' : 'Students';
-    if (title === 'Tỷ lệ Chuyên Cần') return language === 'vi' ? 'Tỷ lệ Chuyên Cần' : 'Attendance Rate';
-    if (title === 'Buổi Dạy Hôm Nay') return language === 'vi' ? 'Buổi Dạy Hôm Nay' : 'Today Sessions';
+    if (title === 'Lớp Phụ Trách') return t('assignedClasses');
+    if (title === 'Sinh Viên') return t('students');
+    if (title === 'Tỷ lệ Chuyên Cần') return t('attendanceRate');
+    if (title === 'Buổi Dạy Hôm Nay') return t('todaySessions');
     return title;
   };
 

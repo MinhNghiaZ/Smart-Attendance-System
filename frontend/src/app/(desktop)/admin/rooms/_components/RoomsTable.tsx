@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { PiPencil, PiTrash, PiMapPin } from 'react-icons/pi';
 import type { Room } from '../_types';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import ConfirmModal from '../../_components/ConfirmModal';
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
 
 export default function RoomsTable({ rooms }: Props) {
   const t = useTranslations('Admin');
-  const language = useLocale();
+  const tRoom = useTranslations('Admin.RoomsTable');
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   return (
@@ -68,8 +68,8 @@ export default function RoomsTable({ rooms }: Props) {
       </div>
       <ConfirmModal
         isOpen={deleteId !== null}
-        title={language === 'vi' ? 'Xóa Phòng Học' : 'Delete Room'}
-        message={language === 'vi' ? 'Bạn có chắc chắn muốn xóa phòng học này? Hành động này không thể hoàn tác.' : 'Are you sure you want to delete this room? This action cannot be undone.'}
+        title={tRoom('deleteRoomTitle')}
+        message={tRoom('deleteRoomMessage')}
         type="delete"
         onConfirm={() => console.log('Delete room', deleteId)}
         onCancel={() => setDeleteId(null)}

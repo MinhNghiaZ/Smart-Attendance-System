@@ -4,12 +4,11 @@ import { PiPlus, PiMagnifyingGlass, PiBookOpen, PiCalendar } from 'react-icons/p
 import { MOCK_SUBJECTS, MOCK_SEMESTERS } from './_utils';
 import SubjectsTable from './_components/SubjectsTable';
 import SemestersTable from './_components/SemestersTable';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import AddSubjectModal from './_components/AddSubjectModal';
 
 export default function SubjectsPage() {
   const t = useTranslations('Admin');
-  const language = useLocale();
   const [activeTab, setActiveTab] = useState<'subjects' | 'semesters'>('subjects');
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -36,7 +35,7 @@ export default function SubjectsPage() {
           </div>
           <button onClick={() => setIsAddOpen(true)} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-semibold text-sm trans-all active:scale-95 bg-accent text-white hover:bg-accent-hover shadow-lg hover:shadow-accent/25">
             <PiPlus size={18} />
-            <span>{t("add")} {activeTab === 'subjects' ? (language === 'vi' ? 'Môn' : 'Subject') : (language === 'vi' ? 'Học kỳ' : 'Semester')}</span>
+            <span>{t("add")} {activeTab === 'subjects' ? t("subjectSingular") : t("semesterSingular")}</span>
           </button>
         </div>
       </div>

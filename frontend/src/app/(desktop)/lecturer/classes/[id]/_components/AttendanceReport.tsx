@@ -1,6 +1,6 @@
 "use client";
 import { PiCheckCircle, PiWarning, PiXCircle } from 'react-icons/pi';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ClassSession } from '../_types';
 
 interface Props {
@@ -8,7 +8,7 @@ interface Props {
 }
 
 export default function AttendanceReport({ sessions }: Props) {
-  const language = useLocale();
+  const t = useTranslations('Admin.AttendanceReport');
 
   const totalPresent = sessions.reduce((sum, s) => sum + s.presentCount, 0);
   const totalLate = sessions.reduce((sum, s) => sum + s.lateCount, 0);
@@ -20,9 +20,9 @@ export default function AttendanceReport({ sessions }: Props) {
   const absentPercent = totalRecords > 0 ? Math.round((totalAbsent / totalRecords) * 100) : 0;
 
   const stats = [
-    { label: language === 'vi' ? 'Có mặt' : 'Present', value: totalPresent, percent: presentPercent, color: '#10b981', icon: PiCheckCircle },
-    { label: language === 'vi' ? 'Đi trễ' : 'Late', value: totalLate, percent: latePercent, color: '#f59e0b', icon: PiWarning },
-    { label: language === 'vi' ? 'Vắng mặt' : 'Absent', value: totalAbsent, percent: absentPercent, color: '#ef4444', icon: PiXCircle },
+    { label: t('present'), value: totalPresent, percent: presentPercent, color: '#10b981', icon: PiCheckCircle },
+    { label: t('late'), value: totalLate, percent: latePercent, color: '#f59e0b', icon: PiWarning },
+    { label: t('absent'), value: totalAbsent, percent: absentPercent, color: '#ef4444', icon: PiXCircle },
   ];
 
   return (

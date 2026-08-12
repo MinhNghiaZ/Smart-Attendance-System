@@ -3,7 +3,7 @@ import { PiUserFocus, PiPencilSimple } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { User } from '@/lib/types/api';
 import { daysAgo, faceStatus } from '../_utils';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   users: User[];
@@ -12,8 +12,8 @@ interface Props {
 }
 
 export default function UsersTable({ users, onSelectUser, isLoading }: Props) {
-  const language = useLocale();
-  const t = useTranslations('Admin');
+  const tAdmin = useTranslations('Admin');
+  const t = useTranslations('Admin.UsersTable');
 
   return (
     <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border shadow-sm animate-fade-in-up flex-1 flex flex-col min-h-0">
@@ -21,19 +21,19 @@ export default function UsersTable({ users, onSelectUser, isLoading }: Props) {
         <table className="w-full text-left border-collapse min-w-[800px] relative">
           <thead className="sticky top-0 z-10">
             <tr className="bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
-              <th className="py-4 px-6 font-semibold">{language === 'vi' ? 'Người Dùng' : 'User'}</th>
-              <th className="py-4 px-6 font-semibold">{language === 'vi' ? 'Mã' : 'ID'}</th>
-              <th className="py-4 px-6 font-semibold">{t("role")}</th>
+              <th className="py-4 px-6 font-semibold">{t('user')}</th>
+              <th className="py-4 px-6 font-semibold">{t('id')}</th>
+              <th className="py-4 px-6 font-semibold">{tAdmin("role")}</th>
               <th className="py-4 px-6 font-semibold">Face Data</th>
-              <th className="py-4 px-6 font-semibold text-center">{t("status")}</th>
+              <th className="py-4 px-6 font-semibold text-center">{tAdmin("status")}</th>
               <th className="py-4 px-6 font-semibold text-right"></th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
-               <tr><td colSpan={6} className="py-8 text-center text-text-muted">Đang tải...</td></tr>
+               <tr><td colSpan={6} className="py-8 text-center text-text-muted">{t('loading')}</td></tr>
             ) : users.length === 0 ? (
-               <tr><td colSpan={6} className="py-8 text-center text-text-muted">Không tìm thấy người dùng</td></tr>
+               <tr><td colSpan={6} className="py-8 text-center text-text-muted">{t('noUsersFound')}</td></tr>
             ) : (
               users.map(user => {
                 const faceRegistered = user.hasFaceRegistered;
@@ -61,13 +61,13 @@ export default function UsersTable({ users, onSelectUser, isLoading }: Props) {
                       <span className={clsx(
                          "text-xs font-bold px-2.5 py-1 rounded-md whitespace-nowrap uppercase",
                          user.role === 'lecturer' ? "bg-accent/10 text-accent" : (user.role === 'admin' ? "bg-red-500/10 text-red-600" : "bg-blue-500/10 text-blue-600")
-                      )}>{t(user.role)}</span>
+                      )}>{tAdmin(user.role)}</span>
                     </td>
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-2">
                         <PiUserFocus size={16} className={faceRegistered ? "text-emerald-500" : "text-slate-400"} />
                         <span className={clsx("text-xs font-semibold px-2 py-0.5 rounded-md", faceRegistered ? "bg-emerald-500/10 text-emerald-600" : "bg-slate-500/10 text-slate-500")}>
-                           {faceRegistered ? (language === 'vi' ? 'Đã có' : 'Registered') : (language === 'vi' ? 'Chưa có' : 'None')}
+                           {faceRegistered ? t('registered') : t('none')}
                         </span>
                       </div>
                     </td>
@@ -79,7 +79,7 @@ export default function UsersTable({ users, onSelectUser, isLoading }: Props) {
                           : "bg-slate-500 text-white shadow-sm shadow-slate-200/50"
                       )}>
                         {user.isActive && <span className="w-1.5 h-1.5 rounded-full bg-white/80 animate-pulse"></span>}
-                        {user.isActive ? t("active") : t("inactive")}
+                        {user.isActive ? tAdmin("active") : tAdmin("inactive")}
                       </span>
                     </td>
                     <td className="py-4 px-6 text-right">

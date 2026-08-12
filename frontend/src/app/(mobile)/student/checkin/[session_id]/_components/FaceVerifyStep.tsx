@@ -282,7 +282,7 @@ export default function FaceVerifyStep({
         if (response.ok) {
           const data = await response.json();
           if (data.error) {
-            toast.error(data.error.message || 'Lỗi tải ảnh lên máy chủ.');
+            toast.error(data.error.message || t('uploadError'));
             restartDetection();
             return;
           }
@@ -290,7 +290,7 @@ export default function FaceVerifyStep({
           // Chuyển thẳng sang verify vì chỉ cần 1 ảnh
           onVerify();
         } else {
-          let errorMsg = 'Không thể tải ảnh lên máy chủ. Vui lòng thử lại.';
+          let errorMsg = t('uploadNetworkError');
           try {
             const data = await response.json();
             if (data?.error?.message) errorMsg = data.error.message;
@@ -300,11 +300,11 @@ export default function FaceVerifyStep({
         }
       } catch (error: any) {
         console.error('Error uploading:', error);
-        toast.error(error.message || 'Lỗi kết nối mạng khi tải ảnh.');
+        toast.error(error.message || t('networkConnError'));
         restartDetection();
       }
     } else {
-      toast.error('Không lấy được ảnh chụp từ camera. Vui lòng thử lại.');
+      toast.error(t('cameraCaptureError'));
       restartDetection();
     }
   };
@@ -319,25 +319,25 @@ export default function FaceVerifyStep({
   };
 
   const getTitleText = () => {
-    if (modelError) return language === 'vi' ? 'Không thể tải AI Model' : 'Cannot load AI Model';
-    if (!isModelLoaded) return language === 'vi' ? 'Đang tải AI Model...' : 'Loading AI Model...';
-    if (detectionStatus === 'loading_model') return language === 'vi' ? 'Đang khởi động Camera...' : 'Starting Camera...';
-    if (detectionStatus === 'lost') return language === 'vi' ? 'Khuôn mặt đã rời khung hình!' : 'Face left the frame!';
-    if (detectionStatus === 'detected') return language === 'vi' ? `Đang quét góc: Nhìn thẳng ✓` : `Scanning angle: Look Straight ✓`;
-    if (detectionStatus === 'scanning') return language === 'vi' ? `Đang quét góc: Nhìn thẳng...` : `Scanning angle: Look Straight...`;
-    return language === 'vi' ? 'Đưa khuôn mặt vào khung hình' : 'Fit your face inside the frame';
+    if (modelError) return t('modelLoadError');
+    if (!isModelLoaded) return t('loadingModel');
+    if (detectionStatus === 'loading_model') return t('startingCamera');
+    if (detectionStatus === 'lost') return t('faceLeftFrame');
+    if (detectionStatus === 'detected') return t('scanningAngleSuccess');
+    if (detectionStatus === 'scanning') return t('scanningAngle');
+    return t('fitFace');
   };
 
   const getSubtitleText = () => {
-    if (modelError) return language === 'vi' ? 'Vui lòng kiểm tra kết nối mạng và thử lại' : 'Please check your network and try again';
-    if (!isModelLoaded) return language === 'vi' ? 'Lần đầu có thể mất vài giây...' : 'First time might take a few seconds...';
-    if (detectionStatus === 'loading_model') return language === 'vi' ? 'Xin chờ trong giây lát...' : 'Please wait a moment...';
-    if (detectionStatus === 'lost') return language === 'vi' ? 'Hãy đưa khuôn mặt trở lại khung viền' : 'Please return your face to the frame';
+    if (modelError) return t('checkNetwork');
+    if (!isModelLoaded) return t('firstTimeWait');
+    if (detectionStatus === 'loading_model') return t('waitMoment');
+    if (detectionStatus === 'lost') return t('returnFace');
     if (detectionStatus === 'detected') {
       const pct = Math.round(confidence * 100);
-      return language === 'vi' ? `Giữ yên! Tự động chụp sau ${countdown ?? 3}s... (${pct}%)` : `Keep steady! Auto capturing in ${countdown ?? 3}s... (${pct}%)`;
+      return t('keepSteady', { countdown: countdown ?? 3, pct });
     }
-    if (detectionStatus === 'scanning') return language === 'vi' ? 'Hãy nhìn thẳng vào giữa khung tròn' : 'Please look straight into the circle';
+    if (detectionStatus === 'scanning') return t('lookStraight');
     return t("preparingCamera");
   };
 
@@ -401,7 +401,7 @@ export default function FaceVerifyStep({
               </div>
               <p className="font-bold text-base mb-2">{t("virtualCameraBlocked")}</p>
               <p className="text-xs text-red-200 mb-1">
-                {language === 'vi' ? 'Phát hiện phần mềm camera ảo:' : 'Virtual camera detected:'}
+                {t('virtualCameraDetected')}
               </p>
               <p className="text-xs text-red-300 font-mono bg-red-900/50 px-3 py-1 rounded-lg mb-3">
                 {virtualCameraBlocked.suspiciousDeviceName}
@@ -440,7 +440,7 @@ export default function FaceVerifyStep({
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/90 backdrop-blur-sm z-10 text-white px-4 text-center">
               <PiBrain size={48} className="text-red-400 mb-3" />
               <p className="font-semibold text-sm mb-2">
-                {language === 'vi' ? 'Lỗi tải AI Model' : 'AI Model Load Error'}
+                {t('modelLoadError')}
               </p>
               <p className="text-xs text-gray-400">{modelError}</p>
             </div>
@@ -451,10 +451,10 @@ export default function FaceVerifyStep({
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/95 backdrop-blur-sm z-30 text-white px-5 text-center">
               <PiBrain size={48} className="text-violet-400 mb-4 animate-pulse" />
               <p className="font-bold text-base mb-2">
-                {language === 'vi' ? 'Đang tải AI Model' : 'Loading AI Model'}
+                {t('loadingModel')}
               </p>
               <p className="text-[13px] text-gray-300 mb-6">
-                {language === 'vi' ? 'Quá trình này chỉ diễn ra 1 lần duy nhất' : 'This only happens once'}
+                {t('onlyOnce')}
               </p>
               
               {/* Progress Bar */}
@@ -475,7 +475,7 @@ export default function FaceVerifyStep({
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <PiBrain size={32} className="text-violet-400 animate-pulse mb-2" />
               <span className="text-xs text-violet-300 font-medium">
-                {language === 'vi' ? 'Đang khởi động Camera...' : 'Starting Camera...'}
+                {t('startingCamera')}
               </span>
             </div>
           )}
@@ -488,7 +488,7 @@ export default function FaceVerifyStep({
                 animate={{ opacity: 1, scale: 1 }}
                 className="bg-blue-600/80 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-full shadow-lg"
               >
-                {language === 'vi' ? 'Độ nhận diện' : 'Face match'}: {Math.round(confidence * 100)}%
+                {t('faceMatch')}: {Math.round(confidence * 100)}%
               </motion.div>
             </div>
           )}

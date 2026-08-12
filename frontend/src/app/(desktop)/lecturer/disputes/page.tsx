@@ -6,10 +6,10 @@ import DisputesTable from './_components/DisputesTable';
 import DisputeDetailPanel from './_components/DisputeDetailPanel';
 import { MOCK_DISPUTES } from './_utils';
 import type { Dispute, DisputeStatus } from './_types';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 export default function LecturerDisputesPage() {
-  const language = useLocale();
+  const t = useTranslations('Lecturer.DisputesPage');
   const [disputes, setDisputes] = useState(MOCK_DISPUTES);
   const [selectedDispute, setSelectedDispute] = useState<Dispute | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
@@ -45,10 +45,10 @@ export default function LecturerDisputesPage() {
   };
 
   const tabs = [
-    { key: 'all' as const, label: language === 'vi' ? 'Tất cả' : 'All', icon: PiScales, count: counts.all },
-    { key: 'pending' as const, label: language === 'vi' ? 'Chờ duyệt' : 'Pending', icon: PiClock, count: counts.pending },
-    { key: 'approved' as const, label: language === 'vi' ? 'Đã duyệt' : 'Approved', icon: PiCheckCircle, count: counts.approved },
-    { key: 'rejected' as const, label: language === 'vi' ? 'Từ chối' : 'Rejected', icon: PiXCircle, count: counts.rejected },
+    { key: 'all' as const, label: t('all'), icon: PiScales, count: counts.all },
+    { key: 'pending' as const, label: t('pending'), icon: PiClock, count: counts.pending },
+    { key: 'approved' as const, label: t('approved'), icon: PiCheckCircle, count: counts.approved },
+    { key: 'rejected' as const, label: t('rejected'), icon: PiXCircle, count: counts.rejected },
   ];
 
   return (
@@ -56,10 +56,10 @@ export default function LecturerDisputesPage() {
       {/* Page Header */}
       <div className="animate-fade-in-up shrink-0">
         <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">
-          {language === 'vi' ? 'Khiếu nại Điểm danh' : 'Attendance Disputes'}
+          {t('title')}
         </h1>
         <p className="text-text-muted text-sm mt-1">
-          {language === 'vi' ? 'Xem xét và xử lý các yêu cầu khiếu nại điểm danh từ sinh viên' : 'Review and resolve attendance dispute requests from students'}
+          {t('subtitle')}
         </p>
       </div>
 

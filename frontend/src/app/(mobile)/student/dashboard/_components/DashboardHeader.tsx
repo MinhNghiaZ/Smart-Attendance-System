@@ -16,6 +16,7 @@ export default function DashboardHeader({ user }: DashboardHeaderProps) {
   const router = useRouter();
   const { setLanguage } = useLanguage();
   const t = useTranslations('Common');
+  const tStudent = useTranslations('Student');
   const language = useLocale();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
@@ -130,7 +131,7 @@ export default function DashboardHeader({ user }: DashboardHeaderProps) {
 
               {/* Title */}
               <h3 className="text-[18px] font-extrabold text-text-primary leading-tight">
-                {language === 'vi' ? 'Đăng xuất tài khoản' : 'Log Out of Account'}
+                {tStudent('DashboardHeader.logoutTitle')}
               </h3>
 
               {/* Confirm Message */}

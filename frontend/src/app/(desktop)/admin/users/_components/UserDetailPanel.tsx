@@ -12,7 +12,7 @@ import clsx from 'clsx';
 import type { ActivityLog } from '../_types';
 import type { User } from '@/lib/types/api';
 import { ALL_SUBJECTS, SUBJECT_NAMES } from '../_utils';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import ConfirmModal from '../../_components/ConfirmModal';
 import { useUpdateUser, useUpdateUserStatus, useResetPassword } from '@/lib/api/hooks/users';
 import { useDeleteBiometricData } from '@/lib/api/hooks/attendance';
@@ -60,7 +60,7 @@ function SubjectDropdown({
   onAdd: (code: string) => void;
   label?: string;
 }) {
-  const language = useLocale();
+  const t = useTranslations('Admin.UserDetailPanel');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -81,7 +81,7 @@ function SubjectDropdown({
         onClick={() => setOpen((p) => !p)}
         className="flex items-center gap-2 px-4 py-2.5 border border-dashed border-accent/40 text-accent text-sm font-semibold rounded-2xl hover:bg-accent/5 trans-all w-full justify-center"
       >
-        <PiPlus size={16} /> {label ?? (language === 'vi' ? "Thêm môn" : "Add Subject")} <PiCaretDown size={14} className={clsx("trans-all", open && "rotate-180")} />
+        <PiPlus size={16} /> {label ?? t('addSubject')} <PiCaretDown size={14} className={clsx("trans-all", open && "rotate-180")} />
       </button>
 
       {open && (
@@ -91,7 +91,7 @@ function SubjectDropdown({
               <PiMagnifyingGlass size={14} className="text-text-muted" />
               <input
                 type="text"
-                placeholder={language === 'vi' ? "Tìm mã hoặc tên môn..." : "Search code or name..."}
+                placeholder={t('searchSubjectPlaceholder')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className="bg-transparent border-none outline-none text-sm text-text-primary flex-1"
@@ -101,7 +101,7 @@ function SubjectDropdown({
           </div>
           <div className="max-h-48 overflow-y-auto custom-scrollbar">
             {available.length === 0 ? (
-              <p className="px-4 py-3 text-xs text-text-muted text-center">{language === 'vi' ? "Không tìm thấy môn phù hợp" : "No matching subjects found"}</p>
+              <p className="px-4 py-3 text-xs text-text-muted text-center">{t('noMatchingSubjects')}</p>
             ) : (
               available.map((code) => (
                 <button
@@ -125,9 +125,9 @@ function SubjectDropdown({
 }
 
 /* ─── Tab: Thông tin ─── */
-function TabInfo({ user, editName, setEditName, onAction }: { user: User, editName: string, setEditName: (v: string) => void, onAction: (type: 'lock' | 'reset', title: string, message: string) => void }) {
-  const t = useTranslations('Admin');
-  const language = useLocale();
+function TabInfo({ user, editName, setEditName, onAction }: { user: User, editName: string, setEditName: (v: string) => void, onAction: (type: 'lock' | 'reset' | 'delete-face', title: string, message: string) => void }) {
+  const tAdmin = useTranslations('Admin');
+  const t = useTranslations('Admin.UserDetailPanel');
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
       {/* Left: Info */}
@@ -137,16 +137,16 @@ function TabInfo({ user, editName, setEditName, onAction }: { user: User, editNa
           <div className="bg-surface-input rounded-2xl p-4 text-center">
             <PiUserFocus size={20} className={clsx("mx-auto mb-1", user.hasFaceRegistered ? "text-emerald-500" : "text-slate-400")} />
             <p className="text-lg font-bold text-text-primary">
-              {user.hasFaceRegistered ? (language === 'vi' ? 'Đã có' : 'Yes') : (language === 'vi' ? 'Chưa có' : 'No')}
+              {user.hasFaceRegistered ? t('hasFaceData') : t('noFaceData')}
             </p>
-            <p className="text-[10px] text-text-muted uppercase font-semibold">Face Data</p>
+            <p className="text-[10px] text-text-muted uppercase font-semibold">{t('faceData')}</p>
           </div>
         </div>
 
         {/* Edit Name */}
         <div>
           <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-            {t("fullName")}
+            {tAdmin("fullName")}
           </label>
           <input
             type="text"
@@ -159,7 +159,7 @@ function TabInfo({ user, editName, setEditName, onAction }: { user: User, editNa
         {/* MSSV / Mã GV */}
         <div>
           <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-            {user.role === "lecturer" ? (language === 'vi' ? "Mã giảng viên" : "Lecturer ID") : (language === 'vi' ? "Mã sinh viên" : "Student ID")}
+            {user.role === "lecturer" ? t("lecturerId") : t("studentId")}
           </label>
           <div className="w-full bg-surface-input border border-surface-border rounded-2xl px-4 py-3 text-sm text-text-primary font-mono text-blue-600 dark:text-blue-400 font-bold">
             {user.studentId || user.username}
@@ -179,25 +179,25 @@ function TabInfo({ user, editName, setEditName, onAction }: { user: User, editNa
 
       {/* Right: Actions */}
       <div className="space-y-3">
-        <h3 className="text-xs uppercase text-text-muted font-semibold tracking-wider">{language === 'vi' ? 'Hành động' : 'Actions'}</h3>
+        <h3 className="text-xs uppercase text-text-muted font-semibold tracking-wider">{t('actions')}</h3>
         <button 
-          onClick={() => onAction('reset', language === 'vi' ? 'Reset mật khẩu' : 'Reset Password', language === 'vi' ? `Bạn có chắc chắn muốn đặt lại mật khẩu của ${user.fullName} về mặc định?` : `Are you sure you want to reset ${user.fullName}'s password to default?`)}
+          onClick={() => onAction('reset', t('resetPasswordConfirmTitle'), t('resetPasswordConfirmMsg').replace('{name}', user.fullName))}
           className="w-full flex items-center gap-3 px-4 py-3 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group"
         >
           <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 trans-all">
             <PiKey size={18} className="text-amber-600" />
           </div>
           <div className="text-left">
-            <p className="text-sm font-semibold text-text-primary">{language === 'vi' ? 'Reset mật khẩu' : 'Reset password'}</p>
-            <p className="text-[11px] text-text-muted">{language === 'vi' ? 'Đặt lại về mật khẩu tự tạo' : 'Reset to auto-generated password'}</p>
+            <p className="text-sm font-semibold text-text-primary">{t('resetPassword')}</p>
+            <p className="text-[11px] text-text-muted">{t('resetPasswordDesc')}</p>
           </div>
         </button>
         <button
           onClick={() => {
-            const title = user.isActive ? (language === 'vi' ? 'Khóa tài khoản' : 'Lock Account') : (language === 'vi' ? 'Kích hoạt tài khoản' : 'Reactivate Account');
+            const title = user.isActive ? t('lockAccount') : t('reactivateAccount');
             const message = user.isActive 
-              ? (language === 'vi' ? `Bạn có chắc chắn muốn khóa tài khoản của ${user.fullName}? Người dùng này sẽ không thể đăng nhập vào hệ thống.` : `Are you sure you want to lock ${user.fullName}'s account? They will not be able to log in.`)
-              : (language === 'vi' ? `Bạn muốn kích hoạt lại tài khoản của ${user.fullName}?` : `Do you want to reactivate ${user.fullName}'s account?`);
+              ? t('lockAccountConfirmMsg').replace('{name}', user.fullName)
+              : t('reactivateAccountConfirmMsg').replace('{name}', user.fullName);
             onAction('lock', title, message);
           }}
           className={clsx(
@@ -223,18 +223,18 @@ function TabInfo({ user, editName, setEditName, onAction }: { user: User, editNa
           </div>
           <div className="text-left">
             <p className="text-sm font-semibold text-text-primary">
-              {user.isActive ? (language === 'vi' ? "Khóa tài khoản" : "Lock account") : (language === 'vi' ? "Kích hoạt lại" : "Reactivate")}
+              {user.isActive ? t("lockAccount") : t("reactivate")}
             </p>
             <p className="text-[11px] text-text-muted">
               {user.isActive
-                ? (language === 'vi' ? "Chặn người dùng truy cập hệ thống" : "Block user from system")
-                : (language === 'vi' ? "Cho phép đăng nhập trở lại" : "Allow logging in again")}
+                ? t("blockUserDesc")
+                : t("allowLoginDesc")}
             </p>
           </div>
         </button>
         {user.role === 'student' && (
           <button
-            onClick={() => onAction('delete-face', language === 'vi' ? 'Xóa Face Data' : 'Delete Face Data', language === 'vi' ? `Bạn có chắc chắn muốn xóa dữ liệu khuôn mặt của sinh viên ${user.fullName}?` : `Are you sure you want to delete biometric data for ${user.fullName}?`)}
+            onClick={() => onAction('delete-face', t('deleteFaceData'), t('deleteFaceDataConfirmMsg').replace('{name}', user.fullName))}
             className={clsx(
               "w-full flex items-center gap-3 px-4 py-3 border rounded-2xl trans-all group",
               user.hasFaceRegistered
@@ -248,10 +248,10 @@ function TabInfo({ user, editName, setEditName, onAction }: { user: User, editNa
             </div>
             <div className="text-left">
               <p className={clsx("text-sm font-semibold", user.hasFaceRegistered ? "text-amber-700" : "text-text-primary")}>
-                {language === 'vi' ? 'Xóa Face Data' : 'Delete Face Data'}
+                {t('deleteFaceData')}
               </p>
               <p className="text-[11px] text-text-muted opacity-80">
-                {language === 'vi' ? 'Xóa dữ liệu sinh trắc học' : 'Clear biometric data'}
+                {t('deleteFaceDataDesc')}
               </p>
             </div>
           </button>
@@ -267,12 +267,12 @@ function TabSubjects({
 }: {
   user: User; editSubjects: string[]; addSubject: (c: string) => void; removeSubject: (c: string) => void;
 }) {
-  const language = useLocale();
+  const t = useTranslations('Admin.UserDetailPanel');
   if (user.role === "student") {
     return (
       <div className="space-y-4">
         <div className="text-center py-8 text-text-muted text-sm border border-dashed border-surface-border rounded-2xl">
-          {language === 'vi' ? 'Thông tin môn học chưa được kết nối API chi tiết.' : 'Subject data not connected to API yet.'}
+          {t('noSubjectDataStudent')}
         </div>
       </div>
     );
@@ -282,7 +282,7 @@ function TabSubjects({
   return (
     <div className="space-y-4">
       <div className="text-center py-8 text-text-muted text-sm border border-dashed border-surface-border rounded-2xl">
-        {language === 'vi' ? 'Thông tin phân công chưa được kết nối API chi tiết.' : 'Assignment data not connected to API yet.'}
+        {t('noSubjectDataLecturer')}
       </div>
     </div>
   );
@@ -290,12 +290,12 @@ function TabSubjects({
 
 /* ─── Tab: Lịch sử ─── */
 function TabHistory({ user }: { user: User }) {
-  const language = useLocale();
+  const t = useTranslations('Admin.UserDetailPanel');
   
   return (
     <div className="flex flex-col items-center justify-center py-16 text-text-muted border border-dashed border-surface-border rounded-2xl">
       <PiClockCounterClockwise size={32} className="mb-3 opacity-40" />
-      <p className="text-sm">{language === 'vi' ? 'Nhật ký hoạt động chưa được hỗ trợ từ API.' : 'Activity log not supported by API yet.'}</p>
+      <p className="text-sm">{t('noActivityLog')}</p>
     </div>
   );
 }
@@ -305,8 +305,8 @@ export default function UserDetailPanel({
   user, isOpen, editName, setEditName, editSubjects,
   addSubject, removeSubject, onClose,
 }: Props) {
-  const t = useTranslations('Admin');
-  const language = useLocale();
+  const tAdmin = useTranslations('Admin');
+  const t = useTranslations('Admin.UserDetailPanel');
   const [activeTab, setActiveTab] = useState<TabKey>('info');
   
   const { mutateAsync: updateUser, isPending: isUpdating } = useUpdateUser();
@@ -316,10 +316,10 @@ export default function UserDetailPanel({
 
   /* ─── Tab definitions ─── */
   const TABS = useMemo(() => [
-    { key: 'info' as TabKey, label: language === 'vi' ? 'Thông tin' : 'Information', icon: PiUser },
-    { key: 'subjects' as TabKey, label: language === 'vi' ? 'Môn học' : 'Subjects', icon: PiBookOpen },
-    { key: 'history' as TabKey, label: t('history'), icon: PiClockCounterClockwise },
-  ], [language, t]);
+    { key: 'info' as TabKey, label: t('tabInfo'), icon: PiUser },
+    { key: 'subjects' as TabKey, label: t('tabSubjects'), icon: PiBookOpen },
+    { key: 'history' as TabKey, label: tAdmin('history'), icon: PiClockCounterClockwise },
+  ], [t, tAdmin]);
 
   // Reset tab when a new user is opened
   const handleClose = () => {
@@ -334,22 +334,22 @@ export default function UserDetailPanel({
     try {
       if (confirmAction.type === 'lock') {
         await updateStatus({ id: user.userId, isActive: !user.isActive });
-        toast.success(user.isActive ? "Đã khóa tài khoản thành công" : "Đã kích hoạt tài khoản thành công");
+        toast.success(user.isActive ? t("lockSuccess") : t("reactivateSuccess"));
       } else if (confirmAction.type === 'reset') {
         const res = await resetPassword(user.userId);
         if (res.temporaryPassword) {
-           toast.success(`Mật khẩu mới: ${res.temporaryPassword}`, { duration: 10000 });
+           toast.success(`${t('newPasswordPrefix')}${res.temporaryPassword}`, { duration: 10000 });
         } else {
-           toast.success("Đặt lại mật khẩu thành công");
+           toast.success(t("resetPasswordSuccess"));
         }
       } else if (confirmAction.type === 'delete-face') {
         await deleteBiometric(user.userId);
-        toast.success(language === 'vi' ? 'Đã xóa dữ liệu khuôn mặt' : 'Face data deleted successfully');
+        toast.success(t('deleteFaceSuccess'));
       }
       setConfirmAction({ type: null, title: '', message: '' });
       onClose(); // Đóng modal để UI cập nhật lại (hoặc có thể giữ modal và chỉ refetch)
     } catch (err: any) {
-      toast.error(err?.message || "Có lỗi xảy ra");
+      toast.error(err?.message || t("errorOccurred"));
     }
   };
   
@@ -358,10 +358,10 @@ export default function UserDetailPanel({
     if (editName !== user.fullName) {
       try {
         await updateUser({ id: user.userId, data: { fullName: editName } });
-        toast.success("Cập nhật thông tin thành công");
+        toast.success(t("updateSuccess"));
         onClose();
       } catch (err: any) {
-        toast.error(err?.message || "Có lỗi xảy ra");
+        toast.error(err?.message || t("errorOccurred"));
       }
     }
   };
@@ -375,7 +375,7 @@ export default function UserDetailPanel({
         type={confirmAction.type === 'lock' ? 'lock' : 'warning'}
         onConfirm={handleConfirm}
         onCancel={() => setConfirmAction({ type: null, title: '', message: '' })}
-        confirmText={confirmAction.type === 'lock' && user?.isActive === false ? (language === 'vi' ? 'Kích hoạt' : 'Reactivate') : undefined}
+        confirmText={confirmAction.type === 'lock' && user?.isActive === false ? t('reactivate') : undefined}
       />
       {/* Overlay */}
       <div
@@ -422,7 +422,7 @@ export default function UserDetailPanel({
                           : (user.role === "admin" ? "bg-red-500/10 text-red-600" : "bg-blue-500/10 text-blue-600"),
                       )}
                     >
-                      {t(user.role)}
+                      {tAdmin(user.role)}
                     </span>
                   </div>
                 </div>
@@ -482,7 +482,7 @@ export default function UserDetailPanel({
                   disabled={isUpdating}
                   className="flex-1 px-4 py-2.5 border border-surface-border rounded-2xl text-sm font-semibold text-text-secondary hover:bg-surface-card-hover trans-all disabled:opacity-50"
                 >
-                  {t("cancel")}
+                  {tAdmin("cancel")}
                 </button>
                 <button
                   onClick={handleSaveChanges}
@@ -493,7 +493,7 @@ export default function UserDetailPanel({
                     boxShadow: "0 4px 15px rgba(16, 185, 129, 0.3)",
                   }}
                 >
-                  <PiFloppyDisk size={16} /> {isUpdating ? 'Đang lưu...' : t("saveChanges")}
+                  <PiFloppyDisk size={16} /> {isUpdating ? t('saving') : tAdmin("saveChanges")}
                 </button>
               </div>
             </>

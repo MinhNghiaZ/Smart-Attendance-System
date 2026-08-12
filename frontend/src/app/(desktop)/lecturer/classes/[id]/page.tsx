@@ -8,13 +8,13 @@ import AttendanceTable from './_components/AttendanceTable';
 import AttendanceReport from './_components/AttendanceReport';
 import { useAttendance } from './_hooks';
 import { MOCK_SESSIONS, MOCK_SESSION_STUDENTS, CLASS_INFO } from './_utils';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 export default function LecturerClassDetailPage() {
   const params = useParams();
   const classId = params.id as string;
   const { attendance, handleStatusChange } = useAttendance();
-  const language = useLocale();
+  const t = useTranslations('Lecturer.ClassDetailPage');
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(MOCK_SESSIONS[0]?.sessionId || null);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -28,7 +28,7 @@ export default function LecturerClassDetailPage() {
           </Link>
           <div>
             <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">
-              {language === 'vi' ? 'Chi tiết lớp' : 'Class details'}: <span className="text-amber-600">{classId}</span>
+              {t('classDetails')}: <span className="text-amber-600">{classId}</span>
             </h1>
             <p className="text-text-muted font-medium text-[15px] mt-1">
               {CLASS_INFO.name} • {CLASS_INFO.room} • {CLASS_INFO.schedule} • {CLASS_INFO.time}
@@ -38,7 +38,7 @@ export default function LecturerClassDetailPage() {
         <button className="flex items-center gap-2 text-white px-4 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
                 style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}>
           <PiFloppyDisk size={18} />
-          {language === 'vi' ? 'Lưu thay đổi' : 'Save changes'}
+          {t('saveChanges')}
         </button>
       </div>
 

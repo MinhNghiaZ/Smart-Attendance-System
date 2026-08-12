@@ -41,10 +41,10 @@ export default function HistoryPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="font-heading text-xl font-bold text-white tracking-tight">
-              {tStudent("historyTitle")}
+              {tStudent("HistoryPage.title")}
             </h1>
             <p className="text-sm text-blue-200 mt-1">
-              {tStudent("historySubtitle")}
+              {tStudent("HistoryPage.subtitle")}
             </p>
           </div>
           <button
@@ -77,10 +77,10 @@ export default function HistoryPage() {
           value={sort}
           onChange={(val) => setSort(val as SortOption)}
           options={[
-            { value: 'date_desc', label: language === 'vi' ? 'Mới nhất' : 'Newest' },
-            { value: 'date_asc', label: language === 'vi' ? 'Cũ nhất' : 'Oldest' },
-            { value: 'subject_asc', label: language === 'vi' ? 'Môn (A-Z)' : 'Subject (A-Z)' },
-            { value: 'subject_desc', label: language === 'vi' ? 'Môn (Z-A)' : 'Subject (Z-A)' },
+            { value: 'date_desc', label: tStudent('HistoryPage.sortNewest') },
+            { value: 'date_asc', label: tStudent('HistoryPage.sortOldest') },
+            { value: 'subject_asc', label: tStudent('HistoryPage.sortSubjectAsc') },
+            { value: 'subject_desc', label: tStudent('HistoryPage.sortSubjectDesc') },
           ]}
           className="flex-1"
         />

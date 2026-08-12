@@ -40,7 +40,7 @@ export default function ClassesTable({ classes }: Props) {
   const getStatusText = (status: string) => {
     if (status === 'ongoing') return t("classOngoing");
     if (status === 'upcoming') return t("classUpcoming");
-    return language === 'vi' ? 'Đã kết thúc' : 'Finished';
+    return t("classFinished");
   };
 
   return (

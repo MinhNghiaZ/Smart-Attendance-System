@@ -2,7 +2,7 @@
 import { PiX, PiCheckCircle, PiXCircle, PiWarning, PiCalendarBlank, PiUser, PiClock } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { Dispute } from '../_types';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   dispute: Dispute | null;
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove, onReject }: Props) {
-  const language = useLocale();
+  const t = useTranslations('Lecturer.DisputeDetailPanel');
 
   if (!dispute) return null;
 
@@ -36,7 +36,7 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-surface-border">
           <h2 className="font-heading text-lg font-bold text-text-primary">
-            {language === 'vi' ? 'Chi tiết khiếu nại' : 'Dispute Details'}
+            {t('title')}
           </h2>
           <button onClick={onClose} className="p-2 rounded-xl hover:bg-surface-card-hover text-text-muted trans-all">
             <PiX size={20} />
@@ -63,7 +63,7 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
               <div className="flex items-center gap-2 mb-1">
                 <PiCalendarBlank size={14} className="text-text-muted" />
                 <span className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">
-                  {language === 'vi' ? 'Buổi học' : 'Session Date'}
+                  {t('sessionDate')}
                 </span>
               </div>
               <p className="text-sm font-bold text-text-primary">{dispute.sessionDate}</p>
@@ -72,7 +72,7 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
               <div className="flex items-center gap-2 mb-1">
                 <PiClock size={14} className="text-text-muted" />
                 <span className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">
-                  {language === 'vi' ? 'Ngày gửi' : 'Submitted'}
+                  {t('submitted')}
                 </span>
               </div>
               <p className="text-sm font-bold text-text-primary">{dispute.submittedAt}</p>
@@ -82,14 +82,14 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
           {/* Original Status */}
           <div className="p-4 rounded-2xl bg-surface-bg border border-surface-border">
             <span className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">
-              {language === 'vi' ? 'Trạng thái hiện tại (gốc)' : 'Current Status (original)'}
+              {t('currentStatusOriginal')}
             </span>
             <div className="mt-2">
               <span className={clsx(
                 "px-3 py-1 rounded-full text-xs font-semibold border",
                 dispute.originalStatus === 'absent' ? 'bg-red-500/10 text-red-500 border-red-500/20' : 'bg-amber-500/10 text-amber-600 border-amber-500/20'
               )}>
-                {dispute.originalStatus === 'absent' ? (language === 'vi' ? 'Vắng mặt (Absent)' : 'Absent') : (language === 'vi' ? 'Đi trễ (Late)' : 'Late')}
+                {dispute.originalStatus === 'absent' ? t('absentOriginal') : t('lateOriginal')}
               </span>
             </div>
           </div>
@@ -97,7 +97,7 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
           {/* Reason */}
           <div>
             <h4 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-2">
-              {language === 'vi' ? 'Lý do khiếu nại' : 'Dispute Reason'}
+              {t('disputeReason')}
             </h4>
             <div className="p-4 rounded-2xl bg-surface-bg border border-surface-border">
               <p className="text-sm text-text-primary leading-relaxed">{dispute.reason}</p>
@@ -108,15 +108,15 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
           {dispute.evidenceUrl && (
             <div>
               <h4 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-2">
-                {language === 'vi' ? 'Bằng chứng đính kèm' : 'Attached Evidence'}
+                {t('attachedEvidence')}
               </h4>
               <div className="p-4 rounded-2xl bg-surface-bg border border-surface-border flex items-center gap-3">
                 <div className="w-16 h-16 rounded-xl bg-surface-border flex items-center justify-center text-text-muted">
                   📷
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-amber-600">{language === 'vi' ? 'Ảnh chụp màn hình' : 'Screenshot'}</p>
-                  <p className="text-[11px] text-text-muted">{language === 'vi' ? 'Nhấn để xem ảnh lớn' : 'Click to view full size'}</p>
+                  <p className="text-sm font-semibold text-amber-600">{t('screenshot')}</p>
+                  <p className="text-[11px] text-text-muted">{t('clickToView')}</p>
                 </div>
               </div>
             </div>
@@ -135,10 +135,10 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
               color: dispute.status === 'pending' ? '#d97706' : dispute.status === 'approved' ? '#059669' : '#dc2626',
             }}>
               {dispute.status === 'pending'
-                ? (language === 'vi' ? 'Khiếu nại đang chờ xử lý. Nếu phê duyệt, trạng thái sẽ chuyển thành "Có phép (Excused)".' : 'Dispute is pending review. If approved, status will change to "Excused".')
+                ? t('pendingMessage')
                 : dispute.status === 'approved'
-                  ? (language === 'vi' ? 'Khiếu nại đã được phê duyệt. Trạng thái đã chuyển thành "Có phép (Excused)".' : 'Dispute has been approved. Status changed to "Excused".')
-                  : (language === 'vi' ? 'Khiếu nại đã bị từ chối. Trạng thái giữ nguyên.' : 'Dispute has been rejected. Status unchanged.')}
+                  ? t('approvedMessage')
+                  : t('rejectedMessage')}
             </p>
           </div>
         </div>
@@ -151,7 +151,7 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
               className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-red-500/20 text-red-500 font-semibold text-sm hover:bg-red-500/5 trans-all"
             >
               <PiXCircle size={18} />
-              {language === 'vi' ? 'Từ chối' : 'Reject'}
+              {t('reject')}
             </button>
             <button
               onClick={() => onApprove(dispute.id)}
@@ -159,7 +159,7 @@ export default function DisputeDetailPanel({ dispute, isOpen, onClose, onApprove
               style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 12px rgba(245, 158, 11, 0.25)' }}
             >
               <PiCheckCircle size={18} />
-              {language === 'vi' ? 'Phê duyệt' : 'Approve'}
+              {t('approve')}
             </button>
           </div>
         )}

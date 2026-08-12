@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { PiMapPin, PiCaretDown, PiCaretUp, PiDeviceMobile, PiCaretRight, PiAppleLogo, PiX } from 'react-icons/pi';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useLocale } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import Image from 'next/image';
 
 type Platform = 'android' | 'ios';
@@ -96,6 +96,7 @@ export default function LocationGuide() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activePlatform, setActivePlatform] = useState<Platform>('android');
   const [expandedStep, setExpandedStep] = useState<number | null>(0);
+  const tStudent = useTranslations('Student');
   const language = useLocale();
 
   const steps = activePlatform === 'android' ? ANDROID_STEPS : IOS_STEPS;
@@ -118,10 +119,10 @@ export default function LocationGuide() {
           </div>
           <div className="text-left">
             <h4 className="text-[14px] font-bold text-text-primary leading-tight">
-              {language === 'vi' ? 'Hướng dẫn bật vị trí chính xác' : 'Enable Precise Location'}
+              {tStudent('LocationGuide.enableLocation')}
             </h4>
             <p className="mt-0.5 text-[12px] font-medium text-blue-600/80">
-              {language === 'vi' ? 'Nhấn để xem chi tiết' : 'Tap to view details'}
+              {tStudent('LocationGuide.tapToView')}
             </p>
           </div>
         </div>
@@ -153,7 +154,7 @@ export default function LocationGuide() {
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100">
                     <PiMapPin className="h-4 w-4 text-blue-600" />
                   </span>
-                  {language === 'vi' ? 'Hướng dẫn GPS' : 'GPS Guide'}
+                  {tStudent('LocationGuide.gpsGuide')}
                 </h3>
                 <button
                   onClick={() => setIsModalOpen(false)}
@@ -168,9 +169,7 @@ export default function LocationGuide() {
                 {/* Intro text */}
                 <div className="rounded-xl bg-blue-50/80 border border-blue-100 p-3.5 mb-4">
                   <p className="text-[12.5px] text-blue-800 leading-relaxed">
-                    {language === 'vi'
-                      ? 'Để hệ thống điểm danh hoạt động chính xác, bạn cần bật định vị chính xác (Precise Location) cho trình duyệt trên thiết bị di động.'
-                      : 'For the attendance system to work accurately, you need to enable Precise Location for the browser on your mobile device.'}
+                    {tStudent('LocationGuide.gpsIntro')}
                   </p>
                 </div>
 
@@ -236,7 +235,7 @@ export default function LocationGuide() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <h4 className="text-[13px] font-bold text-text-primary truncate">
-                              {language === 'vi' ? step.titleVi : step.titleEn}
+                              {tStudent(`LocationGuide.${activePlatform}.step${index + 1}.title` as any)}
                             </h4>
                           </div>
                           {isExpanded ? (
@@ -258,13 +257,13 @@ export default function LocationGuide() {
                             >
                               <div className="px-3.5 pb-4">
                                 <p className="text-[12px] text-text-secondary leading-relaxed mb-3">
-                                  {language === 'vi' ? step.descVi : step.descEn}
+                                  {tStudent(`LocationGuide.${activePlatform}.step${index + 1}.desc` as any)}
                                 </p>
                                 {/* Guide image */}
                                 <div className="relative w-full rounded-xl overflow-hidden bg-surface-input border border-surface-border">
                                   <Image
                                     src={step.image}
-                                    alt={language === 'vi' ? step.titleVi : step.titleEn}
+                                    alt={tStudent(`LocationGuide.${activePlatform}.step${index + 1}.title` as any)}
                                     width={400}
                                     height={600}
                                     className="w-full h-auto object-contain"

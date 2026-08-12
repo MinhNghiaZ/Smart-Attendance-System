@@ -7,7 +7,7 @@ import {
 } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { LecturerStudent } from '../_types';
-import { useLocale } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import ConfirmModal from '@/app/(desktop)/admin/_components/ConfirmModal';
 import { useResetStudentPassword } from '@/lib/api/hooks/studentAccounts';
 import { useDeleteBiometricData } from '@/lib/api/hooks/attendance';
@@ -23,6 +23,7 @@ type TabKey = 'info' | 'actions';
 
 export default function StudentDetailPanel({ student, isOpen, onClose }: Props) {
   const language = useLocale();
+  const t = useTranslations('Lecturer.StudentDetailPanel');
   const [activeTab, setActiveTab] = useState<TabKey>('info');
   const [confirmAction, setConfirmAction] = useState<{ type: 'reset' | 'delete-face' | null, title: string, message: string }>({ type: null, title: '', message: '' });
 
@@ -35,8 +36,8 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
   };
 
   const TABS = [
-    { key: 'info' as TabKey, label: language === 'vi' ? 'Thông tin' : 'Information', icon: PiUser },
-    { key: 'actions' as TabKey, label: language === 'vi' ? 'Thao tác' : 'Actions', icon: PiShieldCheck },
+    { key: 'info' as TabKey, label: t('information'), icon: PiUser },
+    { key: 'actions' as TabKey, label: t('actions'), icon: PiShieldCheck },
   ];
   
   const handleConfirm = async () => {
@@ -46,21 +47,21 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
         const res = await resetPassword(student.id); // Note: we assume student.id is userId
         if (res.temporaryPassword) {
            toast.success(
-             language === 'vi' ? `Mật khẩu mới: ${res.temporaryPassword}` : `New password: ${res.temporaryPassword}`, 
+             `${t('newPassword')}${res.temporaryPassword}`, 
              { duration: 10000 }
            );
         } else {
-           toast.success(language === 'vi' ? 'Đã reset mật khẩu' : 'Password reset successful');
+           toast.success(t('passwordResetSuccessful'));
         }
       } catch (err: any) {
-        toast.error(err.response?.data?.message || (language === 'vi' ? 'Lỗi reset mật khẩu' : 'Error resetting password'));
+        toast.error(err.response?.data?.message || t('errorResettingPassword'));
       }
     } else if (confirmAction.type === 'delete-face') {
       try {
         await deleteBiometric(student.id);
-        toast.success(language === 'vi' ? 'Đã xóa dữ liệu khuôn mặt' : 'Face data deleted successfully');
+        toast.success(t('faceDataDeleted'));
       } catch (err: any) {
-        toast.error(err.response?.data?.message || (language === 'vi' ? 'Lỗi xóa dữ liệu khuôn mặt' : 'Error deleting face data'));
+        toast.error(err.response?.data?.message || t('errorDeletingFaceData'));
       }
     }
     setConfirmAction({ type: null, title: '', message: '' });
@@ -166,7 +167,7 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                             {student.attendanceRate}%
                           </p>
                           <p className="text-[10px] text-text-muted uppercase font-semibold">
-                            {language === 'vi' ? 'Chuyên cần' : 'Attendance'}
+                            {t('attendance')}
                           </p>
                         </div>
                         {/* Face Data */}
@@ -174,8 +175,8 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                           <PiUserFocus size={20} className={clsx("mx-auto mb-1", student.faceRegistered ? "text-amber-500" : "text-red-500")} />
                           <p className={clsx("text-sm font-bold", student.faceRegistered ? "text-amber-600" : "text-red-500")}>
                             {student.faceRegistered
-                              ? (language === 'vi' ? 'Đã đăng ký' : 'Registered')
-                              : (language === 'vi' ? 'Chưa đăng ký' : 'Not registered')}
+                              ? t('registered')
+                              : t('notRegistered')}
                           </p>
                           <p className="text-[10px] text-text-muted uppercase font-semibold">Face Data</p>
                         </div>
@@ -184,7 +185,7 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                       {/* Student ID */}
                       <div>
                         <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                          {language === 'vi' ? 'Mã sinh viên' : 'Student ID'}
+                          {t('studentId')}
                         </label>
                         <div className="w-full bg-surface-input border border-surface-border rounded-2xl px-4 py-3 text-sm text-blue-600 dark:text-blue-400 font-mono font-bold">
                           {student.mssv}
@@ -207,7 +208,7 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                       {/* Class */}
                       <div>
                         <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                          {language === 'vi' ? 'Lớp học' : 'Class'}
+                          {t('class')}
                         </label>
                         <div className="w-full bg-surface-input border border-surface-border rounded-2xl px-4 py-3 text-sm font-semibold text-amber-600">
                           {student.classId} — {student.className}
@@ -217,15 +218,15 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                       {/* Status */}
                       <div>
                         <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                          {language === 'vi' ? 'Trạng thái' : 'Status'}
+                          {t('status')}
                         </label>
                         <div className={clsx(
                           "w-full bg-surface-input border rounded-2xl px-4 py-3 text-sm font-semibold",
                           student.isActive ? "border-amber-500/20 text-amber-600" : "border-red-500/20 text-red-500"
                         )}>
                           {student.isActive
-                            ? (language === 'vi' ? '● Hoạt động' : '● Active')
-                            : (language === 'vi' ? '● Đã khóa' : '● Locked')}
+                            ? t('active')
+                            : t('locked')}
                         </div>
                       </div>
                     </div>
@@ -236,15 +237,15 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                 {activeTab === 'actions' && (
                   <div className="space-y-3">
                     <h3 className="text-xs uppercase text-text-muted font-semibold tracking-wider">
-                      {language === 'vi' ? 'Thao tác quản lý' : 'Management Actions'}
+                      {t('managementActions')}
                     </h3>
 
                     {/* Reset Password */}
                     <button 
                       onClick={() => setConfirmAction({
                         type: 'reset',
-                        title: language === 'vi' ? 'Reset mật khẩu' : 'Reset Password',
-                        message: language === 'vi' ? `Bạn có chắc chắn muốn đặt lại mật khẩu cho ${student.name}?` : `Are you sure you want to reset ${student.name}'s password?`
+                        title: t('resetPassword'),
+                        message: t('resetPasswordConfirmMessage', { name: student.name })
                       })}
                       className="w-full flex items-center gap-3 px-4 py-3 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group"
                     >
@@ -253,10 +254,10 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                       </div>
                       <div className="text-left">
                         <p className="text-sm font-semibold text-text-primary">
-                          {language === 'vi' ? 'Reset mật khẩu' : 'Reset Password'}
+                          {t('resetPassword')}
                         </p>
                         <p className="text-[11px] text-text-muted">
-                          {language === 'vi' ? 'Đặt lại mật khẩu cho sinh viên' : 'Reset student password'}
+                          {t('resetPasswordDesc')}
                         </p>
                       </div>
                     </button>
@@ -283,22 +284,28 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                       </div>
                       <div className="text-left">
                         <p className="text-sm font-semibold text-text-primary opacity-50">
+                          {student.isActive ? t('lockAccount') : t('unlockAccount')}
+                        </p>
+                        <p className="text-[11px] text-text-muted">
+                          {student.isActive ? t('lockAccountDesc') : t('unlockAccountDesc')}
+                        </p>
+                      </div>
+                    </button>
+
                     <div className="flex gap-2 w-full mt-4">
                       {/* Reset Password Button */}
                       <button
                         className="flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl border border-surface-border bg-surface-card hover:bg-surface-card-hover hover:border-sp-primary/30 trans-all group text-sm font-semibold"
                         onClick={() => setConfirmAction({
                           type: 'reset',
-                          title: language === 'vi' ? 'Đặt lại mật khẩu' : 'Reset Password',
-                          message: language === 'vi' 
-                            ? `Bạn có chắc chắn muốn đặt lại mật khẩu cho sinh viên ${student.name}? Mật khẩu mới sẽ được tạo ngẫu nhiên.`
-                            : `Are you sure you want to reset password for ${student.name}? A new random password will be generated.`
+                          title: t('resetPassword'),
+                          message: t('resetPasswordConfirmMessage', { name: student.name })
                         })}
                         disabled={isResetting || isDeletingFace}
                       >
                         <PiKey size={18} className="text-text-secondary group-hover:text-sp-primary trans-all" />
                         <span className="text-text-primary group-hover:text-sp-primary trans-all">
-                          {language === 'vi' ? 'Đặt lại mật khẩu' : 'Reset Password'}
+                          {t('resetPassword')}
                         </span>
                       </button>
 
@@ -314,10 +321,8 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                           if (student.faceRegistered) {
                             setConfirmAction({
                               type: 'delete-face',
-                              title: language === 'vi' ? 'Xóa dữ liệu khuôn mặt' : 'Delete Face Data',
-                              message: language === 'vi' 
-                                ? `Bạn có chắc chắn muốn xóa dữ liệu sinh trắc học của sinh viên ${student.name}? Hành động này không thể hoàn tác.`
-                                : `Are you sure you want to delete biometric data for ${student.name}? This action cannot be undone.`
+                              title: t('deleteFaceData'),
+                              message: t('deleteFaceDataConfirmMessage', { name: student.name })
                             });
                           }
                         }}
@@ -325,7 +330,7 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                       >
                         <PiTrash size={18} className={!student.faceRegistered ? "text-text-muted" : "text-amber-600"} />
                         <span className={!student.faceRegistered ? "text-text-muted" : "text-amber-700"}>
-                          {language === 'vi' ? 'Xóa Face Data' : 'Delete Face Data'}
+                          {t('deleteFaceDataBtn')}
                         </span>
                       </button>
                     </div>
@@ -339,7 +344,7 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                   onClick={handleClose}
                   className="flex-1 px-4 py-2.5 border border-surface-border rounded-2xl text-sm font-semibold text-text-secondary hover:bg-surface-card-hover trans-all"
                 >
-                  {language === 'vi' ? 'Đóng' : 'Close'}
+                  {t('close')}
                 </button>
               </div>
             </>

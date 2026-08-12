@@ -11,6 +11,7 @@ interface Props {
 
 export default function SemestersTable({ semesters }: Props) {
   const t = useTranslations('Admin');
+  const tSem = useTranslations('Admin.SemestersTable');
   const language = useLocale();
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -73,8 +74,8 @@ export default function SemestersTable({ semesters }: Props) {
       </div>
       <ConfirmModal
         isOpen={deleteId !== null}
-        title={language === 'vi' ? 'Xóa Học Kỳ' : 'Delete Semester'}
-        message={language === 'vi' ? 'Bạn có chắc chắn muốn xóa học kỳ này? Hành động này không thể hoàn tác.' : 'Are you sure you want to delete this semester? This action cannot be undone.'}
+        title={tSem('deleteSemesterTitle')}
+        message={tSem('deleteSemesterMessage')}
         type="delete"
         onConfirm={() => console.log('Delete semester', deleteId)}
         onCancel={() => setDeleteId(null)}

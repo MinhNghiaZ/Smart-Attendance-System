@@ -63,10 +63,11 @@ const cardVariants: any = {
 export default function AttendanceSummary({ stats }: AttendanceSummaryProps) {
   const language = useLocale();
   const tCommon = useTranslations('Common');
+  const tStudent = useTranslations('Student');
 
   const getCardLabel = (key: string) => {
     switch (key) {
-      case 'total': return language === 'vi' ? 'Tổng cộng' : 'Total';
+      case 'total': return tStudent('AttendanceSummary.total');
       case 'present': return tCommon('status_present');
       case 'late': return tCommon('status_late');
       case 'absent': return tCommon('status_absent');

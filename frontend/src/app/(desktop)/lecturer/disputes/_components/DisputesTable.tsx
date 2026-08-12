@@ -2,7 +2,7 @@
 import { PiClock, PiCheckCircle, PiXCircle, PiEye } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { Dispute } from '../_types';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   disputes: Dispute[];
@@ -10,13 +10,13 @@ interface Props {
 }
 
 export default function DisputesTable({ disputes, onViewDispute }: Props) {
-  const language = useLocale();
+  const t = useTranslations('Lecturer.DisputesTable');
 
   const getStatusBadge = (status: Dispute['status']) => {
     switch (status) {
-      case 'pending': return { label: language === 'vi' ? 'Chờ duyệt' : 'Pending', icon: PiClock, cls: 'bg-amber-500 text-white shadow-sm shadow-amber-200/50' };
-      case 'approved': return { label: language === 'vi' ? 'Đã duyệt' : 'Approved', icon: PiCheckCircle, cls: 'bg-emerald-600 text-white shadow-sm shadow-emerald-200/50' };
-      case 'rejected': return { label: language === 'vi' ? 'Từ chối' : 'Rejected', icon: PiXCircle, cls: 'bg-red-500 text-white shadow-sm shadow-red-200/50' };
+      case 'pending': return { label: t('pending'), icon: PiClock, cls: 'bg-amber-500 text-white shadow-sm shadow-amber-200/50' };
+      case 'approved': return { label: t('approved'), icon: PiCheckCircle, cls: 'bg-emerald-600 text-white shadow-sm shadow-emerald-200/50' };
+      case 'rejected': return { label: t('rejected'), icon: PiXCircle, cls: 'bg-red-500 text-white shadow-sm shadow-red-200/50' };
     }
   };
 
@@ -26,13 +26,13 @@ export default function DisputesTable({ disputes, onViewDispute }: Props) {
         <table className="w-full relative">
           <thead className="sticky top-0 z-10 bg-surface-input">
             <tr className="border-b border-surface-border">
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Sinh viên' : 'Student'}</th>
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Lớp' : 'Class'}</th>
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Buổi học' : 'Session'}</th>
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Lý do' : 'Reason'}</th>
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'TT gốc' : 'Original'}</th>
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Trạng thái' : 'Status'}</th>
-              <th className="text-right px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Thao tác' : 'Action'}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('student')}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('class')}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('session')}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('reason')}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('original')}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('status')}</th>
+              <th className="text-right px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('action')}</th>
             </tr>
           </thead>
           <tbody>
@@ -57,13 +57,13 @@ export default function DisputesTable({ disputes, onViewDispute }: Props) {
                   </td>
                   <td className="px-5 py-4">
                     <p className="text-sm text-text-secondary">{dispute.sessionDate}</p>
-                    <p className="text-[10px] text-text-muted">{language === 'vi' ? 'Gửi' : 'Sent'}: {dispute.submittedAt}</p>
+                    <p className="text-[10px] text-text-muted">{t('sent')}: {dispute.submittedAt}</p>
                   </td>
                   <td className="px-5 py-4 max-w-[250px]">
                     <p className="text-xs text-text-secondary line-clamp-2">{dispute.reason}</p>
                     {dispute.evidenceUrl && (
                       <span className="text-[10px] text-amber-600 font-semibold mt-0.5 inline-block">
-                        📎 {language === 'vi' ? 'Có bằng chứng' : 'Has evidence'}
+                        📎 {t('hasEvidence')}
                       </span>
                     )}
                   </td>
@@ -72,7 +72,7 @@ export default function DisputesTable({ disputes, onViewDispute }: Props) {
                       "px-2 py-0.5 rounded-md text-[10px] font-semibold border",
                       dispute.originalStatus === 'absent' ? 'bg-red-500/10 text-red-500 border-red-500/20' : 'bg-amber-500/10 text-amber-600 border-amber-500/20'
                     )}>
-                      {dispute.originalStatus === 'absent' ? (language === 'vi' ? 'Vắng' : 'Absent') : (language === 'vi' ? 'Trễ' : 'Late')}
+                      {dispute.originalStatus === 'absent' ? t('absent') : t('late')}
                     </span>
                   </td>
                   <td className="px-5 py-4">
@@ -88,7 +88,7 @@ export default function DisputesTable({ disputes, onViewDispute }: Props) {
                     <button
                       onClick={() => onViewDispute(dispute)}
                       className="p-2 rounded-xl text-text-muted hover:text-amber-600 hover:bg-amber-500/10 trans-all"
-                      title={language === 'vi' ? 'Xem chi tiết' : 'View details'}
+                      title={t('viewDetails')}
                     >
                       <PiEye size={16} />
                     </button>

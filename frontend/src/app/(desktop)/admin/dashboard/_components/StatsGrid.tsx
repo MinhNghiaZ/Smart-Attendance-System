@@ -13,10 +13,10 @@ export default function StatsGrid({ stats }: Props) {
   const language = useLocale();
 
   const getStatTitle = (title: string) => {
-    if (title === 'Tổng Lớp Học') return language === 'vi' ? 'Tổng Lớp Học' : 'Total Classes';
-    if (title === 'Sinh Viên' || title === 'Sinh viên') return language === 'vi' ? 'Sinh Viên' : 'Students';
-    if (title === 'Tỷ lệ Chuyên Cần') return language === 'vi' ? 'Tỷ lệ Chuyên Cần' : 'Attendance Rate';
-    if (title === 'Ca Đang Diễn Ra') return language === 'vi' ? 'Ca Đang Diễn Ra' : 'Ongoing Sessions';
+    if (title === 'Tổng Lớp Học') return t('totalClasses');
+    if (title === 'Sinh Viên' || title === 'Sinh viên') return t('students');
+    if (title === 'Tỷ lệ Chuyên Cần') return t('attendanceRate');
+    if (title === 'Ca Đang Diễn Ra') return t('ongoingSessions');
     return title;
   };
 

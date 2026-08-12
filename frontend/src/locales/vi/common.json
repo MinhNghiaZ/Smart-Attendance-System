@@ -75,11 +75,152 @@
     }
   },
   "Admin": {
+    "totalClasses": "Tổng Lớp Học",
+    "students": "Sinh Viên",
+    "attendanceRate": "Tỷ lệ Chuyên Cần",
+    "ongoingSessions": "Ca Đang Diễn Ra",
+    "classFinished": "Đã kết thúc",
+    "AddRoomModal": {
+      "addRoom": "Thêm Phòng Học",
+      "roomName": "Tên phòng",
+      "building": "Tòa nhà",
+      "latitude": "Vĩ độ",
+      "longitude": "Kinh độ",
+      "attendanceRadius": "Bán kính điểm danh (m)",
+      "cancel": "Hủy",
+      "add": "Thêm"
+    },
+    "RoomsTable": {
+      "deleteRoomTitle": "Xóa Phòng Học",
+      "deleteRoomMessage": "Bạn có chắc chắn muốn xóa phòng học này? Hành động này không thể hoàn tác."
+    },
+    "SemestersTable": {
+      "deleteSemesterTitle": "Xóa Học Kỳ",
+      "deleteSemesterMessage": "Bạn có chắc chắn muốn xóa học kỳ này? Hành động này không thể hoàn tác."
+    },
+    "SubjectsTable": {
+      "deleteSubjectTitle": "Xóa Môn Học",
+      "deleteSubjectMessage": "Bạn có chắc chắn muốn xóa môn học này? Hành động này không thể hoàn tác."
+    },
+    "AddSubjectModal": {
+      "addSubject": "Thêm Môn Học",
+      "subjectCode": "Mã môn học",
+      "subjectCodePlaceholder": "CO2039...",
+      "subjectName": "Tên môn học",
+      "subjectNamePlaceholder": "Nhập tên môn học...",
+      "credits": "Số tín chỉ"
+    },
+    "AddUserModal": {
+      "addUser": "Thêm Người Dùng",
+      "fillAllFields": "Vui lòng điền đầy đủ thông tin",
+      "createUserSuccess": "Tạo người dùng thành công",
+      "createUserError": "Có lỗi xảy ra khi tạo người dùng",
+      "role": "Vai trò",
+      "fullNamePlaceholder": "Nhập họ và tên...",
+      "lecturerId": "Mã Giảng Viên",
+      "studentId": "Mã Sinh Viên",
+      "idPlaceholder": "Nhập mã số (ví dụ: stu_123)...",
+      "adding": "Đang thêm..."
+    },
+    "UserDetailPanel": {
+      "addSubject": "Thêm môn",
+      "searchSubjectPlaceholder": "Tìm mã hoặc tên môn...",
+      "noMatchingSubjects": "Không tìm thấy môn phù hợp",
+      "hasFaceData": "Đã có",
+      "noFaceData": "Chưa có",
+      "faceData": "Face Data",
+      "lecturerId": "Mã giảng viên",
+      "studentId": "Mã sinh viên",
+      "actions": "Hành động",
+      "resetPassword": "Reset mật khẩu",
+      "resetPasswordDesc": "Đặt lại về mật khẩu tự tạo",
+      "resetPasswordConfirmTitle": "Reset mật khẩu",
+      "resetPasswordConfirmMsg": "Bạn có chắc chắn muốn đặt lại mật khẩu của {name} về mặc định?",
+      "lockAccount": "Khóa tài khoản",
+      "reactivateAccount": "Kích hoạt tài khoản",
+      "reactivate": "Kích hoạt lại",
+      "lockAccountConfirmMsg": "Bạn có chắc chắn muốn khóa tài khoản của {name}? Người dùng này sẽ không thể đăng nhập vào hệ thống.",
+      "reactivateAccountConfirmMsg": "Bạn muốn kích hoạt lại tài khoản của {name}?",
+      "blockUserDesc": "Chặn người dùng truy cập hệ thống",
+      "allowLoginDesc": "Cho phép đăng nhập trở lại",
+      "deleteFaceData": "Xóa Face Data",
+      "deleteFaceDataDesc": "Xóa dữ liệu sinh trắc học",
+      "deleteFaceDataConfirmMsg": "Bạn có chắc chắn muốn xóa dữ liệu khuôn mặt của sinh viên {name}?",
+      "noSubjectDataStudent": "Thông tin môn học chưa được kết nối API chi tiết.",
+      "noSubjectDataLecturer": "Thông tin phân công chưa được kết nối API chi tiết.",
+      "noActivityLog": "Nhật ký hoạt động chưa được hỗ trợ từ API.",
+      "tabInfo": "Thông tin",
+      "tabSubjects": "Môn học",
+      "lockSuccess": "Đã khóa tài khoản thành công",
+      "reactivateSuccess": "Đã kích hoạt tài khoản thành công",
+      "resetPasswordSuccess": "Đặt lại mật khẩu thành công",
+      "newPasswordPrefix": "Mật khẩu mới: ",
+      "deleteFaceSuccess": "Đã xóa dữ liệu khuôn mặt",
+      "errorOccurred": "Có lỗi xảy ra",
+      "updateSuccess": "Cập nhật thông tin thành công",
+      "saving": "Đang lưu..."
+    },
+    "UsersTable": {
+      "user": "Người Dùng",
+      "id": "Mã",
+      "loading": "Đang tải...",
+      "noUsersFound": "Không tìm thấy người dùng",
+      "registered": "Đã có",
+      "none": "Chưa có"
+    },
+    "Header": {
+      "noResultsFound": "Không tìm thấy kết quả",
+      "class": "Lớp học",
+      "user": "Người dùng",
+      "switchToEnglish": "Switch to English",
+      "switchToVietnamese": "Chuyển sang Tiếng Việt",
+      "logoutOfAccount": "Đăng xuất tài khoản"
+    },
+    "AttendanceReport": {
+      "exportByDay": "Theo ngày",
+      "exportByDayDesc": "Xuất dữ liệu của buổi đang chọn",
+      "exportByWeek": "Theo tuần",
+      "exportByWeekDesc": "Xuất toàn bộ dữ liệu tuần hiện tại",
+      "exportByMonth": "Theo tháng",
+      "exportByMonthDesc": "Xuất toàn bộ dữ liệu tháng hiện tại",
+      "exportBySemester": "Toàn học kỳ",
+      "exportBySemesterDesc": "Xuất toàn bộ học kỳ (khuyến nghị)",
+      "exportExcel": "Xuất Excel (.xlsx)",
+      "exportPdf": "Xuất PDF",
+      "selectDateRange": "Chọn phạm vi dữ liệu cần xuất",
+      "suggested": "Đề xuất",
+      "cancel": "Hủy",
+      "exportNow": "Xuất ngay",
+      "present": "Có mặt",
+      "late": "Đi trễ",
+      "absent": "Vắng mặt",
+      "excel": "Excel"
+    },
+    "AttendanceTable": {
+      "manual": "Thủ công",
+      "studentAttendance": "Danh sách sinh viên",
+      "students": "SV",
+      "searchPlaceholder": "Tìm MSSV, tên...",
+      "mssv": "MSSV",
+      "student": "Sinh viên",
+      "device": "Thiết bị",
+      "time": "Giờ",
+      "method": "Phương thức",
+      "attendance": "Điểm danh",
+      "noStudentsFound": "Không tìm thấy sinh viên",
+      "present": "Có mặt",
+      "late": "Đi trễ",
+      "absent": "Vắng",
+      "excused": "Có phép"
+    },
     "adminHeaderSearch": "Tìm kiếm lớp học, sinh viên...",
     "adminHeaderProfileRole": "Quản trị viên",
     "adminHeaderSwitchLight": "Chuyển sang Light Mode",
     "adminHeaderSwitchDark": "Chuyển sang Dark Mode",
     "adminSidebarTitle": "Menu chính",
+    "adminSidebarSupport": "Hỗ trợ",
+    "adminSidebarHelpCenter": "Trung tâm trợ giúp",
+    "adminSidebarVersion": "Phiên bản",
     "adminSidebarDashboard": "Dashboard",
     "adminSidebarClasses": "Lớp học",
     "adminSidebarUsers": "Người dùng",
@@ -258,6 +399,276 @@
     "lecturerDashboardTodaySchedule": "Lịch dạy hôm nay",
     "lecturerDashboardTodayScheduleDesc": "Theo dõi trực tiếp các lớp đang diễn ra",
     "lecturerClassesTitle": "Lớp học phụ trách",
-    "lecturerClassesSubtitle": "Danh sách tất cả các lớp học phần được phân công"
+    "lecturerClassesSubtitle": "Danh sách tất cả các lớp học phần được phân công",
+    "ClassDetailPage": {
+      "classDetails": "Chi tiết lớp",
+      "saveChanges": "Lưu thay đổi"
+    },
+    "ClassesPage": {
+      "searchClasses": "Tìm lớp học..."
+    },
+    "StatsGrid": {
+      "assignedClasses": "Lớp Phụ Trách",
+      "students": "Sinh Viên",
+      "attendanceRate": "Tỷ lệ Chuyên Cần",
+      "todaySessions": "Buổi Dạy Hôm Nay"
+    },
+    "TodayScheduleTable": {
+      "time": "Giờ học",
+      "ongoing": "Đang diễn ra",
+      "upcoming": "Sắp tới",
+      "completed": "Đã kết thúc",
+      "attendance": "Điểm danh"
+    },
+    "DisputeDetailPanel": {
+      "title": "Chi tiết khiếu nại",
+      "sessionDate": "Buổi học",
+      "submitted": "Ngày gửi",
+      "currentStatusOriginal": "Trạng thái hiện tại (gốc)",
+      "absentOriginal": "Vắng mặt (Absent)",
+      "lateOriginal": "Đi trễ (Late)",
+      "disputeReason": "Lý do khiếu nại",
+      "attachedEvidence": "Bằng chứng đính kèm",
+      "screenshot": "Ảnh chụp màn hình",
+      "clickToView": "Nhấn để xem ảnh lớn",
+      "pendingMessage": "Khiếu nại đang chờ xử lý. Nếu phê duyệt, trạng thái sẽ chuyển thành \"Có phép (Excused)\".",
+      "approvedMessage": "Khiếu nại đã được phê duyệt. Trạng thái đã chuyển thành \"Có phép (Excused)\".",
+      "rejectedMessage": "Khiếu nại đã bị từ chối. Trạng thái giữ nguyên.",
+      "reject": "Từ chối",
+      "approve": "Phê duyệt"
+    },
+    "DisputesTable": {
+      "pending": "Chờ duyệt",
+      "approved": "Đã duyệt",
+      "rejected": "Từ chối",
+      "student": "Sinh viên",
+      "class": "Lớp",
+      "session": "Buổi học",
+      "reason": "Lý do",
+      "original": "TT gốc",
+      "status": "Trạng thái",
+      "action": "Thao tác",
+      "sent": "Gửi",
+      "hasEvidence": "Có bằng chứng",
+      "absent": "Vắng",
+      "late": "Trễ",
+      "viewDetails": "Xem chi tiết"
+    },
+    "DisputesPage": {
+      "all": "Tất cả",
+      "pending": "Chờ duyệt",
+      "approved": "Đã duyệt",
+      "rejected": "Từ chối",
+      "title": "Khiếu nại Điểm danh",
+      "subtitle": "Xem xét và xử lý các yêu cầu khiếu nại điểm danh từ sinh viên"
+    },
+    "SettingsPage": {
+      "title": "Cài đặt",
+      "subtitle": "Quản lý thông tin tài khoản và bảo mật",
+      "accountInfo": "Thông tin tài khoản",
+      "fullName": "Họ và tên",
+      "role": "Vai trò",
+      "lecturerRole": "Giảng viên (Lecturer)",
+      "assignedClasses": "Lớp phụ trách",
+      "classesCount": "lớp",
+      "changePassword": "Đổi mật khẩu",
+      "currentPassword": "Mật khẩu hiện tại",
+      "newPassword": "Mật khẩu mới",
+      "confirmNewPassword": "Xác nhận mật khẩu mới",
+      "updatePassword": "Cập nhật mật khẩu"
+    },
+    "CreateStudentModal": {
+      "fillAllFields": "Vui lòng điền đầy đủ thông tin",
+      "studentPassword": "Mật khẩu sinh viên: ",
+      "studentAccountCreated": "Tạo tài khoản sinh viên thành công",
+      "errorOccurred": "Có lỗi xảy ra",
+      "createAccountTitle": "Tạo tài khoản sinh viên",
+      "studentId": "Mã số sinh viên (MSSV)",
+      "studentIdPlaceholder": "VD: 21110001",
+      "fullName": "Họ và tên",
+      "fullNamePlaceholder": "VD: Nguyễn Văn An",
+      "emailPlaceholder": "VD: an.nv@eiu.edu.vn",
+      "classSection": "Lớp học phần",
+      "importExcel": "Hoặc nhập từ Excel",
+      "uploadExcel": "Tải lên file Excel (.xlsx)",
+      "excelFeatureDisabled": "Tính năng sẽ được kích hoạt khi kết nối Backend",
+      "cancel": "Hủy",
+      "createAccount": "Tạo tài khoản",
+      "creatingAccount": "Đang tạo..."
+    },
+    "StudentDetailPanel": {
+      "information": "Thông tin",
+      "actions": "Thao tác",
+      "newPassword": "Mật khẩu mới: ",
+      "passwordResetSuccessful": "Đã reset mật khẩu",
+      "errorResettingPassword": "Lỗi reset mật khẩu",
+      "faceDataDeleted": "Đã xóa dữ liệu khuôn mặt",
+      "errorDeletingFaceData": "Lỗi xóa dữ liệu khuôn mặt",
+      "attendance": "Chuyên cần",
+      "registered": "Đã đăng ký",
+      "notRegistered": "Chưa đăng ký",
+      "studentId": "Mã sinh viên",
+      "class": "Lớp học",
+      "status": "Trạng thái",
+      "active": "● Hoạt động",
+      "locked": "● Đã khóa",
+      "managementActions": "Thao tác quản lý",
+      "resetPassword": "Reset mật khẩu",
+      "resetPasswordConfirmMessage": "Bạn có chắc chắn muốn đặt lại mật khẩu cho sinh viên {name}? Mật khẩu mới sẽ được tạo ngẫu nhiên.",
+      "resetPasswordDesc": "Đặt lại mật khẩu cho sinh viên",
+      "deleteFaceData": "Xóa dữ liệu khuôn mặt",
+      "deleteFaceDataBtn": "Xóa Face Data",
+      "deleteFaceDataConfirmMessage": "Bạn có chắc chắn muốn xóa dữ liệu sinh trắc học của sinh viên {name}? Hành động này không thể hoàn tác.",
+      "close": "Đóng"
+    },
+    "StudentsTable": {
+      "id": "MSSV",
+      "student": "Sinh viên",
+      "class": "Lớp",
+      "faceData": "Face Data",
+      "attendance": "Chuyên cần",
+      "status": "Trạng thái",
+      "actions": "Thao tác",
+      "pendingDelete": "Chờ xóa",
+      "registered": "Đã đăng ký",
+      "notRegistered": "Chưa đăng ký",
+      "active": "Hoạt động",
+      "locked": "Khóa",
+      "edit": "Chỉnh sửa"
+    },
+    "StudentsPage": {
+      "title": "Quản lý Sinh viên",
+      "subtitle": "Xem và quản lý sinh viên trong các lớp phụ trách",
+      "createStudentBtn": "Tạo tài khoản SV",
+      "searchPlaceholder": "Tìm MSSV, tên, email...",
+      "studentsCount": "sinh viên"
+    },
+    "lecturerHeaderLogoutTitle": "Đăng xuất tài khoản",
+    "AssignedClassesTable": {
+      "classId": "Mã Lớp",
+      "subject": "Tên Môn",
+      "room": "Phòng",
+      "schedule": "Lịch Học",
+      "enrollment": "Sĩ Số",
+      "attendance": "Chuyên Cần",
+      "status": "Trạng Thái",
+      "student": "SV",
+      "active": "Đang học",
+      "completed": "Đã kết thúc",
+      "details": "Chi tiết"
+    }
+  },
+  "Student": {
+    "FaceVerifyStep": {
+      "virtualCameraDetected": "Phát hiện phần mềm camera ảo:",
+      "modelLoadError": "Lỗi tải AI Model",
+      "loadingModel": "Đang tải AI Model",
+      "onlyOnce": "Quá trình này chỉ diễn ra 1 lần duy nhất",
+      "startingCamera": "Đang khởi động Camera...",
+      "faceMatch": "Độ nhận diện",
+      "faceLeftFrame": "Khuôn mặt đã rời khung hình!",
+      "scanningAngle": "Đang quét góc: Nhìn thẳng...",
+      "scanningAngleSuccess": "Đang quét góc: Nhìn thẳng ✓",
+      "fitFace": "Đưa khuôn mặt vào khung hình",
+      "checkNetwork": "Vui lòng kiểm tra kết nối mạng và thử lại",
+      "firstTimeWait": "Lần đầu có thể mất vài giây...",
+      "waitMoment": "Xin chờ trong giây lát...",
+      "returnFace": "Hãy đưa khuôn mặt trở lại khung viền",
+      "keepSteady": "Giữ yên! Tự động chụp sau {countdown}s... ({pct}%)",
+      "lookStraight": "Hãy nhìn thẳng vào giữa khung tròn",
+      "uploadError": "Lỗi tải ảnh lên máy chủ.",
+      "uploadNetworkError": "Không thể tải ảnh lên máy chủ. Vui lòng thử lại.",
+      "networkConnError": "Lỗi kết nối mạng khi tải ảnh.",
+      "cameraCaptureError": "Không lấy được ảnh chụp từ camera. Vui lòng thử lại."
+    },
+    "SuccessResult": {
+      "checkinSuccess": "Điểm danh thành công!",
+      "checkinSuccessDesc": "Bạn đã được ghi nhận có mặt trong buổi học này.",
+      "subject": "Môn học",
+      "checkinTime": "Thời gian điểm danh",
+      "checkinDate": "Ngày điểm danh",
+      "checkinStatus": "Trạng thái",
+      "status_present": "Có mặt",
+      "backToHistory": "Xem lịch sử điểm danh"
+    },
+    "DashboardHeader": {
+      "logoutTitle": "Đăng xuất tài khoản"
+    },
+    "LocationGuide": {
+      "enableLocation": "Hướng dẫn bật vị trí chính xác",
+      "tapToView": "Nhấn để xem chi tiết",
+      "gpsGuide": "Hướng dẫn GPS",
+      "gpsIntro": "Để hệ thống điểm danh hoạt động chính xác, bạn cần bật định vị chính xác (Precise Location) cho trình duyệt trên thiết bị di động.",
+      "android": {
+        "step1": {
+          "title": "Mở Cài đặt Android",
+          "desc": "Vào Cài đặt > Vị trí (Location) và bật định vị."
+        },
+        "step2": {
+          "title": "Bật vị trí chính xác",
+          "desc": "Trong mục Vị trí, bật \"Vị trí chính xác\" (Precise Location) hoặc \"Dùng GPS\" để hệ thống nhận diện chính xác."
+        },
+        "step3": {
+          "title": "Cấp quyền cho Chrome",
+          "desc": "Vào Cài đặt > Ứng dụng > Chrome > Quyền > Vị trí > chọn \"Cho phép khi sử dụng\" và bật \"Sử dụng vị trí chính xác\"."
+        },
+        "step4": {
+          "title": "Kiểm tra độ chính xác GPS",
+          "desc": "Đảm bảo \"Độ chính xác của Google\" (Google Location Accuracy) được bật trong Cài đặt > Vị trí > Dịch vụ vị trí."
+        }
+      },
+      "ios": {
+        "step1": {
+          "title": "Mở Cài đặt iPhone",
+          "desc": "Vào Cài đặt > Quyền riêng tư & Bảo mật > Dịch vụ định vị và bật."
+        },
+        "step2": {
+          "title": "Cấp quyền cho Safari/Chrome",
+          "desc": "Trong Dịch vụ định vị, tìm Safari hoặc Chrome > chọn \"Khi sử dụng ứng dụng\"."
+        },
+        "step3": {
+          "title": "Bật vị trí chính xác",
+          "desc": "Trong cài đặt của Safari/Chrome, bật công tắc \"Vị trí chính xác\" (Precise Location)."
+        },
+        "step4": {
+          "title": "Bật Dịch vụ định vị",
+          "desc": "Kiểm tra Dịch vụ định vị đã bật trong Cài đặt > Quyền riêng tư & Bảo mật."
+        },
+        "step5": {
+          "title": "Cài đặt bảo mật",
+          "desc": "Đảm bảo không có cài đặt bảo mật nào chặn quyền truy cập vị trí của trình duyệt."
+        },
+        "step6": {
+          "title": "Phương án thay thế",
+          "desc": "Nếu vẫn không được, thử tắt/bật lại Dịch vụ định vị hoặc khởi động lại thiết bị."
+        }
+      }
+    },
+    "AttendanceSummary": {
+      "total": "Tổng cộng"
+    },
+    "HistoryList": {
+      "noData": "Không có dữ liệu",
+      "noAttendanceRecord": "Chưa có bản ghi điểm danh nào.",
+      "tabAll": "Tất cả",
+      "tabLate": "Trễ",
+      "tabAbsent": "Vắng",
+      "methodFace": "Nhận diện khuôn mặt",
+      "methodLocation": "Vị trí",
+      "methodManual": "Thủ công"
+    },
+    "HistoryPage": {
+      "title": "Lịch sử điểm danh",
+      "subtitle": "Theo dõi chuyên cần cá nhân",
+      "sortNewest": "Mới nhất",
+      "sortOldest": "Cũ nhất",
+      "sortSubjectAsc": "Môn (A-Z)",
+      "sortSubjectDesc": "Môn (Z-A)"
+    },
+    "MobileHeader": {
+      "back": "Quay lại",
+      "switchLanguage": "Đổi ngôn ngữ",
+      "switchToEnglish": "Chuyển sang Tiếng Việt"
+    }
   }
 }

@@ -3,14 +3,14 @@ import { PiClock, PiMapPin, PiUsers, PiCaretRight } from 'react-icons/pi';
 import clsx from 'clsx';
 import Link from 'next/link';
 import type { LecturerClassItem } from '../_types';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   classes: LecturerClassItem[];
 }
 
 export default function AssignedClassesTable({ classes }: Props) {
-  const language = useLocale();
+  const t = useTranslations('Lecturer.AssignedClassesTable');
 
   const getAttendanceColor = (rate: number) => {
     if (rate >= 90) return 'text-amber-600';
@@ -30,13 +30,13 @@ export default function AssignedClassesTable({ classes }: Props) {
         <table className="w-full relative">
           <thead className="sticky top-0 z-10 bg-surface-input">
             <tr className="border-b border-surface-border">
-              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Mã Lớp' : 'Class ID'}</th>
-              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Tên Môn' : 'Subject'}</th>
-              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Phòng' : 'Room'}</th>
-              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Lịch Học' : 'Schedule'}</th>
-              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Sĩ Số' : 'Enrollment'}</th>
-              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Chuyên Cần' : 'Attendance'}</th>
-              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Trạng Thái' : 'Status'}</th>
+              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('classId')}</th>
+              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('subject')}</th>
+              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('room')}</th>
+              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('schedule')}</th>
+              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('enrollment')}</th>
+              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('attendance')}</th>
+              <th className="text-left px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('status')}</th>
               <th className="text-right px-6 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted"></th>
             </tr>
           </thead>
@@ -72,7 +72,7 @@ export default function AssignedClassesTable({ classes }: Props) {
                   <div className="flex items-center gap-1.5 text-sm text-text-secondary">
                     <PiUsers size={14} className="text-text-muted" />
                     <span className="font-semibold">{cls.enrollmentCount}</span>
-                    <span className="text-text-muted">{language === 'vi' ? 'SV' : 'stu.'}</span>
+                    <span className="text-text-muted">{t('student')}</span>
                   </div>
                 </td>
                 <td className="px-6 py-4">
@@ -97,8 +97,8 @@ export default function AssignedClassesTable({ classes }: Props) {
                   )}>
                     {cls.status === 'active' && <span className="w-1.5 h-1.5 rounded-full bg-white/80 mr-1.5 animate-pulse"></span>}
                     {cls.status === 'active'
-                      ? (language === 'vi' ? 'Đang học' : 'Active')
-                      : (language === 'vi' ? 'Đã kết thúc' : 'Completed')}
+                      ? t('active')
+                      : t('completed')}
                   </span>
                 </td>
                 <td className="px-6 py-4 text-right">
@@ -106,7 +106,7 @@ export default function AssignedClassesTable({ classes }: Props) {
                     href={`/lecturer/classes/${cls.id}`}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold trans-all hover:gap-2 text-text-muted hover:text-amber-600"
                   >
-                    {language === 'vi' ? 'Chi tiết' : 'Details'}
+                    {t('details')}
                     <PiCaretRight size={12} />
                   </Link>
                 </td>

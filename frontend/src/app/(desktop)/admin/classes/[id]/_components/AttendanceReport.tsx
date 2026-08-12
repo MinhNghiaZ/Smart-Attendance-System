@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { PiCheckCircle, PiWarning, PiXCircle, PiChartBar, PiX, PiCalendarBlank, PiCalendar, PiCalendarDots } from 'react-icons/pi';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ClassSession } from '../_types';
 import clsx from 'clsx';
 
@@ -15,17 +15,18 @@ interface ExportModalProps {
   type: 'excel' | 'pdf';
   onClose: () => void;
   onConfirm: (range: ExportRange) => void;
-  language: string;
 }
 
-function ExportModal({ type, onClose, onConfirm, language }: ExportModalProps) {
+function ExportModal({ type, onClose, onConfirm }: ExportModalProps) {
   const [selected, setSelected] = useState<ExportRange>('semester');
 
-  const ranges: { id: ExportRange; labelVi: string; labelEn: string; icon: React.ElementType; desc: string }[] = [
-    { id: 'day',      labelVi: 'Theo ngày',     labelEn: 'By Day',      icon: PiCalendarBlank, desc: language === 'vi' ? 'Xuất dữ liệu của buổi đang chọn' : 'Export selected session data' },
-    { id: 'week',     labelVi: 'Theo tuần',     labelEn: 'By Week',     icon: PiCalendarBlank, desc: language === 'vi' ? 'Xuất toàn bộ dữ liệu tuần hiện tại' : 'Export current week data' },
-    { id: 'month',    labelVi: 'Theo tháng',    labelEn: 'By Month',    icon: PiCalendar,      desc: language === 'vi' ? 'Xuất toàn bộ dữ liệu tháng hiện tại' : 'Export current month data' },
-    { id: 'semester', labelVi: 'Toàn học kỳ',  labelEn: 'Full Semester', icon: PiCalendarDots, desc: language === 'vi' ? 'Xuất toàn bộ học kỳ (khuyến nghị)' : 'Export entire semester (recommended)' },
+  const t = useTranslations('Admin.AttendanceReport');
+
+  const ranges: { id: ExportRange; label: string; icon: React.ElementType; desc: string }[] = [
+    { id: 'day',      label: t('exportByDay'),      icon: PiCalendarBlank, desc: t('exportByDayDesc') },
+    { id: 'week',     label: t('exportByWeek'),     icon: PiCalendarBlank, desc: t('exportByWeekDesc') },
+    { id: 'month',    label: t('exportByMonth'),    icon: PiCalendar,      desc: t('exportByMonthDesc') },
+    { id: 'semester', label: t('exportBySemester'), icon: PiCalendarDots, desc: t('exportBySemesterDesc') },
   ];
 
   return (
@@ -38,12 +39,10 @@ function ExportModal({ type, onClose, onConfirm, language }: ExportModalProps) {
         <div className="flex items-center justify-between mb-5">
           <div>
             <h3 className="text-[17px] font-extrabold text-text-primary">
-              {language === 'vi'
-                ? `Xuất ${type === 'excel' ? 'Excel (.xlsx)' : 'PDF'}`
-                : `Export ${type === 'excel' ? 'Excel (.xlsx)' : 'PDF'}`}
+              {type === 'excel' ? t('exportExcel') : t('exportPdf')}
             </h3>
             <p className="text-[13px] text-text-muted mt-0.5">
-              {language === 'vi' ? 'Chọn phạm vi dữ liệu cần xuất' : 'Select the date range to export'}
+              {t('selectDateRange')}
             </p>
           </div>
           <button onClick={onClose} className="p-2 rounded-xl hover:bg-surface-card-hover text-text-muted hover:text-text-primary trans-color">
@@ -69,7 +68,7 @@ function ExportModal({ type, onClose, onConfirm, language }: ExportModalProps) {
               >
                 {range.id === 'semester' && (
                   <span className="absolute top-2 right-2 text-[9px] font-bold text-emerald-600 bg-emerald-100 dark:bg-emerald-500/20 px-1.5 py-0.5 rounded-full uppercase tracking-wider">
-                    {language === 'vi' ? 'Đề xuất' : 'Suggested'}
+                    {t('suggested')}
                   </span>
                 )}
                 <div className={clsx(
@@ -80,7 +79,7 @@ function ExportModal({ type, onClose, onConfirm, language }: ExportModalProps) {
                 </div>
                 <div>
                   <p className={clsx("text-[14px] font-bold", isActive ? "text-emerald-700 dark:text-emerald-400" : "text-text-primary")}>
-                    {language === 'vi' ? range.labelVi : range.labelEn}
+                    {range.label}
                   </p>
                   <p className="text-[12px] text-text-muted mt-0.5 leading-snug">{range.desc}</p>
                 </div>
@@ -93,14 +92,14 @@ function ExportModal({ type, onClose, onConfirm, language }: ExportModalProps) {
         <div className="flex gap-3">
           <button onClick={onClose}
             className="flex-1 py-2.5 rounded-xl border border-surface-border text-text-secondary text-sm font-semibold hover:bg-surface-card-hover trans-all">
-            {language === 'vi' ? 'Hủy' : 'Cancel'}
+            {t('cancel')}
           </button>
           <button
             onClick={() => { onConfirm(selected); onClose(); }}
             className="flex-1 py-2.5 rounded-xl text-white text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-md"
             style={{ background: type === 'excel' ? 'linear-gradient(135deg, #0d9488, #0f766e)' : 'linear-gradient(135deg, #6366f1, #4f46e5)' }}
           >
-            {language === 'vi' ? 'Xuất ngay' : 'Export now'}
+            {t('exportNow')}
           </button>
         </div>
       </div>
@@ -109,7 +108,7 @@ function ExportModal({ type, onClose, onConfirm, language }: ExportModalProps) {
 }
 
 export default function AttendanceReport({ sessions }: Props) {
-  const language = useLocale();
+  const t = useTranslations('Admin.AttendanceReport');
   const [exportModal, setExportModal] = useState<'excel' | 'pdf' | null>(null);
 
   const totalPresent = sessions.reduce((sum, s) => sum + s.presentCount, 0);
@@ -122,9 +121,9 @@ export default function AttendanceReport({ sessions }: Props) {
   const absentPercent = totalRecords > 0 ? Math.round((totalAbsent / totalRecords) * 100) : 0;
 
   const stats = [
-    { label: language === 'vi' ? 'Có mặt' : 'Present', value: totalPresent, percent: presentPercent, color: '#10b981', icon: PiCheckCircle },
-    { label: language === 'vi' ? 'Đi trễ' : 'Late',    value: totalLate,    percent: latePercent,    color: '#f59e0b', icon: PiWarning },
-    { label: language === 'vi' ? 'Vắng mặt' : 'Absent', value: totalAbsent, percent: absentPercent,  color: '#ef4444', icon: PiXCircle },
+    { label: t('present'), value: totalPresent, percent: presentPercent, color: '#10b981', icon: PiCheckCircle },
+    { label: t('late'),    value: totalLate,    percent: latePercent,    color: '#f59e0b', icon: PiWarning },
+    { label: t('absent'),  value: totalAbsent, percent: absentPercent,  color: '#ef4444', icon: PiXCircle },
   ];
 
   const handleConfirmExport = (range: ExportRange) => {
@@ -160,7 +159,7 @@ export default function AttendanceReport({ sessions }: Props) {
               onClick={() => setExportModal('excel')}
               className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white trans-all hover:-translate-y-0.5 whitespace-nowrap"
               style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)' }}>
-              {language === 'vi' ? 'Excel' : 'Excel'}
+              {t('excel')}
             </button>
             <button
               onClick={() => setExportModal('pdf')}
@@ -177,7 +176,6 @@ export default function AttendanceReport({ sessions }: Props) {
           type={exportModal}
           onClose={() => setExportModal(null)}
           onConfirm={handleConfirmExport}
-          language={language}
         />
       )}
     </>

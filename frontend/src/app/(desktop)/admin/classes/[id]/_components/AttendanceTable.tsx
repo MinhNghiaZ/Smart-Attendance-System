@@ -2,7 +2,7 @@
 import clsx from 'clsx';
 import { PiUsers, PiMagnifyingGlass } from 'react-icons/pi';
 import type { SessionStudent, AttendanceStatus } from '../_types';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   students: SessionStudent[];
@@ -13,15 +13,15 @@ interface Props {
   totalStudents: number;
 }
 
-const STATUS_OPTIONS: { value: AttendanceStatus; labelVi: string; labelEn: string; color: string; glowColor: string }[] = [
-  { value: 'present', labelVi: 'Có mặt', labelEn: 'Present', color: '#10b981', glowColor: 'rgba(16, 185, 129, 0.4)' },
-  { value: 'late', labelVi: 'Đi trễ', labelEn: 'Late', color: '#f59e0b', glowColor: 'rgba(245, 158, 11, 0.4)' },
-  { value: 'absent', labelVi: 'Vắng', labelEn: 'Absent', color: '#ef4444', glowColor: 'rgba(239, 68, 68, 0.4)' },
-  { value: 'excused', labelVi: 'Có phép', labelEn: 'Excused', color: '#3b82f6', glowColor: 'rgba(59, 130, 246, 0.4)' },
+const STATUS_OPTIONS: { value: AttendanceStatus; labelKey: string; color: string; glowColor: string }[] = [
+  { value: 'present', labelKey: 'present', color: '#10b981', glowColor: 'rgba(16, 185, 129, 0.4)' },
+  { value: 'late', labelKey: 'late', color: '#f59e0b', glowColor: 'rgba(245, 158, 11, 0.4)' },
+  { value: 'absent', labelKey: 'absent', color: '#ef4444', glowColor: 'rgba(239, 68, 68, 0.4)' },
+  { value: 'excused', labelKey: 'excused', color: '#3b82f6', glowColor: 'rgba(59, 130, 246, 0.4)' },
 ];
 
 export default function AttendanceTable({ students, attendance, onStatusChange, searchQuery, onSearchChange, totalStudents }: Props) {
-  const language = useLocale();
+  const t = useTranslations('Admin.AttendanceTable');
 
   const filteredStudents = students.filter((student) => {
     if (!searchQuery) return true;
@@ -35,7 +35,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
 
   const getMethodLabel = (method: SessionStudent['method']) => {
     if (method === 'face_recognition') return 'AI';
-    if (method === 'manual') return language === 'vi' ? 'Thủ công' : 'Manual';
+    if (method === 'manual') return t('manual');
     return '—';
   };
 
@@ -55,10 +55,10 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
           </div>
           <div className="flex items-center gap-2.5">
             <h3 className="font-heading text-[16px] font-extrabold text-text-primary">
-              {language === 'vi' ? 'Danh sách sinh viên' : 'Student Attendance'}
+              {t('studentAttendance')}
             </h3>
             <span className="px-2.5 py-1 rounded-full text-[12px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
-              {totalStudents} {language === 'vi' ? 'SV' : 'students'}
+              {totalStudents} {t('students')}
             </span>
           </div>
         </div>
@@ -68,7 +68,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={language === 'vi' ? 'Tìm MSSV, tên...' : 'Search ID, name...'}
+            placeholder={t('searchPlaceholder')}
             className="bg-transparent border-none outline-none text-[13px] text-text-primary w-48 placeholder:text-text-muted"
           />
         </div>
@@ -80,12 +80,12 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
           <thead className="sticky top-0 z-10 bg-surface-input shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
             <tr className="border-b border-surface-border">
               <th className="text-center px-3 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted w-12">#</th>
-              <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{language === 'vi' ? 'MSSV' : 'ID'}</th>
-              <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{language === 'vi' ? 'Sinh viên' : 'Student'}</th>
-              <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{language === 'vi' ? 'Thiết bị' : 'Device'}</th>
-              <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{language === 'vi' ? 'Giờ' : 'Time'}</th>
-              <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{language === 'vi' ? 'Phương thức' : 'Method'}</th>
-              <th className="text-center px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{language === 'vi' ? 'Điểm danh' : 'Attendance'}</th>
+              <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('mssv')}</th>
+              <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('student')}</th>
+              <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('device')}</th>
+              <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('time')}</th>
+              <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('method')}</th>
+              <th className="text-center px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('attendance')}</th>
             </tr>
           </thead>
           <tbody>
@@ -151,7 +151,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
                               boxShadow: `0 0 12px ${opt.glowColor}`,
                             } : undefined}
                           >
-                            {language === 'vi' ? opt.labelVi : opt.labelEn}
+                            {t(opt.labelKey)}
                           </button>
                         );
                       })}
@@ -163,7 +163,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
             {filteredStudents.length === 0 && (
               <tr>
                 <td colSpan={7} className="text-center py-12 text-text-muted text-[14px]">
-                  {language === 'vi' ? 'Không tìm thấy sinh viên' : 'No students found'}
+                  {t('noStudentsFound')}
                 </td>
               </tr>
             )}

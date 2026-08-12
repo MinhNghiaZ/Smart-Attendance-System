@@ -1,6 +1,6 @@
 "use client";
 import { PiX, PiPlus, PiFloppyDisk, PiDoor, PiBuildings, PiMapPin, PiArrowsOut } from 'react-icons/pi';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   isOpen: boolean;
@@ -8,8 +8,7 @@ interface Props {
 }
 
 export default function AddRoomModal({ isOpen, onClose }: Props) {
-  const t = useTranslations('Admin');
-  const language = useLocale();
+  const t = useTranslations('Admin.AddRoomModal');
 
   if (!isOpen) return null;
 
@@ -25,7 +24,7 @@ export default function AddRoomModal({ isOpen, onClose }: Props) {
               <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
                 <PiPlus size={20} className="text-accent" />
               </div>
-              <h2 className="font-heading text-xl font-bold text-text-primary">{language === 'vi' ? 'Thêm Phòng Học' : 'Add Room'}</h2>
+              <h2 className="font-heading text-xl font-bold text-text-primary">{t('addRoom')}</h2>
             </div>
             <button onClick={onClose} className="p-2 rounded-xl text-text-muted hover:text-text-primary hover:bg-surface-input trans-all">
               <PiX size={20} />
@@ -35,7 +34,7 @@ export default function AddRoomModal({ isOpen, onClose }: Props) {
           <div className="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-5">
             <div>
               <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                {language === 'vi' ? 'Tên phòng' : 'Room Name'}
+                {t('roomName')}
               </label>
               <div className="relative">
                 <PiDoor className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
@@ -45,7 +44,7 @@ export default function AddRoomModal({ isOpen, onClose }: Props) {
 
             <div>
               <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                {language === 'vi' ? 'Tòa nhà' : 'Building'}
+                {t('building')}
               </label>
               <div className="relative">
                 <PiBuildings className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
@@ -56,7 +55,7 @@ export default function AddRoomModal({ isOpen, onClose }: Props) {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                  {language === 'vi' ? 'Vĩ độ' : 'Latitude'}
+                  {t('latitude')}
                 </label>
                 <div className="relative">
                   <PiMapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
@@ -65,7 +64,7 @@ export default function AddRoomModal({ isOpen, onClose }: Props) {
               </div>
               <div>
                 <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                  {language === 'vi' ? 'Kinh độ' : 'Longitude'}
+                  {t('longitude')}
                 </label>
                 <div className="relative">
                   <PiMapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
@@ -76,7 +75,7 @@ export default function AddRoomModal({ isOpen, onClose }: Props) {
 
             <div>
               <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                {language === 'vi' ? 'Bán kính điểm danh (m)' : 'Attendance Radius (m)'}
+                {t('attendanceRadius')}
               </label>
               <div className="relative">
                 <PiArrowsOut className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />

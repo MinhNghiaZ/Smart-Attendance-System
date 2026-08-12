@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { PiCaretLeft } from "react-icons/pi";
 
 import { useLanguage } from "@/context/LanguageContext";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 interface MobileHeaderProps {
   title: string;
   showBack?: boolean;
@@ -19,6 +19,7 @@ export default function MobileHeader({
   const router = useRouter();
   const { setLanguage } = useLanguage();
   const language = useLocale();
+  const tStudent = useTranslations('Student');
 
   const handleBack = () => {
     if (onBack) {
@@ -35,7 +36,7 @@ export default function MobileHeader({
           <button
             onClick={handleBack}
             className="absolute left-3 flex items-center justify-center w-9 h-9 rounded-full hover:bg-gray-100 transition-colors duration-200"
-            aria-label="Quay lại"
+            aria-label={tStudent('MobileHeader.back')}
           >
             <PiCaretLeft className="text-xl text-gray-700" />
           </button>
@@ -47,8 +48,8 @@ export default function MobileHeader({
         <button
           onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
           className="absolute right-3 flex h-8 w-8 items-center justify-center rounded-full bg-gray-50 hover:bg-gray-100 transition-colors overflow-hidden cursor-pointer shadow-sm"
-          title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
-          aria-label="Đổi ngôn ngữ"
+          title={tStudent('MobileHeader.switchToEnglish')}
+          aria-label={tStudent('MobileHeader.switchLanguage')}
         >
           <img
             src={language === 'vi' ? '/flag-vn.svg' : '/flag-uk.svg'}

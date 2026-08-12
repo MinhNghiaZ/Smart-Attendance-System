@@ -19,6 +19,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const { setLanguage } = useLanguage();
   const tAdmin = useTranslations('Admin');
+  const tHeader = useTranslations('Admin.Header');
   const tCommon = useTranslations('Common');
   const language = useLocale();
   const router = useRouter();
@@ -103,7 +104,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
               <div className="absolute top-[60px] left-0 w-full bg-surface-card border border-surface-border rounded-[20px] shadow-[0_10px_40px_rgba(0,0,0,0.08)] z-40 overflow-hidden py-3 animate-fade-in-up">
                 {results.length === 0 ? (
                   <div className="px-5 py-4 text-[13px] text-text-muted font-medium text-center">
-                    {language === 'vi' ? 'Không tìm thấy kết quả' : 'No results found'}
+                    {tHeader('noResultsFound')}
                   </div>
                 ) : (
                   results.map((item) => (
@@ -126,8 +127,8 @@ export default function Header({ toggleSidebar }: HeaderProps) {
                         </span>
                         <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 tracking-wider">
                           {item.type === 'class' 
-                            ? (language === 'vi' ? 'Lớp học' : 'Class') 
-                            : (language === 'vi' ? 'Người dùng' : 'User')}
+                            ? tHeader('class') 
+                            : tHeader('user')}
                         </span>
                       </div>
                       <span className="text-[12px] text-text-muted font-medium">
@@ -147,7 +148,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
         <button
           onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
           className="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] bg-surface-input hover:bg-emerald-50 transition-colors overflow-hidden cursor-pointer"
-          title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
+          title={language === 'vi' ? tHeader('switchToEnglish') : tHeader('switchToVietnamese')}
           aria-label="Đổi ngôn ngữ"
         >
           <img
@@ -220,7 +221,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
               </div>
 
               <h3 className="text-[18px] font-extrabold text-text-primary leading-tight">
-                {language === 'vi' ? 'Đăng xuất tài khoản' : 'Log Out of Account'}
+                {tHeader('logoutOfAccount')}
               </h3>
 
               <p className="mt-2.5 text-[13.5px] font-medium text-text-secondary leading-relaxed px-1">

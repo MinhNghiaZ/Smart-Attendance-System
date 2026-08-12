@@ -2,7 +2,7 @@
 import { PiPencilSimple, PiCheckCircle, PiXCircle, PiClock } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { LecturerStudent } from '../_types';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   students: LecturerStudent[];
@@ -10,7 +10,7 @@ interface Props {
 }
 
 export default function StudentsTable({ students, onEditStudent }: Props) {
-  const language = useLocale();
+  const t = useTranslations('Lecturer.StudentsTable');
 
   const getAttendanceColor = (rate: number) => {
     if (rate >= 90) return 'text-amber-600';
@@ -24,13 +24,13 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
         <table className="w-full relative">
           <thead className="sticky top-0 z-10 bg-surface-input">
             <tr className="border-b border-surface-border">
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'MSSV' : 'ID'}</th>
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Sinh viên' : 'Student'}</th>
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Lớp' : 'Class'}</th>
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Face Data' : 'Face Data'}</th>
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Chuyên cần' : 'Attendance'}</th>
-              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Trạng thái' : 'Status'}</th>
-              <th className="text-right px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Thao tác' : 'Actions'}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('id')}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('student')}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('class')}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('faceData')}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('attendance')}</th>
+              <th className="text-left px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('status')}</th>
+              <th className="text-right px-5 py-4 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -63,17 +63,17 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
                   {student.faceDeleteRequested ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/10 text-amber-600 border border-amber-500/20">
                       <PiClock size={10} />
-                      {language === 'vi' ? 'Chờ xóa' : 'Pending delete'}
+                      {t('pendingDelete')}
                     </span>
                   ) : student.faceRegistered ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/10 text-amber-600 border border-amber-500/20">
                       <PiCheckCircle size={10} />
-                      {language === 'vi' ? 'Đã đăng ký' : 'Registered'}
+                      {t('registered')}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-red-500/10 text-red-500 border border-red-500/20">
                       <PiXCircle size={10} />
-                      {language === 'vi' ? 'Chưa đăng ký' : 'Not registered'}
+                      {t('notRegistered')}
                     </span>
                   )}
                 </td>
@@ -101,14 +101,14 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
                       : "bg-slate-500 text-white shadow-sm shadow-slate-200/50"
                   )}>
                     {student.isActive && <span className="w-1.5 h-1.5 rounded-full bg-white/80 animate-pulse"></span>}
-                    {student.isActive ? (language === 'vi' ? 'Hoạt động' : 'Active') : (language === 'vi' ? 'Khóa' : 'Locked')}
+                    {student.isActive ? t('active') : t('locked')}
                   </span>
                 </td>
                 <td className="px-5 py-3.5 text-right">
                   <button
                     onClick={() => onEditStudent(student)}
                     className="p-2 rounded-xl text-text-muted hover:text-amber-600 hover:bg-amber-500/10 trans-all"
-                    title={language === 'vi' ? 'Chỉnh sửa' : 'Edit'}
+                    title={t('edit')}
                   >
                     <PiPencilSimple size={16} />
                   </button>

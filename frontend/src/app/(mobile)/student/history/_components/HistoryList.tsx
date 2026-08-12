@@ -45,10 +45,10 @@ export default function HistoryList({ records, filter, onFilterChange }: History
 
   const getTabLabel = (key: string) => {
     switch (key) {
-      case 'all': return language === 'vi' ? 'Tất cả' : 'All';
+      case 'all': return tStudent('HistoryList.tabAll');
       case 'present': return tCommon('status_present');
-      case 'late': return language === 'vi' ? 'Trễ' : 'Late';
-      case 'absent': return language === 'vi' ? 'Vắng' : 'Absent';
+      case 'late': return tStudent('HistoryList.tabLate');
+      case 'absent': return tStudent('HistoryList.tabAbsent');
       default: return key;
     }
   };
@@ -85,8 +85,8 @@ export default function HistoryList({ records, filter, onFilterChange }: History
             <div className="flex h-20 w-20 items-center justify-center rounded-full bg-surface-input mb-4">
               <PiTray className="h-10 w-10 text-text-muted" />
             </div>
-            <p className="text-sm font-medium text-text-secondary">{tStudent("noData")}</p>
-            <p className="text-xs text-text-muted mt-1">{tStudent("noAttendanceRecord")}</p>
+            <p className="text-sm font-medium text-text-secondary">{tStudent("HistoryList.noData")}</p>
+            <p className="text-xs text-text-muted mt-1">{tStudent("HistoryList.noAttendanceRecord")}</p>
           </motion.div>
         ) : (
           <motion.div
@@ -109,13 +109,14 @@ export default function HistoryList({ records, filter, onFilterChange }: History
 function AttendanceCard({ record }: { record: AttendanceRecord }) {
   const language = useLocale();
   const tCommon = useTranslations('Common');
+  const tStudent = useTranslations('Student');
   const statusConfig = getStatusConfig(record.status);
 
   const getMethodInfo = (method: AttendanceRecord['method']) => {
     switch (method) {
-      case 'face_recognition': return { icon: PiUserFocus, label: language === 'vi' ? 'Nhận diện khuôn mặt' : 'Face Recognition' };
-      case 'location': return { icon: PiMapPin, label: language === 'vi' ? 'Vị trí' : 'Location' };
-      case 'manual': return { icon: PiPencilSimple, label: language === 'vi' ? 'Thủ công' : 'Manual' };
+      case 'face_recognition': return { icon: PiUserFocus, label: tStudent('HistoryList.methodFace') };
+      case 'location': return { icon: PiMapPin, label: tStudent('HistoryList.methodLocation') };
+      case 'manual': return { icon: PiPencilSimple, label: tStudent('HistoryList.methodManual') };
       default: return { icon: PiUserFocus, label: method };
     }
   };

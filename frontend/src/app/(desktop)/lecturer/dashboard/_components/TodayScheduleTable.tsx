@@ -3,21 +3,21 @@ import { PiClock, PiMapPin, PiCaretRight } from 'react-icons/pi';
 import clsx from 'clsx';
 import Link from 'next/link';
 import type { TodayClassItem } from '../_types';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   classes: TodayClassItem[];
 }
 
 export default function TodayScheduleTable({ classes }: Props) {
-  const language = useLocale();
   const tAdmin = useTranslations('Admin');
   const tLecturer = useTranslations('Lecturer');
+  const t = useTranslations('Lecturer.TodayScheduleTable');
 
   const getStatusLabel = (status: TodayClassItem['status']) => {
-    if (status === 'ongoing') return language === 'vi' ? 'Đang diễn ra' : 'Ongoing';
-    if (status === 'upcoming') return language === 'vi' ? 'Sắp tới' : 'Upcoming';
-    return language === 'vi' ? 'Đã kết thúc' : 'Completed';
+    if (status === 'ongoing') return t('ongoing');
+    if (status === 'upcoming') return t('upcoming');
+    return t('completed');
   };
 
   const getStatusColor = (status: TodayClassItem['status']) => {
@@ -50,7 +50,7 @@ export default function TodayScheduleTable({ classes }: Props) {
               <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classId')}</th>
               <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('className')}</th>
               <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classRoom')}</th>
-              <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{language === 'vi' ? 'Giờ học' : 'Time'}</th>
+              <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{t('time')}</th>
               <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classSize')}</th>
               <th className="text-left px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('classStatus')}</th>
               <th className="text-right px-5 py-3 text-[11px] uppercase tracking-wider font-semibold text-text-muted">{tAdmin('actions')}</th>
@@ -108,7 +108,7 @@ export default function TodayScheduleTable({ classes }: Props) {
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white trans-all hover:-translate-y-0.5 hover:shadow-lg"
                     style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 12px rgba(245, 158, 11, 0.25)' }}
                   >
-                    {language === 'vi' ? 'Điểm danh' : 'Attendance'}
+                    {t('attendance')}
                     <PiCaretRight size={12} />
                   </Link>
                 </td>

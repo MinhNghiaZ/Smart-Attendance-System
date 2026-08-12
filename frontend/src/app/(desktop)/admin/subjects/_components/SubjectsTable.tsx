@@ -11,6 +11,7 @@ interface Props {
 
 export default function SubjectsTable({ subjects }: Props) {
   const t = useTranslations('Admin');
+  const tSub = useTranslations('Admin.SubjectsTable');
   const language = useLocale();
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
@@ -72,8 +73,8 @@ export default function SubjectsTable({ subjects }: Props) {
       </div>
       <ConfirmModal
         isOpen={deleteId !== null}
-        title={language === 'vi' ? 'Xóa Môn Học' : 'Delete Subject'}
-        message={language === 'vi' ? 'Bạn có chắc chắn muốn xóa môn học này? Hành động này không thể hoàn tác.' : 'Are you sure you want to delete this subject? This action cannot be undone.'}
+        title={tSub('deleteSubjectTitle')}
+        message={tSub('deleteSubjectMessage')}
         type="delete"
         onConfirm={() => console.log('Delete subject', deleteId)}
         onCancel={() => setDeleteId(null)}

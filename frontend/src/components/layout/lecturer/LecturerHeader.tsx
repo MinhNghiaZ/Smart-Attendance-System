@@ -135,7 +135,7 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
               </div>
 
               <h3 className="text-[18px] font-extrabold text-text-primary leading-tight">
-                {language === 'vi' ? 'Đăng xuất tài khoản' : 'Log Out of Account'}
+                {tLecturer('lecturerHeaderLogoutTitle')}
               </h3>
 
               <p className="mt-2.5 text-[13.5px] font-medium text-text-secondary leading-relaxed px-1">

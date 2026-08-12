@@ -6,10 +6,11 @@ import StudentDetailPanel from './_components/StudentDetailPanel';
 import CreateStudentModal from './_components/CreateStudentModal';
 import { LECTURER_STUDENTS, CLASS_OPTIONS } from './_utils';
 import { useStudentPanel, useCreateModal } from './_hooks';
-import { useLocale } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 
 export default function LecturerStudentsPage() {
   const language = useLocale();
+  const t = useTranslations('Lecturer.StudentsPage');
   const { selectedStudent, isPanelOpen, openPanel, closePanel } = useStudentPanel();
   const { isModalOpen, openModal, closeModal } = useCreateModal();
   const [selectedClass, setSelectedClass] = useState('all');
@@ -28,10 +29,10 @@ export default function LecturerStudentsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fade-in-up shrink-0">
         <div>
           <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">
-            {language === 'vi' ? 'Quản lý Sinh viên' : 'Student Management'}
+            {t('title')}
           </h1>
           <p className="text-text-muted text-sm mt-1">
-            {language === 'vi' ? 'Xem và quản lý sinh viên trong các lớp phụ trách' : 'View and manage students in your assigned classes'}
+            {t('subtitle')}
           </p>
         </div>
         <button
@@ -40,7 +41,7 @@ export default function LecturerStudentsPage() {
           style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}
         >
           <PiPlus size={16} />
-          {language === 'vi' ? 'Tạo tài khoản SV' : 'Create Student'}
+          {t('createStudentBtn')}
         </button>
       </div>
 
@@ -69,7 +70,7 @@ export default function LecturerStudentsPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={language === 'vi' ? 'Tìm MSSV, tên, email...' : 'Search ID, name, email...'}
+            placeholder={t('searchPlaceholder')}
             className="bg-transparent border-none outline-none text-sm text-text-primary w-full"
           />
         </div>
@@ -77,7 +78,7 @@ export default function LecturerStudentsPage() {
         {/* Count */}
         <div className="flex items-center px-4 py-2.5 rounded-2xl bg-accent/10 border border-accent/20">
           <span className="text-sm font-semibold text-accent">
-            {filteredStudents.length} {language === 'vi' ? 'sinh viên' : 'students'}
+            {filteredStudents.length} {t('studentsCount')}
           </span>
         </div>
       </div>
