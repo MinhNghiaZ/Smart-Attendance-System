@@ -35,11 +35,13 @@ async def verify_face(
     Never stores anything to disk.
     """
     image_bytes = await file.read()
+    print(f"\n[AI-Service:Verify] 📸 Received image: {len(image_bytes)} bytes | filename={file.filename}")
 
     # ── 1. Detect faces ───────────────────────────────────────────────────────
     img, faces = face_engine.detect_faces_with_image(image_bytes)
 
     if not faces:
+        print(f"[AI-Service:Verify] ❌ NO_FACE_DETECTED in image ({len(image_bytes)} bytes)")
         raise HTTPException(
             status_code=400,
             detail={
@@ -49,6 +51,7 @@ async def verify_face(
         )
 
     if len(faces) > 1:
+        print(f"[AI-Service:Verify] ❌ MULTIPLE_FACES_DETECTED: {len(faces)} faces found!")
         raise HTTPException(
             status_code=400,
             detail={
@@ -59,7 +62,9 @@ async def verify_face(
 
     best_face = faces[0]
     b = best_face["bbox"]
+    det_score = best_face.get("det_score", 0.0)
     bbox = BBox(x1=int(b[0]), y1=int(b[1]), x2=int(b[2]), y2=int(b[3]))
+    print(f"[AI-Service:Verify] 👤 Face detected: bbox=[{bbox.x1}, {bbox.y1}, {bbox.x2}, {bbox.y2}], det_score={det_score:.4f}")
 
     # ── 2. Anti-spoof liveness check ─────────────────────────────────────────
     is_real = True
@@ -71,8 +76,10 @@ async def verify_face(
         is_real = result["is_real"]
         real_score = result["real_score"]
         fake_score = result["fake_score"]
+        print(f"[AI-Service:Verify] 🛡️ Anti-Spoof: is_real={is_real} | real_score={real_score:.4f} (threshold={config.FAS_THRESHOLD}) | fake_score={fake_score:.4f}")
 
         if not is_real:
+            print(f"[AI-Service:Verify] 🚫 SPOOF_DETECTED! real_score={real_score:.4f} < threshold={config.FAS_THRESHOLD}")
             raise HTTPException(
                 status_code=403,
                 detail={
@@ -85,6 +92,7 @@ async def verify_face(
 
     # ── 3. Extract embedding (512-dim float vector) ───────────────────────────
     embedding: list[float] = [float(v) for v in best_face["embedding"]]
+    print(f"[AI-Service:Verify] ✅ Embedding extracted: 512-d vector ready -> returning to Backend\n")
 
     return VerifyResponse(
         is_real=is_real,
@@ -93,3 +101,4 @@ async def verify_face(
         embedding=embedding,
         bbox=bbox,
     )
+

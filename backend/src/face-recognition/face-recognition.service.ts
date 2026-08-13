@@ -16,9 +16,11 @@ interface VerifyQueryRow {
 
 /**
  * Default minimum cosine similarity when system_configurations has no entry.
- * This matches the seeded value in backend/prisma/seed.ts.
+ * Chuẩn hóa 0.65 (65%) - mức cân bằng tối ưu giữa độ chính xác nhận diện và bảo mật sinh trắc học.
  */
-const DEFAULT_MIN_CONFIDENCE = 0.85;
+const DEFAULT_MIN_CONFIDENCE = 0.65;
+
+
 
 /**
  * Redis cache key prefix for system configuration values.
@@ -132,10 +134,9 @@ export class FaceRecognitionService {
     const vectorStr = formatVectorForPg(transformedQuery);
     const minConfidence = await this.resolveMinConfidence(overrideThreshold);
 
-    this.logger.debug(
-      `Verifying face for student ${studentId} (minConfidence=${minConfidence})`,
+    this.logger.log(
+      `[FaceVerify] 🔍 Starting face match for student ${studentId} | Required Threshold: ${(minConfidence * 100).toFixed(1)}% (${minConfidence})`,
     );
-
 
     // $queryRaw with tagged template — Prisma sanitises all interpolated params
     const rows = await this.prisma.$queryRaw<VerifyQueryRow[]>`
@@ -149,7 +150,9 @@ export class FaceRecognitionService {
 
     // Student has no registered face embedding
     if (rows.length === 0) {
-      this.logger.warn(`Student ${studentId} has no registered face embedding`);
+      this.logger.warn(
+        `[FaceVerify] ❌ FAILED: Student ${studentId} has NO registered face embedding in database!`,
+      );
       return new FaceMatchResultDto({
         studentId,
         isMatch: false,
@@ -164,9 +167,8 @@ export class FaceRecognitionService {
     const similarity = 1 - distance;
     const isMatch = similarity >= minConfidence;
 
-    this.logger.debug(
-      `Face verification result: distance=${distance.toFixed(4)}, ` +
-        `similarity=${similarity.toFixed(4)}, isMatch=${isMatch}`,
+    this.logger.log(
+      `[FaceVerify] 📊 Match Result: distance=${distance.toFixed(4)} | similarity=${(similarity * 100).toFixed(2)}% (${similarity.toFixed(4)}) | threshold=${(minConfidence * 100).toFixed(1)}% | isMatch=${isMatch ? '✅ YES (PASSED)' : '❌ NO (REJECTED - LOW_SIMILARITY)'}`,
     );
 
     return new FaceMatchResultDto({
@@ -177,6 +179,7 @@ export class FaceRecognitionService {
       minConfidenceThreshold: minConfidence,
       failureReason: isMatch ? undefined : 'LOW_SIMILARITY',
     });
+
   }
 
   // ── Biometric Profile Registration ─────────────────────────────────────────

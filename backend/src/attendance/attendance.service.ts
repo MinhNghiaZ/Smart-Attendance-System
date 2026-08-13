@@ -44,13 +44,20 @@ export class AttendanceService {
     const existingJob = await this.attendanceQueue.getJob(jobId);
     if (existingJob) {
       const state = await existingJob.getState();
-      if (state === 'failed') {
-        this.logger.warn(
-          `Removing stale failed job ${jobId} to allow retry`,
-        );
-        await existingJob.remove();
+      if (state === 'active' || state === 'waiting') {
+        this.logger.log(`Job ${jobId} is already ${state}, returning existing job`);
+        return {
+          jobId: String(existingJob.id),
+          queue: ATTENDANCE_QUEUE_NAME,
+          status: 'queued',
+        };
       }
+
+      // Xóa job cũ đã hoàn thành (hoặc failed) để lượt điểm danh mới được xử lý thực sự
+      this.logger.log(`Removing previous completed/failed job ${jobId} to process fresh check-in attempt`);
+      await existingJob.remove();
     }
+
 
     const job = await this.attendanceQueue.add(
       ATTENDANCE_SUBMIT_JOB_NAME,

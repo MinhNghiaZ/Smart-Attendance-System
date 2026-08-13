@@ -12,8 +12,8 @@ import { useCheckinResult } from './useCheckinResult';
  * Hook quản lý luồng điểm danh gộp 1 lần:
  *   Bước 1 (Camera) → thu imageBase64 + GPS ngầm
  *   → POST /attendance/check-in
- *   → SSE GET /attendance/jobs/:jobId/events (fallback: polling status)
- *   → Hiển thị kết quả tổng (present / absent)
+ *   → SSE GET /attendance/jobs/:jobId/events (fallback: polling status) qua useCheckinResult
+ *   → Hiển thị kết quả tổng (present / absent / failed)
  *
  * ⚠️ SECURITY: GPS raw coordinates gửi server, server tự validate.
  * Client không tính khoảng cách hay biết tọa độ phòng.
@@ -27,23 +27,31 @@ export function useCheckin() {
   const [checkinResult, setCheckinResult] = useState<CheckinResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [subjectName, setSubjectName] = useState<string | undefined>(undefined);
+  const [jobId, setJobId] = useState<string | null>(null);
 
   // GPS được thu thập song song trong khi camera mở
   const gpsRef = useRef<GpsData | null>(null);
   const gpsRequestedRef = useRef(false);
-  const [jobId, setJobId] = useState<string | null>(null);
 
+  // Lắng nghe kết quả Job qua SSE realtime + Polling fallback
   useCheckinResult({
     jobId,
     subjectName,
     enabled: jobId !== null,
     onResult: (result) => {
+      console.log(`[Checkin] 🏁 Check-in result received for Job ${jobId}:`, result);
       setCheckinResult(result);
       setCurrentStep('result');
       setIsProcessing(false);
     },
     onTimeout: () => {
-      setCheckinResult({ status: 'failed', failureReason: 'TIMEOUT', subjectName });
+      console.warn(`[Checkin] ⏱️ Timeout waiting for Job ${jobId}`);
+      setCheckinResult({
+        status: 'failed',
+        failureReason: 'TIMEOUT',
+        subjectName,
+        checkedInAt: new Date().toISOString(),
+      });
       setCurrentStep('result');
       setIsProcessing(false);
     },
@@ -57,7 +65,10 @@ export function useCheckin() {
     if (gpsRequestedRef.current) return;
     gpsRequestedRef.current = true;
 
-    if (!('geolocation' in navigator)) return;
+    if (!('geolocation' in navigator)) {
+      console.warn('[Checkin GPS] Geolocation is not supported by this browser.');
+      return;
+    }
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -66,8 +77,10 @@ export function useCheckin() {
           longitude: pos.coords.longitude,
           accuracy: pos.coords.accuracy,
         };
+        console.log('[Checkin GPS] 📍 GPS acquired:', gpsRef.current);
       },
-      () => {
+      (err) => {
+        console.warn('[Checkin GPS] ⚠️ GPS acquisition failed:', err.message);
         // GPS thất bại → để null, server sẽ xử lý nếu gpsValidationEnabled = false
         gpsRef.current = null;
       },
@@ -82,40 +95,54 @@ export function useCheckin() {
    * @param imageBase64 - base64 chuỗi ảnh khuôn mặt đã crop 1:1
    * @param capturedSubjectName - tên môn học (lấy từ session info để hiển thị kết quả)
    */
-  const handleFaceCapture = useCallback(async (imageBase64: string, capturedSubjectName?: string) => {
-    if (!sessionId) {
-      toast.error(t('sessionNotFound'));
-      return;
-    }
+  const handleFaceCapture = useCallback(
+    async (imageBase64: string, capturedSubjectName?: string) => {
+      if (!sessionId) {
+        toast.error(t('sessionNotFound'));
+        return;
+      }
 
-    setIsProcessing(true);
-    setSubjectName(capturedSubjectName);
-    setCurrentStep('submitting');
+      setIsProcessing(true);
+      setSubjectName(capturedSubjectName);
+      setCurrentStep('submitting');
 
-    // Strip data URL prefix nếu có (backend nhận raw base64)
-    const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+      // Strip data URL prefix nếu có (backend nhận raw base64)
+      const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+      const gps = gpsRef.current;
 
-    const gps = gpsRef.current;
+      console.log('[Checkin] 🚀 Submitting check-in payload:', {
+        sessionId,
+        subject: capturedSubjectName,
+        imageBase64Length: cleanBase64.length,
+        imageSizeEstimateKb: Math.round((cleanBase64.length * 0.75) / 1024),
+        gps: gps
+          ? { lat: gps.latitude, lng: gps.longitude, accuracy: gps.accuracy }
+          : 'NOT_AVAILABLE',
+      });
 
-    try {
-      const res = await apiClient.post<{ jobId: string; status: string }>(
-        '/attendance/check-in',
-        {
-          sessionId,
-          imageBase64: cleanBase64,
-          ...(gps ? { gpsLat: gps.latitude, gpsLng: gps.longitude } : {}),
-        },
-      );
+      try {
+        const res = await apiClient.post<{ jobId: string; status: string }>(
+          '/attendance/check-in',
+          {
+            sessionId,
+            imageBase64: cleanBase64,
+            ...(gps ? { gpsLat: gps.latitude, gpsLng: gps.longitude } : {}),
+          },
+        );
 
-      const { jobId } = res.data;
-      setJobId(jobId);
-    } catch (err: any) {
-      const msg = err?.message ?? t('submitError');
-      toast.error(msg);
-      setCurrentStep('face');
-      setIsProcessing(false);
-    }
-  }, [sessionId, t]);
+        const { jobId: newJobId } = res.data;
+        console.log(`[Checkin] 📨 Job queued successfully! JobId=${newJobId}. Listening for result...`);
+        setJobId(newJobId);
+      } catch (err: any) {
+        console.error('[Checkin] ❌ Submission failed:', err);
+        const msg = err?.message ?? t('submitError');
+        toast.error(msg);
+        setCurrentStep('face');
+        setIsProcessing(false);
+      }
+    },
+    [sessionId, t],
+  );
 
   const handleRetry = useCallback(() => {
     gpsRef.current = null;
@@ -138,3 +165,4 @@ export function useCheckin() {
     startSilentGps,
   };
 }
+export { useCheckinResult } from './useCheckinResult';

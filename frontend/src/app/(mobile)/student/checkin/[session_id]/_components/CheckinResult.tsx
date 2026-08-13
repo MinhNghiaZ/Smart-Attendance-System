@@ -18,17 +18,24 @@ interface Props {
 
 // Map failureReason → icon và màu
 const FAILURE_ICONS: Record<string, { icon: React.ElementType; color: string; bg: string }> = {
+  SESSION_NOT_FOUND: { icon: PiWarning,         color: 'text-amber-600',  bg: 'bg-amber-100' },
+  NOT_ENROLLED:      { icon: PiWarning,         color: 'text-amber-600',  bg: 'bg-amber-100' },
   IP_NOT_ALLOWED:    { icon: PiWifiHigh,        color: 'text-orange-600', bg: 'bg-orange-100' },
   OUT_OF_RANGE:      { icon: PiNavigationArrow, color: 'text-red-600',    bg: 'bg-red-100' },
   GPS_MISSING:       { icon: PiNavigationArrow, color: 'text-red-600',    bg: 'bg-red-100' },
   INVALID_COORDS:    { icon: PiNavigationArrow, color: 'text-red-600',    bg: 'bg-red-100' },
+  ROOM_NOT_FOUND:    { icon: PiNavigationArrow, color: 'text-red-600',    bg: 'bg-red-100' },
   LIVENESS_FAILED:   { icon: PiScanSmiley,      color: 'text-red-600',    bg: 'bg-red-100' },
   LOW_SIMILARITY:    { icon: PiScanSmiley,      color: 'text-red-600',    bg: 'bg-red-100' },
   FACE_NOT_FOUND:    { icon: PiScanSmiley,      color: 'text-red-600',    bg: 'bg-red-100' },
+  MULTIPLE_FACES:    { icon: PiScanSmiley,      color: 'text-red-600',    bg: 'bg-red-100' },
+  NOT_REGISTERED:    { icon: PiScanSmiley,      color: 'text-amber-600',  bg: 'bg-amber-100' },
   FACE_IMAGE_MISSING:{ icon: PiScanSmiley,      color: 'text-red-600',    bg: 'bg-red-100' },
-  TIMEOUT:           { icon: PiWarning,          color: 'text-amber-600',  bg: 'bg-amber-100' },
-  UNKNOWN_ERROR:     { icon: PiWarning,          color: 'text-amber-600',  bg: 'bg-amber-100' },
+  AI_ERROR:          { icon: PiWarning,         color: 'text-red-600',    bg: 'bg-red-100' },
+  TIMEOUT:           { icon: PiWarning,         color: 'text-amber-600',  bg: 'bg-amber-100' },
+  UNKNOWN_ERROR:     { icon: PiWarning,         color: 'text-amber-600',  bg: 'bg-amber-100' },
 };
+
 
 export default function CheckinResult({ result, onRetry }: Props) {
   const language = useLocale();
@@ -46,6 +53,15 @@ export default function CheckinResult({ result, onRetry }: Props) {
       date: now.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' }),
     };
   }, [result.checkedInAt, language]);
+
+  const getFailureMessage = (reason: string) => {
+    try {
+      const key = `CheckinResult.failure_${reason}` as any;
+      return t(key);
+    } catch {
+      return reason.replace(/_/g, ' ');
+    }
+  };
 
   const failureInfo = result.failureReason
     ? (FAILURE_ICONS[result.failureReason] ?? FAILURE_ICONS.UNKNOWN_ERROR)
@@ -79,105 +95,110 @@ export default function CheckinResult({ result, onRetry }: Props) {
               transition={{ delay: 0.2, type: 'spring', stiffness: 200, damping: 15 }}
               className="relative w-24 h-24 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-xl shadow-emerald-200"
             >
-              <PiCheckCircle size={52} className="text-white" />
+              <PiCheckCircle className="w-12 h-12 text-white" />
             </motion.div>
           </>
+        ) : isFailed ? (
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-xl shadow-amber-200">
+            <PiWarning className="w-12 h-12 text-white" />
+          </div>
         ) : (
-          <motion.div
-            initial={{ scale: 0, rotate: 15 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ delay: 0.2, type: 'spring', stiffness: 200, damping: 15 }}
-            className="relative w-24 h-24 rounded-full bg-gradient-to-br from-red-400 to-red-600 flex items-center justify-center shadow-xl shadow-red-200"
-          >
-            <PiXCircle size={52} className="text-white" />
-          </motion.div>
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-red-400 to-red-600 flex items-center justify-center shadow-xl shadow-red-200">
+            <PiXCircle className="w-12 h-12 text-white" />
+          </div>
         )}
       </div>
 
-      {/* Tiêu đề */}
-      <motion.h2
+      {/* Tiêu đề & phụ đề */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.3 }}
+        className="text-center mb-8"
+      >
+        <h2 className={`text-2xl font-black mb-2 tracking-tight ${
+          isPresent ? 'text-emerald-950' : isFailed ? 'text-amber-950' : 'text-red-950'
+        }`}>
+          {isPresent
+            ? t('CheckinResult.titlePresent')
+            : isFailed
+            ? t('CheckinResult.titleFailed')
+            : t('CheckinResult.titleAbsent')}
+        </h2>
+        <p className={`text-sm font-medium ${
+          isPresent ? 'text-emerald-700/80' : isFailed ? 'text-amber-700/80' : 'text-red-700/80'
+        }`}>
+          {isPresent
+            ? t('CheckinResult.subtitlePresent')
+            : isFailed
+            ? t('CheckinResult.failure_UNKNOWN_ERROR')
+            : t('CheckinResult.subtitleAbsent')}
+        </p>
+      </motion.div>
+
+      {/* Thẻ thông tin chi tiết */}
+      <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className={`text-2xl font-bold mb-2 text-center ${
-          isPresent ? 'text-emerald-600' : isFailed ? 'text-amber-600' : 'text-red-500'
+        transition={{ delay: 0.5 }}
+        className={`w-full rounded-3xl p-5 border mb-6 shadow-sm ${
+          isPresent
+            ? 'bg-emerald-50/70 border-emerald-200/80'
+            : 'bg-red-50/70 border-red-200/80'
         }`}
       >
-        {isPresent
-          ? t('CheckinResult.titlePresent')
-          : isFailed
-          ? t('CheckinResult.titleFailed')
-          : t('CheckinResult.titleAbsent')}
-      </motion.h2>
-      <motion.p
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="text-sm text-gray-500 mb-6 text-center"
-      >
-        {isPresent
-          ? t('CheckinResult.subtitlePresent')
-          : t('CheckinResult.subtitleAbsent')}
-      </motion.p>
-
-      {/* Card kết quả */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.6 }}
-        className="w-full rounded-2xl overflow-hidden mb-6 shadow-sm"
-        style={{
-          background: isPresent
-            ? 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)'
-            : 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)',
-        }}
-      >
-        <div className="p-5 space-y-4">
+        <div className="space-y-4">
           {/* Môn học */}
-          {result.subjectName && (
-            <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                isPresent ? 'bg-emerald-500/20' : 'bg-red-500/20'
-              }`}>
-                <PiBookOpen size={20} className={isPresent ? 'text-emerald-600' : 'text-red-500'} />
-              </div>
-              <div>
-                <p className={`text-xs font-medium ${
-                  isPresent ? 'text-emerald-600/70' : 'text-red-400'
-                }`}>{t('CheckinResult.subject')}</p>
-                <p className={`text-[15px] font-bold leading-tight ${
-                  isPresent ? 'text-emerald-800' : 'text-red-700'
-                }`}>{result.subjectName}</p>
-              </div>
-            </div>
-          )}
-
-          {result.subjectName && <div className={`h-px ${
-            isPresent ? 'bg-emerald-300/30' : 'bg-red-300/30'
-          }`} />}
-
-          {/* Thời gian */}
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              isPresent ? 'bg-emerald-500/20' : 'bg-red-500/20'
+              isPresent ? 'bg-emerald-100' : 'bg-red-100'
             }`}>
-              <PiClock size={20} className={isPresent ? 'text-emerald-600' : 'text-red-500'} />
+              <PiBookOpen size={18} className={isPresent ? 'text-emerald-600' : 'text-red-600'} />
             </div>
             <div>
               <p className={`text-xs font-medium ${
                 isPresent ? 'text-emerald-600/70' : 'text-red-400'
-              }`}>{t('CheckinResult.time')}</p>
-              <p className={`text-lg font-bold ${
-                isPresent ? 'text-emerald-800' : 'text-red-700'
-              }`}>{timestamp.time}</p>
+              }`}>{t('CheckinResult.subject')}</p>
+              <p className={`text-sm font-bold ${
+                isPresent ? 'text-emerald-950' : 'text-red-950'
+              }`}>{result.subjectName || '—'}</p>
             </div>
-            <div className="ml-auto text-right">
-              <p className={`text-xs font-medium ${
-                isPresent ? 'text-emerald-600/70' : 'text-red-400'
-              }`}>{t('CheckinResult.date')}</p>
-              <p className={`text-sm font-semibold ${
-                isPresent ? 'text-emerald-700' : 'text-red-600'
-              }`}>{timestamp.date}</p>
+          </div>
+
+          <div className={`h-px ${isPresent ? 'bg-emerald-200/60' : 'bg-red-200/60'}`} />
+
+          {/* Thời gian & Ngày */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                isPresent ? 'bg-emerald-100/80' : 'bg-red-100/80'
+              }`}>
+                <PiClock size={15} className={isPresent ? 'text-emerald-600' : 'text-red-600'} />
+              </div>
+              <div>
+                <p className={`text-xs font-medium ${
+                  isPresent ? 'text-emerald-600/70' : 'text-red-400'
+                }`}>{t('CheckinResult.time')}</p>
+                <p className={`text-sm font-semibold ${
+                  isPresent ? 'text-emerald-700' : 'text-red-600'
+                }`}>{timestamp.time}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                isPresent ? 'bg-emerald-100/80' : 'bg-red-100/80'
+              }`}>
+                <PiClockCounterClockwise size={15} className={isPresent ? 'text-emerald-600' : 'text-red-600'} />
+              </div>
+              <div>
+                <p className={`text-xs font-medium ${
+                  isPresent ? 'text-emerald-600/70' : 'text-red-400'
+                }`}>{t('CheckinResult.date')}</p>
+                <p className={`text-sm font-semibold ${
+                  isPresent ? 'text-emerald-700' : 'text-red-600'
+                }`}>{timestamp.date}</p>
+              </div>
             </div>
           </div>
 
@@ -192,9 +213,7 @@ export default function CheckinResult({ result, onRetry }: Props) {
                 <div>
                   <p className="text-xs font-medium text-red-400">{t('CheckinResult.reason')}</p>
                   <p className="text-sm font-bold text-red-700">
-                    {t(`CheckinResult.failure_${result.failureReason}` as any, {
-                      defaultValue: result.failureReason.replace(/_/g, ' '),
-                    })}
+                    {getFailureMessage(result.failureReason)}
                   </p>
                 </div>
               </div>

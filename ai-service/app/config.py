@@ -11,7 +11,7 @@ CTX_ID: int = -1                       # -1 = CPU, 0 = first GPU
 # ──────────────────────────────────────────────
 # Recognition settings
 # ──────────────────────────────────────────────
-SIMILARITY_THRESHOLD: float = float(os.getenv("SIMILARITY_THRESHOLD", "0.4"))
+SIMILARITY_THRESHOLD: float = float(os.getenv("SIMILARITY_THRESHOLD", "0.65"))
 
 # ──────────────────────────────────────────────
 # Storage paths

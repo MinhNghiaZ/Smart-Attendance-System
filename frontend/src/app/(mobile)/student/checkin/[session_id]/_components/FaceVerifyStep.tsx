@@ -250,11 +250,13 @@ export default function FaceVerifyStep({
     
     // Cắt 1:1 nếu có boundingBox, ngược lại chụp full
     if (lastBoundingBoxRef.current) {
+      console.log('[FaceVerify Camera] 📸 Cropping face 1:1 from boundingBox:', lastBoundingBoxRef.current);
       imageSrc = cropFaceToSquare(videoRef.current, lastBoundingBoxRef.current, 1.0, true);
     }
     
     // Fallback nếu không có box hoặc lỗi cắt
     if (!imageSrc) {
+      console.warn('[FaceVerify Camera] ⚠️ No boundingBox, capturing full video frame');
       const canvas = document.createElement('canvas');
       canvas.width = videoRef.current.videoWidth;
       canvas.height = videoRef.current.videoHeight;
@@ -268,6 +270,7 @@ export default function FaceVerifyStep({
     }
     
     if (imageSrc) {
+      console.log('[FaceVerify Camera] ✅ Image captured! Base64 Length:', imageSrc.length);
       // Dừng camera ngay lập tức để tiết kiệm tài nguyên và tắt đèn báo
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
@@ -277,6 +280,7 @@ export default function FaceVerifyStep({
       // Truyền ảnh trực tiếp ra hook — hook sẽ gộp với GPS và gửi lên server
       onVerify(imageSrc);
     } else {
+      console.error('[FaceVerify Camera] ❌ Failed to capture image from video');
       toast.error(t('cameraCaptureError'));
       restartDetection();
     }

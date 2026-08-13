@@ -11,7 +11,12 @@ import { PrismaService } from '../database/prisma.service';
 import { NetworkService } from '../network/network.service';
 import { GeofencingService } from '../geofencing/geofencing.service';
 import { AiServiceClient } from '../ai-client/ai-client.service';
-import { AiServiceUnavailableException } from '../ai-client/exceptions/ai-client.exceptions';
+import {
+  AiServiceUnavailableException,
+  NoFaceDetectedException,
+  MultipleFacesDetectedException,
+  LivenessFailedException,
+} from '../ai-client/exceptions/ai-client.exceptions';
 import { FaceRecognitionService } from '../face-recognition/face-recognition.service';
 import {
   ATTENDANCE_QUEUE_NAME,
@@ -100,7 +105,12 @@ export class AttendanceProcessor extends WorkerHost {
     });
 
     if (!session) {
-      throw new NotFoundException(`Class session ${sessionId} not found`);
+      this.logger.warn(`[Job ${job.id}] ❌ Class session ${sessionId} not found`);
+      return {
+        attendanceId: '',
+        status: 'absent',
+        failureReason: 'SESSION_NOT_FOUND',
+      };
     }
 
     const enrollment = await this.prisma.enrollment.findFirst({
@@ -112,10 +122,16 @@ export class AttendanceProcessor extends WorkerHost {
     });
 
     if (!enrollment) {
-      throw new NotFoundException(
-        `Enrollment not found for student ${studentId} in section ${session.schedule.sectionId}`,
+      this.logger.warn(
+        `[Job ${job.id}] ❌ Enrollment not found for student ${studentId} in section ${session.schedule.sectionId}`,
       );
+      return {
+        attendanceId: '',
+        status: 'absent',
+        failureReason: 'NOT_ENROLLED',
+      };
     }
+
 
     // Create/update the attendance record at pending status first.
     // This gives the student a record even if validation fails.
@@ -147,11 +163,10 @@ export class AttendanceProcessor extends WorkerHost {
 
     // ── Layer 1: IP Verification ──────────────────────────────────────────────
     if (session.networkValidationEnabled !== false) {
-      this.logger.debug(`[Job ${job.id}] Layer 1: IP check for ${ipAddress}`);
       const ipAllowed = await this.networkService.isIpAllowed(ipAddress);
       if (!ipAllowed) {
         this.logger.warn(
-          `[Job ${job.id}] Layer 1 FAILED: IP ${ipAddress} not in allowed networks`,
+          `[Job ${job.id}] ❌ Layer 1 (IP Check) FAILED: IP ${ipAddress} is not in allowed networks whitelist`,
         );
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
@@ -167,16 +182,16 @@ export class AttendanceProcessor extends WorkerHost {
           failureReason: 'IP_NOT_ALLOWED',
         };
       }
-      this.logger.debug(`[Job ${job.id}] Layer 1 PASSED`);
+      this.logger.log(`[Job ${job.id}] 🌐 Layer 1 (IP Check) PASSED: ${ipAddress}`);
     } else {
-      this.logger.debug(`[Job ${job.id}] Layer 1: IP check SKIPPED (disabled)`);
+      this.logger.log(`[Job ${job.id}] 🌐 Layer 1 (IP Check) SKIPPED (disabled in session)`);
     }
 
     // ── Layer 2: GPS Geofencing ───────────────────────────────────────────────
     if (session.gpsValidationEnabled !== false) {
       if (gpsLat === undefined || gpsLng === undefined) {
         this.logger.warn(
-          `[Job ${job.id}] Layer 2 FAILED: GPS coordinates missing`,
+          `[Job ${job.id}] ❌ Layer 2 (GPS Check) FAILED: GPS coordinates missing from request`,
         );
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
@@ -193,9 +208,6 @@ export class AttendanceProcessor extends WorkerHost {
         };
       }
 
-      this.logger.debug(
-        `[Job ${job.id}] Layer 2: GPS check lat=${gpsLat} lng=${gpsLng} room=${session.schedule.roomId}`,
-      );
       const geoResult = await this.geofencingService.isStudentInRoomRange(
         session.schedule.roomId,
         gpsLat,
@@ -204,8 +216,8 @@ export class AttendanceProcessor extends WorkerHost {
 
       if (!geoResult.isWithinRange) {
         this.logger.warn(
-          `[Job ${job.id}] Layer 2 FAILED: ${geoResult.failureReason} ` +
-            `(distance=${geoResult.distanceMetres.toFixed(1)}m, radius=${geoResult.allowedRadiusMetres}m)`,
+          `[Job ${job.id}] ❌ Layer 2 (GPS Check) FAILED: ${geoResult.failureReason} ` +
+            `(student distance=${geoResult.distanceMetres.toFixed(1)}m > allowed radius=${geoResult.allowedRadiusMetres}m)`,
         );
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
@@ -221,18 +233,18 @@ export class AttendanceProcessor extends WorkerHost {
           failureReason: geoResult.failureReason,
         };
       }
-      this.logger.debug(
-        `[Job ${job.id}] Layer 2 PASSED (${geoResult.distanceMetres.toFixed(1)}m from room)`,
+      this.logger.log(
+        `[Job ${job.id}] 📍 Layer 2 (GPS Check) PASSED: distance=${geoResult.distanceMetres.toFixed(1)}m (room radius: ${geoResult.allowedRadiusMetres}m)`,
       );
     } else {
-      this.logger.debug(`[Job ${job.id}] Layer 2: GPS check SKIPPED (disabled)`);
+      this.logger.log(`[Job ${job.id}] 📍 Layer 2 (GPS Check) SKIPPED (disabled in session)`);
     }
 
     // ── Layer 3: Face Recognition ─────────────────────────────────────────────
     if (session.faceValidationEnabled !== false) {
       if (!imageBase64) {
         this.logger.warn(
-          `[Job ${job.id}] Layer 3 FAILED: face image missing`,
+          `[Job ${job.id}] ❌ Layer 3 (Face Check) FAILED: face image missing`,
         );
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
@@ -249,35 +261,41 @@ export class AttendanceProcessor extends WorkerHost {
         };
       }
 
-      this.logger.debug(`[Job ${job.id}] Layer 3: Face check`);
+      this.logger.log(`[Job ${job.id}] 👤 Layer 3 (Face Check): Processing face image (${imageBase64.length} base64 chars)...`);
 
       // Convert base64 to Buffer for AiServiceClient
       const imageBuffer = Buffer.from(imageBase64, 'base64');
 
       // Step 3a: Liveness + embedding from FastAPI
-      // AiServiceUnavailableException is the ONLY retryable error —
-      // BullMQ will retry the job. All other exceptions (NoFace, Liveness, etc.)
-      // are caught below and treated as hard failures.
       let embedding: number[];
       try {
         const aiResult = await this.aiClient.verifyFace({ imageBuffer });
         embedding = aiResult.embedding;
-        this.logger.debug(
-          `[Job ${job.id}] Layer 3a PASSED: liveness ok, embedding received`,
+        this.logger.log(
+          `[Job ${job.id}] 🛡️ Layer 3a (AI Service Liveness) PASSED: is_real=${aiResult.isReal}, real_score=${(aiResult.realScore * 100).toFixed(1)}% (fake_score=${(aiResult.fakeScore * 100).toFixed(1)}%), bbox=[${aiResult.bbox?.x1}, ${aiResult.bbox?.y1}, ${aiResult.bbox?.x2}, ${aiResult.bbox?.y2}]`,
         );
       } catch (err) {
         // Let AiServiceUnavailableException propagate — BullMQ will retry
         if (err instanceof AiServiceUnavailableException) {
           this.logger.error(
-            `[Job ${job.id}] Layer 3a: AI service unavailable — will retry`,
+            `[Job ${job.id}] ⚠️ Layer 3a: AI service unavailable — will retry`,
           );
           throw err;
         }
 
         // All other AI errors (NoFace, MultipleFaces, LivenessFailed) → hard fail
-        const reason =
-          err instanceof Error ? err.constructor.name : 'AI_ERROR';
-        this.logger.warn(`[Job ${job.id}] Layer 3a FAILED: ${reason}`);
+        let reason = 'AI_ERROR';
+        if (err instanceof NoFaceDetectedException || err?.constructor?.name === 'NoFaceDetectedException') {
+          reason = 'FACE_NOT_FOUND';
+        } else if (err instanceof MultipleFacesDetectedException || err?.constructor?.name === 'MultipleFacesDetectedException') {
+          reason = 'MULTIPLE_FACES';
+        } else if (err instanceof LivenessFailedException || err?.constructor?.name === 'LivenessFailedException') {
+          reason = 'LIVENESS_FAILED';
+        } else if (err instanceof Error) {
+          reason = err.constructor.name;
+        }
+
+        this.logger.warn(`[Job ${job.id}] ❌ Layer 3a (AI Service) FAILED: ${reason} - ${err instanceof Error ? err.message : ''}`);
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
           data: {
@@ -291,6 +309,7 @@ export class AttendanceProcessor extends WorkerHost {
           status: attendance.status,
           failureReason: reason,
         };
+
       }
 
       // Step 3b: Match embedding against enrolled student's stored vector
@@ -301,8 +320,7 @@ export class AttendanceProcessor extends WorkerHost {
 
       if (!faceResult.isMatch) {
         this.logger.warn(
-          `[Job ${job.id}] Layer 3b FAILED: ${faceResult.failureReason} ` +
-            `(similarity=${faceResult.similarity?.toFixed(4) ?? 'N/A'})`,
+          `[Job ${job.id}] ❌ Layer 3b (Face Recognition) REJECTED: failureReason=${faceResult.failureReason} | similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% | required threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
         );
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
@@ -318,11 +336,11 @@ export class AttendanceProcessor extends WorkerHost {
           failureReason: faceResult.failureReason,
         };
       }
-      this.logger.debug(
-        `[Job ${job.id}] Layer 3b PASSED (similarity=${faceResult.similarity?.toFixed(4)})`,
+      this.logger.log(
+        `[Job ${job.id}] ✅ Layer 3b (Face Recognition) MATCHED: similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% >= threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
       );
     } else {
-      this.logger.debug(`[Job ${job.id}] Layer 3: Face check SKIPPED (disabled)`);
+      this.logger.log(`[Job ${job.id}] 👤 Layer 3 (Face Check) SKIPPED (disabled in session)`);
     }
 
     // ── All layers passed → mark PRESENT ─────────────────────────────────────
@@ -333,8 +351,9 @@ export class AttendanceProcessor extends WorkerHost {
     });
 
     this.logger.log(
-      `[Job ${job.id}] ✅ Check-in APPROVED: student=${studentId} session=${sessionId}`,
+      `[Job ${job.id}] 🎉 Check-in FULLY APPROVED: student=${studentId} session=${sessionId} -> Status: PRESENT`,
     );
+
 
     return {
       attendanceId: attendance.attendanceId,
