@@ -62,3 +62,15 @@ export interface TodaySessionDto {
     faceEnabled: boolean;
   };
 }
+
+export interface AttendanceHistoryDto {
+  id: string;
+  subject_name: string;
+  subject_code: string;
+  date: string; // DD/MM/YYYY
+  time: string; // HH:mm
+  status: 'present' | 'late' | 'absent' | 'excused';
+  method: 'face_recognition' | 'manual' | 'location';
+  confidence?: number;
+  semester: string;
+}

@@ -77,3 +77,13 @@ export function useDeleteBiometricData() {
     },
   });
 }
+
+export function useStudentAttendanceHistory() {
+  return useQuery({
+    queryKey: ['attendance-history'],
+    queryFn: async () => {
+      const response = await apiClient.get<any[]>('/attendance/history');
+      return response.data;
+    },
+  });
+}

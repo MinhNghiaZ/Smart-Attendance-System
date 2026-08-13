@@ -5,28 +5,52 @@ import MobileHeader from '@/components/layout/student/MobileHeader';
 import AttendanceSummary from './_components/AttendanceSummary';
 import HistoryList from './_components/HistoryList';
 import Select from '@/components/ui/Select';
-import { MOCK_ATTENDANCE_RECORDS, computeSummaryStats, SEMESTERS, sortRecords } from './_utils';
+import { computeSummaryStats, sortRecords } from './_utils';
 import type { FilterStatus, SortOption } from './_types';
 import { useTranslations, useLocale } from 'next-intl';
 import { useLanguage } from '@/context/LanguageContext';
+import { useStudentAttendanceHistory } from '@/lib/api/hooks/attendance';
+import { PiSpinnerGap } from 'react-icons/pi';
 
 export default function HistoryPage() {
   const [filter, setFilter] = useState<FilterStatus>('all');
-  const [semester, setSemester] = useState<string>(SEMESTERS[0]);
+  const [semester, setSemester] = useState<string>('');
   const [sort, setSort] = useState<SortOption>('date_desc');
   const { setLanguage } = useLanguage();
   const tStudent = useTranslations('Student');
   const language = useLocale();
 
+  const { data: records = [], isLoading } = useStudentAttendanceHistory();
+
+  // Extract unique semesters dynamically
+  const availableSemesters = useMemo(() => {
+    const s = Array.from(new Set(records.map((r: any) => r.semester)));
+    return s.length > 0 ? s : ['Current Semester'];
+  }, [records]);
+
+  // Ensure selected semester is valid
+  const currentSemester = useMemo(() => {
+    if (availableSemesters.includes(semester)) return semester;
+    return availableSemesters[0];
+  }, [semester, availableSemesters]);
+
   const semesterRecords = useMemo(() => {
-    return MOCK_ATTENDANCE_RECORDS.filter(r => r.semester === semester);
-  }, [semester]);
+    return records.filter((r: any) => r.semester === currentSemester);
+  }, [records, currentSemester]);
 
   const stats = useMemo(() => computeSummaryStats(semesterRecords), [semesterRecords]);
 
   const displayRecords = useMemo(() => {
     return sortRecords(semesterRecords, sort);
   }, [semesterRecords, sort]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-dvh flex items-center justify-center bg-surface-bg">
+        <PiSpinnerGap size={40} className="animate-spin text-blue-500" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-dvh bg-surface-bg trans-color">
@@ -68,9 +92,9 @@ export default function HistoryPage() {
       {/* Controls */}
       <div className="px-5 mt-6 flex gap-3">
         <Select
-          value={semester}
+          value={currentSemester}
           onChange={setSemester}
-          options={SEMESTERS.map(sem => ({ value: sem, label: sem }))}
+          options={availableSemesters.map(s => ({ value: s, label: s }))}
           className="flex-1"
         />
         <Select

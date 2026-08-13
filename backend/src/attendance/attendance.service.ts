@@ -9,7 +9,9 @@ import {
   ATTENDANCE_SUBMIT_JOB_NAME,
 } from './constants/attendance-queue.constants';
 import { SubmitAttendanceDto } from './dto/submit-attendance.dto';
-import type {
+import {
+  AttendanceCheckInMethod,
+  AttendanceHistoryDto,
   AttendanceQueuedResponse,
   AttendanceSubmissionJobData,
   AttendanceSubmissionJobResult,
@@ -36,6 +38,19 @@ export class AttendanceService {
     ipAddress: string,
   ): Promise<AttendanceQueuedResponse> {
     const jobId = `${studentId}-${dto.sessionId}`;
+
+    // If a previous job with the same ID exists and is in a terminal 'failed'
+    // state, remove it so BullMQ does not return the stale result.
+    const existingJob = await this.attendanceQueue.getJob(jobId);
+    if (existingJob) {
+      const state = await existingJob.getState();
+      if (state === 'failed') {
+        this.logger.warn(
+          `Removing stale failed job ${jobId} to allow retry`,
+        );
+        await existingJob.remove();
+      }
+    }
 
     const job = await this.attendanceQueue.add(
       ATTENDANCE_SUBMIT_JOB_NAME,
@@ -196,6 +211,69 @@ export class AttendanceService {
           gpsEnabled: session.gpsValidationEnabled ?? true,
           faceEnabled: session.faceValidationEnabled ?? true,
         },
+      };
+    });
+  }
+
+  /**
+   * Retrieves the attendance history for a student across all their enrolled sections.
+   */
+  async getStudentAttendanceHistory(studentId: string): Promise<AttendanceHistoryDto[]> {
+    const attendances = await this.prisma.attendance.findMany({
+      where: {
+        enrollment: { studentId },
+        // Only return records that have a definitive status
+        status: { in: ['present', 'late', 'absent', 'excused'] }
+      },
+      include: {
+        session: {
+          include: {
+            schedule: {
+              include: {
+                section: {
+                  include: {
+                    subject: true,
+                    semester: true
+                  }
+                }
+              }
+            }
+          }
+        },
+        attendanceDetails: {
+          orderBy: { capturedAt: 'desc' },
+          take: 1
+        }
+      },
+      orderBy: {
+        checkedInAt: 'desc'
+      }
+    });
+
+    return attendances.map((a): AttendanceHistoryDto => {
+      const sessionDate = a.session.sessionDate;
+      const checkedInDate = a.checkedInAt || sessionDate;
+      const detail = a.attendanceDetails?.[0];
+      
+      const dayStr = checkedInDate.getDate().toString().padStart(2, '0');
+      const monthStr = (checkedInDate.getMonth() + 1).toString().padStart(2, '0');
+      const yearStr = checkedInDate.getFullYear();
+      const hoursStr = checkedInDate.getHours().toString().padStart(2, '0');
+      const minsStr = checkedInDate.getMinutes().toString().padStart(2, '0');
+      
+      let method: AttendanceHistoryDto['method'] = 'face_recognition';
+      if (a.updatedBy) method = 'manual'; // Overridden by admin/lecturer
+
+      return {
+        id: a.attendanceId,
+        subject_name: a.session.schedule.section.subject.name,
+        subject_code: a.session.schedule.section.subject.code,
+        date: `${dayStr}/${monthStr}/${yearStr}`,
+        time: `${hoursStr}:${minsStr}`,
+        status: (a.status as any) || 'absent',
+        method,
+        confidence: detail?.confidence,
+        semester: a.session.schedule.section.semester.semesterName,
       };
     });
   }

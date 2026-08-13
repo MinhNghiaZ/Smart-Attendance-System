@@ -53,4 +53,16 @@ export class AttendanceController {
     const studentId = req.user!.sub;
     return this.attendanceService.getTodaySessions(studentId);
   }
+
+  /**
+   * History student — lấy lịch sử điểm danh.
+   *
+   * GET /attendance/history
+   */
+  @Roles('student')
+  @Get('history')
+  async getStudentHistory(@Req() req: Request) {
+    const studentId = req.user!.sub;
+    return this.attendanceService.getStudentAttendanceHistory(studentId);
+  }
 }
