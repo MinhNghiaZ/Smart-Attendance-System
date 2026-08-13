@@ -37,27 +37,9 @@ export class AttendanceService {
     dto: SubmitAttendanceDto,
     ipAddress: string,
   ): Promise<AttendanceQueuedResponse> {
-    const jobId = `${studentId}-${dto.sessionId}`;
-
-    // If a previous job with the same ID exists and is in a terminal 'failed'
-    // state, remove it so BullMQ does not return the stale result.
-    const existingJob = await this.attendanceQueue.getJob(jobId);
-    if (existingJob) {
-      const state = await existingJob.getState();
-      if (state === 'active' || state === 'waiting') {
-        this.logger.log(`Job ${jobId} is already ${state}, returning existing job`);
-        return {
-          jobId: String(existingJob.id),
-          queue: ATTENDANCE_QUEUE_NAME,
-          status: 'queued',
-        };
-      }
-
-      // Xóa job cũ đã hoàn thành (hoặc failed) để lượt điểm danh mới được xử lý thực sự
-      this.logger.log(`Removing previous completed/failed job ${jobId} to process fresh check-in attempt`);
-      await existingJob.remove();
-    }
-
+    // Unique Job ID per submission attempt to prevent stale cache lockouts
+    const timestamp = Date.now();
+    const jobId = `${studentId}-${dto.sessionId}-${timestamp}`;
 
     const job = await this.attendanceQueue.add(
       ATTENDANCE_SUBMIT_JOB_NAME,
@@ -79,12 +61,15 @@ export class AttendanceService {
           type: 'exponential',
           delay: ATTENDANCE_QUEUE_RETRY_DELAY_MS,
         },
+        // Giữ job trong Redis 5 phút (đủ thời gian cho SSE & Polling lấy kết quả),
+        // sau đó tự động giải phóng RAM chứa chuỗi ảnh base64.
         removeOnComplete: {
-          age: 60 * 60,
-          count: 1_000,
+          age: 300, // 5 phút
+          count: 500,
         },
         removeOnFail: {
-          age: 24 * 60 * 60,
+          age: 600, // 10 phút
+          count: 500,
         },
       },
     );
@@ -97,6 +82,7 @@ export class AttendanceService {
   }
 
   /**
+
    * Lấy trạng thái xử lý của 1 job điểm danh từ BullMQ.
    * Frontend dùng để polling sau khi submit check-in.
    */
