@@ -22,6 +22,8 @@ import { UsersModule } from './users/users.module';
 import { RoomsModule } from './rooms/rooms.module';
 import { SubjectsModule } from './subjects/subjects.module';
 import { SemestersModule } from './semesters/semesters.module';
+import { ClassSectionsModule } from './class-sections/class-sections.module';
+import { SectionSchedulesModule } from './section-schedules/section-schedules.module';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
 import * as path from 'path';
 
@@ -74,6 +76,8 @@ import * as path from 'path';
     RoomsModule,
     SubjectsModule,
     SemestersModule,
+    ClassSectionsModule,
+    SectionSchedulesModule,
     I18nModule.forRoot({
       fallbackLanguage: 'vi',
       loaderOptions: {
