@@ -6,6 +6,7 @@ import { ThemeContext } from '../admin/AdminLayoutWrapper';
 import { useCurrentUser } from '@/lib/api/hooks/auth';
 import { useRouter } from 'next/navigation';
 import { PiSpinner } from 'react-icons/pi';
+import { ApiError } from '@/lib/errors';
 
 type Theme = 'light' | 'dark';
 
@@ -14,15 +15,17 @@ export default function LecturerLayoutWrapper({ children }: { children: React.Re
   const [theme, setTheme] = useState<Theme>('light');
   
   const router = useRouter();
-  const { data: user, isError, isLoading } = useCurrentUser();
+  const { data: user, isError, isLoading, error } = useCurrentUser();
 
   useEffect(() => {
-    if (isError) {
+    // Chỉ redirect khi lỗi là 401 auth thực sự (token không hợp lệ / bị thu hồi).
+    // KHÔNG redirect khi mạng lag, timeout, hay server lỗi tạm thời.
+    if (isError && error instanceof ApiError && error.statusCode === 401) {
       router.push('/login');
     } else if (user && user.role !== 'lecturer') {
       router.push('/login');
     }
-  }, [isError, user, router]);
+  }, [isError, error, user, router]);
 
   useEffect(() => {
     const saved = localStorage.getItem('sas-theme') as Theme | null;

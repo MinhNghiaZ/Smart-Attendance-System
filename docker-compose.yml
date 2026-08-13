@@ -10,7 +10,7 @@ services:
       # Cache InsightFace models so they don't re-download every build
       - insightface-models:/root/.insightface
     environment:
-      - SIMILARITY_THRESHOLD=0.4
+      - SIMILARITY_THRESHOLD=0.5
     restart: unless-stopped
 
 volumes:

@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     turbopackFileSystemCacheForDev: false
   },
   allowedDevOrigins: [
+    '192.168.1.179',
     '10.60.244.101',
     '<DEV_TUNNEL>',
     '*.ngrok-free.dev',
@@ -24,8 +25,8 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/api/:path*',
-        // proxy to backend server
-        destination: `http://10.60.244.101:3001/:path*`,
+        // proxy to backend server — đọc từ env var để không bị lỗi khi đổi mạng LAN
+        destination: `${process.env.BACKEND_URL || 'http://localhost:3001'}/:path*`,
       },
     ];
   },

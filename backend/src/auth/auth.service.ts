@@ -115,7 +115,7 @@ export class AuthService {
     const cookieBase = {
       httpOnly: true,
       secure: isProduction,
-      sameSite: 'strict' as const,
+      sameSite: 'lax' as const, // 'lax' cho phép cookie được gửi khi chuyển trang trên trình duyệt điện thoại
     };
 
     // Access token is always short-lived
@@ -128,7 +128,7 @@ export class AuthService {
     // Refresh token is persistent if rememberMe is true, else it's a session cookie
     const refreshTokenOptions: any = {
       ...cookieBase,
-      path: '/auth/refresh',
+      path: '/',
     };
     
     if (rememberMe) {
@@ -310,7 +310,7 @@ export class AuthService {
 
     // 3. Clear both cookies.
     res.clearCookie('access_token', { path: '/' });
-    res.clearCookie('refresh_token', { path: '/auth/refresh' });
+    res.clearCookie('refresh_token', { path: '/' });
 
     res.json({ message: 'Logged out successfully' });
   }

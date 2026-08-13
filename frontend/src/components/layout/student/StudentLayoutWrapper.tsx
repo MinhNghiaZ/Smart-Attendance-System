@@ -5,6 +5,7 @@ import BottomTabBar from "./BottomTabBar";
 import { useCurrentUser } from "@/lib/api/hooks/auth";
 import { useEffect } from "react";
 import { PiSpinner } from "react-icons/pi";
+import { ApiError } from "@/lib/errors";
 
 interface StudentLayoutWrapperProps {
   children: React.ReactNode;
@@ -15,15 +16,17 @@ export default function StudentLayoutWrapper({ children }: StudentLayoutWrapperP
   const router = useRouter();
   const isImmersivePage = pathname.includes('/checkin/') || pathname.includes('/face-register');
 
-  const { data: user, isError, isLoading } = useCurrentUser();
+  const { data: user, isError, isLoading, error } = useCurrentUser();
 
   useEffect(() => {
-    if (isError) {
+    // Chỉ redirect khi lỗi là 401 auth thực sự (token không hợp lệ / bị thu hồi).
+    // KHÔNG redirect khi mạng lag, timeout, hay server lỗi tạm thời.
+    if (isError && error instanceof ApiError && error.statusCode === 401) {
       router.push('/login');
     } else if (user && user.role !== 'student') {
       router.push('/login');
     }
-  }, [isError, user, router]);
+  }, [isError, error, user, router]);
 
   if (isLoading) {
     return (

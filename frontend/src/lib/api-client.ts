@@ -54,36 +54,96 @@ axiosInstance.interceptors.request.use((config) => {
 // Helper sleep
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// ── Refresh Queue State ────────────────────────────────────
+// Khi access_token hết hạn, nhiều request đồng thời có thể cùng nhận 401.
+// Chỉ cho phép MỘT lần refresh diễn ra; các request còn lại đứng chờ trong queue.
+// Khi refresh xong → drain queue: retry tất cả hoặc reject tất cả.
+let isRefreshing = false;
+let failedQueue: Array<{
+  resolve: (value: unknown) => void;
+  reject: (reason: unknown) => void;
+}> = [];
+
+function drainQueue(error: unknown) {
+  failedQueue.forEach(({ resolve, reject }) => {
+    if (error) reject(error);
+    else resolve(null);
+  });
+  failedQueue = [];
+}
+
 // ── Response Interceptor ───────────────────────────────────
 axiosInstance.interceptors.response.use(
   (response) => {
     return response;
   },
   async (error: AxiosError) => {
-    const config = error.config as RequestConfig;
-    
+    const originalConfig = error.config as RequestConfig & { _retry?: boolean };
+
     // Handle network errors & retries
-    if (!error.response && config?.retries && config.retries > 0) {
-      config.retries -= 1;
-      const retryDelay = config.retryDelay || 1000;
+    if (!error.response && originalConfig?.retries && originalConfig.retries > 0) {
+      originalConfig.retries -= 1;
+      const retryDelay = originalConfig.retryDelay || 1000;
       await sleep(retryDelay);
-      return axiosInstance(config);
+      return axiosInstance(originalConfig);
     }
 
-    // Prepare API Error mapping
     let apiError: ApiError;
 
     if (error.response) {
       const { status, data } = error.response;
       apiError = parseApiError(status, data as Record<string, unknown>);
 
-      // Auto redirect
-      if (!config?.skipAuthRedirect && typeof window !== 'undefined') {
-        if (status === 401) {
-          window.location.href = '/login';
-        } else if (status === 403) {
-          window.location.href = '/unauthorized';
+      // ── Silent Token Refresh (Production Pattern) ────────────────────────
+      // Điều kiện để thử refresh:
+      //   1. Status là 401 (hết hạn hoặc không hợp lệ)
+      //   2. Không phải request đã được đánh dấu retry (tránh vòng lặp vô tận)
+      //   3. Không bị đánh dấu skipAuthRedirect (ví dụ: chính request login)
+      //   4. Không phải endpoint /auth/refresh (tránh refresh gọi lại chính nó)
+      if (
+        status === 401 &&
+        !originalConfig?._retry &&
+        !originalConfig?.skipAuthRedirect &&
+        typeof window !== 'undefined' &&
+        !originalConfig?.url?.includes('/auth/refresh')
+      ) {
+        // Nếu đang có một lần refresh diễn ra rồi → đứng chờ trong queue
+        if (isRefreshing) {
+          return new Promise((resolve, reject) => {
+            failedQueue.push({ resolve, reject });
+          }).then(() => axiosInstance(originalConfig))
+            .catch((err) => Promise.reject(err));
         }
+
+        // Đánh dấu để tránh retry loop
+        originalConfig._retry = true;
+        isRefreshing = true;
+
+        try {
+          // Gọi Route Handler proxy /api/auth/refresh
+          // Route Handler sẽ forward cookie sang backend và set cookie mới về
+          await axios.post('/api/auth/refresh', {}, { withCredentials: true });
+
+          // Refresh thành công → giải phóng toàn bộ queue để retry
+          drainQueue(null);
+
+          // Retry request gốc với cookie mới
+          return axiosInstance(originalConfig);
+        } catch (refreshError) {
+          // Refresh thất bại (RT hết hạn, bị revoke…) → reject toàn bộ queue
+          drainQueue(refreshError);
+
+          // Chỉ đến đây mới thực sự redirect về /login
+          window.location.href = '/login';
+          return Promise.reject(refreshError);
+        } finally {
+          isRefreshing = false;
+        }
+      }
+
+      // 403 → redirect trang unauthorized (không cần refresh)
+      if (status === 403 && !originalConfig?.skipAuthRedirect && typeof window !== 'undefined') {
+        window.location.href = '/unauthorized';
       }
     } else if (error.code === 'ECONNABORTED') {
       apiError = new ApiError(408, ErrorCode.TIMEOUT);
@@ -94,6 +154,7 @@ axiosInstance.interceptors.response.use(
     return Promise.reject(apiError);
   }
 );
+
 
 // ── Core request wrapper ─────────────────────────────────────
 async function request<T>(config: RequestConfig): Promise<ApiResponse<T>> {
