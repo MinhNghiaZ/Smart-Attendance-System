@@ -7,6 +7,8 @@ import { NetworkModule } from '../network/network.module';
 import { DatabaseModule } from '../database/database.module';
 import { AttendanceController } from './attendance.controller';
 import { ATTENDANCE_QUEUE_NAME } from './constants/attendance-queue.constants';
+import { AttendanceEventRelay } from './live/attendance-event.relay';
+import { AttendanceRealtimeService } from './live/attendance-realtime.service';
 import { AttendanceProcessor } from './attendance.processor';
 import { AttendanceService } from './attendance.service';
 
@@ -22,7 +24,12 @@ import { AttendanceService } from './attendance.service';
     FaceRecognitionModule,
   ],
   controllers: [AttendanceController],
-  providers: [AttendanceService, AttendanceProcessor],
+  providers: [
+    AttendanceService,
+    AttendanceProcessor,
+    AttendanceEventRelay,
+    AttendanceRealtimeService,
+  ],
   exports: [AttendanceService],
 })
 export class AttendanceModule {}

@@ -19,6 +19,11 @@ import Redis from 'ioredis';
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
   private client: Redis;
+  private subscriberClient: Redis | null = null;
+  private readonly subscriberHandlers = new Map<
+    string,
+    Set<(message: string) => void>
+  >();
 
   constructor(private readonly configService: ConfigService) {}
 
@@ -50,6 +55,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleDestroy(): Promise<void> {
     await this.client.quit();
+    await this.subscriberClient?.quit();
   }
 
   /**
@@ -87,5 +93,57 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   async exists(key: string): Promise<boolean> {
     const count = await this.client.exists(key);
     return count > 0;
+  }
+
+  /**
+   * Publish a message to a channel. Used by the attendance realtime relay.
+   */
+  async publish(channel: string, message: string): Promise<void> {
+    await this.client.publish(channel, message);
+  }
+
+  /**
+   * Subscribe to a channel and route messages to the given handler.
+   * Returns an unsubscribe function. A channel is only subscribed once on
+   * the underlying connection regardless of how many handlers it has.
+   */
+  async subscribe(
+    channel: string,
+    handler: (message: string) => void,
+  ): Promise<() => void> {
+    const client = this.getSubscriberClient();
+    const handlers =
+      this.subscriberHandlers.get(channel) ??
+      new Set<(message: string) => void>();
+    handlers.add(handler);
+    this.subscriberHandlers.set(channel, handlers);
+    if (handlers.size === 1) {
+      await client.subscribe(channel);
+    }
+    return () => {
+      handlers.delete(handler);
+      if (handlers.size === 0) {
+        this.subscriberHandlers.delete(channel);
+        void client.unsubscribe(channel);
+      }
+    };
+  }
+
+  private getSubscriberClient(): Redis {
+    if (this.subscriberClient) return this.subscriberClient;
+    this.subscriberClient = this.client.duplicate({
+      maxRetriesPerRequest: null,
+      connectTimeout: 5000,
+    });
+    this.subscriberClient.on('message', (channel: string, message: string) => {
+      this.subscriberHandlers.get(channel)?.forEach((h) => h(message));
+    });
+    this.subscriberClient.on('ready', () => {
+      const channels = [...this.subscriberHandlers.keys()];
+      if (channels.length > 0) {
+        void this.subscriberClient?.subscribe(...channels);
+      }
+    });
+    return this.subscriberClient;
   }
 }

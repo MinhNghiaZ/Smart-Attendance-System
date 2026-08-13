@@ -6,15 +6,13 @@ import { apiClient } from '@/lib/api-client';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
-
-const POLL_INTERVAL_MS = 1500;
-const POLL_TIMEOUT_MS  = 45_000; // 45s tối đa chờ worker
+import { useCheckinResult } from './useCheckinResult';
 
 /**
  * Hook quản lý luồng điểm danh gộp 1 lần:
  *   Bước 1 (Camera) → thu imageBase64 + GPS ngầm
  *   → POST /attendance/check-in
- *   → Polling GET /attendance/jobs/:jobId/status
+ *   → SSE GET /attendance/jobs/:jobId/events (fallback: polling status)
  *   → Hiển thị kết quả tổng (present / absent)
  *
  * ⚠️ SECURITY: GPS raw coordinates gửi server, server tự validate.
@@ -33,8 +31,23 @@ export function useCheckin() {
   // GPS được thu thập song song trong khi camera mở
   const gpsRef = useRef<GpsData | null>(null);
   const gpsRequestedRef = useRef(false);
-  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pollStartRef = useRef<number>(0);
+  const [jobId, setJobId] = useState<string | null>(null);
+
+  useCheckinResult({
+    jobId,
+    subjectName,
+    enabled: jobId !== null,
+    onResult: (result) => {
+      setCheckinResult(result);
+      setCurrentStep('result');
+      setIsProcessing(false);
+    },
+    onTimeout: () => {
+      setCheckinResult({ status: 'failed', failureReason: 'TIMEOUT', subjectName });
+      setCurrentStep('result');
+      setIsProcessing(false);
+    },
+  });
 
   /**
    * Bắt đầu thu thập GPS ngầm — gọi ngay khi camera mở.
@@ -60,56 +73,6 @@ export function useCheckin() {
       },
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
     );
-  }, []);
-
-  /**
-   * Polling: gọi GET /attendance/jobs/:jobId/status mỗi 1.5s.
-   * Dừng khi nhận được kết quả hoặc timeout.
-   */
-  const startPolling = useCallback((jobId: string, subject?: string) => {
-    pollStartRef.current = Date.now();
-
-    const poll = async () => {
-      if (Date.now() - pollStartRef.current > POLL_TIMEOUT_MS) {
-        setCheckinResult({ status: 'failed', failureReason: 'TIMEOUT', subjectName: subject });
-        setCurrentStep('result');
-        setIsProcessing(false);
-        return;
-      }
-
-      try {
-        const res = await apiClient.get<{
-          jobId: string;
-          status: 'processing' | 'present' | 'absent' | 'failed';
-          failureReason?: string;
-          attendanceId?: string;
-        }>(`/attendance/jobs/${encodeURIComponent(jobId)}/status`);
-
-        const data = res.data;
-
-        if (data.status === 'processing') {
-          // Chưa xong → poll tiếp
-          pollTimerRef.current = setTimeout(poll, POLL_INTERVAL_MS);
-          return;
-        }
-
-        // Có kết quả
-        setCheckinResult({
-          status: data.status,
-          failureReason: data.failureReason,
-          attendanceId: data.attendanceId,
-          subjectName: subject,
-          checkedInAt: new Date().toISOString(),
-        });
-        setCurrentStep('result');
-        setIsProcessing(false);
-      } catch {
-        // Network error khi polling → thử lại
-        pollTimerRef.current = setTimeout(poll, POLL_INTERVAL_MS);
-      }
-    };
-
-    pollTimerRef.current = setTimeout(poll, POLL_INTERVAL_MS);
   }, []);
 
   /**
@@ -145,19 +108,19 @@ export function useCheckin() {
       );
 
       const { jobId } = res.data;
-      startPolling(jobId, capturedSubjectName);
+      setJobId(jobId);
     } catch (err: any) {
       const msg = err?.message ?? t('submitError');
       toast.error(msg);
       setCurrentStep('face');
       setIsProcessing(false);
     }
-  }, [sessionId, t, startPolling]);
+  }, [sessionId, t]);
 
   const handleRetry = useCallback(() => {
-    if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
     gpsRef.current = null;
     gpsRequestedRef.current = false;
+    setJobId(null);
     setCheckinResult(null);
     setIsProcessing(false);
     setCurrentStep('face');
