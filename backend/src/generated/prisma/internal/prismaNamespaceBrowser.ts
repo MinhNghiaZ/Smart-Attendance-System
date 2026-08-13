@@ -140,7 +140,12 @@ export const SemesterScalarFieldEnum = {
   semesterName: 'semesterName',
   semesterStartDate: 'semesterStartDate',
   semesterEndDate: 'semesterEndDate',
-  isActive: 'isActive'
+  isActive: 'isActive',
+  code: 'code',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy',
+  updatedBy: 'updatedBy'
 } as const
 
 export type SemesterScalarFieldEnum = (typeof SemesterScalarFieldEnum)[keyof typeof SemesterScalarFieldEnum]
@@ -150,7 +155,13 @@ export const SubjectScalarFieldEnum = {
   subjectId: 'subjectId',
   name: 'name',
   code: 'code',
-  credit: 'credit'
+  credit: 'credit',
+  description: 'description',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy',
+  updatedBy: 'updatedBy'
 } as const
 
 export type SubjectScalarFieldEnum = (typeof SubjectScalarFieldEnum)[keyof typeof SubjectScalarFieldEnum]
@@ -160,7 +171,13 @@ export const RoomScalarFieldEnum = {
   roomId: 'roomId',
   radius: 'radius',
   room: 'room',
-  building: 'building'
+  building: 'building',
+  floor: 'floor',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy',
+  updatedBy: 'updatedBy'
 } as const
 
 export type RoomScalarFieldEnum = (typeof RoomScalarFieldEnum)[keyof typeof RoomScalarFieldEnum]
@@ -169,7 +186,13 @@ export type RoomScalarFieldEnum = (typeof RoomScalarFieldEnum)[keyof typeof Room
 export const AllowedNetworkScalarFieldEnum = {
   networkId: 'networkId',
   networkName: 'networkName',
-  ipAddress: 'ipAddress'
+  ipAddress: 'ipAddress',
+  description: 'description',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy',
+  updatedBy: 'updatedBy'
 } as const
 
 export type AllowedNetworkScalarFieldEnum = (typeof AllowedNetworkScalarFieldEnum)[keyof typeof AllowedNetworkScalarFieldEnum]

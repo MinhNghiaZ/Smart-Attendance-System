@@ -186,12 +186,19 @@ model LecturerProfile {
 
 // 5. semester
 //    CHECK (semester_end_date > semester_start_date) added manually in migration SQL
+//    code is nullable — existing seeded rows have no code value.
+//    isActive is the single authoritative state flag (no SemesterStatus enum).
 model Semester {
-  semesterId        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("semester_id")
-  semesterName      String   @db.VarChar(255) @map("semester_name")
-  semesterStartDate DateTime @db.Date @map("semester_start_date")
-  semesterEndDate   DateTime @db.Date @map("semester_end_date")
-  isActive          Boolean  @default(false) @map("is_active")
+  semesterId        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("semester_id")
+  semesterName      String    @db.VarChar(255) @map("semester_name")
+  semesterStartDate DateTime  @db.Date @map("semester_start_date")
+  semesterEndDate   DateTime  @db.Date @map("semester_end_date")
+  isActive          Boolean   @default(false) @map("is_active")
+  code              String?   @unique @db.VarChar(50)
+  createdAt         DateTime? @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt         DateTime? @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  createdBy         String?   @db.Uuid @map("created_by")
+  updatedBy         String?   @db.Uuid @map("updated_by")
 
   classSections ClassSection[]
 
@@ -200,11 +207,18 @@ model Semester {
 
 // 6. subject
 //    CHECK (credit > 0) added manually in migration SQL
+//    isActive allows soft-disabling subjects without breaking historical class_sections.
 model Subject {
-  subjectId String @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("subject_id")
-  name      String @db.VarChar(255)
-  code      String @unique @db.VarChar(50)
-  credit    Int
+  subjectId   String    @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("subject_id")
+  name        String    @db.VarChar(255)
+  code        String    @unique @db.VarChar(50)
+  credit      Int
+  description String?   @db.Text
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime? @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt   DateTime? @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  createdBy   String?   @db.Uuid @map("created_by")
+  updatedBy   String?   @db.Uuid @map("updated_by")
 
   classSections ClassSection[]
 
@@ -214,14 +228,23 @@ model Subject {
 // 7. room
 //    location is NOT NULL geography — create() WILL FAIL via Prisma Client.
 //    All INSERT/UPDATE touching this column must use $executeRaw.
-//    GiST index added manually in migration SQL.
+//    GiST index added manually in migration SQL (name: room_location_gist_idx).
 //    CHECK (radius > 0) added manually in migration SQL.
+//    `room` field acts as the human-readable unique room code (e.g. "B4-101").
+//    DTO validation enforces building-prefixed format to prevent uniqueness collisions.
+//    floor defaults to 1; isActive allows soft-disabling rooms without breaking schedules.
 model Room {
-  roomId   String                               @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("room_id")
-  location Unsupported("geography(Point,4326)")
-  radius   Int
-  room     String                               @db.VarChar(255)
-  building String                               @db.VarChar(255)
+  roomId    String                               @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("room_id")
+  location  Unsupported("geography(Point,4326)")
+  radius    Int
+  room      String                               @unique @db.VarChar(255)
+  building  String                               @db.VarChar(255)
+  floor     Int                                  @default(1)
+  isActive  Boolean                              @default(true) @map("is_active")
+  createdAt DateTime?                            @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime?                            @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  createdBy String?                              @db.Uuid @map("created_by")
+  updatedBy String?                              @db.Uuid @map("updated_by")
 
   sectionSchedules SectionSchedule[]
 
@@ -229,10 +252,19 @@ model Room {
 }
 
 // 8. allowed_network
+//    ipAddress stores either a CIDR notation (e.g. "172.16.0.0/12") or a single IP.
+//    Validated by ipaddr.js in NetworkService.isIpAllowed().
+//    isActive allows disabling a network without deleting it (cache only serves isActive=true).
 model AllowedNetwork {
-  networkId   String @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("network_id")
-  networkName String @db.VarChar(255) @map("network_name")
-  ipAddress   String @unique @db.VarChar(255) @map("ip_address")
+  networkId   String    @id @default(dbgenerated("uuidv7()")) @db.Uuid @map("network_id")
+  networkName String    @db.VarChar(255) @map("network_name")
+  ipAddress   String    @unique @db.VarChar(255) @map("ip_address")
+  description String?   @db.Text
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime? @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt   DateTime? @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  createdBy   String?   @db.Uuid @map("created_by")
+  updatedBy   String?   @db.Uuid @map("updated_by")
 
   @@map("allowed_network")
 }

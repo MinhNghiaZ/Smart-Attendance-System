@@ -28,10 +28,12 @@ export type AggregateRoom = {
 
 export type RoomAvgAggregateOutputType = {
   radius: number | null
+  floor: number | null
 }
 
 export type RoomSumAggregateOutputType = {
   radius: number | null
+  floor: number | null
 }
 
 export type RoomMinAggregateOutputType = {
@@ -39,6 +41,12 @@ export type RoomMinAggregateOutputType = {
   radius: number | null
   room: string | null
   building: string | null
+  floor: number | null
+  isActive: boolean | null
+  createdAt: Date | null
+  updatedAt: Date | null
+  createdBy: string | null
+  updatedBy: string | null
 }
 
 export type RoomMaxAggregateOutputType = {
@@ -46,6 +54,12 @@ export type RoomMaxAggregateOutputType = {
   radius: number | null
   room: string | null
   building: string | null
+  floor: number | null
+  isActive: boolean | null
+  createdAt: Date | null
+  updatedAt: Date | null
+  createdBy: string | null
+  updatedBy: string | null
 }
 
 export type RoomCountAggregateOutputType = {
@@ -53,16 +67,24 @@ export type RoomCountAggregateOutputType = {
   radius: number
   room: number
   building: number
+  floor: number
+  isActive: number
+  createdAt: number
+  updatedAt: number
+  createdBy: number
+  updatedBy: number
   _all: number
 }
 
 
 export type RoomAvgAggregateInputType = {
   radius?: true
+  floor?: true
 }
 
 export type RoomSumAggregateInputType = {
   radius?: true
+  floor?: true
 }
 
 export type RoomMinAggregateInputType = {
@@ -70,6 +92,12 @@ export type RoomMinAggregateInputType = {
   radius?: true
   room?: true
   building?: true
+  floor?: true
+  isActive?: true
+  createdAt?: true
+  updatedAt?: true
+  createdBy?: true
+  updatedBy?: true
 }
 
 export type RoomMaxAggregateInputType = {
@@ -77,6 +105,12 @@ export type RoomMaxAggregateInputType = {
   radius?: true
   room?: true
   building?: true
+  floor?: true
+  isActive?: true
+  createdAt?: true
+  updatedAt?: true
+  createdBy?: true
+  updatedBy?: true
 }
 
 export type RoomCountAggregateInputType = {
@@ -84,6 +118,12 @@ export type RoomCountAggregateInputType = {
   radius?: true
   room?: true
   building?: true
+  floor?: true
+  isActive?: true
+  createdAt?: true
+  updatedAt?: true
+  createdBy?: true
+  updatedBy?: true
   _all?: true
 }
 
@@ -178,6 +218,12 @@ export type RoomGroupByOutputType = {
   radius: number
   room: string
   building: string
+  floor: number
+  isActive: boolean
+  createdAt: Date | null
+  updatedAt: Date | null
+  createdBy: string | null
+  updatedBy: string | null
   _count: RoomCountAggregateOutputType | null
   _avg: RoomAvgAggregateOutputType | null
   _sum: RoomSumAggregateOutputType | null
@@ -208,6 +254,12 @@ export type RoomWhereInput = {
   radius?: Prisma.IntFilter<"Room"> | number
   room?: Prisma.StringFilter<"Room"> | string
   building?: Prisma.StringFilter<"Room"> | string
+  floor?: Prisma.IntFilter<"Room"> | number
+  isActive?: Prisma.BoolFilter<"Room"> | boolean
+  createdAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
+  updatedAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
+  createdBy?: Prisma.UuidNullableFilter<"Room"> | string | null
+  updatedBy?: Prisma.UuidNullableFilter<"Room"> | string | null
   sectionSchedules?: Prisma.SectionScheduleListRelationFilter
 }
 
@@ -216,25 +268,43 @@ export type RoomOrderByWithRelationInput = {
   radius?: Prisma.SortOrder
   room?: Prisma.SortOrder
   building?: Prisma.SortOrder
+  floor?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  updatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  createdBy?: Prisma.SortOrderInput | Prisma.SortOrder
+  updatedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   sectionSchedules?: Prisma.SectionScheduleOrderByRelationAggregateInput
 }
 
 export type RoomWhereUniqueInput = Prisma.AtLeast<{
   roomId?: string
+  room?: string
   AND?: Prisma.RoomWhereInput | Prisma.RoomWhereInput[]
   OR?: Prisma.RoomWhereInput[]
   NOT?: Prisma.RoomWhereInput | Prisma.RoomWhereInput[]
   radius?: Prisma.IntFilter<"Room"> | number
-  room?: Prisma.StringFilter<"Room"> | string
   building?: Prisma.StringFilter<"Room"> | string
+  floor?: Prisma.IntFilter<"Room"> | number
+  isActive?: Prisma.BoolFilter<"Room"> | boolean
+  createdAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
+  updatedAt?: Prisma.DateTimeNullableFilter<"Room"> | Date | string | null
+  createdBy?: Prisma.UuidNullableFilter<"Room"> | string | null
+  updatedBy?: Prisma.UuidNullableFilter<"Room"> | string | null
   sectionSchedules?: Prisma.SectionScheduleListRelationFilter
-}, "roomId">
+}, "roomId" | "room">
 
 export type RoomOrderByWithAggregationInput = {
   roomId?: Prisma.SortOrder
   radius?: Prisma.SortOrder
   room?: Prisma.SortOrder
   building?: Prisma.SortOrder
+  floor?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  updatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  createdBy?: Prisma.SortOrderInput | Prisma.SortOrder
+  updatedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.RoomCountOrderByAggregateInput
   _avg?: Prisma.RoomAvgOrderByAggregateInput
   _max?: Prisma.RoomMaxOrderByAggregateInput
@@ -250,6 +320,12 @@ export type RoomScalarWhereWithAggregatesInput = {
   radius?: Prisma.IntWithAggregatesFilter<"Room"> | number
   room?: Prisma.StringWithAggregatesFilter<"Room"> | string
   building?: Prisma.StringWithAggregatesFilter<"Room"> | string
+  floor?: Prisma.IntWithAggregatesFilter<"Room"> | number
+  isActive?: Prisma.BoolWithAggregatesFilter<"Room"> | boolean
+  createdAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Room"> | Date | string | null
+  updatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Room"> | Date | string | null
+  createdBy?: Prisma.UuidNullableWithAggregatesFilter<"Room"> | string | null
+  updatedBy?: Prisma.UuidNullableWithAggregatesFilter<"Room"> | string | null
 }
 
 export type RoomUpdateInput = {
@@ -257,6 +333,12 @@ export type RoomUpdateInput = {
   radius?: Prisma.IntFieldUpdateOperationsInput | number
   room?: Prisma.StringFieldUpdateOperationsInput | string
   building?: Prisma.StringFieldUpdateOperationsInput | string
+  floor?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sectionSchedules?: Prisma.SectionScheduleUpdateManyWithoutRoomNestedInput
 }
 
@@ -265,6 +347,12 @@ export type RoomUncheckedUpdateInput = {
   radius?: Prisma.IntFieldUpdateOperationsInput | number
   room?: Prisma.StringFieldUpdateOperationsInput | string
   building?: Prisma.StringFieldUpdateOperationsInput | string
+  floor?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sectionSchedules?: Prisma.SectionScheduleUncheckedUpdateManyWithoutRoomNestedInput
 }
 
@@ -273,6 +361,12 @@ export type RoomUpdateManyMutationInput = {
   radius?: Prisma.IntFieldUpdateOperationsInput | number
   room?: Prisma.StringFieldUpdateOperationsInput | string
   building?: Prisma.StringFieldUpdateOperationsInput | string
+  floor?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type RoomUncheckedUpdateManyInput = {
@@ -280,6 +374,12 @@ export type RoomUncheckedUpdateManyInput = {
   radius?: Prisma.IntFieldUpdateOperationsInput | number
   room?: Prisma.StringFieldUpdateOperationsInput | string
   building?: Prisma.StringFieldUpdateOperationsInput | string
+  floor?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type RoomCountOrderByAggregateInput = {
@@ -287,10 +387,17 @@ export type RoomCountOrderByAggregateInput = {
   radius?: Prisma.SortOrder
   room?: Prisma.SortOrder
   building?: Prisma.SortOrder
+  floor?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
+  createdBy?: Prisma.SortOrder
+  updatedBy?: Prisma.SortOrder
 }
 
 export type RoomAvgOrderByAggregateInput = {
   radius?: Prisma.SortOrder
+  floor?: Prisma.SortOrder
 }
 
 export type RoomMaxOrderByAggregateInput = {
@@ -298,6 +405,12 @@ export type RoomMaxOrderByAggregateInput = {
   radius?: Prisma.SortOrder
   room?: Prisma.SortOrder
   building?: Prisma.SortOrder
+  floor?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
+  createdBy?: Prisma.SortOrder
+  updatedBy?: Prisma.SortOrder
 }
 
 export type RoomMinOrderByAggregateInput = {
@@ -305,10 +418,17 @@ export type RoomMinOrderByAggregateInput = {
   radius?: Prisma.SortOrder
   room?: Prisma.SortOrder
   building?: Prisma.SortOrder
+  floor?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
+  createdBy?: Prisma.SortOrder
+  updatedBy?: Prisma.SortOrder
 }
 
 export type RoomSumOrderByAggregateInput = {
   radius?: Prisma.SortOrder
+  floor?: Prisma.SortOrder
 }
 
 export type RoomScalarRelationFilter = {
@@ -335,6 +455,12 @@ export type RoomUpdateWithoutSectionSchedulesInput = {
   radius?: Prisma.IntFieldUpdateOperationsInput | number
   room?: Prisma.StringFieldUpdateOperationsInput | string
   building?: Prisma.StringFieldUpdateOperationsInput | string
+  floor?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type RoomUncheckedUpdateWithoutSectionSchedulesInput = {
@@ -342,6 +468,12 @@ export type RoomUncheckedUpdateWithoutSectionSchedulesInput = {
   radius?: Prisma.IntFieldUpdateOperationsInput | number
   room?: Prisma.StringFieldUpdateOperationsInput | string
   building?: Prisma.StringFieldUpdateOperationsInput | string
+  floor?: Prisma.IntFieldUpdateOperationsInput | number
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -380,6 +512,12 @@ export type RoomSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   radius?: boolean
   room?: boolean
   building?: boolean
+  floor?: boolean
+  isActive?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  createdBy?: boolean
+  updatedBy?: boolean
   sectionSchedules?: boolean | Prisma.Room$sectionSchedulesArgs<ExtArgs>
   _count?: boolean | Prisma.RoomCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["room"]>
@@ -390,6 +528,12 @@ export type RoomSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   radius?: boolean
   room?: boolean
   building?: boolean
+  floor?: boolean
+  isActive?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  createdBy?: boolean
+  updatedBy?: boolean
 }, ExtArgs["result"]["room"]>
 
 export type RoomSelectScalar = {
@@ -397,9 +541,15 @@ export type RoomSelectScalar = {
   radius?: boolean
   room?: boolean
   building?: boolean
+  floor?: boolean
+  isActive?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  createdBy?: boolean
+  updatedBy?: boolean
 }
 
-export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"roomId" | "radius" | "room" | "building", ExtArgs["result"]["room"]>
+export type RoomOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"roomId" | "radius" | "room" | "building" | "floor" | "isActive" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy", ExtArgs["result"]["room"]>
 export type RoomInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sectionSchedules?: boolean | Prisma.Room$sectionSchedulesArgs<ExtArgs>
   _count?: boolean | Prisma.RoomCountOutputTypeDefaultArgs<ExtArgs>
@@ -416,6 +566,12 @@ export type $RoomPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     radius: number
     room: string
     building: string
+    floor: number
+    isActive: boolean
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+    updatedBy: string | null
   }, ExtArgs["result"]["room"]>
   composites: {}
 }
@@ -773,6 +929,12 @@ export interface RoomFieldRefs {
   readonly radius: Prisma.FieldRef<"Room", 'Int'>
   readonly room: Prisma.FieldRef<"Room", 'String'>
   readonly building: Prisma.FieldRef<"Room", 'String'>
+  readonly floor: Prisma.FieldRef<"Room", 'Int'>
+  readonly isActive: Prisma.FieldRef<"Room", 'Boolean'>
+  readonly createdAt: Prisma.FieldRef<"Room", 'DateTime'>
+  readonly updatedAt: Prisma.FieldRef<"Room", 'DateTime'>
+  readonly createdBy: Prisma.FieldRef<"Room", 'String'>
+  readonly updatedBy: Prisma.FieldRef<"Room", 'String'>
 }
     
 

@@ -28,18 +28,36 @@ export type AllowedNetworkMinAggregateOutputType = {
   networkId: string | null
   networkName: string | null
   ipAddress: string | null
+  description: string | null
+  isActive: boolean | null
+  createdAt: Date | null
+  updatedAt: Date | null
+  createdBy: string | null
+  updatedBy: string | null
 }
 
 export type AllowedNetworkMaxAggregateOutputType = {
   networkId: string | null
   networkName: string | null
   ipAddress: string | null
+  description: string | null
+  isActive: boolean | null
+  createdAt: Date | null
+  updatedAt: Date | null
+  createdBy: string | null
+  updatedBy: string | null
 }
 
 export type AllowedNetworkCountAggregateOutputType = {
   networkId: number
   networkName: number
   ipAddress: number
+  description: number
+  isActive: number
+  createdAt: number
+  updatedAt: number
+  createdBy: number
+  updatedBy: number
   _all: number
 }
 
@@ -48,18 +66,36 @@ export type AllowedNetworkMinAggregateInputType = {
   networkId?: true
   networkName?: true
   ipAddress?: true
+  description?: true
+  isActive?: true
+  createdAt?: true
+  updatedAt?: true
+  createdBy?: true
+  updatedBy?: true
 }
 
 export type AllowedNetworkMaxAggregateInputType = {
   networkId?: true
   networkName?: true
   ipAddress?: true
+  description?: true
+  isActive?: true
+  createdAt?: true
+  updatedAt?: true
+  createdBy?: true
+  updatedBy?: true
 }
 
 export type AllowedNetworkCountAggregateInputType = {
   networkId?: true
   networkName?: true
   ipAddress?: true
+  description?: true
+  isActive?: true
+  createdAt?: true
+  updatedAt?: true
+  createdBy?: true
+  updatedBy?: true
   _all?: true
 }
 
@@ -139,6 +175,12 @@ export type AllowedNetworkGroupByOutputType = {
   networkId: string
   networkName: string
   ipAddress: string
+  description: string | null
+  isActive: boolean
+  createdAt: Date | null
+  updatedAt: Date | null
+  createdBy: string | null
+  updatedBy: string | null
   _count: AllowedNetworkCountAggregateOutputType | null
   _min: AllowedNetworkMinAggregateOutputType | null
   _max: AllowedNetworkMaxAggregateOutputType | null
@@ -166,12 +208,24 @@ export type AllowedNetworkWhereInput = {
   networkId?: Prisma.UuidFilter<"AllowedNetwork"> | string
   networkName?: Prisma.StringFilter<"AllowedNetwork"> | string
   ipAddress?: Prisma.StringFilter<"AllowedNetwork"> | string
+  description?: Prisma.StringNullableFilter<"AllowedNetwork"> | string | null
+  isActive?: Prisma.BoolFilter<"AllowedNetwork"> | boolean
+  createdAt?: Prisma.DateTimeNullableFilter<"AllowedNetwork"> | Date | string | null
+  updatedAt?: Prisma.DateTimeNullableFilter<"AllowedNetwork"> | Date | string | null
+  createdBy?: Prisma.UuidNullableFilter<"AllowedNetwork"> | string | null
+  updatedBy?: Prisma.UuidNullableFilter<"AllowedNetwork"> | string | null
 }
 
 export type AllowedNetworkOrderByWithRelationInput = {
   networkId?: Prisma.SortOrder
   networkName?: Prisma.SortOrder
   ipAddress?: Prisma.SortOrder
+  description?: Prisma.SortOrderInput | Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  updatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  createdBy?: Prisma.SortOrderInput | Prisma.SortOrder
+  updatedBy?: Prisma.SortOrderInput | Prisma.SortOrder
 }
 
 export type AllowedNetworkWhereUniqueInput = Prisma.AtLeast<{
@@ -181,12 +235,24 @@ export type AllowedNetworkWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.AllowedNetworkWhereInput[]
   NOT?: Prisma.AllowedNetworkWhereInput | Prisma.AllowedNetworkWhereInput[]
   networkName?: Prisma.StringFilter<"AllowedNetwork"> | string
+  description?: Prisma.StringNullableFilter<"AllowedNetwork"> | string | null
+  isActive?: Prisma.BoolFilter<"AllowedNetwork"> | boolean
+  createdAt?: Prisma.DateTimeNullableFilter<"AllowedNetwork"> | Date | string | null
+  updatedAt?: Prisma.DateTimeNullableFilter<"AllowedNetwork"> | Date | string | null
+  createdBy?: Prisma.UuidNullableFilter<"AllowedNetwork"> | string | null
+  updatedBy?: Prisma.UuidNullableFilter<"AllowedNetwork"> | string | null
 }, "networkId" | "ipAddress">
 
 export type AllowedNetworkOrderByWithAggregationInput = {
   networkId?: Prisma.SortOrder
   networkName?: Prisma.SortOrder
   ipAddress?: Prisma.SortOrder
+  description?: Prisma.SortOrderInput | Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  updatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  createdBy?: Prisma.SortOrderInput | Prisma.SortOrder
+  updatedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.AllowedNetworkCountOrderByAggregateInput
   _max?: Prisma.AllowedNetworkMaxOrderByAggregateInput
   _min?: Prisma.AllowedNetworkMinOrderByAggregateInput
@@ -199,66 +265,132 @@ export type AllowedNetworkScalarWhereWithAggregatesInput = {
   networkId?: Prisma.UuidWithAggregatesFilter<"AllowedNetwork"> | string
   networkName?: Prisma.StringWithAggregatesFilter<"AllowedNetwork"> | string
   ipAddress?: Prisma.StringWithAggregatesFilter<"AllowedNetwork"> | string
+  description?: Prisma.StringNullableWithAggregatesFilter<"AllowedNetwork"> | string | null
+  isActive?: Prisma.BoolWithAggregatesFilter<"AllowedNetwork"> | boolean
+  createdAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AllowedNetwork"> | Date | string | null
+  updatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"AllowedNetwork"> | Date | string | null
+  createdBy?: Prisma.UuidNullableWithAggregatesFilter<"AllowedNetwork"> | string | null
+  updatedBy?: Prisma.UuidNullableWithAggregatesFilter<"AllowedNetwork"> | string | null
 }
 
 export type AllowedNetworkCreateInput = {
   networkId?: string
   networkName: string
   ipAddress: string
+  description?: string | null
+  isActive?: boolean
+  createdAt?: Date | string | null
+  updatedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
 }
 
 export type AllowedNetworkUncheckedCreateInput = {
   networkId?: string
   networkName: string
   ipAddress: string
+  description?: string | null
+  isActive?: boolean
+  createdAt?: Date | string | null
+  updatedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
 }
 
 export type AllowedNetworkUpdateInput = {
   networkId?: Prisma.StringFieldUpdateOperationsInput | string
   networkName?: Prisma.StringFieldUpdateOperationsInput | string
   ipAddress?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type AllowedNetworkUncheckedUpdateInput = {
   networkId?: Prisma.StringFieldUpdateOperationsInput | string
   networkName?: Prisma.StringFieldUpdateOperationsInput | string
   ipAddress?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type AllowedNetworkCreateManyInput = {
   networkId?: string
   networkName: string
   ipAddress: string
+  description?: string | null
+  isActive?: boolean
+  createdAt?: Date | string | null
+  updatedAt?: Date | string | null
+  createdBy?: string | null
+  updatedBy?: string | null
 }
 
 export type AllowedNetworkUpdateManyMutationInput = {
   networkId?: Prisma.StringFieldUpdateOperationsInput | string
   networkName?: Prisma.StringFieldUpdateOperationsInput | string
   ipAddress?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type AllowedNetworkUncheckedUpdateManyInput = {
   networkId?: Prisma.StringFieldUpdateOperationsInput | string
   networkName?: Prisma.StringFieldUpdateOperationsInput | string
   ipAddress?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type AllowedNetworkCountOrderByAggregateInput = {
   networkId?: Prisma.SortOrder
   networkName?: Prisma.SortOrder
   ipAddress?: Prisma.SortOrder
+  description?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
+  createdBy?: Prisma.SortOrder
+  updatedBy?: Prisma.SortOrder
 }
 
 export type AllowedNetworkMaxOrderByAggregateInput = {
   networkId?: Prisma.SortOrder
   networkName?: Prisma.SortOrder
   ipAddress?: Prisma.SortOrder
+  description?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
+  createdBy?: Prisma.SortOrder
+  updatedBy?: Prisma.SortOrder
 }
 
 export type AllowedNetworkMinOrderByAggregateInput = {
   networkId?: Prisma.SortOrder
   networkName?: Prisma.SortOrder
   ipAddress?: Prisma.SortOrder
+  description?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  createdAt?: Prisma.SortOrder
+  updatedAt?: Prisma.SortOrder
+  createdBy?: Prisma.SortOrder
+  updatedBy?: Prisma.SortOrder
 }
 
 
@@ -267,27 +399,51 @@ export type AllowedNetworkSelect<ExtArgs extends runtime.Types.Extensions.Intern
   networkId?: boolean
   networkName?: boolean
   ipAddress?: boolean
+  description?: boolean
+  isActive?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  createdBy?: boolean
+  updatedBy?: boolean
 }, ExtArgs["result"]["allowedNetwork"]>
 
 export type AllowedNetworkSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   networkId?: boolean
   networkName?: boolean
   ipAddress?: boolean
+  description?: boolean
+  isActive?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  createdBy?: boolean
+  updatedBy?: boolean
 }, ExtArgs["result"]["allowedNetwork"]>
 
 export type AllowedNetworkSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   networkId?: boolean
   networkName?: boolean
   ipAddress?: boolean
+  description?: boolean
+  isActive?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  createdBy?: boolean
+  updatedBy?: boolean
 }, ExtArgs["result"]["allowedNetwork"]>
 
 export type AllowedNetworkSelectScalar = {
   networkId?: boolean
   networkName?: boolean
   ipAddress?: boolean
+  description?: boolean
+  isActive?: boolean
+  createdAt?: boolean
+  updatedAt?: boolean
+  createdBy?: boolean
+  updatedBy?: boolean
 }
 
-export type AllowedNetworkOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"networkId" | "networkName" | "ipAddress", ExtArgs["result"]["allowedNetwork"]>
+export type AllowedNetworkOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"networkId" | "networkName" | "ipAddress" | "description" | "isActive" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy", ExtArgs["result"]["allowedNetwork"]>
 
 export type $AllowedNetworkPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "AllowedNetwork"
@@ -296,6 +452,12 @@ export type $AllowedNetworkPayload<ExtArgs extends runtime.Types.Extensions.Inte
     networkId: string
     networkName: string
     ipAddress: string
+    description: string | null
+    isActive: boolean
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+    updatedBy: string | null
   }, ExtArgs["result"]["allowedNetwork"]>
   composites: {}
 }
@@ -722,6 +884,12 @@ export interface AllowedNetworkFieldRefs {
   readonly networkId: Prisma.FieldRef<"AllowedNetwork", 'String'>
   readonly networkName: Prisma.FieldRef<"AllowedNetwork", 'String'>
   readonly ipAddress: Prisma.FieldRef<"AllowedNetwork", 'String'>
+  readonly description: Prisma.FieldRef<"AllowedNetwork", 'String'>
+  readonly isActive: Prisma.FieldRef<"AllowedNetwork", 'Boolean'>
+  readonly createdAt: Prisma.FieldRef<"AllowedNetwork", 'DateTime'>
+  readonly updatedAt: Prisma.FieldRef<"AllowedNetwork", 'DateTime'>
+  readonly createdBy: Prisma.FieldRef<"AllowedNetwork", 'String'>
+  readonly updatedBy: Prisma.FieldRef<"AllowedNetwork", 'String'>
 }
     
 

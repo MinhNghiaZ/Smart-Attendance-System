@@ -19,6 +19,9 @@ import { GeofencingModule } from './geofencing/geofencing.module';
 import { RedisModule } from './redis/redis.module';
 import { NetworkModule } from './network/network.module';
 import { UsersModule } from './users/users.module';
+import { RoomsModule } from './rooms/rooms.module';
+import { SubjectsModule } from './subjects/subjects.module';
+import { SemestersModule } from './semesters/semesters.module';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
 import * as path from 'path';
 
@@ -68,6 +71,9 @@ import * as path from 'path';
     BiometricsModule,
     AuthModule,
     UsersModule,
+    RoomsModule,
+    SubjectsModule,
+    SemestersModule,
     I18nModule.forRoot({
       fallbackLanguage: 'vi',
       loaderOptions: {
