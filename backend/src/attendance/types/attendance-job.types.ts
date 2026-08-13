@@ -31,3 +31,34 @@ export interface AttendanceQueuedResponse {
   queue: string;
   status: 'queued';
 }
+
+// ── Job polling types ──────────────────────────────────────────────────────
+
+export interface JobStatusResponse {
+  jobId: string;
+  /** processing: worker chưa xong | present/absent: xong | failed: hệ thống lỗi */
+  status: 'processing' | 'present' | 'absent' | 'failed';
+  attendanceStatus?: 'pending' | 'present' | 'absent' | 'late' | 'excused';
+  failureReason?: string;
+  attendanceId?: string;
+}
+
+// ── Today sessions DTO ─────────────────────────────────────────────────────
+
+export interface TodaySessionDto {
+  sessionId: string;
+  subjectName: string;
+  subjectCode: string;
+  roomName: string;
+  /** HH:MM format */
+  startTime: string;
+  /** HH:MM format */
+  endTime: string;
+  attendanceStatus: 'pending' | 'present' | 'absent' | 'late' | 'excused';
+  checkedInAt: string | null;
+  validations: {
+    networkEnabled: boolean;
+    gpsEnabled: boolean;
+    faceEnabled: boolean;
+  };
+}

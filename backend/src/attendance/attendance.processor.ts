@@ -156,7 +156,7 @@ export class AttendanceProcessor extends WorkerHost {
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
           data: {
-            status: AttendanceStatus.absent,
+            status: AttendanceStatus.pending,
             note: `[AUTO] IP_NOT_ALLOWED: ${ipAddress}`,
           },
           select: { attendanceId: true, status: true },
@@ -181,7 +181,7 @@ export class AttendanceProcessor extends WorkerHost {
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
           data: {
-            status: AttendanceStatus.absent,
+            status: AttendanceStatus.pending,
             note: '[AUTO] GPS_MISSING: coordinates not provided',
           },
           select: { attendanceId: true, status: true },
@@ -210,7 +210,7 @@ export class AttendanceProcessor extends WorkerHost {
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
           data: {
-            status: AttendanceStatus.absent,
+            status: AttendanceStatus.pending,
             note: `[AUTO] ${geoResult.failureReason}: ${geoResult.distanceMetres.toFixed(1)}m from room (allowed: ${geoResult.allowedRadiusMetres}m)`,
           },
           select: { attendanceId: true, status: true },
@@ -237,7 +237,7 @@ export class AttendanceProcessor extends WorkerHost {
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
           data: {
-            status: AttendanceStatus.absent,
+            status: AttendanceStatus.pending,
             note: '[AUTO] FACE_IMAGE_MISSING: image not provided',
           },
           select: { attendanceId: true, status: true },
@@ -281,7 +281,7 @@ export class AttendanceProcessor extends WorkerHost {
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
           data: {
-            status: AttendanceStatus.absent,
+            status: AttendanceStatus.pending,
             note: `[AUTO] ${reason}`,
           },
           select: { attendanceId: true, status: true },
@@ -307,8 +307,8 @@ export class AttendanceProcessor extends WorkerHost {
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
           data: {
-            status: AttendanceStatus.absent,
-            note: `[AUTO] ${faceResult.failureReason}`,
+            status: AttendanceStatus.pending,
+            note: `[AUTO] ${faceResult.failureReason} (similarity: ${faceResult.similarity?.toFixed(4)})`,
           },
           select: { attendanceId: true, status: true },
         });

@@ -18,6 +18,7 @@ export class UserResponseDto {
   readonly isActive: boolean;
   readonly mustChangePassword: boolean;
   readonly createdAt: Date | null;
+  readonly hasFaceRegistered?: boolean;
   /**
    * Present ONLY when the server auto-generated the password.
    * Never echoed back when the caller supplied a password.

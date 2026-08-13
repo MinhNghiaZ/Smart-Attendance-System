@@ -1,5 +1,6 @@
 "use client";
 import { PiWarningCircle, PiTrash, PiShieldSlash, PiX } from 'react-icons/pi';
+import { useState } from 'react';
 import clsx from 'clsx';
 import { useTranslations } from 'next-intl';
 
@@ -21,8 +22,18 @@ export default function ConfirmModal({
   onConfirm, onCancel, confirmText, cancelText
 }: Props) {
   const tCommon = useTranslations('Common');
+  const [isPending, setIsPending] = useState(false);
 
   if (!isOpen) return null;
+
+  const handleConfirmClick = async () => {
+    setIsPending(true);
+    try {
+      await onConfirm();
+    } finally {
+      setIsPending(false);
+    }
+  };
 
   const Icon = type === 'delete' ? PiTrash : type === 'lock' ? PiShieldSlash : PiWarningCircle;
   const colorClass = type === 'delete' || type === 'lock' ? 'text-red-500' : 'text-amber-500';
@@ -33,9 +44,9 @@ export default function ConfirmModal({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] animate-fade-in" onClick={onCancel} />
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[110] animate-fade-in" onClick={onCancel} />
       
-      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 pointer-events-none">
+      <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 pointer-events-none">
         <div className="bg-surface-card w-full max-w-[400px] rounded-3xl shadow-2xl border border-surface-border pointer-events-auto animate-zoom-in overflow-hidden">
           <div className="p-6">
             <div className="flex gap-4">
@@ -57,10 +68,11 @@ export default function ConfirmModal({
               {cancelText || tCommon("cancel")}
             </button>
             <button 
-              onClick={() => { onConfirm(); onCancel(); }}
-              className={clsx("px-5 py-2 rounded-xl text-sm font-semibold trans-all hover:-translate-y-0.5 active:translate-y-0", btnClass)}
+              onClick={handleConfirmClick}
+              disabled={isPending}
+              className={clsx("px-5 py-2 rounded-xl text-sm font-semibold trans-all hover:-translate-y-0.5 active:translate-y-0", btnClass, isPending && "opacity-50 cursor-not-allowed")}
             >
-              {confirmText || tCommon("confirm")}
+              {isPending ? tCommon("loading", { defaultValue: "Loading..." }) : (confirmText || tCommon("confirm"))}
             </button>
           </div>
         </div>

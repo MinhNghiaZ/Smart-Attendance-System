@@ -1,6 +1,7 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Queue } from 'bullmq';
+import { PrismaService } from '../database/prisma.service';
 import {
   ATTENDANCE_QUEUE_NAME,
   ATTENDANCE_QUEUE_RETRY_ATTEMPTS,
@@ -12,16 +13,21 @@ import type {
   AttendanceQueuedResponse,
   AttendanceSubmissionJobData,
   AttendanceSubmissionJobResult,
+  JobStatusResponse,
+  TodaySessionDto,
 } from './types/attendance-job.types';
 
 @Injectable()
 export class AttendanceService {
+  private readonly logger = new Logger(AttendanceService.name);
+
   constructor(
     @InjectQueue(ATTENDANCE_QUEUE_NAME)
     private readonly attendanceQueue: Queue<
       AttendanceSubmissionJobData,
       AttendanceSubmissionJobResult
     >,
+    private readonly prisma: PrismaService,
   ) {}
 
   async enqueueCheckIn(
@@ -29,7 +35,7 @@ export class AttendanceService {
     dto: SubmitAttendanceDto,
     ipAddress: string,
   ): Promise<AttendanceQueuedResponse> {
-    const jobId = `${studentId}:${dto.sessionId}`;
+    const jobId = `${studentId}-${dto.sessionId}`;
 
     const job = await this.attendanceQueue.add(
       ATTENDANCE_SUBMIT_JOB_NAME,
@@ -66,5 +72,131 @@ export class AttendanceService {
       queue: ATTENDANCE_QUEUE_NAME,
       status: 'queued',
     };
+  }
+
+  /**
+   * Lấy trạng thái xử lý của 1 job điểm danh từ BullMQ.
+   * Frontend dùng để polling sau khi submit check-in.
+   */
+  async getJobStatus(jobId: string): Promise<JobStatusResponse> {
+    const job = await this.attendanceQueue.getJob(jobId);
+
+    if (!job) {
+      throw new NotFoundException(`Job ${jobId} not found or already expired`);
+    }
+
+    const state = await job.getState();
+
+    if (state === 'waiting' || state === 'active' || state === 'delayed') {
+      return { jobId, status: 'processing' };
+    }
+
+    if (state === 'completed') {
+      const result = job.returnvalue as AttendanceSubmissionJobResult;
+      return {
+        jobId,
+        status: result.status === 'present' ? 'present' : 'absent',
+        attendanceStatus: result.status,
+        failureReason: result.failureReason,
+        attendanceId: result.attendanceId,
+      };
+    }
+
+    if (state === 'failed') {
+      return {
+        jobId,
+        status: 'failed',
+        failureReason: job.failedReason ?? 'UNKNOWN_ERROR',
+      };
+    }
+
+    return { jobId, status: 'processing' };
+  }
+
+  /**
+   * Lấy danh sách buổi học hôm nay của sinh viên kèm trạng thái điểm danh.
+   * Dùng cho student dashboard và TimeStatusCard.
+   */
+  async getTodaySessions(studentId: string): Promise<TodaySessionDto[]> {
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    const todayEnd   = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
+    // Tìm tất cả class sessions hôm nay mà student có enrolled
+    const sessions = await this.prisma.classSession.findMany({
+      where: {
+        sessionDate: { gte: todayStart, lte: todayEnd },
+        schedule: {
+          section: {
+            enrollments: { some: { studentId } },
+          },
+        },
+      },
+      select: {
+        sessionId: true,
+        sessionDate: true,
+        networkValidationEnabled: true,
+        gpsValidationEnabled: true,
+        faceValidationEnabled: true,
+        schedule: {
+          select: {
+            startTime: true,
+            endTime: true,
+            // Room model: field is "room" (display name), not "roomName"
+            room: { select: { room: true, building: true } },
+            section: {
+              select: {
+                // Subject model: field is "name" and "code", not "subjectName"/"subjectCode"
+                subject: {
+                  select: { name: true, code: true },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { schedule: { startTime: 'asc' } },
+    });
+
+    if (sessions.length === 0) return [];
+
+    // Lấy attendance của student cho các session hôm nay
+    const sessionIds = sessions.map((s) => s.sessionId);
+    const attendances = await this.prisma.attendance.findMany({
+      where: {
+        sessionId: { in: sessionIds },
+        enrollment: { studentId },
+      },
+      select: { sessionId: true, status: true, checkedInAt: true },
+    });
+    const attendanceMap = new Map(attendances.map((a) => [a.sessionId, a]));
+
+    return sessions.map((session) => {
+      const attendance = attendanceMap.get(session.sessionId);
+
+      // startTime/endTime lưu dạng DateTime (full ISO) — lấy phần HH:MM
+      const fmt = (dt: Date | null | undefined): string =>
+        dt ? dt.toISOString().slice(11, 16) : '--:--';
+
+      return {
+        sessionId: session.sessionId,
+        subjectName: session.schedule.section.subject.name,
+        subjectCode: session.schedule.section.subject.code,
+        // Room model has field "room" for display name and "building"
+        roomName: session.schedule.room
+          ? `${session.schedule.room.room} (${session.schedule.room.building})`
+          : 'N/A',
+        startTime: fmt(session.schedule.startTime),
+        endTime: fmt(session.schedule.endTime),
+        attendanceStatus: (attendance?.status ?? 'pending') as TodaySessionDto['attendanceStatus'],
+        checkedInAt: attendance?.checkedInAt?.toISOString() ?? null,
+        validations: {
+          // DB columns are Boolean? (nullable) — default true per schema
+          networkEnabled: session.networkValidationEnabled ?? true,
+          gpsEnabled: session.gpsValidationEnabled ?? true,
+          faceEnabled: session.faceValidationEnabled ?? true,
+        },
+      };
+    });
   }
 }

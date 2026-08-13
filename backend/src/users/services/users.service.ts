@@ -183,10 +183,23 @@ export class UsersService {
         skip,
         take: limit,
         orderBy: { [sortBy]: sortOrder },
-        include: { role: true },
+        include: { role: true, studentProfile: { select: { registeredAt: true } } },
       }),
       this.prisma.user.count({ where }),
     ]);
+
+    // Check face_embedding for students
+    const studentIds = users.filter(u => u.role.roleName === 'student').map(u => u.userId);
+    let faceStatusMap: Record<string, boolean> = {};
+    if (studentIds.length > 0) {
+      const placeholders = studentIds.map(id => `'${id}'::uuid`).join(',');
+      const faceStatuses = await this.prisma.$queryRawUnsafe<{ student_id: string, has_face: boolean }[]>(
+        `SELECT student_id, (face_embedding IS NOT NULL) AS has_face FROM student_profile WHERE student_id IN (${placeholders})`
+      );
+      if (Array.isArray(faceStatuses)) {
+        faceStatuses.forEach(r => faceStatusMap[r.student_id] = r.has_face);
+      }
+    }
 
     const data = users.map(
       (u) =>
@@ -200,6 +213,7 @@ export class UsersService {
           isActive: u.isActive,
           mustChangePassword: u.mustChangePassword,
           createdAt: u.createdAt ?? null,
+          hasFaceRegistered: u.role.roleName === 'student' ? (faceStatusMap[u.userId] ?? false) : false,
         }),
     );
 

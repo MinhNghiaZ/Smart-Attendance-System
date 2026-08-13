@@ -1,11 +1,17 @@
 export interface TodaySession {
-  session_id: string;
-  subject_name: string;
-  subject_code: string;
-  room_name: string;
-  start_time: string; // HH:mm
-  end_time: string;   // HH:mm
-  status: 'pending' | 'present' | 'late' | 'absent';
+  sessionId: string;
+  subjectName: string;
+  subjectCode: string;
+  roomName: string;
+  startTime: string; // HH:mm
+  endTime: string;   // HH:mm
+  attendanceStatus: 'pending' | 'present' | 'late' | 'absent' | 'excused';
+  checkedInAt: string | null;
+  validations: {
+    networkEnabled: boolean;
+    gpsEnabled: boolean;
+    faceEnabled: boolean;
+  };
 }
 
 export interface StudentUser {

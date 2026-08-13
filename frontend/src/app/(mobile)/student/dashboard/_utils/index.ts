@@ -9,45 +9,6 @@ export const MOCK_USER: StudentUser = {
   avatar_initial: 'J',
 };
 
-export const MOCK_TODAY_SESSIONS: TodaySession[] = [
-  {
-    session_id: '1',
-    subject_name: 'Web Programming',
-    subject_code: 'CS101',
-    room_name: 'A301',
-    start_time: '07:30',
-    end_time: '09:30',
-    status: 'pending',
-  },
-  {
-    session_id: '2',
-    subject_name: 'Database Systems',
-    subject_code: 'CS201',
-    room_name: 'B205',
-    start_time: '09:45',
-    end_time: '11:45',
-    status: 'pending',
-  },
-  {
-    session_id: '3',
-    subject_name: 'Artificial Intelligence',
-    subject_code: 'CS301',
-    room_name: 'C102',
-    start_time: '13:00',
-    end_time: '15:00',
-    status: 'pending',
-  },
-  {
-    session_id: '4',
-    subject_name: 'Test 1',
-    subject_code: 'TEST1',
-    room_name: 'Online',
-    start_time: '15:00',
-    end_time: '23:59',
-    status: 'pending',
-  },
-];
-
 // ── Helpers ────────────────────────────────────────────────
 const DAYS = {
   vi: [
@@ -89,7 +50,7 @@ export interface StatusConfig {
 }
 
 export function getStatusConfig(
-  status: TodaySession['status'],
+  status: TodaySession['attendanceStatus'],
 ): StatusConfig {
   switch (status) {
     case 'present':
@@ -112,6 +73,13 @@ export function getStatusConfig(
         color: '#ef4444',
         bgColor: '#fef2f2',
         icon: 'LuXCircle',
+      };
+    case 'excused':
+      return {
+        label: 'Có phép',
+        color: '#3b82f6',
+        bgColor: '#eff6ff',
+        icon: 'LuInfo',
       };
     case 'pending':
     default:

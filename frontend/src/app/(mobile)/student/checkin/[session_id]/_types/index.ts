@@ -1,33 +1,33 @@
-export type CheckinStep = 'face' | 'location' | 'success';
+// Luồng: face → submitting (polling) → result
+export type CheckinStep = 'face' | 'submitting' | 'result';
 
 export interface SessionInfo {
   session_id: string;
   subject_name: string;
+  subject_code?: string;
   room_name: string;
   start_time: string;
   end_time: string;
 }
 
-export interface FaceResult {
-  verified: boolean;
-  confidence: number;
-  message: string;
+/**
+ * Kết quả cuối cùng trả về từ server sau khi worker xử lý 3 lớp xác thực.
+ * Frontend nhận qua polling GET /attendance/jobs/:jobId/status
+ */
+export interface CheckinResult {
+  /** present = điểm danh thành công, absent = thất bại 1 trong 3 lớp, failed = lỗi hệ thống */
+  status: 'present' | 'absent' | 'failed';
+  failureReason?: string;
+  attendanceId?: string;
+  subjectName?: string;
+  checkedInAt?: string;
 }
 
-export interface LocationResult {
-  /** Server trả về kết quả xác thực (client KHÔNG tự kiểm tra) */
-  verified: boolean;
-  /** Tọa độ GPS raw từ browser */
+/**
+ * Dữ liệu GPS thu thập được từ browser (lưu tạm ở state, không gửi server riêng lẻ).
+ */
+export interface GpsData {
   latitude: number;
   longitude: number;
   accuracy: number;
-  /** Khoảng cách tới phòng học (server tính, trả về cho UI hiển thị) */
-  distance: number;
-  /** Thông báo từ server */
-  message: string;
-  
-  /** Thông tin check mạng (Campus Wi-Fi / IP Check) */
-  networkVerified?: boolean;
-  networkIp?: string;
-  networkMessage?: string;
 }

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { PiScanSmiley, PiBookOpen } from 'react-icons/pi';
 import { motion } from 'framer-motion';
-import { getDayLabel, formatDate, MOCK_TODAY_SESSIONS } from '../_utils';
+import { getDayLabel, formatDate } from '../_utils';
 import { useTranslations, useLocale } from 'next-intl';
 import type { TodaySession } from '../_types';
 import Link from 'next/link';
@@ -17,13 +17,13 @@ interface SessionStatus {
 function getSessionStatus(sessions: TodaySession[], now: Date): SessionStatus | null {
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
-  const pendingSessions = sessions.filter((s) => s.status === 'pending');
-  if (pendingSessions.length === 0) return null;
+  const actionRequiredSessions = sessions.filter((s) => s.attendanceStatus === 'pending' || s.attendanceStatus === 'absent');
+  if (actionRequiredSessions.length === 0) return null;
 
   // First: find a session currently in progress
-  const inProgress = pendingSessions.find((s) => {
-    const [sh, sm] = s.start_time.split(':').map(Number);
-    const [eh, em] = s.end_time.split(':').map(Number);
+  const inProgress = actionRequiredSessions.find((s) => {
+    const [sh, sm] = s.startTime.split(':').map(Number);
+    const [eh, em] = s.endTime.split(':').map(Number);
     return currentMinutes >= sh * 60 + sm && currentMinutes <= eh * 60 + em;
   });
 
@@ -31,10 +31,10 @@ function getSessionStatus(sessions: TodaySession[], now: Date): SessionStatus | 
     return { session: inProgress, type: 'in-progress', minutesUntil: 0 };
   }
 
-  // Fallback: next upcoming pending session
-  const upcoming = pendingSessions
+  // Fallback: next upcoming session that needs action
+  const upcoming = actionRequiredSessions
     .map((s) => {
-      const [sh, sm] = s.start_time.split(':').map(Number);
+      const [sh, sm] = s.startTime.split(':').map(Number);
       return { session: s, minutesUntil: sh * 60 + sm - currentMinutes };
     })
     .filter((s) => s.minutesUntil > 0)
@@ -47,7 +47,11 @@ function getSessionStatus(sessions: TodaySession[], now: Date): SessionStatus | 
   return null;
 }
 
-export default function TimeStatusCard() {
+interface TimeStatusCardProps {
+  sessions: TodaySession[];
+}
+
+export default function TimeStatusCard({ sessions }: TimeStatusCardProps) {
   const [now, setNow] = useState<Date>(new Date());
   const [mounted, setMounted] = useState(false);
   const language = useLocale();
@@ -70,8 +74,13 @@ export default function TimeStatusCard() {
   const minutes = String(now.getMinutes()).padStart(2, '0');
   const seconds = String(now.getSeconds()).padStart(2, '0');
 
-  const activeStatus = getSessionStatus(MOCK_TODAY_SESSIONS, now);
-  const isCheckedIn = false;
+  const activeStatus = getSessionStatus(sessions, now);
+  
+  // isCheckedIn will only show true if they have successfully checked in to at least one class today
+  // AND there is no current active class waiting for them to check in right now.
+  const hasSuccessfulCheckin = sessions.some(s => ['present', 'late', 'excused'].includes(s.attendanceStatus));
+  const needsCheckinNow = activeStatus?.type === 'in-progress';
+  const isCheckedIn = sessions.length > 0 && hasSuccessfulCheckin && !needsCheckinNow;
 
   return (
     <motion.div
@@ -119,11 +128,11 @@ export default function TimeStatusCard() {
                 {activeStatus ? (
                   activeStatus.type === 'in-progress' ? (
                     <span className="text-text-secondary">
-                      {tStudent("ongoing")}: <strong className="text-blue-500 font-bold">{activeStatus.session.subject_name}</strong>
+                      {tStudent("ongoing")}: <strong className="text-blue-500 font-bold">{activeStatus.session.subjectName}</strong>
                     </span>
                   ) : (
                     <span className="text-text-secondary">
-                      {tStudent("next")}: <strong className="text-text-primary font-bold">{activeStatus.session.subject_name}</strong> {tStudent("inTime")} <span className="text-blue-500 font-bold">{activeStatus.minutesUntil}{tStudent("minutesShort")}</span>
+                      {tStudent("next")}: <strong className="text-text-primary font-bold">{activeStatus.session.subjectName}</strong> {tStudent("inTime")} <span className="text-blue-500 font-bold">{activeStatus.minutesUntil}{tStudent("minutesShort")}</span>
                     </span>
                   )
                 ) : (
@@ -136,7 +145,7 @@ export default function TimeStatusCard() {
           {/* Right side: Check-in button for active session */}
           {activeStatus ? (
             <Link
-              href={`/student/checkin/${activeStatus.session.session_id}`}
+              href={`/student/checkin/${activeStatus.session.sessionId}`}
               className="group flex flex-col items-center gap-1.5 shrink-0 ml-3"
             >
               <motion.div
@@ -165,3 +174,4 @@ export default function TimeStatusCard() {
     </motion.div>
   );
 }
+

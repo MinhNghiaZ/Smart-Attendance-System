@@ -1,8 +1,10 @@
 import {
-  Body,
   Controller,
+  Get,
+  Body,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
   Req,
 } from '@nestjs/common';
@@ -26,5 +28,29 @@ export class AttendanceController {
       req.ip ??
       '0.0.0.0';
     return this.attendanceService.enqueueCheckIn(studentId, dto, ipAddress);
+  }
+
+  /**
+   * Polling endpoint — frontend gọi mỗi 1.5s sau khi submit check-in
+   * để nhận kết quả xử lý từ BullMQ worker.
+   *
+   * GET /attendance/jobs/:jobId/status
+   */
+  @Roles('student')
+  @Get('jobs/:jobId/status')
+  async getJobStatus(@Param('jobId') jobId: string) {
+    return this.attendanceService.getJobStatus(jobId);
+  }
+
+  /**
+   * Dashboard student — lấy lịch học hôm nay kèm trạng thái điểm danh.
+   *
+   * GET /attendance/sessions/today
+   */
+  @Roles('student')
+  @Get('sessions/today')
+  async getTodaySessions(@Req() req: Request) {
+    const studentId = req.user!.sub;
+    return this.attendanceService.getTodaySessions(studentId);
   }
 }

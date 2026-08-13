@@ -48,11 +48,11 @@ export default function TodaySchedule({ sessions }: TodayScheduleProps) {
         animate="show"
       >
         {sessions.map((session) => {
-          const config = getStatusConfig(session.status);
+          const config = getStatusConfig(session.attendanceStatus);
 
           return (
             <motion.div
-              key={session.session_id}
+              key={session.sessionId}
               variants={cardVariants}
               className="rounded-2xl bg-surface-card border border-surface-border p-4 shadow-sm transition-all duration-200 hover:shadow-md"
             >
@@ -60,7 +60,7 @@ export default function TodaySchedule({ sessions }: TodayScheduleProps) {
               <div className="flex items-center gap-2 mb-1.5">
                 <PiBookOpen className="h-4 w-4 text-blue-500 shrink-0" />
                 <h4 className="text-[14px] font-bold text-text-primary truncate">
-                  {session.subject_name}
+                  {session.subjectName}
                 </h4>
               </div>
 
@@ -68,11 +68,11 @@ export default function TodaySchedule({ sessions }: TodayScheduleProps) {
               <div className="flex items-center gap-4 text-[12px] text-text-muted">
                 <span className="flex items-center gap-1">
                   <PiClock className="h-3.5 w-3.5" />
-                  {session.start_time} – {session.end_time}
+                  {session.startTime} – {session.endTime}
                 </span>
                 <span className="flex items-center gap-1">
                   <PiDoor className="h-3.5 w-3.5" />
-                  {session.room_name}
+                  {session.roomName}
                 </span>
               </div>
 
@@ -89,8 +89,9 @@ export default function TodaySchedule({ sessions }: TodayScheduleProps) {
                     className="inline-block h-1.5 w-1.5 rounded-full"
                     style={{ backgroundColor: config.color }}
                   />
-                  {t(`status_${session.status}` as any)}
+                  {t(`status_${session.attendanceStatus}` as any)}
                 </span>
+
               </div>
             </motion.div>
           );

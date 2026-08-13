@@ -10,7 +10,7 @@ const DotLottieReact = dynamic(
 
 import { PiCheckCircle, PiSpinner, PiLightbulb, PiWarning, PiWarningCircle, PiArrowCounterClockwise, PiBrain } from 'react-icons/pi';
 import { motion } from 'framer-motion';
-import type { FaceResult } from '../_types';
+// import type { FaceResult } from '../_types';
 import { parseCameraError, CameraErrorDetail } from '../../../_utils/cameraErrors';
 import CameraErrorState from './CameraErrorState';
 import { CameraPolyfill } from '../../../_utils/CameraPolyfill';
@@ -22,10 +22,9 @@ import toast from 'react-hot-toast';
 import { useTranslations, useLocale } from 'next-intl';
 
 interface FaceVerifyStepProps {
-  onVerify: () => void;
+  onVerify: (imageBase64: string) => void;
   onReset: () => void;
   isProcessing: boolean;
-  result: FaceResult | null;
 }
 
 // detectFacePresence() đã được thay thế bằng MediaPipe FaceDetector (useFaceDetection hook)
@@ -38,12 +37,11 @@ export default function FaceVerifyStep({
   onVerify,
   onReset,
   isProcessing,
-  result,
 }: FaceVerifyStepProps) {
   const t = useTranslations('Student');
   const language = useLocale();
-  const isVerified = result?.verified === true;
-  const isFailed = result !== null && result.verified === false;
+  const isVerified = false;
+  const isFailed = false;
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -270,39 +268,14 @@ export default function FaceVerifyStep({
     }
     
     if (imageSrc) {
-      try {
-        const response = await fetch('/api/upload-temp', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ imageBase64: imageSrc }),
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          if (data.error) {
-            toast.error(data.error.message || t('uploadError'));
-            restartDetection();
-            return;
-          }
-          
-          // Chuyển thẳng sang verify vì chỉ cần 1 ảnh
-          onVerify();
-        } else {
-          let errorMsg = t('uploadNetworkError');
-          try {
-            const data = await response.json();
-            if (data?.error?.message) errorMsg = data.error.message;
-          } catch {}
-          toast.error(errorMsg);
-          restartDetection();
-        }
-      } catch (error: any) {
-        console.error('Error uploading:', error);
-        toast.error(error.message || t('networkConnError'));
-        restartDetection();
+      // Dừng camera ngay lập tức để tiết kiệm tài nguyên và tắt đèn báo
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
       }
+      
+      // Truyền ảnh trực tiếp ra hook — hook sẽ gộp với GPS và gửi lên server
+      onVerify(imageSrc);
     } else {
       toast.error(t('cameraCaptureError'));
       restartDetection();
@@ -513,7 +486,7 @@ export default function FaceVerifyStep({
                 {t("faceVerifyFailed")}
               </h3>
               <p className="text-sm text-red-200 mb-7 max-w-[220px] leading-relaxed">
-                {result?.message || t("faceVerifyFailedDesc")}
+                {t("faceVerifyFailedDesc")}
               </p>
               <button
                 onClick={handleRetryVerification}

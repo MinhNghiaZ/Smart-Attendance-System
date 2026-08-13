@@ -4,11 +4,12 @@ import DashboardHeader from './_components/DashboardHeader';
 import TimeStatusCard from './_components/TimeStatusCard';
 import LocationGuide from './_components/LocationGuide';
 import TodaySchedule from './_components/TodaySchedule';
-import { MOCK_TODAY_SESSIONS } from './_utils';
 import { useCurrentUser } from '@/lib/api/hooks/auth';
+import { useTodaySessions } from './_hooks';
 
 export default function StudentDashboardPage() {
   const { data: user } = useCurrentUser();
+  const { data: sessions = [], isLoading } = useTodaySessions();
 
   // Chuyển đổi dữ liệu user từ API sang format của StudentUser component
   const studentUser = {
@@ -25,13 +26,13 @@ export default function StudentDashboardPage() {
       <DashboardHeader user={studentUser as any} />
 
       {/* Floating time & status card (overlaps header) */}
-      <TimeStatusCard />
+      <TimeStatusCard sessions={sessions} />
 
       {/* Location Guide (Replaced Quick Actions) */}
       <LocationGuide />
 
       {/* Today's schedule */}
-      <TodaySchedule sessions={MOCK_TODAY_SESSIONS} />
+      <TodaySchedule sessions={sessions} />
     </div>
   );
 }

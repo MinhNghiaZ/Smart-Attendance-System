@@ -234,7 +234,7 @@ function TabInfo({ user, editName, setEditName, onAction }: { user: User, editNa
         </button>
         {user.role === 'student' && (
           <button
-            onClick={() => onAction('delete-face', t('deleteFaceData'), t('deleteFaceDataConfirmMsg').replace('{name}', user.fullName))}
+            onClick={() => onAction('delete-face', t('deleteFaceData'), t('deleteFaceDataConfirmMsg', { name: user.fullName }))}
             className={clsx(
               "w-full flex items-center gap-3 px-4 py-3 border rounded-2xl trans-all group",
               user.hasFaceRegistered
@@ -380,7 +380,7 @@ export default function UserDetailPanel({
       {/* Overlay */}
       <div
         className={clsx(
-          "fixed inset-0 bg-black/50 backdrop-blur-sm z-40 trans-all",
+          "fixed inset-0 bg-black/50 backdrop-blur-sm z-[90] trans-all",
           isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none",
         )}
         onClick={handleClose}
@@ -389,7 +389,7 @@ export default function UserDetailPanel({
       {/* Centered Modal */}
       <div
         className={clsx(
-          "fixed inset-0 z-50 flex items-center justify-center p-4 trans-all",
+          "fixed inset-0 z-[100] flex items-center justify-center p-4 trans-all",
           isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none",
         )}
       >
