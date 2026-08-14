@@ -1,23 +1,45 @@
 import {
+  Body,
   Controller,
   Get,
-  Body,
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
+  Patch,
   Post,
+  Query,
   Req,
   Sse,
   MessageEvent,
   ForbiddenException,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Observable } from 'rxjs';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { AttendanceService } from './attendance.service';
 import { AttendanceRealtimeService } from './live/attendance-realtime.service';
 import { SubmitAttendanceDto } from './dto/submit-attendance.dto';
+import { SessionAttendanceQueryDto } from './dto/session-attendance-query.dto';
+import { SessionAttendanceDetailResponseDto } from './dto/session-attendance-response.dto';
+import {
+  BatchAttendanceOverrideDto,
+  SingleAttendanceOverrideDto,
+} from './dto/attendance-override.dto';
+import {
+  SessionControlsResponseDto,
+  UpdateSessionControlsDto,
+} from './dto/update-session-controls.dto';
 
+@ApiBearerAuth('bearer')
+@ApiTags('Attendance')
 @Controller('attendance')
 export class AttendanceController {
   constructor(
@@ -25,6 +47,8 @@ export class AttendanceController {
     private readonly realtime: AttendanceRealtimeService,
   ) {}
 
+  @ApiOperation({ summary: '[Student] Submit a face check-in' })
+  @ApiResponse({ status: 202, description: 'Check-in queued' })
   @Roles('student')
   @Post('check-in')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -56,6 +80,9 @@ export class AttendanceController {
    * Dashboard student — lấy lịch học hôm nay kèm trạng thái điểm danh.
    *
    * GET /attendance/sessions/today
+   *
+   * IMPORTANT: This literal route MUST be declared before GET sessions/:sessionId
+   * so NestJS can resolve 'today' as a literal before treating it as a UUID param.
    */
   @Roles('student')
   @Get('sessions/today')
@@ -95,6 +122,94 @@ export class AttendanceController {
     return this.realtime.jobEvents(jobId);
   }
 
+  // ── GET /attendance/sessions/:sessionId ───────────────────────────────────
+  // MUST be declared AFTER the literal GET sessions/today
+
+  @ApiOperation({
+    summary: '[Admin|Lecturer] Get full attendance roster for a session',
+    description:
+      'Returns session info, attendance summary, and per-student records with biometric telemetry. ' +
+      'Lecturer: must own the section.',
+  })
+  @ApiParam({ name: 'sessionId', description: 'Class session UUID', type: String })
+  @ApiResponse({ status: 200, description: 'Session attendance detail', type: SessionAttendanceDetailResponseDto })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Session not found' })
+  @Get('sessions/:sessionId')
+  @Roles('admin', 'lecturer')
+  async getSessionAttendance(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Query() query: SessionAttendanceQueryDto,
+    @Req() req: Request,
+  ): Promise<SessionAttendanceDetailResponseDto> {
+    return this.attendanceService.getSessionAttendance(
+      sessionId,
+      query,
+      req.user!.sub,
+      req.user!.role as 'admin' | 'lecturer',
+    );
+  }
+
+  // ── PATCH /attendance/sessions/:sessionId/records ─────────────────────────
+  // MUST be declared BEFORE PATCH :attendanceId
+
+  @ApiOperation({
+    summary: '[Admin|Lecturer] Batch manual override of attendance records for a session',
+    description:
+      'Atomically upserts attendance status for multiple students in a session. ' +
+      'A mandatory reason is required for each override (audit log). ' +
+      'Pending is not a valid override target status.',
+  })
+  @ApiParam({ name: 'sessionId', description: 'Class session UUID', type: String })
+  @ApiResponse({ status: 200, description: 'Batch override result' })
+  @ApiResponse({ status: 400, description: 'Invalid status or missing reason' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Session not found' })
+  @Patch('sessions/:sessionId/records')
+  @Roles('admin', 'lecturer')
+  async batchOverrideAttendance(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Body() dto: BatchAttendanceOverrideDto,
+    @Req() req: Request,
+  ): Promise<{ overridden: number; failed: string[] }> {
+    return this.attendanceService.batchOverrideAttendance(
+      sessionId,
+      dto,
+      req.user!.sub,
+      req.user!.role as 'admin' | 'lecturer',
+    );
+  }
+
+  // ── PATCH /attendance/sessions/:sessionId/controls ────────────────────────
+  // MUST be declared BEFORE PATCH :attendanceId
+
+  @ApiOperation({
+    summary: '[Admin|Lecturer] Toggle session security validation controls',
+    description:
+      'Updates face, GPS, and/or network validation flags on a class session. ' +
+      'Changes only affect future BullMQ check-in submissions. ' +
+      'At least one flag must be provided.',
+  })
+  @ApiParam({ name: 'sessionId', description: 'Class session UUID', type: String })
+  @ApiResponse({ status: 200, description: 'Updated session controls', type: SessionControlsResponseDto })
+  @ApiResponse({ status: 400, description: 'No fields provided' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Session not found' })
+  @Patch('sessions/:sessionId/controls')
+  @Roles('admin', 'lecturer')
+  async updateSessionControls(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Body() dto: UpdateSessionControlsDto,
+    @Req() req: Request,
+  ): Promise<SessionControlsResponseDto> {
+    return this.attendanceService.updateSessionControls(
+      sessionId,
+      dto,
+      req.user!.sub,
+      req.user!.role as 'admin' | 'lecturer',
+    );
+  }
+
   /**
    * Lecturer SSE — live roster snapshot + per-check-in updates for a session
    * the lecturer teaches. Emits { type: 'snapshot', data: roster[] } on connect,
@@ -110,5 +225,35 @@ export class AttendanceController {
   ): Promise<Observable<MessageEvent>> {
     await this.realtime.assertLecturerOwnsSession(sessionId, req.user!.sub);
     return this.realtime.sessionEvents(sessionId);
+  }
+
+  // ── PATCH /attendance/:attendanceId ──────────────────────────────────────
+  // MUST be declared AFTER all longer PATCH sessions/* routes
+
+  @ApiOperation({
+    summary: '[Admin|Lecturer] Override a single attendance record',
+    description:
+      'Sets a new status on an individual attendance record. ' +
+      'Preserves original biometric telemetry in attendance_details. ' +
+      'A mandatory reason is required for auditability.',
+  })
+  @ApiParam({ name: 'attendanceId', description: 'Attendance record UUID', type: String })
+  @ApiResponse({ status: 200, description: 'Updated attendance status' })
+  @ApiResponse({ status: 400, description: 'Invalid status or missing reason' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Attendance record not found' })
+  @Patch(':attendanceId')
+  @Roles('admin', 'lecturer')
+  async overrideSingleAttendance(
+    @Param('attendanceId', ParseUUIDPipe) attendanceId: string,
+    @Body() dto: SingleAttendanceOverrideDto,
+    @Req() req: Request,
+  ): Promise<{ attendanceId: string; status: string; updatedAt: string }> {
+    return this.attendanceService.overrideSingleAttendance(
+      attendanceId,
+      dto,
+      req.user!.sub,
+      req.user!.role as 'admin' | 'lecturer',
+    );
   }
 }

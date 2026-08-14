@@ -1,7 +1,14 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../database/prisma.service';
+import { RedisService } from '../redis/redis.service';
 import {
   ATTENDANCE_QUEUE_NAME,
   ATTENDANCE_QUEUE_RETRY_ATTEMPTS,
@@ -18,6 +25,21 @@ import {
   JobStatusResponse,
   TodaySessionDto,
 } from './types/attendance-job.types';
+import { SessionAttendanceQueryDto } from './dto/session-attendance-query.dto';
+import { SessionAttendanceDetailResponseDto } from './dto/session-attendance-response.dto';
+import {
+  BatchAttendanceOverrideDto,
+  SingleAttendanceOverrideDto,
+} from './dto/attendance-override.dto';
+import {
+  SessionControlsResponseDto,
+  UpdateSessionControlsDto,
+} from './dto/update-session-controls.dto';
+import {
+  ATTENDANCE_EVENTS_CHANNEL,
+  ATTENDANCE_EVENTS_VERSION,
+  AttendanceRealtimeEnvelope,
+} from './types/attendance-realtime.types';
 
 @Injectable()
 export class AttendanceService {
@@ -30,6 +52,7 @@ export class AttendanceService {
       AttendanceSubmissionJobResult
     >,
     private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
   ) {}
 
   async enqueueCheckIn(
@@ -269,5 +292,499 @@ export class AttendanceService {
         semester: a.session.schedule.section.semester.semesterName,
       };
     });
+  }
+
+  // ── Get Session Attendance Roster ──────────────────────────────────────────
+
+  async getSessionAttendance(
+    sessionId: string,
+    query: SessionAttendanceQueryDto,
+    actorId: string,
+    actorRole: 'admin' | 'lecturer',
+  ): Promise<SessionAttendanceDetailResponseDto> {
+    // 1. Load session with full context
+    const session = await this.prisma.classSession.findUnique({
+      where: { sessionId },
+      select: {
+        sessionId: true,
+        sessionDate: true,
+        sessionStatus: true,
+        networkValidationEnabled: true,
+        gpsValidationEnabled: true,
+        faceValidationEnabled: true,
+        schedule: {
+          select: {
+            sectionId: true,
+            dayOfWeek: true,
+            startTime: true,
+            endTime: true,
+            room: { select: { room: true } },
+            section: {
+              select: {
+                lecturerId: true,
+                subject: { select: { name: true, code: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!session) throw new NotFoundException(`Class session ${sessionId} not found.`);
+
+    // 2. Ownership check: lecturer must own the section
+    if (actorRole === 'lecturer' && session.schedule.section.lecturerId !== actorId) {
+      throw new ForbiddenException('You do not have access to this session.');
+    }
+
+    const sectionId = session.schedule.sectionId;
+    const fmtTime = (dt: Date | null | undefined): string =>
+      dt ? dt.toISOString().slice(11, 16) : '--:--';
+    const fmtDate = (dt: Date): string => dt.toISOString().slice(0, 10);
+
+    // 3. Fetch all enrollments for the section
+    const enrollmentWhere: any = { sectionId };
+    if (query.search) {
+      enrollmentWhere.student = {
+        OR: [
+          { fullName: { contains: query.search, mode: 'insensitive' } },
+          { username: { contains: query.search, mode: 'insensitive' } },
+        ],
+      };
+    }
+
+    const enrollments = await this.prisma.enrollment.findMany({
+      where: enrollmentWhere,
+      select: {
+        enrollmentId: true,
+        student: {
+          select: {
+            userId: true,
+            username: true,
+            fullName: true,
+            email: true,
+            avatarUrl: true,
+            studentProfile: { select: { registeredAt: true } },
+          },
+        },
+        attendances: {
+          where: { sessionId },
+          take: 1,
+          select: {
+            attendanceId: true,
+            status: true,
+            checkInMethod: true,
+            checkedInAt: true,
+            note: true,
+            updatedBy: true,
+            updatedAt: true,
+            attendanceDetails: {
+              orderBy: { capturedAt: 'desc' },
+              take: 1,
+              select: {
+                confidence: true,
+                deviceInfo: true,
+                ipAddress: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { student: { fullName: 'asc' } },
+    });
+
+    // 4. Apply status filter after fetch (simpler than nested where for performance at small scale)
+    const filteredEnrollments = query.status
+      ? enrollments.filter((e) => {
+          const att = e.attendances[0];
+          const effectiveStatus = att?.status ?? 'pending';
+          return effectiveStatus === query.status;
+        })
+      : enrollments;
+
+    // 5. Build student records
+    const students = filteredEnrollments.map((e) => {
+      const att = e.attendances[0] ?? null;
+      const detail = att?.attendanceDetails?.[0] ?? null;
+      return {
+        enrollmentId:  e.enrollmentId,
+        studentId:     e.student.userId,
+        mssv:          e.student.username,
+        name:          e.student.fullName,
+        email:         e.student.email,
+        avatarUrl:     e.student.avatarUrl ?? null,
+        faceRegistered: e.student.studentProfile?.registeredAt != null,
+        attendanceId:  att?.attendanceId ?? null,
+        status:        (att?.status ?? 'pending') as 'present' | 'late' | 'absent' | 'excused' | 'pending',
+        checkInMethod: att?.checkInMethod ?? null,
+        checkedInAt:   att?.checkedInAt?.toISOString() ?? null,
+        note:          att?.note ?? null,
+        confidence:    detail?.confidence ?? null,
+        deviceInfo:    detail?.deviceInfo ?? null,
+        ipAddress:     detail?.ipAddress ?? null,
+        isOverridden:  att?.checkInMethod === 'MANUAL' || att?.updatedBy != null,
+        updatedBy:     att?.updatedBy ?? null,
+        updatedAt:     att?.updatedAt?.toISOString() ?? null,
+      };
+    });
+
+    // 6. Compute summary counts from all enrollments (not the filtered view)
+    const totalStudents = enrollments.length;
+    const counts = { present: 0, late: 0, absent: 0, excused: 0, pending: 0 };
+    for (const e of enrollments) {
+      const status = (e.attendances[0]?.status ?? 'pending') as keyof typeof counts;
+      if (status in counts) counts[status]++;
+    }
+    // Pending includes unrecorded enrollments
+    const recorded = counts.present + counts.late + counts.absent + counts.excused;
+    counts.pending = Math.max(0, totalStudents - recorded);
+
+    return {
+      session: {
+        sessionId: session.sessionId,
+        sectionId,
+        subjectName: session.schedule.section.subject.name,
+        subjectCode: session.schedule.section.subject.code,
+        room: session.schedule.room.room,
+        date: fmtDate(session.sessionDate),
+        startTime: fmtTime(session.schedule.startTime),
+        endTime: fmtTime(session.schedule.endTime),
+        sessionStatus: session.sessionStatus as any,
+        validations: {
+          networkValidationEnabled: session.networkValidationEnabled ?? true,
+          gpsValidationEnabled: session.gpsValidationEnabled ?? true,
+          faceValidationEnabled: session.faceValidationEnabled ?? true,
+        },
+      },
+      summary: {
+        totalStudents,
+        presentCount: counts.present,
+        lateCount: counts.late,
+        absentCount: counts.absent,
+        excusedCount: counts.excused,
+        pendingCount: counts.pending,
+      },
+      students,
+    };
+  }
+
+  // ── Override Single Attendance Record ──────────────────────────────────────
+
+  async overrideSingleAttendance(
+    attendanceId: string,
+    dto: SingleAttendanceOverrideDto,
+    actorId: string,
+    actorRole: 'admin' | 'lecturer',
+  ): Promise<{ attendanceId: string; status: string; updatedAt: string }> {
+    // 1. Load attendance with ownership chain
+    const attendance = await this.prisma.attendance.findUnique({
+      where: { attendanceId },
+      select: {
+        attendanceId: true,
+        status: true,
+        sessionId: true,
+        enrollmentId: true,
+        enrollment: { select: { studentId: true } },
+        session: {
+          select: {
+            schedule: {
+              select: {
+                section: { select: { lecturerId: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!attendance) throw new NotFoundException(`Attendance record ${attendanceId} not found.`);
+
+    // 2. Ownership check
+    if (actorRole === 'lecturer' &&
+      attendance.session.schedule.section.lecturerId !== actorId) {
+      throw new ForbiddenException('You do not have permission to modify this attendance record.');
+    }
+
+    const previousStatus = attendance.status;
+    const now = new Date();
+
+    // 3. Update in transaction with audit log
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.attendance.update({
+        where: { attendanceId },
+        data: {
+          status: dto.status,
+          checkInMethod: 'MANUAL',
+          note: dto.reason,
+          updatedBy: actorId,
+          updatedAt: now,
+          checkedInAt: dto.status === 'present' || dto.status === 'late' ? now : undefined,
+        },
+        select: { attendanceId: true, status: true, updatedAt: true },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          actionType: 'ATTENDANCE_OVERRIDE',
+          status: 'success',
+          sessionId: attendance.sessionId,
+          payloadDetails: {
+            attendanceId,
+            targetStudentId: attendance.enrollment.studentId,
+            previousStatus,
+            newStatus: dto.status,
+            reason: dto.reason,
+            method: 'MANUAL',
+          },
+        },
+      });
+
+      return result;
+    });
+
+    // 4. Publish to Redis for live roster update
+    const envelope: AttendanceRealtimeEnvelope = {
+      eventType: 'attendance-update',
+      version: ATTENDANCE_EVENTS_VERSION,
+      publishedAt: now.toISOString(),
+      jobId: `manual-${attendanceId}`,
+      studentId: attendance.enrollment.studentId,
+      sessionId: attendance.sessionId,
+      attendanceId,
+      // Map to the 3 supported realtime statuses
+      status: dto.status === 'present' || dto.status === 'late' ? 'present' : 'pending',
+      checkInMethod: 'MANUAL',
+      checkedInAt: now.toISOString(),
+    };
+    await this.redis.publish(ATTENDANCE_EVENTS_CHANNEL, JSON.stringify(envelope));
+
+    this.logger.log(
+      `Actor ${actorId} overrode attendance ${attendanceId}: ${previousStatus} -> ${dto.status}`,
+    );
+    return {
+      attendanceId: updated.attendanceId,
+      status: updated.status,
+      updatedAt: updated.updatedAt?.toISOString() ?? now.toISOString(),
+    };
+  }
+
+  // ── Batch Override Attendance Records ──────────────────────────────────────
+
+  async batchOverrideAttendance(
+    sessionId: string,
+    dto: BatchAttendanceOverrideDto,
+    actorId: string,
+    actorRole: 'admin' | 'lecturer',
+  ): Promise<{ overridden: number; failed: string[] }> {
+    // 1. Verify session exists + ownership
+    const session = await this.prisma.classSession.findUnique({
+      where: { sessionId },
+      select: {
+        sessionId: true,
+        schedule: {
+          select: {
+            sectionId: true,
+            section: { select: { lecturerId: true } },
+          },
+        },
+      },
+    });
+    if (!session) throw new NotFoundException(`Class session ${sessionId} not found.`);
+    if (actorRole === 'lecturer' && session.schedule.section.lecturerId !== actorId) {
+      throw new ForbiddenException('You do not have permission to modify this session.');
+    }
+
+    const sectionId = session.schedule.sectionId;
+    const now = new Date();
+    const overrideResults: { attendanceId: string; studentId: string; status: string }[] = [];
+    const failed: string[] = [];
+
+    // 2. Process each override item atomically
+    await this.prisma.$transaction(async (tx) => {
+      for (const item of dto.records) {
+        // Find enrollment for this student in the section
+        const enrollment = await tx.enrollment.findFirst({
+          where: { sectionId, studentId: item.studentId },
+          select: { enrollmentId: true, studentId: true },
+        });
+        if (!enrollment) {
+          failed.push(item.studentId);
+          continue;
+        }
+
+        // Upsert attendance (create if not exists, update if exists)
+        const attendance = await tx.attendance.upsert({
+          where: {
+            enrollmentId_sessionId: {
+              enrollmentId: enrollment.enrollmentId,
+              sessionId,
+            },
+          },
+          create: {
+            enrollmentId: enrollment.enrollmentId,
+            sessionId,
+            status: item.status,
+            checkInMethod: 'MANUAL',
+            note: item.reason,
+            updatedBy: actorId,
+            updatedAt: now,
+            checkedInAt: item.status === 'present' || item.status === 'late' ? now : undefined,
+          },
+          update: {
+            status: item.status,
+            checkInMethod: 'MANUAL',
+            note: item.reason,
+            updatedBy: actorId,
+            updatedAt: now,
+            checkedInAt: item.status === 'present' || item.status === 'late' ? now : undefined,
+          },
+          select: { attendanceId: true, status: true },
+        });
+
+        overrideResults.push({
+          attendanceId: attendance.attendanceId,
+          studentId: item.studentId,
+          status: item.status,
+        });
+      }
+
+      // Audit log for the batch operation
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          actionType: 'ATTENDANCE_BATCH_OVERRIDE',
+          status: 'success',
+          sessionId,
+          payloadDetails: {
+            sessionId,
+            overriddenCount: overrideResults.length,
+            failedStudentIds: failed,
+            records: overrideResults.map((r) => ({
+              attendanceId: r.attendanceId,
+              studentId: r.studentId,
+              newStatus: r.status,
+              method: 'MANUAL',
+            })),
+          },
+        },
+      });
+    });
+
+    // 3. Publish Redis events for each successfully overridden record
+    for (const result of overrideResults) {
+      const envelope: AttendanceRealtimeEnvelope = {
+        eventType: 'attendance-update',
+        version: ATTENDANCE_EVENTS_VERSION,
+        publishedAt: now.toISOString(),
+        jobId: `manual-batch-${result.attendanceId}`,
+        studentId: result.studentId,
+        sessionId,
+        attendanceId: result.attendanceId,
+        status: result.status === 'present' || result.status === 'late' ? 'present' : 'pending',
+        checkInMethod: 'MANUAL',
+        checkedInAt: now.toISOString(),
+      };
+      await this.redis.publish(ATTENDANCE_EVENTS_CHANNEL, JSON.stringify(envelope));
+    }
+
+    this.logger.log(
+      `Actor ${actorId} batch-overrode ${overrideResults.length} records in session ${sessionId}`,
+    );
+    return { overridden: overrideResults.length, failed };
+  }
+
+  // ── Update Session Security Controls ─────────────────────────────────────────
+
+  async updateSessionControls(
+    sessionId: string,
+    dto: UpdateSessionControlsDto,
+    actorId: string,
+    actorRole: 'admin' | 'lecturer',
+  ): Promise<SessionControlsResponseDto> {
+    // 1. Validate at least one field is provided
+    const fields = ['faceValidationEnabled', 'gpsValidationEnabled', 'networkValidationEnabled'] as const;
+    if (fields.every((f) => dto[f] === undefined)) {
+      throw new BadRequestException(
+        'At least one of faceValidationEnabled, gpsValidationEnabled, or networkValidationEnabled must be provided.',
+      );
+    }
+
+    // 2. Load session + ownership
+    const session = await this.prisma.classSession.findUnique({
+      where: { sessionId },
+      select: {
+        sessionId: true,
+        sessionStatus: true,
+        networkValidationEnabled: true,
+        gpsValidationEnabled: true,
+        faceValidationEnabled: true,
+        schedule: {
+          select: {
+            section: { select: { lecturerId: true } },
+          },
+        },
+      },
+    });
+    if (!session) throw new NotFoundException(`Class session ${sessionId} not found.`);
+    if (actorRole === 'lecturer' && session.schedule.section.lecturerId !== actorId) {
+      throw new ForbiddenException('You do not have permission to modify this session.');
+    }
+
+    const now = new Date();
+    const previousControls = {
+      faceValidationEnabled: session.faceValidationEnabled,
+      gpsValidationEnabled: session.gpsValidationEnabled,
+      networkValidationEnabled: session.networkValidationEnabled,
+    };
+
+    // 3. Update controls in transaction with audit log
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.classSession.update({
+        where: { sessionId },
+        data: {
+          ...(dto.faceValidationEnabled !== undefined && { faceValidationEnabled: dto.faceValidationEnabled }),
+          ...(dto.gpsValidationEnabled !== undefined && { gpsValidationEnabled: dto.gpsValidationEnabled }),
+          ...(dto.networkValidationEnabled !== undefined && { networkValidationEnabled: dto.networkValidationEnabled }),
+          updatedAt: now,
+        },
+        select: {
+          sessionId: true,
+          sessionStatus: true,
+          networkValidationEnabled: true,
+          gpsValidationEnabled: true,
+          faceValidationEnabled: true,
+          updatedAt: true,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          actionType: 'SESSION_CONTROLS_UPDATE',
+          status: 'success',
+          sessionId,
+          payloadDetails: {
+            sessionId,
+            previousControls,
+            newControls: {
+              faceValidationEnabled: result.faceValidationEnabled,
+              gpsValidationEnabled: result.gpsValidationEnabled,
+              networkValidationEnabled: result.networkValidationEnabled,
+            },
+          },
+        },
+      });
+
+      return result;
+    });
+
+    this.logger.log(`Actor ${actorId} updated session ${sessionId} controls`);
+    return {
+      sessionId: updated.sessionId,
+      networkValidationEnabled: updated.networkValidationEnabled ?? true,
+      gpsValidationEnabled: updated.gpsValidationEnabled ?? true,
+      faceValidationEnabled: updated.faceValidationEnabled ?? true,
+      sessionStatus: updated.sessionStatus,
+      updatedAt: updated.updatedAt?.toISOString() ?? now.toISOString(),
+    };
   }
 }

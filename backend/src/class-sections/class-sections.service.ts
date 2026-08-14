@@ -17,6 +17,21 @@ import {
   PaginatedClassSectionResponseDto,
   PaginationMetaDto,
 } from './dto/class-section-response.dto';
+import { SessionListQueryDto } from './dto/session-list-query.dto';
+import {
+  ClassSessionItemDto,
+  PaginatedClassSessionResponseDto,
+  SessionPaginationMetaDto,
+} from './dto/session-response.dto';
+import { EnrolledStudentsQueryDto } from './dto/enrolled-students-query.dto';
+import {
+  BatchEnrollResultDto,
+  EnrolledStudentItemDto,
+  EnrolledStudentsPaginationMetaDto,
+  PaginatedEnrolledStudentResponseDto,
+  UnenrollResultDto,
+} from './dto/enrolled-students-response.dto';
+import { BatchEnrollStudentsDto } from './dto/enroll-students.dto';
 
 /**
  * ClassSectionsService — CRUD for class_section.
@@ -429,6 +444,394 @@ export class ClassSectionsService {
 
     this.logger.log(`Admin ${adminId} deleted class section ${sectionId}`);
     return { message: 'Class section permanently deleted.', deletedSectionId: sectionId };
+  }
+
+  // ── Get Section Sessions (with Attendance Summary) ────────────────────────
+
+  async getSectionSessions(
+    sectionId: string,
+    query: SessionListQueryDto,
+    actorId: string,
+    actorRole: 'admin' | 'lecturer' | 'student',
+  ): Promise<PaginatedClassSessionResponseDto> {
+    // 1. Verify section exists and enforce ownership
+    const section = await this.prisma.classSection.findUnique({
+      where: { sectionId },
+      select: { sectionId: true, lecturerId: true },
+    });
+    if (!section) throw new NotFoundException(`Class section ${sectionId} not found.`);
+    if (actorRole === 'lecturer' && section.lecturerId !== actorId) {
+      throw new ForbiddenException('You do not have access to this class section.');
+    }
+    if (actorRole === 'student') {
+      const enrollment = await this.prisma.enrollment.findFirst({
+        where: { sectionId, studentId: actorId },
+      });
+      if (!enrollment) throw new ForbiddenException('You are not enrolled in this class section.');
+    }
+
+    // 2. Build date filter
+    const dateFilter: Record<string, Date> = {};
+    if (query.startDate) dateFilter.gte = new Date(query.startDate);
+    if (query.endDate) dateFilter.lte = new Date(query.endDate);
+
+    const where: any = { schedule: { sectionId } };
+    if (query.status) where.sessionStatus = query.status;
+    if (Object.keys(dateFilter).length > 0) where.sessionDate = dateFilter;
+
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const skip = (page - 1) * limit;
+
+    // 3. Fetch sessions (paginated) with schedule + room
+    const [sessions, total] = await this.prisma.$transaction([
+      this.prisma.classSession.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { sessionDate: 'desc' },
+        select: {
+          sessionId: true,
+          sessionDate: true,
+          sessionStatus: true,
+          networkValidationEnabled: true,
+          gpsValidationEnabled: true,
+          faceValidationEnabled: true,
+          schedule: {
+            select: {
+              dayOfWeek: true,
+              startTime: true,
+              endTime: true,
+              room: { select: { room: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.classSession.count({ where }),
+    ]);
+
+    if (sessions.length === 0) {
+      const meta: SessionPaginationMetaDto = { total, page, limit, totalPages: Math.ceil(total / limit) };
+      return new PaginatedClassSessionResponseDto([], meta);
+    }
+
+    // 4. Attendance summary via groupBy
+    const sessionIds = sessions.map((s) => s.sessionId);
+    const [statusGroups, totalStudents] = await Promise.all([
+      this.prisma.attendance.groupBy({
+        by: ['sessionId', 'status'],
+        where: { sessionId: { in: sessionIds } },
+        _count: { attendanceId: true },
+      }),
+      this.prisma.enrollment.count({ where: { sectionId } }),
+    ]);
+
+    // 5. Build per-session status map: sessionId -> status -> count
+    const summaryMap = new Map<string, Map<string, number>>();
+    for (const group of statusGroups) {
+      if (!summaryMap.has(group.sessionId)) summaryMap.set(group.sessionId, new Map());
+      summaryMap.get(group.sessionId)!.set(group.status, group._count.attendanceId);
+    }
+
+    // 6. Format time helper (HH:mm from full DateTime)
+    const fmtTime = (dt: Date | null | undefined): string =>
+      dt ? dt.toISOString().slice(11, 16) : '--:--';
+    const fmtDate = (dt: Date): string => dt.toISOString().slice(0, 10);
+
+    const data: ClassSessionItemDto[] = sessions.map((s) => {
+      const statusMap = summaryMap.get(s.sessionId) ?? new Map<string, number>();
+      const presentCount = statusMap.get('present') ?? 0;
+      const lateCount    = statusMap.get('late')    ?? 0;
+      const absentCount  = statusMap.get('absent')  ?? 0;
+      const excusedCount = statusMap.get('excused') ?? 0;
+      const evaluated    = presentCount + lateCount + absentCount + excusedCount;
+      const pendingCount = Math.max(0, totalStudents - evaluated);
+      const attendanceRate =
+        totalStudents > 0 ? Math.round(((presentCount + lateCount) / totalStudents) * 100) : 0;
+
+      return {
+        sessionId:     s.sessionId,
+        date:          fmtDate(s.sessionDate),
+        dayOfWeek:     s.schedule.dayOfWeek,
+        startTime:     fmtTime(s.schedule.startTime),
+        endTime:       fmtTime(s.schedule.endTime),
+        room:          s.schedule.room.room,
+        sessionStatus: s.sessionStatus as 'scheduled' | 'ongoing' | 'completed' | 'cancelled',
+        validations: {
+          networkEnabled: s.networkValidationEnabled ?? true,
+          gpsEnabled:     s.gpsValidationEnabled     ?? true,
+          faceEnabled:    s.faceValidationEnabled    ?? true,
+        },
+        summary: { totalStudents, presentCount, lateCount, absentCount, excusedCount, pendingCount, attendanceRate },
+      };
+    });
+
+    const meta: SessionPaginationMetaDto = {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+    return new PaginatedClassSessionResponseDto(data, meta);
+  }
+
+  // ── Get Enrolled Students (with Attendance Stats) ──────────────────────────
+
+  async getSectionStudents(
+    sectionId: string,
+    query: EnrolledStudentsQueryDto,
+    actorId: string,
+    actorRole: 'admin' | 'lecturer' | 'student',
+  ): Promise<PaginatedEnrolledStudentResponseDto> {
+    // 1. Verify section + ownership (admin/lecturer only per API design)
+    const section = await this.prisma.classSection.findUnique({
+      where: { sectionId },
+      select: { lecturerId: true },
+    });
+    if (!section) throw new NotFoundException(`Class section ${sectionId} not found.`);
+    if (actorRole === 'lecturer' && section.lecturerId !== actorId) {
+      throw new ForbiddenException('You do not have access to this class section.');
+    }
+
+    const page  = query.page  ?? 1;
+    const limit = query.limit ?? 50;
+    const skip  = (page - 1) * limit;
+
+    // 2. Build enrollment where clause with optional search
+    const enrollmentWhere: any = { sectionId };
+    if (query.search) {
+      enrollmentWhere.student = {
+        OR: [
+          { fullName: { contains: query.search, mode: 'insensitive' } },
+          { username: { contains: query.search, mode: 'insensitive' } },
+        ],
+      };
+    }
+
+    // 3. Fetch enrollments (paginated)
+    const [enrollments, total] = await this.prisma.$transaction([
+      this.prisma.enrollment.findMany({
+        where: enrollmentWhere,
+        skip,
+        take: limit,
+        orderBy: { student: { fullName: 'asc' } },
+        select: {
+          enrollmentId: true,
+          createdAt: true,
+          student: {
+            select: {
+              userId: true,
+              username: true,
+              fullName: true,
+              email: true,
+              avatarUrl: true,
+              studentProfile: { select: { registeredAt: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.enrollment.count({ where: enrollmentWhere }),
+    ]);
+
+    if (enrollments.length === 0) {
+      const meta: EnrolledStudentsPaginationMetaDto = { total, page, limit, totalPages: Math.ceil(total / limit) };
+      return new PaginatedEnrolledStudentResponseDto([], meta);
+    }
+
+    // 4. Get total sessions for the section
+    const totalSessions = await this.prisma.classSession.count({
+      where: { schedule: { sectionId } },
+    });
+
+    // 5. Attendance stats per enrollment via groupBy
+    const enrollmentIds = enrollments.map((e) => e.enrollmentId);
+    const statusGroups  = await this.prisma.attendance.groupBy({
+      by: ['enrollmentId', 'status'],
+      where: { enrollmentId: { in: enrollmentIds } },
+      _count: { attendanceId: true },
+    });
+
+    // Build map: enrollmentId -> status -> count
+    const statsMap = new Map<string, Map<string, number>>();
+    for (const group of statusGroups) {
+      if (!statsMap.has(group.enrollmentId)) statsMap.set(group.enrollmentId, new Map());
+      statsMap.get(group.enrollmentId)!.set(group.status, group._count.attendanceId);
+    }
+
+    const data: EnrolledStudentItemDto[] = enrollments.map((e) => {
+      const sm = statsMap.get(e.enrollmentId) ?? new Map<string, number>();
+      const presentCount = sm.get('present') ?? 0;
+      const lateCount    = sm.get('late')    ?? 0;
+      const absentCount  = sm.get('absent')  ?? 0;
+      const excusedCount = sm.get('excused') ?? 0;
+      const attendanceRate =
+        totalSessions > 0
+          ? Math.round(((presentCount + lateCount) / totalSessions) * 100 * 10) / 10
+          : 0;
+
+      return {
+        enrollmentId:  e.enrollmentId,
+        studentId:     e.student.userId,
+        mssv:          e.student.username,
+        name:          e.student.fullName,
+        email:         e.student.email,
+        avatarUrl:     e.student.avatarUrl ?? null,
+        faceRegistered: e.student.studentProfile?.registeredAt != null,
+        enrolledAt:    e.createdAt?.toISOString() ?? new Date(0).toISOString(),
+        attendanceStats: { totalSessions, presentCount, lateCount, absentCount, excusedCount, attendanceRate },
+      };
+    });
+
+    const meta: EnrolledStudentsPaginationMetaDto = {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+    return new PaginatedEnrolledStudentResponseDto(data, meta);
+  }
+
+  // ── Enroll Students (Batch) ────────────────────────────────────────────────
+
+  async enrollStudents(
+    sectionId: string,
+    dto: BatchEnrollStudentsDto,
+    actorId: string,
+    actorRole: 'admin' | 'lecturer' | 'student',
+  ): Promise<BatchEnrollResultDto> {
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Verify section + ownership
+      const section = await tx.classSection.findUnique({
+        where: { sectionId },
+        select: { lecturerId: true },
+      });
+      if (!section) throw new NotFoundException(`Class section ${sectionId} not found.`);
+      if (actorRole === 'lecturer' && section.lecturerId !== actorId) {
+        throw new ForbiddenException('You do not have access to this class section.');
+      }
+
+      // 2. Validate each student: must exist, be active, and have role 'student'
+      const users = await tx.user.findMany({
+        where: { userId: { in: dto.studentIds } },
+        include: { role: { select: { roleName: true } } },
+      });
+      const foundIds = new Set(users.map((u) => u.userId));
+      const missingIds = dto.studentIds.filter((id) => !foundIds.has(id));
+      if (missingIds.length > 0) {
+        throw new NotFoundException(`User(s) not found: ${missingIds.join(', ')}`);
+      }
+      const invalidUsers = users.filter(
+        (u) => !u.isActive || u.role.roleName !== 'student',
+      );
+      if (invalidUsers.length > 0) {
+        const names = invalidUsers.map((u) => u.username).join(', ');
+        throw new BadRequestException(
+          `User(s) are not active students: ${names}`,
+        );
+      }
+
+      // 3. Find already-enrolled students to skip
+      const existingEnrollments = await tx.enrollment.findMany({
+        where: { sectionId, studentId: { in: dto.studentIds } },
+        select: { studentId: true },
+      });
+      const alreadyEnrolled = new Set(existingEnrollments.map((e) => e.studentId));
+      const toEnroll = dto.studentIds.filter((id) => !alreadyEnrolled.has(id));
+
+      // 4. Create enrollment rows
+      if (toEnroll.length > 0) {
+        await tx.enrollment.createMany({
+          data: toEnroll.map((studentId) => ({ studentId, sectionId })),
+          skipDuplicates: true,
+        });
+      }
+
+      // 5. Audit log
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          actionType: 'ENROLLMENT_BATCH_ADD',
+          status: 'success',
+          payloadDetails: {
+            sectionId,
+            enrolledCount: toEnroll.length,
+            skippedCount: alreadyEnrolled.size,
+            enrolledStudentIds: toEnroll,
+          },
+        },
+      });
+
+      this.logger.log(
+        `Actor ${actorId} enrolled ${toEnroll.length} students in section ${sectionId}`,
+      );
+      return { enrolled: toEnroll.length, skipped: [...alreadyEnrolled] };
+    });
+  }
+
+  // ── Unenroll Student ───────────────────────────────────────────────────────
+
+  async unenrollStudent(
+    sectionId: string,
+    studentId: string,
+    actorId: string,
+    actorRole: 'admin' | 'lecturer' | 'student',
+  ): Promise<UnenrollResultDto> {
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Verify section + ownership
+      const section = await tx.classSection.findUnique({
+        where: { sectionId },
+        select: { lecturerId: true },
+      });
+      if (!section) throw new NotFoundException(`Class section ${sectionId} not found.`);
+      if (actorRole === 'lecturer' && section.lecturerId !== actorId) {
+        throw new ForbiddenException('You do not have access to this class section.');
+      }
+
+      // 2. Verify enrollment exists
+      const enrollment = await tx.enrollment.findFirst({
+        where: { sectionId, studentId },
+        select: { enrollmentId: true },
+      });
+      if (!enrollment) {
+        throw new NotFoundException(`Student ${studentId} is not enrolled in section ${sectionId}.`);
+      }
+
+      // 3. Check for active attendance history (soft restriction)
+      const activeAttendanceCount = await tx.attendance.count({
+        where: {
+          enrollmentId: enrollment.enrollmentId,
+          status: { in: ['present', 'late', 'absent', 'excused'] },
+        },
+      });
+      if (activeAttendanceCount > 0) {
+        throw new ConflictException(
+          `Cannot unenroll student — they have ${activeAttendanceCount} finalized attendance record(s). ` +
+            'Archive or manual override required before unenrolling.',
+        );
+      }
+
+      // 4. Delete pending attendance records then enrollment
+      await tx.attendance.deleteMany({
+        where: { enrollmentId: enrollment.enrollmentId },
+      });
+      await tx.enrollment.delete({ where: { enrollmentId: enrollment.enrollmentId } });
+
+      // 5. Audit log
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          actionType: 'ENROLLMENT_REMOVE',
+          status: 'success',
+          payloadDetails: { sectionId, studentId, deletedEnrollmentId: enrollment.enrollmentId },
+        },
+      });
+
+      this.logger.log(`Actor ${actorId} unenrolled student ${studentId} from section ${sectionId}`);
+      return {
+        message: 'Student unenrolled successfully.',
+        deletedEnrollmentId: enrollment.enrollmentId,
+      };
+    });
   }
 
   // ── Private: mapper ────────────────────────────────────────────────────────

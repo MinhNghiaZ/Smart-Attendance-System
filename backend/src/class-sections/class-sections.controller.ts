@@ -33,6 +33,15 @@ import {
 } from './dto/class-section-response.dto';
 import { SectionSchedulesService } from '../section-schedules/section-schedules.service';
 import { SectionScheduleResponseDto } from '../section-schedules/dto/section-schedule-response.dto';
+import { SessionListQueryDto } from './dto/session-list-query.dto';
+import { PaginatedClassSessionResponseDto } from './dto/session-response.dto';
+import { EnrolledStudentsQueryDto } from './dto/enrolled-students-query.dto';
+import {
+  BatchEnrollResultDto,
+  PaginatedEnrolledStudentResponseDto,
+  UnenrollResultDto,
+} from './dto/enrolled-students-response.dto';
+import { BatchEnrollStudentsDto } from './dto/enroll-students.dto';
 
 /**
  * ClassSectionsController — CRUD for class_section.
@@ -179,6 +188,118 @@ export class ClassSectionsController {
   ): Promise<SectionScheduleResponseDto[]> {
     return this.sectionSchedulesService.getSchedulesBySection(
       sectionId,
+      req.user!.sub,
+      req.user!.role,
+    );
+  }
+
+  // ── GET /class-sections/:id/sessions ─────────────────────────────────────
+
+  @ApiOperation({
+    summary: '[Admin|Lecturer|Student] List class sessions for a section with attendance summary',
+    description:
+      'Returns paginated class sessions. Each session includes attendance summary counts. ' +
+      'Lecturer: must own the section. Student: must be enrolled.',
+  })
+  @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
+  @ApiResponse({ status: 200, description: 'Paginated session list', type: PaginatedClassSessionResponseDto })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Class section not found' })
+  @Get(':id/sessions')
+  @Roles('admin', 'lecturer', 'student')
+  async getSectionSessions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: SessionListQueryDto,
+    @Req() req: Request,
+  ): Promise<PaginatedClassSessionResponseDto> {
+    return this.classSectionsService.getSectionSessions(
+      id,
+      query,
+      req.user!.sub,
+      req.user!.role,
+    );
+  }
+
+  // ── GET /class-sections/:id/students ─────────────────────────────────────
+
+  @ApiOperation({
+    summary: '[Admin|Lecturer] List enrolled students with attendance stats',
+    description:
+      'Returns paginated list of enrolled students with per-student attendance rates. ' +
+      'Lecturer: must own the section.',
+  })
+  @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
+  @ApiResponse({ status: 200, description: 'Paginated enrolled students list', type: PaginatedEnrolledStudentResponseDto })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Class section not found' })
+  @Get(':id/students')
+  @Roles('admin', 'lecturer')
+  async getSectionStudents(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: EnrolledStudentsQueryDto,
+    @Req() req: Request,
+  ): Promise<PaginatedEnrolledStudentResponseDto> {
+    return this.classSectionsService.getSectionStudents(
+      id,
+      query,
+      req.user!.sub,
+      req.user!.role,
+    );
+  }
+
+  // ── POST /class-sections/:id/enrollments ─────────────────────────────────
+
+  @ApiOperation({
+    summary: '[Admin|Lecturer] Batch enroll students into a class section',
+    description:
+      'Enrolls one or more students (max 200 per request). Already-enrolled students are silently skipped. ' +
+      'All studentIds must reference active users with role "student".',
+  })
+  @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
+  @ApiResponse({ status: 201, description: 'Enrollment result', type: BatchEnrollResultDto })
+  @ApiResponse({ status: 400, description: 'Invalid student IDs or non-student users' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Section or students not found' })
+  @Post(':id/enrollments')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles('admin', 'lecturer')
+  async enrollStudents(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: BatchEnrollStudentsDto,
+    @Req() req: Request,
+  ): Promise<BatchEnrollResultDto> {
+    return this.classSectionsService.enrollStudents(
+      id,
+      dto,
+      req.user!.sub,
+      req.user!.role,
+    );
+  }
+
+  // ── DELETE /class-sections/:id/enrollments/:studentId ───────────────────────
+
+  @ApiOperation({
+    summary: '[Admin|Lecturer] Unenroll a student from a class section',
+    description:
+      'Removes a student enrollment. Returns 409 if the student has finalized attendance records ' +
+      '(present, late, absent, excused). Only enrollments with no finalized records can be removed.',
+  })
+  @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
+  @ApiParam({ name: 'studentId', description: 'Student user UUID', type: String })
+  @ApiResponse({ status: 200, description: 'Enrollment removed', type: UnenrollResultDto })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Enrollment not found' })
+  @ApiResponse({ status: 409, description: 'Student has finalized attendance records' })
+  @Delete(':id/enrollments/:studentId')
+  @Roles('admin', 'lecturer')
+  async unenrollStudent(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() req: Request,
+  ): Promise<UnenrollResultDto> {
+    return this.classSectionsService.unenrollStudent(
+      id,
+      studentId,
       req.user!.sub,
       req.user!.role,
     );

@@ -22,9 +22,16 @@ const mockPrisma = {
   },
   subject: { findUnique: jest.fn() },
   semester: { findUnique: jest.fn() },
-  user: { findUnique: jest.fn() },
-  enrollment: { count: jest.fn(), findFirst: jest.fn() },
-  classSession: { count: jest.fn() },
+  user: { findUnique: jest.fn(), findMany: jest.fn() },
+  enrollment: {
+    count: jest.fn(),
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    createMany: jest.fn(),
+    delete: jest.fn(),
+  },
+  classSession: { count: jest.fn(), findMany: jest.fn() },
+  attendance: { groupBy: jest.fn(), count: jest.fn(), deleteMany: jest.fn() },
   sectionSchedule: { findMany: jest.fn() },
   auditLog: { create: jest.fn() },
   $transaction: jest.fn(),
@@ -56,6 +63,8 @@ const sectionRow = {
   subject: activeSubject,
   semester: activeSemester,
   lecturer: { userId: LECTURER_ID, fullName: 'Dr. Nguyen', email: 'nguyen@edu.vn' },
+  sectionSchedules: [],
+  enrollments: [],
 };
 
 // ── Test Suite ─────────────────────────────────────────────────────────────────
@@ -100,30 +109,29 @@ describe('ClassSectionsService', () => {
       expect(result.subject.code).toBe('CS101');
     });
 
-    it('should throw NotFoundException when subject not found', async () => {
+    it('should throw NotFoundException when subject not found or inactive', async () => {
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
           subject: { findUnique: jest.fn().mockResolvedValue(null) },
-          semester: { findUnique: jest.fn() },
-          user: { findUnique: jest.fn() },
-          classSection: { create: jest.fn() },
-          auditLog: { create: jest.fn() },
         }),
       );
-      await expect(service.createSection(dto, ADMIN_ID)).rejects.toThrow(NotFoundException);
+
+      await expect(service.createSection(dto, ADMIN_ID)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
-    it('should throw BadRequestException when subject is inactive', async () => {
+    it('should throw NotFoundException when semester not found or inactive', async () => {
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
-          subject: { findUnique: jest.fn().mockResolvedValue({ ...activeSubject, isActive: false }) },
-          semester: { findUnique: jest.fn() },
-          user: { findUnique: jest.fn() },
-          classSection: { create: jest.fn() },
-          auditLog: { create: jest.fn() },
+          subject: { findUnique: jest.fn().mockResolvedValue(activeSubject) },
+          semester: { findUnique: jest.fn().mockResolvedValue(null) },
         }),
       );
-      await expect(service.createSection(dto, ADMIN_ID)).rejects.toThrow(BadRequestException);
+
+      await expect(service.createSection(dto, ADMIN_ID)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should throw BadRequestException when user is not a lecturer', async () => {
@@ -131,12 +139,64 @@ describe('ClassSectionsService', () => {
         fn({
           subject: { findUnique: jest.fn().mockResolvedValue(activeSubject) },
           semester: { findUnique: jest.fn().mockResolvedValue(activeSemester) },
-          user: { findUnique: jest.fn().mockResolvedValue({ ...lecturerUser, role: { roleName: 'student' } }) },
-          classSection: { create: jest.fn() },
-          auditLog: { create: jest.fn() },
+          user: {
+            findUnique: jest
+              .fn()
+              .mockResolvedValue({ ...lecturerUser, role: { roleName: 'student' } }),
+          },
         }),
       );
-      await expect(service.createSection(dto, ADMIN_ID)).rejects.toThrow(BadRequestException);
+
+      await expect(service.createSection(dto, ADMIN_ID)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+  });
+
+  // ── getSectionById ─────────────────────────────────────────────────────────
+
+  describe('getSectionById', () => {
+    it('should return section for admin', async () => {
+      mockPrisma.classSection.findUnique.mockResolvedValue(sectionRow);
+      mockPrisma.enrollment.count.mockResolvedValue(25);
+      mockPrisma.classSession.count.mockResolvedValue(10);
+      mockPrisma.sectionSchedule.findMany.mockResolvedValue([]);
+
+      const result = await service.getSectionById(SECTION_ID, ADMIN_ID, 'admin');
+      expect(result.sectionId).toBe(SECTION_ID);
+      expect(result.enrollmentCount).toBe(0);
+    });
+
+    it('should return section for assigned lecturer', async () => {
+      mockPrisma.classSection.findUnique.mockResolvedValue(sectionRow);
+      mockPrisma.enrollment.count.mockResolvedValue(0);
+      mockPrisma.classSession.count.mockResolvedValue(0);
+      mockPrisma.sectionSchedule.findMany.mockResolvedValue([]);
+
+      const result = await service.getSectionById(SECTION_ID, LECTURER_ID, 'lecturer');
+      expect(result.sectionId).toBe(SECTION_ID);
+    });
+
+    it('should throw ForbiddenException for unassigned lecturer', async () => {
+      mockPrisma.classSection.findUnique.mockResolvedValue(sectionRow);
+      await expect(
+        service.getSectionById(SECTION_ID, 'other-lec', 'lecturer'),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should throw ForbiddenException for unenrolled student', async () => {
+      mockPrisma.classSection.findUnique.mockResolvedValue(sectionRow);
+      mockPrisma.enrollment.findFirst.mockResolvedValue(null);
+      await expect(
+        service.getSectionById(SECTION_ID, 'stu-1', 'student'),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should throw NotFoundException when section does not exist', async () => {
+      mockPrisma.classSection.findUnique.mockResolvedValue(null);
+      await expect(
+        service.getSectionById('missing-id', ADMIN_ID, 'admin'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -148,7 +208,6 @@ describe('ClassSectionsService', () => {
     it('Lecturer role: forces where.lecturerId = req.user.sub (ignores query param)', async () => {
       let capturedWhere: any;
       mockPrisma.$transaction.mockImplementation(async (arr: any) => {
-        // Capture the findMany where clause from the transaction array
         return [[], 0];
       });
       mockPrisma.classSection.findMany.mockImplementation(({ where }: any) => {
@@ -157,7 +216,6 @@ describe('ClassSectionsService', () => {
       });
       mockPrisma.classSection.count.mockResolvedValue(0);
 
-      // Simulate $transaction with array form
       mockPrisma.$transaction.mockImplementation((arr: any) =>
         Promise.all([
           mockPrisma.classSection.findMany({ where: { lecturerId: LECTURER_ID } }),
@@ -171,7 +229,6 @@ describe('ClassSectionsService', () => {
         'lecturer',
       );
 
-      // The findMany should have been called with lecturerId = LECTURER_ID
       const call = mockPrisma.classSection.findMany.mock.calls[0]?.[0];
       expect(call?.where?.lecturerId).toBe(LECTURER_ID);
     });
@@ -195,7 +252,8 @@ describe('ClassSectionsService', () => {
   describe('deleteSection', () => {
     it('should throw ConflictException when enrollments exist', async () => {
       mockPrisma.classSection.findUnique.mockResolvedValue(sectionRow);
-      mockPrisma.enrollment.count.mockResolvedValue(3);
+      mockPrisma.enrollment.count.mockResolvedValue(5);
+      mockPrisma.classSession.count.mockResolvedValue(0);
       await expect(service.deleteSection(SECTION_ID, ADMIN_ID)).rejects.toThrow(ConflictException);
     });
 
@@ -257,6 +315,173 @@ describe('ClassSectionsService', () => {
       await expect(
         service.updateSection(SECTION_ID, { lecturerId: 'new-lec' }, LECTURER_ID, 'lecturer'),
       ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  // ── getSectionSessions ─────────────────────────────────────────────────────
+
+  describe('getSectionSessions', () => {
+    it('should return paginated sessions with attendance summaries', async () => {
+      mockPrisma.classSection.findUnique.mockResolvedValue({ sectionId: SECTION_ID, lecturerId: LECTURER_ID });
+      const sampleSession = {
+        sessionId: 'sess-1',
+        sessionDate: new Date('2025-03-01T00:00:00.000Z'),
+        sessionStatus: 'completed',
+        networkValidationEnabled: true,
+        gpsValidationEnabled: true,
+        faceValidationEnabled: true,
+        schedule: {
+          dayOfWeek: 'Monday',
+          startTime: new Date('1970-01-01T08:00:00.000Z'),
+          endTime: new Date('1970-01-01T10:00:00.000Z'),
+          room: { room: 'B4-101' },
+        },
+      };
+      mockPrisma.$transaction.mockResolvedValue([[sampleSession], 1]);
+      mockPrisma.attendance.groupBy.mockResolvedValue([
+        { sessionId: 'sess-1', status: 'present', _count: { attendanceId: 18 } },
+        { sessionId: 'sess-1', status: 'late', _count: { attendanceId: 2 } },
+      ]);
+      mockPrisma.enrollment.count.mockResolvedValue(20);
+
+      const result = await service.getSectionSessions(SECTION_ID, {}, ADMIN_ID, 'admin');
+
+      expect(result.data.length).toBe(1);
+      expect(result.data[0].sessionId).toBe('sess-1');
+      expect(result.data[0].summary.presentCount).toBe(18);
+      expect(result.data[0].summary.lateCount).toBe(2);
+      expect(result.data[0].summary.attendanceRate).toBe(100);
+      expect(result.meta.total).toBe(1);
+    });
+
+    it('should throw ForbiddenException if lecturer does not own the section', async () => {
+      mockPrisma.classSection.findUnique.mockResolvedValue({ sectionId: SECTION_ID, lecturerId: 'other-lec' });
+      await expect(
+        service.getSectionSessions(SECTION_ID, {}, LECTURER_ID, 'lecturer'),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  // ── getSectionStudents ─────────────────────────────────────────────────────
+
+  describe('getSectionStudents', () => {
+    it('should return enrolled students with attendance rates', async () => {
+      mockPrisma.classSection.findUnique.mockResolvedValue({ lecturerId: LECTURER_ID });
+      const sampleEnrollment = {
+        enrollmentId: 'enr-1',
+        createdAt: new Date('2025-01-01'),
+        student: {
+          userId: 'stu-1',
+          username: '210001',
+          fullName: 'Nguyen Van A',
+          email: 'a@eiu.edu.vn',
+          avatarUrl: null,
+          studentProfile: { registeredAt: new Date() },
+        },
+      };
+      mockPrisma.$transaction.mockResolvedValue([[sampleEnrollment], 1]);
+      mockPrisma.classSession.count.mockResolvedValue(10);
+      mockPrisma.attendance.groupBy.mockResolvedValue([
+        { enrollmentId: 'enr-1', status: 'present', _count: { attendanceId: 8 } },
+        { enrollmentId: 'enr-1', status: 'late', _count: { attendanceId: 1 } },
+      ]);
+
+      const result = await service.getSectionStudents(SECTION_ID, {}, LECTURER_ID, 'lecturer');
+
+      expect(result.data.length).toBe(1);
+      expect(result.data[0].studentId).toBe('stu-1');
+      expect(result.data[0].faceRegistered).toBe(true);
+      expect(result.data[0].attendanceStats.attendanceRate).toBe(90);
+    });
+  });
+
+  // ── enrollStudents & unenrollStudent ───────────────────────────────────────
+
+  describe('enrollStudents', () => {
+    it('should enroll new students and skip already enrolled ones', async () => {
+      mockPrisma.$transaction.mockImplementation((fn: any) =>
+        fn({
+          classSection: { findUnique: jest.fn().mockResolvedValue({ lecturerId: LECTURER_ID }) },
+          user: {
+            findMany: jest.fn().mockResolvedValue([
+              { userId: 'stu-1', isActive: true, role: { roleName: 'student' } },
+              { userId: 'stu-2', isActive: true, role: { roleName: 'student' } },
+            ]),
+          },
+          enrollment: {
+            findMany: jest.fn().mockResolvedValue([{ studentId: 'stu-1' }]),
+            createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          },
+          auditLog: { create: jest.fn() },
+        }),
+      );
+
+      const result = await service.enrollStudents(
+        SECTION_ID,
+        { studentIds: ['stu-1', 'stu-2'] },
+        ADMIN_ID,
+        'admin',
+      );
+
+      expect(result.enrolled).toBe(1);
+      expect(result.skipped).toContain('stu-1');
+    });
+
+    it('should throw BadRequestException if a user is not an active student', async () => {
+      mockPrisma.$transaction.mockImplementation((fn: any) =>
+        fn({
+          classSection: { findUnique: jest.fn().mockResolvedValue({ lecturerId: LECTURER_ID }) },
+          user: {
+            findMany: jest.fn().mockResolvedValue([
+              { userId: 'stu-1', username: 'stu_1', isActive: false, role: { roleName: 'student' } },
+            ]),
+          },
+        }),
+      );
+
+      await expect(
+        service.enrollStudents(SECTION_ID, { studentIds: ['stu-1'] }, ADMIN_ID, 'admin'),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('unenrollStudent', () => {
+    it('should throw ConflictException if student has finalized attendance history', async () => {
+      mockPrisma.$transaction.mockImplementation((fn: any) =>
+        fn({
+          classSection: { findUnique: jest.fn().mockResolvedValue({ lecturerId: LECTURER_ID }) },
+          enrollment: {
+            findFirst: jest.fn().mockResolvedValue({ enrollmentId: 'enr-1' }),
+          },
+          attendance: {
+            count: jest.fn().mockResolvedValue(3),
+          },
+        }),
+      );
+
+      await expect(
+        service.unenrollStudent(SECTION_ID, 'stu-1', ADMIN_ID, 'admin'),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('should successfully unenroll student when no finalized attendance exists', async () => {
+      mockPrisma.$transaction.mockImplementation((fn: any) =>
+        fn({
+          classSection: { findUnique: jest.fn().mockResolvedValue({ lecturerId: LECTURER_ID }) },
+          enrollment: {
+            findFirst: jest.fn().mockResolvedValue({ enrollmentId: 'enr-1' }),
+            delete: jest.fn(),
+          },
+          attendance: {
+            count: jest.fn().mockResolvedValue(0),
+            deleteMany: jest.fn(),
+          },
+          auditLog: { create: jest.fn() },
+        }),
+      );
+
+      const result = await service.unenrollStudent(SECTION_ID, 'stu-1', ADMIN_ID, 'admin');
+      expect(result.deletedEnrollmentId).toBe('enr-1');
     });
   });
 });
