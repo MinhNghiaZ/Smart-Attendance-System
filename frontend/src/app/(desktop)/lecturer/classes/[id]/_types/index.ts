@@ -1,4 +1,4 @@
-export type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused' | 'pending';
+﻿export type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused' | 'pending';
 
 export interface ClassSession {
   sessionId: string;
@@ -25,6 +25,7 @@ export interface StudentEnrollment {
 
 export interface SessionStudent {
   enrollmentId: string;
+  attendanceId?: string;
   mssv: string;
   name: string;
   email: string;

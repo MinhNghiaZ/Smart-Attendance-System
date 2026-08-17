@@ -260,8 +260,6 @@
     "adminUsersSubtitle": "View, edit info and manage accounts",
     "searchUserPlaceholder": "Search ID, name, email...",
     "all": "All",
-    "student": "Student",
-    "lecturer": "Lecturer",
     "addUser": "Add User",
     "role": "Role",
     "status": "Status",
@@ -322,10 +320,15 @@
     "lecturerClassesSubtitle": "List of all class sections assigned to you",
     "ClassDetailPage": {
       "classDetails": "Class details",
-      "saveChanges": "Save changes"
+      "saveChanges": "Save changes",
+      "notFound": "Class not found",
+      "selectSession": "Select a session to view attendance"
     },
     "ClassesPage": {
-      "searchClasses": "Search classes..."
+      "searchClasses": "Search classes...",
+      "filter": "Filter",
+      "students": "Students",
+      "noClassesFound": "No classes found."
     },
     "StatsGrid": {
       "assignedClasses": "Assigned Classes",
@@ -476,6 +479,21 @@
       "active": "Active",
       "completed": "Completed",
       "details": "Details"
+    },
+    "SessionsList": {
+      "title": "Class Sessions",
+      "session": "Session",
+      "noSessionsFound": "No sessions found."
+    },
+    "SessionControlsPanel": {
+      "title": "Security Controls",
+      "faceRecognition": "Face Recognition",
+      "faceRecognitionDesc": "Verify identity via AI",
+      "gpsGeofencing": "GPS Geofencing",
+      "gpsGeofencingDesc": "Require physical presence in class",
+      "campusNetwork": "Campus Network",
+      "campusNetworkDesc": "Require EIU Wi-Fi connection",
+      "updateError": "Failed to update"
     }
   },
   "Student": {
@@ -684,8 +702,6 @@
       "failure_TIMEOUT": "System processing timed out",
       "failure_UNKNOWN_ERROR": "Unknown error occurred"
     },
-
-
     "sessionNotFound": "Session not found",
     "submitError": "Error submitting check-in",
     "virtualCameraDetected": "Virtual camera detected:",

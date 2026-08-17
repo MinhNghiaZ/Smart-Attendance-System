@@ -87,3 +87,117 @@ export function useStudentAttendanceHistory() {
     },
   });
 }
+export interface SessionInfo {
+  sessionId: string;
+  sectionId: string;
+  subjectName: string;
+  subjectCode: string;
+  room: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  sessionStatus: 'scheduled' | 'ongoing' | 'completed' | 'cancelled';
+  validations: {
+    networkValidationEnabled: boolean;
+    gpsValidationEnabled: boolean;
+    faceValidationEnabled: boolean;
+  };
+}
+
+export interface AttendanceSummary {
+  totalStudents: number;
+  presentCount: number;
+  lateCount: number;
+  absentCount: number;
+  excusedCount: number;
+  pendingCount: number;
+}
+
+export interface StudentAttendanceRecord {
+  enrollmentId: string;
+  studentId: string;
+  mssv: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  faceRegistered: boolean;
+  attendanceId: string | null;
+  status: 'present' | 'late' | 'absent' | 'excused' | 'pending';
+  checkInMethod: 'SELF_CHECKIN' | 'MANUAL' | null;
+  checkedInAt: string | null;
+  note: string | null;
+  confidence: number | null;
+  deviceInfo: string | null;
+  ipAddress: string | null;
+  isOverridden: boolean;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
+export interface SessionAttendanceDetailResponse {
+  session: SessionInfo;
+  summary: AttendanceSummary;
+  students: StudentAttendanceRecord[];
+}
+
+export interface BatchOverrideItem {
+  studentId: string;
+  status: 'present' | 'late' | 'absent' | 'excused';
+  reason: string;
+}
+
+export interface SessionControlsResponse {
+  sessionId: string;
+  networkValidationEnabled: boolean;
+  gpsValidationEnabled: boolean;
+  faceValidationEnabled: boolean;
+  sessionStatus: string;
+  updatedAt: string;
+}
+
+// ----------------------------------------------------------------------
+// NEW HOOKS
+// ----------------------------------------------------------------------
+
+export function useSessionAttendance(sessionId: string | null) {
+  return useQuery({
+    queryKey: ['session-attendance', sessionId],
+    queryFn: async () => {
+      const response = await apiClient.get<SessionAttendanceDetailResponse>(`/attendance/sessions/${sessionId}`);
+      return response.data;
+    },
+    enabled: !!sessionId,
+  });
+}
+
+export function useBatchOverrideAttendance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ sessionId, records }: { sessionId: string; records: BatchOverrideItem[] }) => {
+      const response = await apiClient.patch<{ overridden: number; failed: string[] }>(
+        `/attendance/sessions/${sessionId}/records`,
+        { records }
+      );
+      return response.data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['session-attendance', variables.sessionId] });
+    },
+  });
+}
+
+export function useUpdateSessionControls() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ sessionId, data }: { sessionId: string; data: Partial<SessionControlsResponse> }) => {
+      const response = await apiClient.patch<SessionControlsResponse>(
+        `/attendance/sessions/${sessionId}/controls`,
+        data
+      );
+      return response.data;
+    },
+    onSuccess: (data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['session-attendance', variables.sessionId] });
+    },
+  });
+}

@@ -1,62 +1,61 @@
-"use client";
-import { PiCheckCircle, PiWarning, PiXCircle } from 'react-icons/pi';
+﻿"use client";
 import { useTranslations } from 'next-intl';
-import type { ClassSession } from '../_types';
+import { PiCheckCircleDuotone, PiClockDuotone, PiXCircleDuotone, PiUsersDuotone } from 'react-icons/pi';
+import type { AttendanceSummary } from '@/lib/api/hooks/attendance';
 
 interface Props {
-  sessions: ClassSession[];
+  summary: AttendanceSummary;
 }
 
-export default function AttendanceReport({ sessions }: Props) {
-  const t = useTranslations('Admin.AttendanceReport');
-
-  const totalPresent = sessions.reduce((sum, s) => sum + s.presentCount, 0);
-  const totalLate = sessions.reduce((sum, s) => sum + s.lateCount, 0);
-  const totalAbsent = sessions.reduce((sum, s) => sum + s.absentCount, 0);
-  const totalRecords = totalPresent + totalLate + totalAbsent;
-
-  const presentPercent = totalRecords > 0 ? Math.round((totalPresent / totalRecords) * 100) : 0;
-  const latePercent = totalRecords > 0 ? Math.round((totalLate / totalRecords) * 100) : 0;
-  const absentPercent = totalRecords > 0 ? Math.round((totalAbsent / totalRecords) * 100) : 0;
-
-  const stats = [
-    { label: t('present'), value: totalPresent, percent: presentPercent, color: '#10b981', icon: PiCheckCircle },
-    { label: t('late'), value: totalLate, percent: latePercent, color: '#f59e0b', icon: PiWarning },
-    { label: t('absent'), value: totalAbsent, percent: absentPercent, color: '#ef4444', icon: PiXCircle },
-  ];
+export default function AttendanceReport({ summary }: Props) {
+  const t = useTranslations('Admin.AttendanceTable');
 
   return (
-    <div className="bg-surface-card rounded-xl border border-surface-border trans-color px-4 py-2 shadow-sm h-full flex items-center">
-      <div className="flex items-center gap-4 w-full">
-        {/* Stats section - inline */}
-        <div className="flex items-center gap-4 flex-1 min-w-0">
-          {stats.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <div key={stat.label} className="flex items-center gap-1.5">
-                <Icon size={16} style={{ color: stat.color }} className="shrink-0" />
-                <span className="text-[12px] font-semibold text-text-muted">{stat.label}</span>
-                <span className="text-[15px] font-heading font-extrabold text-text-primary leading-none">{stat.value}</span>
-                <span className="text-[11px] font-extrabold leading-none" style={{ color: stat.color }}>{stat.percent}%</span>
-              </div>
-            );
-          })}
+    <div className="bg-surface-card rounded-2xl p-5 border border-surface-border shadow-sm animate-fade-in-up stagger-3">
+      <h3 className="font-heading text-lg font-extrabold text-text-primary mb-4 flex items-center gap-2">
+        <PiUsersDuotone className="text-amber-500" size={22} />
+        Session Summary
+      </h3>
+      
+      <div className="grid grid-cols-2 gap-3">
+        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20">
+          <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold mb-1">
+            <PiCheckCircleDuotone size={18} />
+            <span className="text-xs">{t('present') || 'Present'}</span>
+          </div>
+          <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 font-heading">
+            {summary.presentCount}
+          </p>
         </div>
 
-        {/* Divider */}
-        <div className="w-px h-5 bg-surface-border shrink-0" />
+        <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20">
+          <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold mb-1">
+            <PiClockDuotone size={18} />
+            <span className="text-xs">{t('late') || 'Late'}</span>
+          </div>
+          <p className="text-2xl font-extrabold text-amber-700 dark:text-amber-300 font-heading">
+            {summary.lateCount}
+          </p>
+        </div>
 
-        {/* Export buttons - compact */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white trans-all hover:-translate-y-0.5 whitespace-nowrap"
-            style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)' }}>
-            Excel
-          </button>
-          <button
-            className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-surface-border text-text-secondary bg-surface-bg hover:bg-surface-card-hover trans-all hover:-translate-y-0.5 whitespace-nowrap">
-            PDF
-          </button>
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20">
+          <div className="flex items-center gap-2 text-red-600 dark:text-red-400 font-bold mb-1">
+            <PiXCircleDuotone size={18} />
+            <span className="text-xs">{t('absent') || 'Absent'}</span>
+          </div>
+          <p className="text-2xl font-extrabold text-red-700 dark:text-red-300 font-heading">
+            {summary.absentCount}
+          </p>
+        </div>
+
+        <div className="p-3 rounded-xl bg-surface-input border border-surface-border">
+          <div className="flex items-center gap-2 text-text-secondary font-bold mb-1">
+            <PiUsersDuotone size={18} />
+            <span className="text-xs">Total</span>
+          </div>
+          <p className="text-2xl font-extrabold text-text-primary font-heading">
+            {summary.totalStudents}
+          </p>
         </div>
       </div>
     </div>

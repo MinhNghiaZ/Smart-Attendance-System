@@ -1,10 +1,12 @@
-'use client';
+﻿"use client";
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { PiUserFocus, PiMapPin, PiPencilSimple, PiTray } from 'react-icons/pi';
+import { PiUserFocus, PiMapPin, PiPencilSimple, PiTray, PiImageDuotone } from 'react-icons/pi';
 import type { AttendanceRecord, FilterStatus } from '../_types';
 import { getStatusConfig, filterRecords, FILTER_TABS } from '../_utils';
 import { useTranslations, useLocale } from 'next-intl';
+import { useState } from 'react';
+import ImageViewer from '@/components/ImageViewer';
 
 interface HistoryListProps {
   records: AttendanceRecord[];
@@ -20,7 +22,6 @@ const listVariants = {
   },
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const itemVariants: any = {
   hidden: { opacity: 0, y: 16, scale: 0.98 },
   visible: {
@@ -107,10 +108,10 @@ export default function HistoryList({ records, filter, onFilterChange }: History
 }
 
 function AttendanceCard({ record }: { record: AttendanceRecord }) {
-  const language = useLocale();
   const tCommon = useTranslations('Common');
   const tStudent = useTranslations('Student');
   const statusConfig = getStatusConfig(record.status);
+  const [showPhoto, setShowPhoto] = useState(false);
 
   const getMethodInfo = (method: AttendanceRecord['method']) => {
     switch (method) {
@@ -135,43 +136,54 @@ function AttendanceCard({ record }: { record: AttendanceRecord }) {
   const MethodIcon = methodInfo.icon;
 
   return (
-    <motion.div
-      variants={itemVariants}
-      layout
-      className="rounded-2xl bg-surface-card p-4 shadow-sm border border-surface-border active:scale-[0.98] transition-transform trans-color"
-    >
-      <div className="flex items-start justify-between gap-3">
-        {/* Left: Subject info */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="text-[15px] font-bold text-text-primary truncate">
-              {record.subject_name}
-            </h3>
+    <>
+      <motion.div
+        variants={itemVariants}
+        layout
+        className="rounded-2xl bg-surface-card p-4 shadow-sm border border-surface-border active:scale-[0.98] transition-transform trans-color"
+      >
+        <div className="flex items-start justify-between gap-3">
+          {/* Left: Subject info */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <h3 className="text-[15px] font-bold text-text-primary truncate">
+                {record.subject_name}
+              </h3>
+            </div>
+            <p className="text-xs text-text-secondary font-medium mt-0.5">
+              {record.subject_code}
+            </p>
+            <div className="flex items-center gap-3 mt-2">
+              <span className="text-xs text-text-muted">{record.date}</span>
+              <span className="text-xs text-text-secondary">•</span>
+              <span className="text-xs text-text-muted">{record.time}</span>
+              <span className="text-xs text-text-secondary">•</span>
+              <span className="flex items-center gap-1 text-xs text-text-muted" title={methodInfo.label}>
+                <MethodIcon className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            {record.method === 'face_recognition' && (
+              <button 
+                onClick={() => setShowPhoto(true)}
+                className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-2.5 py-1 rounded-md w-fit hover:bg-blue-100 dark:hover:bg-blue-500/20 trans-color"
+              >
+                <PiImageDuotone size={14} /> View Photo
+              </button>
+            )}
           </div>
-          <p className="text-xs text-text-secondary font-medium mt-0.5">
-            {record.subject_code}
-          </p>
-          <div className="flex items-center gap-3 mt-2">
-            <span className="text-xs text-text-muted">{record.date}</span>
-            <span className="text-xs text-text-secondary">•</span>
-            <span className="text-xs text-text-muted">{record.time}</span>
-            <span className="text-xs text-text-secondary">•</span>
-            <span className="flex items-center gap-1 text-xs text-text-muted" title={methodInfo.label}>
-              <MethodIcon className="h-3.5 w-3.5" />
+
+          {/* Right: Status badge */}
+          <div
+            className={`shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1.5 ${statusConfig.bgColor} border ${statusConfig.borderColor}`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${statusConfig.dotColor}`} />
+            <span className={`text-xs font-semibold ${statusConfig.color}`}>
+              {getStatusLabel(record.status)}
             </span>
           </div>
         </div>
-
-        {/* Right: Status badge */}
-        <div
-          className={`shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1.5 ${statusConfig.bgColor} border ${statusConfig.borderColor}`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${statusConfig.dotColor}`} />
-          <span className={`text-xs font-semibold ${statusConfig.color}`}>
-            {getStatusLabel(record.status)}
-          </span>
-        </div>
-      </div>
-    </motion.div>
+      </motion.div>
+      {showPhoto && <ImageViewer attendanceId={record.id} onClose={() => setShowPhoto(false)} />}
+    </>
   );
 }

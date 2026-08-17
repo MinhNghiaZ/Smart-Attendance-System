@@ -111,7 +111,7 @@ export default function AddUserModal({ isOpen, onClose }: Props) {
               </label>
               <div className="relative">
                 <PiEnvelopeSimple className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
-                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="email@hcmut.edu.vn" className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all" />
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="email@eiu.edu.vn" className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all" />
               </div>
             </div>
           </div>

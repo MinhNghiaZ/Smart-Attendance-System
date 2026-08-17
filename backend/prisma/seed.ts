@@ -101,7 +101,7 @@ async function main(): Promise<void> {
       roleId: roleAdmin.roleId,
       username: 'admin',
       fullName: 'System Administrator',
-      email: 'admin@hcmut.edu.vn',
+      email: 'admin@eiu.edu.vn',
       password: hashedPassword,
       isActive: true,
     },
@@ -115,7 +115,7 @@ async function main(): Promise<void> {
         roleId: roleLecturer.roleId,
         username: 'lec_nguyen',
         fullName: 'Nguyễn Văn An',
-        email: 'an.nguyen@hcmut.edu.vn',
+        email: 'an.nguyen@eiu.edu.vn',
         password: hashedPassword,
         isActive: true,
       },
@@ -127,7 +127,7 @@ async function main(): Promise<void> {
         roleId: roleLecturer.roleId,
         username: 'lec_tran',
         fullName: 'Trần Thị Bích',
-        email: 'bich.tran@hcmut.edu.vn',
+        email: 'bich.tran@eiu.edu.vn',
         password: hashedPassword,
         isActive: true,
       },
@@ -139,7 +139,7 @@ async function main(): Promise<void> {
         roleId: roleLecturer.roleId,
         username: 'lec_le',
         fullName: 'Lê Minh Đức',
-        email: 'duc.le@hcmut.edu.vn',
+        email: 'duc.le@eiu.edu.vn',
         password: hashedPassword,
         isActive: true,
       },
@@ -147,14 +147,14 @@ async function main(): Promise<void> {
   ]);
 
   const studentDefs = [
-    { username: 'stu_2211001', fullName: 'Phạm Văn Hùng',  email: 'hung.pham@student.hcmut.edu.vn' },
-    { username: 'stu_2211002', fullName: 'Nguyễn Thị Lan', email: 'lan.nguyen@student.hcmut.edu.vn' },
-    { username: 'stu_2211003', fullName: 'Trần Văn Minh',  email: 'minh.tran@student.hcmut.edu.vn' },
-    { username: 'stu_2211004', fullName: 'Lê Thị Nga',     email: 'nga.le@student.hcmut.edu.vn' },
-    { username: 'stu_2211005', fullName: 'Võ Văn Phúc',    email: 'phuc.vo@student.hcmut.edu.vn' },
-    { username: 'stu_2211006', fullName: 'Đặng Thị Quỳnh', email: 'quynh.dang@student.hcmut.edu.vn' },
-    { username: 'stu_2211007', fullName: 'Bùi Văn Sơn',    email: 'son.bui@student.hcmut.edu.vn' },
-    { username: 'stu_2211008', fullName: 'Hoàng Thị Tú',   email: 'tu.hoang@student.hcmut.edu.vn' },
+    { username: 'stu_2211001', fullName: 'Phạm Văn Hùng',  email: 'hung.pham@student.eiu.edu.vn' },
+    { username: 'stu_2211002', fullName: 'Nguyễn Thị Lan', email: 'lan.nguyen@student.eiu.edu.vn' },
+    { username: 'stu_2211003', fullName: 'Trần Văn Minh',  email: 'minh.tran@student.eiu.edu.vn' },
+    { username: 'stu_2211004', fullName: 'Lê Thị Nga',     email: 'nga.le@student.eiu.edu.vn' },
+    { username: 'stu_2211005', fullName: 'Võ Văn Phúc',    email: 'phuc.vo@student.eiu.edu.vn' },
+    { username: 'stu_2211006', fullName: 'Đặng Thị Quỳnh', email: 'quynh.dang@student.eiu.edu.vn' },
+    { username: 'stu_2211007', fullName: 'Bùi Văn Sơn',    email: 'son.bui@student.eiu.edu.vn' },
+    { username: 'stu_2211008', fullName: 'Hoàng Thị Tú',   email: 'tu.hoang@student.eiu.edu.vn' },
     { username: 'stu_minhnghia', fullName: 'Minh Nghĩa',   email: 'nghia.tran@student.eiu.edu.vn' },
   ];
 
@@ -262,7 +262,7 @@ async function main(): Promise<void> {
   // 7. ROOMS — $executeRaw required: location is NOT NULL geography(Point,4326)
   //    prisma.room.create() WILL FAIL. See Phase 1 Walkthrough.
   //
-  //    GPS: HCMUT campus, 268 Lý Thường Kiệt, Ward 14, District 10, HCMC
+  //    GPS: EIU campus, 268 Lý Thường Kiệt, Ward 14, District 10, HCMC
   //    (~10.772°N, 106.658°E)
   //
   //    Idempotency: WHERE NOT EXISTS (building, room) composite check.
@@ -573,7 +573,7 @@ async function main(): Promise<void> {
   //     geography(Point,4326). prisma.attendanceDetail.create() WILL FAIL.
   //
   //     Scope: present/late records from the first CS101 session only.
-  //     GPS coords: HCMUT campus with a tiny ±1 m per-student jitter.
+  //     GPS coords: EIU campus with a tiny ±1 m per-student jitter.
   //     Idempotency: WHERE NOT EXISTS on attendance_id.
   // ──────────────────────────────────────────────────────────────────────────
   console.log('📸 [14/17] Attendance details ($executeRaw)...');

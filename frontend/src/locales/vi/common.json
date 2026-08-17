@@ -263,8 +263,6 @@
     "adminUsersSubtitle": "Xem, chỉnh sửa thông tin và quản lý tài khoản",
     "searchUserPlaceholder": "Tìm MSSV, tên, email...",
     "all": "Tất cả",
-    "student": "Sinh viên",
-    "lecturer": "Giảng viên",
     "addUser": "Thêm người dùng",
     "role": "Vai trò",
     "status": "Trạng thái",
@@ -325,10 +323,15 @@
     "lecturerClassesSubtitle": "Danh sách tất cả các lớp học phần được phân công",
     "ClassDetailPage": {
       "classDetails": "Chi tiết lớp",
-      "saveChanges": "Lưu thay đổi"
+      "saveChanges": "Lưu thay đổi",
+      "notFound": "Không tìm thấy lớp học",
+      "selectSession": "Chọn một buổi học để xem điểm danh"
     },
     "ClassesPage": {
-      "searchClasses": "Tìm lớp học..."
+      "searchClasses": "Tìm lớp học...",
+      "filter": "Lọc",
+      "students": "Sinh viên",
+      "noClassesFound": "Không tìm thấy lớp học nào."
     },
     "StatsGrid": {
       "assignedClasses": "Lớp Phụ Trách",
@@ -479,6 +482,21 @@
       "active": "Đang học",
       "completed": "Đã kết thúc",
       "details": "Chi tiết"
+    },
+    "SessionsList": {
+      "title": "Các buổi học",
+      "session": "Tiết",
+      "noSessionsFound": "Không có buổi học nào."
+    },
+    "SessionControlsPanel": {
+      "title": "Cấu hình Bảo mật",
+      "faceRecognition": "Xác thực Khuôn mặt",
+      "faceRecognitionDesc": "Xác minh danh tính qua AI",
+      "gpsGeofencing": "Giới hạn GPS",
+      "gpsGeofencingDesc": "Yêu cầu có mặt tại phòng học",
+      "campusNetwork": "Mạng Wi-Fi Nội bộ",
+      "campusNetworkDesc": "Yêu cầu kết nối Wi-Fi EIU",
+      "updateError": "Cập nhật thất bại"
     }
   },
   "Student": {
@@ -687,8 +705,6 @@
       "failure_TIMEOUT": "Hệ thống xử lý quá thời gian",
       "failure_UNKNOWN_ERROR": "Lỗi không xác định"
     },
-
-
     "sessionNotFound": "Không tìm thấy buổi học",
     "submitError": "Lỗi khi gửi điểm danh",
     "virtualCameraDetected": "Phát hiện phần mềm camera ảo:",

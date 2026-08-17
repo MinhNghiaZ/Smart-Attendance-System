@@ -1,69 +1,114 @@
 "use client";
-import { useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useState, use } from 'react';
 import Link from 'next/link';
-import { PiCaretLeft, PiFloppyDisk } from 'react-icons/pi';
-import SessionsList from './_components/SessionsList';
-import AttendanceTable from './_components/AttendanceTable';
-import AttendanceReport from './_components/AttendanceReport';
-import { useAttendance } from './_hooks';
-import { MOCK_SESSIONS, MOCK_SESSION_STUDENTS, CLASS_INFO } from './_utils';
+import { PiArrowLeft, PiExport } from 'react-icons/pi';
 import { useTranslations } from 'next-intl';
 
-export default function LecturerClassDetailPage() {
-  const params = useParams();
-  const classId = params.id as string;
-  const { attendance, handleStatusChange } = useAttendance();
-  const t = useTranslations('Lecturer.ClassDetailPage');
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(MOCK_SESSIONS[0]?.sessionId || null);
+import SessionsList from './_components/SessionsList';
+import AttendanceReport from './_components/AttendanceReport';
+import AttendanceTable from './_components/AttendanceTable';
+import SessionControlsPanel from './_components/SessionControlsPanel';
+
+import { useClassDetails, useClassSessions } from '@/lib/api/hooks/classes';
+import { useSessionAttendance, useBatchOverrideAttendance } from '@/lib/api/hooks/attendance';
+
+export default function LecturerClassDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = useTranslations('Lecturer');
+  const unwrappedParams = use(params);
+  
+  const { data: classDetail, isLoading: isLoadingClass } = useClassDetails(unwrappedParams.id);
+  const { data: sessionsData, isLoading: isLoadingSessions } = useClassSessions(unwrappedParams.id);
+  
+  const sessions = sessionsData?.data || [];
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+
+  if (!selectedSessionId && sessions.length > 0) {
+    setSelectedSessionId(sessions[0].sessionId);
+  }
+
+  const { data: attendanceData, isLoading: isLoadingAttendance } = useSessionAttendance(selectedSessionId);
+  const batchOverride = useBatchOverrideAttendance();
+
   const [searchQuery, setSearchQuery] = useState('');
 
+  const handleStatusChange = (studentId: string, status: 'present' | 'late' | 'absent' | 'excused') => {
+    if (!selectedSessionId) return;
+    batchOverride.mutate({
+      sessionId: selectedSessionId,
+      records: [{
+        studentId,
+        status,
+        reason: 'Giảng viên cập nhật điểm danh thủ công tại lớp'
+      }]
+    });
+  };
+
+  const handleExport = () => {
+    // Logic xuất Excel
+  };
+
+  if (isLoadingClass || isLoadingSessions) {
+    return <div className="flex justify-center py-20"><div className="animate-spin w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full"></div></div>;
+  }
+
+  if (!classDetail) {
+    return <div className="text-center py-20 text-text-muted">{t('ClassDetailPage.notFound')}</div>;
+  }
+
+  const activeSession = attendanceData?.session;
+
   return (
-    <div className="h-full flex flex-col gap-3">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 animate-fade-in-up">
+    <div className="space-y-6 max-w-[1400px] mx-auto w-full h-[calc(100vh-6rem)] flex flex-col">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
         <div className="flex items-center gap-4">
           <Link href="/lecturer/classes" className="p-2 rounded-xl bg-surface-card border border-surface-border hover:bg-surface-card-hover text-text-muted hover:text-amber-600 trans-color">
-            <PiCaretLeft size={20} />
+            <PiArrowLeft size={20} />
           </Link>
           <div>
-            <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">
-              {t('classDetails')}: <span className="text-amber-600">{classId}</span>
+            <h1 className="text-2xl font-heading font-extrabold text-text-primary tracking-tight flex items-center gap-2">
+              {classDetail.subject.code} - {classDetail.subject.name}
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-500 border border-amber-200 dark:border-amber-500/20">
+                {classDetail.semester.semesterName}
+              </span>
             </h1>
-            <p className="text-text-muted font-medium text-[15px] mt-1">
-              {CLASS_INFO.name} • {CLASS_INFO.room} • {CLASS_INFO.schedule} • {CLASS_INFO.time}
-            </p>
           </div>
         </div>
-        <button className="flex items-center gap-2 text-white px-4 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
-                style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}>
-          <PiFloppyDisk size={18} />
-          {t('saveChanges')}
+
+        <button onClick={handleExport} className="flex items-center gap-2 px-4 py-2 bg-surface-card border border-surface-border rounded-xl text-sm font-semibold hover:bg-surface-card-hover text-text-secondary trans-all hover:text-amber-600 hover:border-amber-500/30">
+          <PiExport size={18} />
+          {t('lecturerDashboardExport')}
         </button>
       </div>
 
-      {/* Compact Controls Row */}
-      <div className="flex flex-col xl:flex-row gap-4 shrink-0">
-        <SessionsList
-          sessions={MOCK_SESSIONS}
-          selectedSessionId={selectedSessionId}
-          onSelectSession={setSelectedSessionId}
-        />
-        <div className="flex-1 min-w-0">
-          <AttendanceReport sessions={MOCK_SESSIONS} />
+      <div className="flex gap-6 flex-1 min-h-0">
+        <div className="w-80 flex flex-col gap-6 shrink-0 h-full overflow-y-auto custom-scrollbar pr-2 pb-6">
+          <SessionsList
+            sessions={sessions}
+            selectedSessionId={selectedSessionId}
+            onSelectSession={setSelectedSessionId}
+          />
+          {activeSession && <SessionControlsPanel session={activeSession} />}
+          {attendanceData?.summary && <AttendanceReport summary={attendanceData.summary} />}
         </div>
-      </div>
 
-      {/* Table – HERO ELEMENT – fills remaining space */}
-      <div className="flex-1 flex flex-col min-h-0">
-        <AttendanceTable
-          students={MOCK_SESSION_STUDENTS}
-          attendance={attendance}
-          onStatusChange={handleStatusChange}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          totalStudents={CLASS_INFO.enrollmentCount}
-        />
+        {isLoadingAttendance ? (
+          <div className="flex-1 flex justify-center items-center bg-surface-card rounded-2xl border border-surface-border">
+            <div className="animate-spin w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full"></div>
+          </div>
+        ) : attendanceData ? (
+          <AttendanceTable
+            sessionId={selectedSessionId!}
+            students={attendanceData.students}
+            onStatusChange={handleStatusChange}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            totalStudents={attendanceData.summary.totalStudents}
+          />
+        ) : (
+          <div className="flex-1 bg-surface-card rounded-2xl border border-surface-border flex items-center justify-center text-text-muted font-medium">
+            {t('ClassDetailPage.selectSession')}
+          </div>
+        )}
       </div>
     </div>
   );

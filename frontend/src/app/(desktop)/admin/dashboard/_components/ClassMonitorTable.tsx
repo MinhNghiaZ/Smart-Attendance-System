@@ -1,12 +1,12 @@
-"use client";
+﻿"use client";
 import Link from 'next/link';
 import { PiArrowRight, PiChalkboardTeacher } from 'react-icons/pi';
-import type { ClassItem } from '../_types';
 import { useTranslations, useLocale } from 'next-intl';
 import clsx from 'clsx';
+import type { ActiveClassItem } from '@/lib/api/hooks/dashboard';
 
 interface Props {
-  classes: ClassItem[];
+  classes: ActiveClassItem[];
 }
 
 export default function ClassMonitorTable({ classes }: Props) {
@@ -23,18 +23,6 @@ export default function ClassMonitorTable({ classes }: Props) {
       'Introduction to Software Engineering': 'Nhập môn Kỹ thuật Phần mềm',
     };
     return dict[name] || name;
-  };
-
-  const getScheduleText = (schedule: string) => {
-    if (language === 'vi') return schedule;
-    return schedule
-      .replace(/Thứ 2/g, 'Mon')
-      .replace(/Thứ 3/g, 'Tue')
-      .replace(/Thứ 4/g, 'Wed')
-      .replace(/Thứ 5/g, 'Thu')
-      .replace(/Thứ 6/g, 'Fri')
-      .replace(/Thứ 7/g, 'Sat')
-      .replace(/Chủ Nhật/g, 'Sun');
   };
 
   return (
@@ -56,7 +44,7 @@ export default function ClassMonitorTable({ classes }: Props) {
         <table className="w-full text-left border-collapse min-w-[850px]">
           <thead>
             <tr className="bg-surface-input text-text-muted text-xs font-bold uppercase tracking-wider border-b border-surface-border">
-              <th className="py-3 px-5">{t("classId")}</th>
+              <th className="py-3 px-5">{t("classId") || "Class Code"}</th>
               <th className="py-3 px-5">{t("className")}</th>
               <th className="py-3 px-5">{t("classRoom")}</th>
               <th className="py-3 px-5">{t("classLecturer")}</th>
@@ -70,34 +58,33 @@ export default function ClassMonitorTable({ classes }: Props) {
             {classes.map((cls, idx) => (
               <tr key={idx} className="border-b border-surface-border last:border-0 row-hover group">
                 <td className="py-3 px-5">
-                  <span className="font-extrabold text-blue-600 dark:text-blue-400 font-heading text-[15px]">{cls.id}</span>
+                  <span className="font-extrabold text-blue-600 dark:text-blue-400 font-heading text-[15px]">{cls.courseCode}</span>
                 </td>
                 <td className="py-3 px-5">
-                  <p className="text-text-primary font-bold text-[15px]">{getClassNameText(cls.name)}</p>
+                  <p className="text-text-primary font-bold text-[15px]">{getClassNameText(cls.courseName)}</p>
                 </td>
-                <td className="py-3 px-5 text-text-secondary font-semibold text-[15px]">{cls.room}</td>
-                <td className="py-3 px-5 text-text-muted font-medium text-[15px]">{cls.lecturer}</td>
+                <td className="py-3 px-5 text-text-secondary font-semibold text-[15px]">{cls.building} - {cls.roomCode}</td>
+                <td className="py-3 px-5 text-text-muted font-medium text-[15px]">{cls.lecturerName}</td>
                 <td className="py-3 px-5">
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-[15px] font-bold text-text-primary">{getScheduleText(cls.schedule)}</span>
                     <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[13px] font-semibold bg-surface-input text-text-secondary w-fit">
-                      {cls.time}
+                      {cls.scheduleTime}
                     </span>
                   </div>
                 </td>
                 <td className="py-3 px-5">
                   <div className="flex flex-col gap-2.5">
                     <div className="flex justify-between text-[13px]">
-                      <span className="text-text-primary font-extrabold">{cls.attendance}</span>
-                      <span className="text-text-muted font-bold">{cls.progress}%</span>
+                      <span className="text-text-primary font-extrabold">{cls.attendanceRatio}</span>
+                      <span className="text-text-muted font-bold">{Math.round(cls.progressPercentage)}%</span>
                     </div>
                     <div className="w-full h-2.5 bg-surface-border rounded-full overflow-hidden shadow-inner">
                       <div className="h-full rounded-full"
                         style={{
                           width: '100%',
-                          transform: `scaleX(${cls.progress / 100})`,
+                          transform: `scaleX(${(cls.progressPercentage || 0) / 100})`,
                           transformOrigin: 'left',
-                          background: cls.progress >= 80 ? 'linear-gradient(135deg, #10b981, #059669)' : cls.progress >= 50 ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #ef4444, #dc2626)',
+                          background: cls.progressPercentage >= 80 ? 'linear-gradient(135deg, #10b981, #059669)' : cls.progressPercentage >= 50 ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #ef4444, #dc2626)',
                           transition: 'transform 1s cubic-bezier(0.4, 0, 0.2, 1)',
                         }}></div>
                     </div>
@@ -108,19 +95,28 @@ export default function ClassMonitorTable({ classes }: Props) {
                     "inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold trans-all hover:-translate-y-0.5",
                     cls.status === 'ongoing'
                       ? "bg-emerald-600 text-white shadow-sm shadow-emerald-200/50"
+                      : cls.status === 'completed'
+                      ? "bg-gray-500 text-white shadow-sm shadow-gray-200/50"
                       : "bg-amber-500 text-white shadow-sm shadow-amber-200/50"
                   )}>
                     {cls.status === 'ongoing' && <span className="w-1.5 h-1.5 rounded-full bg-white/80 mr-1.5 animate-pulse"></span>}
-                    {cls.status === 'ongoing' ? t("classOngoing") : t("classUpcoming")}
+                    {cls.status === 'ongoing' ? t("classOngoing") : cls.status === 'completed' ? (t("classCompleted") || 'Completed') : t("classUpcoming")}
                   </span>
                 </td>
                 <td className="py-3 px-5 text-right">
-                  <Link href={`/admin/classes/${cls.id}`} className="inline-flex text-text-muted hover:text-blue-600 trans-color p-2 rounded-xl hover:bg-surface-card-hover">
+                  <Link href={`/admin/classes/${cls.sectionId}`} className="inline-flex text-text-muted hover:text-blue-600 trans-color p-2 rounded-xl hover:bg-surface-card-hover">
                     <PiArrowRight size={20} />
                   </Link>
                 </td>
               </tr>
             ))}
+            {classes.length === 0 && (
+              <tr>
+                <td colSpan={8} className="py-8 text-center text-text-muted font-medium">
+                  {t("noActiveClasses") || "No active classes right now."}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

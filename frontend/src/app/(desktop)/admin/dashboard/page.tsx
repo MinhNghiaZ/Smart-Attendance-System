@@ -1,15 +1,17 @@
-"use client";
+﻿"use client";
 
 import StatsGrid from './_components/StatsGrid';
 import ClassMonitorTable from './_components/ClassMonitorTable';
-import { STATS, ACTIVE_CLASSES } from './_utils';
 import { useTranslations, useLocale } from 'next-intl';
+import { useAdminStats, useAdminActiveClasses } from '@/lib/api/hooks/dashboard';
 
 export default function AdminDashboard() {
   const t = useTranslations('Admin');
   const language = useLocale();
+  const { data: stats } = useAdminStats();
+  const { data: activeClasses } = useAdminActiveClasses();
 
-  const formattedDate = new Date('2026-05-11').toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', {
+  const formattedDate = new Date().toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -28,7 +30,7 @@ export default function AdminDashboard() {
         </div>
         
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          <StatsGrid stats={STATS} />
+          <StatsGrid stats={stats} />
           <button className="flex-shrink-0 text-white bg-accent hover:bg-accent-dark px-3 py-2 rounded-xl text-sm font-bold trans-all active:scale-95 shadow-sm box-glow h-[48px] flex items-center justify-center">
             {t("adminDashboardExport")}
           </button>
@@ -37,7 +39,7 @@ export default function AdminDashboard() {
 
       {/* Class Monitor Table */}
       <div className="flex-1 min-h-0">
-        <ClassMonitorTable classes={ACTIVE_CLASSES} />
+        <ClassMonitorTable classes={activeClasses || []} />
       </div>
     </div>
   );

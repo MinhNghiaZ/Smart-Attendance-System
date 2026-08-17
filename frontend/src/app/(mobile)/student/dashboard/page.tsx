@@ -1,17 +1,20 @@
-'use client';
+﻿"use client";
 
 import DashboardHeader from './_components/DashboardHeader';
 import TimeStatusCard from './_components/TimeStatusCard';
 import LocationGuide from './_components/LocationGuide';
 import TodaySchedule from './_components/TodaySchedule';
+import StudentStatsOverview from './_components/StudentStatsOverview';
+import AtRiskCourses from './_components/AtRiskCourses';
 import { useCurrentUser } from '@/lib/api/hooks/auth';
 import { useTodaySessions } from './_hooks';
+import { useStudentStats } from '@/lib/api/hooks/dashboard';
 
 export default function StudentDashboardPage() {
   const { data: user } = useCurrentUser();
-  const { data: sessions = [], isLoading } = useTodaySessions();
+  const { data: sessions = [] } = useTodaySessions();
+  const { data: stats } = useStudentStats();
 
-  // Chuyển đổi dữ liệu user từ API sang format của StudentUser component
   const studentUser = {
     full_name: user?.fullName || 'Sinh viên',
     student_code: user?.studentId || 'Chưa cập nhật',
@@ -27,6 +30,12 @@ export default function StudentDashboardPage() {
 
       {/* Floating time & status card (overlaps header) */}
       <TimeStatusCard sessions={sessions} />
+
+      {/* Student Stats Overview */}
+      <StudentStatsOverview stats={stats} />
+
+      {/* At Risk Courses Warnings */}
+      <AtRiskCourses courses={stats?.atRiskCourses || []} />
 
       {/* Location Guide (Replaced Quick Actions) */}
       <LocationGuide />

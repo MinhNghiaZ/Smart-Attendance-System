@@ -8,7 +8,7 @@ const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  console.log('🌱 Bắt đầu tạo dữ liệu test (studenttest -> studenttest5)...');
+  console.log('🌱 Bắt đầu tạo dữ liệu test (studenttest -> studenttest10)...');
   
   // 1. Lấy role student & lecturer
   const studentRole = await prisma.role.findUnique({ where: { roleName: 'student' } });
@@ -20,8 +20,8 @@ async function main() {
 
   const hashedPassword = await bcrypt.hash('SeedPass@2025', 10);
 
-  // 2. Tạo hoặc lấy users (studenttest -> studenttest5)
-  const studentUsernames = ['studenttest', 'studenttest1', 'studenttest2', 'studenttest3', 'studenttest4', 'studenttest5'];
+  // 2. Tạo hoặc lấy users (studenttest -> studenttest10)
+  const studentUsernames = ['studenttest', 'studenttest1', 'studenttest2', 'studenttest3', 'studenttest4', 'studenttest5', 'studenttest6', 'studenttest7', 'studenttest8', 'studenttest9', 'studenttest10'];
   const students: any[] = [];
   
   for (const username of studentUsernames) {
@@ -85,10 +85,29 @@ async function main() {
     });
   }
 
-  // 6. Lấy một Room bất kỳ
-  let room = await prisma.room.findFirst();
+  // 6. Lấy hoặc tạo Room Test với toạ độ mới
+  const lng = 106.7357434;
+  const lat = 11.0456204;
+  await prisma.$executeRaw`
+    INSERT INTO room (room_id, location, radius, room, building)
+    SELECT
+      uuidv7(),
+      ST_SetSRID(ST_Point(${lng}::double precision, ${lat}::double precision), 4326)::geography,
+      100::integer,
+      'TEST-ROOM'::varchar,
+      'TEST-BLD'::varchar
+    WHERE NOT EXISTS (
+      SELECT 1 FROM room WHERE room = 'TEST-ROOM' AND building = 'TEST-BLD'
+    )
+  `;
+  await prisma.$executeRaw`
+    UPDATE room 
+    SET location = ST_SetSRID(ST_Point(${lng}::double precision, ${lat}::double precision), 4326)::geography
+    WHERE room = 'TEST-ROOM' AND building = 'TEST-BLD'
+  `;
+  let room = await prisma.room.findFirst({ where: { room: 'TEST-ROOM', building: 'TEST-BLD' } });
   if (!room) {
-    throw new Error('Không có phòng học nào trong DB. Vui lòng chạy lệnh npx prisma db seed trước.');
+    throw new Error('Không thể tạo phòng TEST-ROOM');
   }
 
   // 7. Tạo Class Section
@@ -153,10 +172,10 @@ async function main() {
       },
     });
   } else {
-    // Update lại giờ để chắc chắn là cả ngày
+    // Update lại giờ và phòng để chắc chắn
     await prisma.sectionSchedule.update({
       where: { scheduleId: schedule.scheduleId },
-      data: { startTime, endTime },
+      data: { startTime, endTime, roomId: room.roomId },
     });
   }
 
@@ -184,7 +203,7 @@ async function main() {
   }
 
   console.log('🎉 Hoàn tất seed dữ liệu test!');
-  console.log('👉 Tài khoản test: studenttest -> studenttest5 / SeedPass@2025');
+  console.log('👉 Tài khoản test: studenttest -> studenttest10 / SeedPass@2025');
 }
 
 main()
