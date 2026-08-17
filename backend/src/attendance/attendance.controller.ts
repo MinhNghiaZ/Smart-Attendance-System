@@ -10,6 +10,7 @@ import {
   Post,
   Query,
   Req,
+  Res,
   Sse,
   MessageEvent,
   ForbiddenException,
@@ -21,7 +22,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { Observable } from 'rxjs';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { AttendanceService } from './attendance.service';
@@ -255,5 +256,36 @@ export class AttendanceController {
       req.user!.sub,
       req.user!.role as 'admin' | 'lecturer',
     );
+  }
+
+  // ── GET /attendance/:attendanceId/image ───────────────────────────────────
+
+  @ApiOperation({
+    summary: '[Student|Lecturer|Admin] Get decrypted attendance check-in photo',
+    description:
+      'Decrypts and streams the check-in photo for the given attendanceId. ' +
+      'Accessible by the student owner, the section lecturer, or an admin.',
+  })
+  @ApiParam({ name: 'attendanceId', description: 'Attendance record UUID', type: String })
+  @ApiResponse({ status: 200, description: 'Streams decrypted check-in image' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Attendance record or image not found' })
+  @Roles('student', 'admin', 'lecturer')
+  @Get(':attendanceId/image')
+  async getAttendanceImage(
+    @Param('attendanceId', ParseUUIDPipe) attendanceId: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const { buffer, mimeType } = await this.attendanceService.getAttendanceImage(
+      attendanceId,
+      req.user!.sub,
+      req.user!.role as 'admin' | 'lecturer' | 'student',
+    );
+
+    res.setHeader('Content-Type', mimeType);
+    res.setHeader('Cache-Control', 'no-store, private');
+    res.setHeader('Content-Length', buffer.length);
+    res.end(buffer);
   }
 }

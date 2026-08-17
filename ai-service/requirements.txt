@@ -3,5 +3,5 @@ uvicorn[standard]
 python-multipart
 insightface
 onnxruntime
-opencv-python-headless
+Pillow
 numpy<2.0

@@ -11,6 +11,7 @@ services:
       - insightface-models:/root/.insightface
     environment:
       - SIMILARITY_THRESHOLD=0.65
+      - FAS_ENABLED=false
     restart: unless-stopped
 
 volumes:

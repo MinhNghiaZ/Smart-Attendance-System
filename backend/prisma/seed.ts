@@ -270,10 +270,10 @@ async function main(): Promise<void> {
   console.log('🏫 [7/17] Rooms ($executeRaw)...');
 
   const roomDefs = [
-    { building: 'B4',  room: 'B4-101',  lat: 10.77210, lng: 106.65780, radius: 50 },
-    { building: 'B4',  room: 'B4-201',  lat: 10.77220, lng: 106.65800, radius: 50 },
-    { building: 'A3',  room: 'A3-101',  lat: 10.77180, lng: 106.65750, radius: 50 },
-    { building: 'LAB', room: 'LAB-CS1', lat: 10.77230, lng: 106.65820, radius: 30 },
+    { building: 'B4',  room: 'B4-101',  lat: 37.401604, lng: -122.036713, radius: 50 },
+    { building: 'B4',  room: 'B4-201',  lat: 37.401604, lng: -122.036713, radius: 50 },
+    { building: 'A3',  room: 'A3-101',  lat: 37.401604, lng: -122.036713, radius: 50 },
+    { building: 'LAB', room: 'LAB-CS1', lat: 37.401604, lng: -122.036713, radius: 30 },
   ] as const;
 
   for (const r of roomDefs) {
@@ -316,6 +316,35 @@ async function main(): Promise<void> {
       where: { ipAddress: '10.10.0.0/16' },
       update: {},
       create: { networkName: 'Campus-LAN-B', ipAddress: '10.10.0.0/16' },
+    }),
+    prisma.allowedNetwork.upsert({
+      where: { ipAddress: '125.235.232.117/32' },
+      update: {},
+      create: {
+        networkName: 'Client-Test-IP',
+        ipAddress: '125.235.232.117/32',
+        description: 'Testing client IP for attendance check-in',
+      },
+    }),
+    prisma.allowedNetwork.upsert({
+      where: { ipAddress: '127.0.0.1/32' },
+      update: {},
+      create: { networkName: 'Localhost-IPv4', ipAddress: '127.0.0.1/32', description: 'Local loopback test' },
+    }),
+    prisma.allowedNetwork.upsert({
+      where: { ipAddress: '127.0.0.0/8' },
+      update: {},
+      create: { networkName: 'Localhost-Subnet', ipAddress: '127.0.0.0/8', description: 'Local loopback subnet' },
+    }),
+    prisma.allowedNetwork.upsert({
+      where: { ipAddress: '::1/128' },
+      update: {},
+      create: { networkName: 'Localhost-IPv6', ipAddress: '::1/128', description: 'IPv6 loopback test' },
+    }),
+    prisma.allowedNetwork.upsert({
+      where: { ipAddress: '10.0.2.0/24' },
+      update: {},
+      create: { networkName: 'Android-Emulator-LAN', ipAddress: '10.0.2.0/24', description: 'Android Emulator subnet' },
     }),
   ]);
 
@@ -673,7 +702,7 @@ async function main(): Promise<void> {
   const configs = [
     {
       configId: 'face_recognition.min_confidence',
-      configValue: '0.85',
+      configValue: '0.70',
       description:
         'Minimum cosine similarity score (0–1) required to accept a face recognition match. Values below this threshold are treated as unrecognised.',
     },

@@ -40,6 +40,7 @@ import {
   ATTENDANCE_EVENTS_VERSION,
   AttendanceRealtimeEnvelope,
 } from './types/attendance-realtime.types';
+import { AttendanceStorageService } from './services/attendance-storage.service';
 
 @Injectable()
 export class AttendanceService {
@@ -53,6 +54,7 @@ export class AttendanceService {
     >,
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
+    private readonly attendanceStorage: AttendanceStorageService,
   ) {}
 
   async enqueueCheckIn(
@@ -150,8 +152,8 @@ export class AttendanceService {
    */
   async getTodaySessions(studentId: string): Promise<TodaySessionDto[]> {
     const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-    const todayEnd   = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+    const todayEnd   = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999));
 
     // Tìm tất cả class sessions hôm nay mà student có enrolled
     const sessions = await this.prisma.classSession.findMany({
@@ -785,6 +787,69 @@ export class AttendanceService {
       faceValidationEnabled: updated.faceValidationEnabled ?? true,
       sessionStatus: updated.sessionStatus,
       updatedAt: updated.updatedAt?.toISOString() ?? now.toISOString(),
+    };
+  }
+
+  // ── Decrypted Attendance Photo Retrieval ───────────────────────────────────
+
+  /**
+   * Retrieves and decrypts the captured check-in image for an attendance record.
+   * Access control:
+   *  - Student owner
+   *  - Lecturer teaching the section
+   *  - Admin
+   */
+  async getAttendanceImage(
+    attendanceId: string,
+    actorId: string,
+    actorRole: 'admin' | 'lecturer' | 'student',
+  ): Promise<{ buffer: Buffer; mimeType: string }> {
+    const attendance = await this.prisma.attendance.findUnique({
+      where: { attendanceId },
+      select: {
+        attendanceId: true,
+        enrollment: {
+          select: {
+            studentId: true,
+            section: {
+              select: {
+                lecturerId: true,
+              },
+            },
+          },
+        },
+        attendanceDetails: {
+          orderBy: { capturedAt: 'desc' },
+          take: 1,
+          select: {
+            imagePath: true,
+          },
+        },
+      },
+    });
+
+    if (!attendance) {
+      throw new NotFoundException(`Attendance record ${attendanceId} not found.`);
+    }
+
+    if (actorRole === 'student' && attendance.enrollment.studentId !== actorId) {
+      throw new ForbiddenException('Access denied: You can only view your own attendance images.');
+    }
+
+    if (actorRole === 'lecturer' && attendance.enrollment.section.lecturerId !== actorId) {
+      throw new ForbiddenException('Access denied: You are not teaching this section.');
+    }
+
+    const detail = attendance.attendanceDetails?.[0];
+    if (!detail || !detail.imagePath) {
+      throw new NotFoundException(`No check-in image found for attendance ${attendanceId}.`);
+    }
+
+    const buffer = await this.attendanceStorage.decryptAttendancePhoto(detail.imagePath);
+
+    return {
+      buffer,
+      mimeType: 'image/jpeg',
     };
   }
 }

@@ -3,6 +3,7 @@ import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { FaceMatchResultDto } from './dto/face-match-result.dto';
 import { FaceRecognitionService } from './face-recognition.service';
+import { OrthogonalTransformService } from '../common/crypto/orthogonal-transform.service';
 import { formatVectorForPg, parsePgVector } from './utils/vector.utils';
 
 // ── Helper: build a predictable 512-dim unit vector ─────────────────────────
@@ -87,6 +88,13 @@ describe('FaceRecognitionService', () => {
           useValue: {
             get: jest.fn(),
             set: jest.fn(),
+          },
+        },
+        {
+          provide: OrthogonalTransformService,
+          useValue: {
+            getTransformedEmbedding: jest.fn().mockImplementation((arr) => arr),
+            generateMatrix: jest.fn(),
           },
         },
       ],

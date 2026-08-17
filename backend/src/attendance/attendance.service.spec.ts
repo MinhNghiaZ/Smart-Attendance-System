@@ -8,6 +8,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { AttendanceService } from './attendance.service';
+import { AttendanceStorageService } from './services/attendance-storage.service';
 import { ATTENDANCE_QUEUE_NAME } from './constants/attendance-queue.constants';
 
 const mockPrisma = {
@@ -40,6 +41,12 @@ const mockRedis = {
   publish: jest.fn().mockResolvedValue(1),
 };
 
+const mockAttendanceStorage = {
+  saveAttendancePhoto: jest.fn(),
+  decryptAttendancePhoto: jest.fn(),
+  deleteAttendancePhoto: jest.fn(),
+};
+
 const LECTURER_ID = '018f0000-0000-7000-8000-000000000001';
 const SESSION_ID = '018f0000-0000-7000-8000-000000000002';
 const SECTION_ID = '018f0000-0000-7000-8000-000000000003';
@@ -57,6 +64,7 @@ describe('AttendanceService', () => {
         { provide: getQueueToken(ATTENDANCE_QUEUE_NAME), useValue: mockQueue },
         { provide: PrismaService, useValue: mockPrisma },
         { provide: RedisService, useValue: mockRedis },
+        { provide: AttendanceStorageService, useValue: mockAttendanceStorage },
       ],
     }).compile();
 
@@ -304,6 +312,109 @@ describe('AttendanceService', () => {
       await expect(
         service.updateSessionControls(SESSION_ID, {}, LECTURER_ID, 'lecturer'),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  // ── getAttendanceImage ─────────────────────────────────────────────────────
+
+  describe('getAttendanceImage', () => {
+    const sampleRecord = {
+      attendanceId: ATTENDANCE_ID,
+      enrollment: {
+        studentId: STUDENT_ID,
+        section: {
+          lecturerId: LECTURER_ID,
+        },
+      },
+      attendanceDetails: [
+        {
+          imagePath: 'storage/attendance/CS101/2026-08-17/student-1_att-1.enc',
+        },
+      ],
+    };
+
+    it('should return decrypted image for student owner', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue(sampleRecord);
+      mockAttendanceStorage.decryptAttendancePhoto.mockResolvedValue(
+        Buffer.from('decrypted-image-bytes'),
+      );
+
+      const result = await service.getAttendanceImage(
+        ATTENDANCE_ID,
+        STUDENT_ID,
+        'student',
+      );
+
+      expect(result.buffer.toString()).toBe('decrypted-image-bytes');
+      expect(result.mimeType).toBe('image/jpeg');
+      expect(mockAttendanceStorage.decryptAttendancePhoto).toHaveBeenCalledWith(
+        sampleRecord.attendanceDetails[0].imagePath,
+      );
+    });
+
+    it('should return decrypted image for section lecturer', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue(sampleRecord);
+      mockAttendanceStorage.decryptAttendancePhoto.mockResolvedValue(
+        Buffer.from('decrypted-image-bytes'),
+      );
+
+      const result = await service.getAttendanceImage(
+        ATTENDANCE_ID,
+        LECTURER_ID,
+        'lecturer',
+      );
+
+      expect(result.buffer).toBeDefined();
+    });
+
+    it('should return decrypted image for admin', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue(sampleRecord);
+      mockAttendanceStorage.decryptAttendancePhoto.mockResolvedValue(
+        Buffer.from('decrypted-image-bytes'),
+      );
+
+      const result = await service.getAttendanceImage(
+        ATTENDANCE_ID,
+        'any-admin-id',
+        'admin',
+      );
+
+      expect(result.buffer).toBeDefined();
+    });
+
+    it('should throw NotFoundException if attendance record does not exist', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.getAttendanceImage(ATTENDANCE_ID, STUDENT_ID, 'student'),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ForbiddenException if student is not the owner', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue(sampleRecord);
+
+      await expect(
+        service.getAttendanceImage(ATTENDANCE_ID, 'other-student-id', 'student'),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should throw ForbiddenException if lecturer is not teaching the section', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue(sampleRecord);
+
+      await expect(
+        service.getAttendanceImage(ATTENDANCE_ID, 'other-lecturer-id', 'lecturer'),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should throw NotFoundException if no image detail is associated', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue({
+        ...sampleRecord,
+        attendanceDetails: [],
+      });
+
+      await expect(
+        service.getAttendanceImage(ATTENDANCE_ID, STUDENT_ID, 'student'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

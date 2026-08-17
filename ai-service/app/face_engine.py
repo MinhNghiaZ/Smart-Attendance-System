@@ -1,8 +1,5 @@
-"""
-InsightFace wrapper — singleton that loads the model once and provides
-helper methods for detection, embedding extraction, and comparison.
-"""
-
+import io
+from PIL import Image, ImageOps
 import cv2
 import numpy as np
 from insightface.app import FaceAnalysis
@@ -38,12 +35,25 @@ def get_engine() -> FaceAnalysis:
 # ──────────────────────────────────────────────
 
 def _bytes_to_cv2(image_bytes: bytes) -> np.ndarray:
-    """Convert raw image bytes to a BGR OpenCV image."""
-    arr = np.frombuffer(image_bytes, dtype=np.uint8)
-    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    if img is None:
-        raise ValueError("Cannot decode image — check the file format")
-    return img
+    """Convert raw image bytes to a correctly-oriented BGR OpenCV image.
+
+    Uses PIL.ImageOps.exif_transpose to automatically rotate/flip the image
+    according to mobile camera EXIF orientation tags (e.g. Orientation 6 or 8)
+    before converting to OpenCV BGR format. This fixes rotated face issues on mobile.
+    """
+    try:
+        pil_img = Image.open(io.BytesIO(image_bytes))
+        pil_img = ImageOps.exif_transpose(pil_img)
+        if pil_img.mode != "RGB":
+            pil_img = pil_img.convert("RGB")
+        rgb_arr = np.array(pil_img)
+        return cv2.cvtColor(rgb_arr, cv2.COLOR_RGB2BGR)
+    except Exception:
+        arr = np.frombuffer(image_bytes, dtype=np.uint8)
+        img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if img is None:
+            raise ValueError("Cannot decode image — check the file format")
+        return img
 
 
 def detect_faces(image_bytes: bytes) -> list[dict]:

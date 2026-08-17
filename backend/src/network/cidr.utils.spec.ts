@@ -44,6 +44,12 @@ describe('cidr.utils', () => {
       expect(ipInCidr('172.16.3.9', 'not-a-cidr')).toBe(false);
     });
 
+    it('returns true for an IPv4-mapped IPv6 address matching IPv4 CIDR', () => {
+      expect(ipInCidr('::ffff:127.0.0.1', '127.0.0.1/32')).toBe(true);
+      expect(ipInCidr('::ffff:172.16.3.9', '172.16.0.0/12')).toBe(true);
+      expect(ipInCidr('::ffff:8.8.8.8', '172.16.0.0/12')).toBe(false);
+    });
+
     it('returns false for an IPv6 IP against an IPv4 range', () => {
       expect(ipInCidr('fe80::1', '172.16.0.0/12')).toBe(false);
     });

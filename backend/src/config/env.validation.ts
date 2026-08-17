@@ -90,6 +90,11 @@ class EnvironmentVariables {
   @IsString()
   @IsOptional()
   BIOMETRIC_STORAGE_PATH?: string;
+
+  // Attendance — optional override for encrypted check-in image storage root directory
+  @IsString()
+  @IsOptional()
+  ATTENDANCE_STORAGE_PATH?: string;
 }
 
 export function validateEnv(

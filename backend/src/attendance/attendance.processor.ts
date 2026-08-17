@@ -6,7 +6,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { AttendanceStatus, CheckInMethod } from '../generated/prisma/enums';
+import { AttendanceStatus, CheckInMethod, RecognitionResult } from '../generated/prisma/enums';
 import { PrismaService } from '../database/prisma.service';
 import { NetworkService } from '../network/network.service';
 import { GeofencingService } from '../geofencing/geofencing.service';
@@ -18,6 +18,7 @@ import {
   LivenessFailedException,
 } from '../ai-client/exceptions/ai-client.exceptions';
 import { FaceRecognitionService } from '../face-recognition/face-recognition.service';
+import { AttendanceStorageService } from './services/attendance-storage.service';
 import {
   ATTENDANCE_QUEUE_NAME,
   ATTENDANCE_SUBMIT_JOB_NAME,
@@ -60,6 +61,7 @@ export class AttendanceProcessor extends WorkerHost {
     private readonly geofencingService: GeofencingService,
     private readonly aiClient: AiServiceClient,
     private readonly faceRecognition: FaceRecognitionService,
+    private readonly attendanceStorage: AttendanceStorageService,
   ) {
     super();
   }
@@ -92,6 +94,7 @@ export class AttendanceProcessor extends WorkerHost {
       where: { sessionId },
       select: {
         sessionId: true,
+        sessionDate: true,
         networkValidationEnabled: true,
         gpsValidationEnabled: true,
         faceValidationEnabled: true,
@@ -99,6 +102,15 @@ export class AttendanceProcessor extends WorkerHost {
           select: {
             sectionId: true,
             roomId: true,
+            section: {
+              select: {
+                subject: {
+                  select: {
+                    code: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -118,7 +130,14 @@ export class AttendanceProcessor extends WorkerHost {
         studentId,
         sectionId: session.schedule.sectionId,
       },
-      select: { enrollmentId: true },
+      select: {
+        enrollmentId: true,
+        student: {
+          select: {
+            username: true,
+          },
+        },
+      },
     });
 
     if (!enrollment) {
@@ -263,14 +282,37 @@ export class AttendanceProcessor extends WorkerHost {
 
       this.logger.log(`[Job ${job.id}] 👤 Layer 3 (Face Check): Processing face image (${imageBase64.length} base64 chars)...`);
 
-      // Convert base64 to Buffer for AiServiceClient
+      // Convert base64 to Buffer for AiServiceClient & AttendanceStorageService
       const imageBuffer = Buffer.from(imageBase64, 'base64');
+      const subjectCode = session.schedule.section.subject?.code || 'GENERAL';
+      const studentCode = enrollment.student?.username || studentId;
+      const sessionDate = session.sessionDate;
+
+      // Save encrypted check-in image to storage/attendance/<subject>/<date>/
+      let savedImagePath: string | null = null;
+      try {
+        const bufferToSave = Buffer.from(imageBuffer);
+        savedImagePath = await this.attendanceStorage.saveAttendancePhoto(
+          subjectCode,
+          sessionDate,
+          studentCode,
+          attendance.attendanceId,
+          bufferToSave,
+        );
+      } catch (saveErr) {
+        this.logger.error(
+          `[Job ${job.id}] ⚠️ Failed to save encrypted attendance image: ${(saveErr as Error).message}`,
+          (saveErr as Error).stack,
+        );
+      }
 
       // Step 3a: Liveness + embedding from FastAPI
       let embedding: number[];
+      let livenessScore = 0.0;
       try {
         const aiResult = await this.aiClient.verifyFace({ imageBuffer });
         embedding = aiResult.embedding;
+        livenessScore = aiResult.realScore;
         this.logger.log(
           `[Job ${job.id}] 🛡️ Layer 3a (AI Service Liveness) PASSED: is_real=${aiResult.isReal}, real_score=${(aiResult.realScore * 100).toFixed(1)}% (fake_score=${(aiResult.fakeScore * 100).toFixed(1)}%), bbox=[${aiResult.bbox?.x1}, ${aiResult.bbox?.y1}, ${aiResult.bbox?.x2}, ${aiResult.bbox?.y2}]`,
         );
@@ -285,17 +327,33 @@ export class AttendanceProcessor extends WorkerHost {
 
         // All other AI errors (NoFace, MultipleFaces, LivenessFailed) → hard fail
         let reason = 'AI_ERROR';
+        let recResult: RecognitionResult = RecognitionResult.failed;
         if (err instanceof NoFaceDetectedException || err?.constructor?.name === 'NoFaceDetectedException') {
           reason = 'FACE_NOT_FOUND';
         } else if (err instanceof MultipleFacesDetectedException || err?.constructor?.name === 'MultipleFacesDetectedException') {
           reason = 'MULTIPLE_FACES';
         } else if (err instanceof LivenessFailedException || err?.constructor?.name === 'LivenessFailedException') {
           reason = 'LIVENESS_FAILED';
+          recResult = RecognitionResult.spoof_detected;
         } else if (err instanceof Error) {
           reason = err.constructor.name;
         }
 
         this.logger.warn(`[Job ${job.id}] ❌ Layer 3a (AI Service) FAILED: ${reason} - ${err instanceof Error ? err.message : ''}`);
+
+        // Record failed telemetry if image was saved
+        if (savedImagePath) {
+          await this.recordAttendanceDetail(
+            attendance.attendanceId,
+            savedImagePath,
+            0.0,
+            recResult,
+            ipAddress,
+            gpsLat,
+            gpsLng,
+          );
+        }
+
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
           data: {
@@ -309,7 +367,8 @@ export class AttendanceProcessor extends WorkerHost {
           status: attendance.status,
           failureReason: reason,
         };
-
+      } finally {
+        imageBuffer.fill(0);
       }
 
       // Step 3b: Match embedding against enrolled student's stored vector
@@ -322,6 +381,19 @@ export class AttendanceProcessor extends WorkerHost {
         this.logger.warn(
           `[Job ${job.id}] ❌ Layer 3b (Face Recognition) REJECTED: failureReason=${faceResult.failureReason} | similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% | required threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
         );
+
+        if (savedImagePath) {
+          await this.recordAttendanceDetail(
+            attendance.attendanceId,
+            savedImagePath,
+            faceResult.similarity ?? livenessScore,
+            RecognitionResult.failed,
+            ipAddress,
+            gpsLat,
+            gpsLng,
+          );
+        }
+
         attendance = await this.prisma.attendance.update({
           where: { attendanceId: attendance.attendanceId },
           data: {
@@ -336,9 +408,23 @@ export class AttendanceProcessor extends WorkerHost {
           failureReason: faceResult.failureReason,
         };
       }
+
       this.logger.log(
         `[Job ${job.id}] ✅ Layer 3b (Face Recognition) MATCHED: similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% >= threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
       );
+
+      // Record successful attendance detail
+      if (savedImagePath) {
+        await this.recordAttendanceDetail(
+          attendance.attendanceId,
+          savedImagePath,
+          faceResult.similarity ?? 1.0,
+          RecognitionResult.success,
+          ipAddress,
+          gpsLat,
+          gpsLng,
+        );
+      }
     } else {
       this.logger.log(`[Job ${job.id}] 👤 Layer 3 (Face Check) SKIPPED (disabled in session)`);
     }
@@ -359,5 +445,57 @@ export class AttendanceProcessor extends WorkerHost {
       attendanceId: attendance.attendanceId,
       status: attendance.status,
     };
+  }
+
+  /**
+   * Insert biometric and telemetry record into PostgreSQL attendance_details table.
+   * Uses $executeRaw because student_location is a NOT NULL PostGIS geography column.
+   */
+  private async recordAttendanceDetail(
+    attendanceId: string,
+    imagePath: string,
+    confidence: number,
+    recognitionResult: RecognitionResult,
+    ipAddress: string,
+    gpsLat?: number,
+    gpsLng?: number,
+  ): Promise<void> {
+    try {
+      const lat = gpsLat ?? 0;
+      const lng = gpsLng ?? 0;
+
+      await this.prisma.$executeRaw`
+        INSERT INTO attendance_details (
+          detail_id,
+          attendance_id,
+          image_path,
+          confidence,
+          recognition_result,
+          ip_address,
+          student_location,
+          device_info,
+          captured_at
+        )
+        VALUES (
+          uuidv7(),
+          ${attendanceId}::uuid,
+          ${imagePath}::varchar,
+          ${confidence}::double precision,
+          ${recognitionResult}::"RecognitionResult",
+          ${ipAddress}::varchar,
+          ST_SetSRID(
+            ST_Point(${lng}::double precision, ${lat}::double precision),
+            4326
+          )::geography,
+          ${'Mobile / PWA Check-in'}::varchar,
+          NOW()
+        )
+      `;
+    } catch (err) {
+      this.logger.error(
+        `Failed to insert attendance_details for attendance ${attendanceId}: ${(err as Error).message}`,
+        (err as Error).stack,
+      );
+    }
   }
 }

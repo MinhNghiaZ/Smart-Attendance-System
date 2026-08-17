@@ -11,6 +11,7 @@ import { AttendanceEventRelay } from './live/attendance-event.relay';
 import { AttendanceRealtimeService } from './live/attendance-realtime.service';
 import { AttendanceProcessor } from './attendance.processor';
 import { AttendanceService } from './attendance.service';
+import { AttendanceStorageService } from './services/attendance-storage.service';
 
 @Module({
   imports: [
@@ -29,7 +30,8 @@ import { AttendanceService } from './attendance.service';
     AttendanceProcessor,
     AttendanceEventRelay,
     AttendanceRealtimeService,
+    AttendanceStorageService,
   ],
-  exports: [AttendanceService],
+  exports: [AttendanceService, AttendanceStorageService],
 })
 export class AttendanceModule {}
