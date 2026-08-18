@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -105,22 +107,22 @@ export class BiometricsService {
       livenessScore = aiResult.realScore;
     } catch (err) {
       if (err instanceof NoFaceDetectedException) {
-        throw new import('@nestjs/common').HttpException({
+        throw new HttpException({
           message: 'No face detected in the submitted image',
           errorCode: 'NO_FACE_DETECTED'
-        }, import('@nestjs/common').HttpStatus.BAD_REQUEST);
+        }, HttpStatus.BAD_REQUEST);
       }
       if (err instanceof MultipleFacesDetectedException) {
-        throw new import('@nestjs/common').HttpException({
+        throw new HttpException({
           message: 'Multiple faces detected — exactly 1 face required for registration',
           errorCode: 'MULTIPLE_FACES_DETECTED'
-        }, import('@nestjs/common').HttpStatus.BAD_REQUEST);
+        }, HttpStatus.BAD_REQUEST);
       }
       if (err instanceof LivenessFailedException) {
-        throw new import('@nestjs/common').HttpException({
+        throw new HttpException({
           message: 'Liveness verification failed — spoof attempt detected',
           errorCode: 'LIVENESS_FAILED'
-        }, import('@nestjs/common').HttpStatus.FORBIDDEN);
+        }, HttpStatus.FORBIDDEN);
       }
       if (err instanceof AiServiceUnavailableException) {
         throw new InternalServerErrorException(
