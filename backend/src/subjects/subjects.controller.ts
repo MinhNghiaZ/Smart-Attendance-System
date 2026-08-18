@@ -52,8 +52,15 @@ export class SubjectsController {
       'Creates a subject with unique code and positive credit units. ' +
       'credit must be > 0 (enforced at API level and via DB CHECK constraint).',
   })
-  @ApiResponse({ status: 201, description: 'Subject created', type: SubjectResponseDto })
-  @ApiResponse({ status: 400, description: 'Validation error (e.g. credit <= 0)' })
+  @ApiResponse({
+    status: 201,
+    description: 'Subject created',
+    type: SubjectResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation error (e.g. credit <= 0)',
+  })
   @ApiResponse({ status: 409, description: 'Subject code already exists' })
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -68,9 +75,14 @@ export class SubjectsController {
 
   @ApiOperation({
     summary: '[Admin] List subjects (paginated, filtered, sorted)',
-    description: 'Returns paginated list. Supports search by code/name and isActive filter.',
+    description:
+      'Returns paginated list. Supports search by code/name and isActive filter.',
   })
-  @ApiResponse({ status: 200, description: 'Paginated subject list', type: PaginatedSubjectResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated subject list',
+    type: PaginatedSubjectResponseDto,
+  })
   @Get()
   async listSubjects(
     @Query() query: SubjectQueryDto,
@@ -82,7 +94,11 @@ export class SubjectsController {
 
   @ApiOperation({ summary: '[Admin] Get subject details by ID' })
   @ApiParam({ name: 'id', description: 'Subject UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Subject detail', type: SubjectResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Subject detail',
+    type: SubjectResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'Subject not found' })
   @Get(':id')
   async getSubjectById(
@@ -95,7 +111,11 @@ export class SubjectsController {
 
   @ApiOperation({ summary: '[Admin] Update subject details' })
   @ApiParam({ name: 'id', description: 'Subject UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Updated subject', type: SubjectResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Updated subject',
+    type: SubjectResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'Subject not found' })
   @ApiResponse({ status: 409, description: 'Code conflict' })
   @Patch(':id')
@@ -116,8 +136,15 @@ export class SubjectsController {
       'Deactivate (isActive=false) instead to preserve historical data.',
   })
   @ApiParam({ name: 'id', description: 'Subject UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Subject deleted', type: DeleteSubjectResponseDto })
-  @ApiResponse({ status: 409, description: 'Subject has active class sections' })
+  @ApiResponse({
+    status: 200,
+    description: 'Subject deleted',
+    type: DeleteSubjectResponseDto,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Subject has active class sections',
+  })
   @Delete(':id')
   async deleteSubject(
     @Param('id', ParseUUIDPipe) id: string,

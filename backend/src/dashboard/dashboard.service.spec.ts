@@ -137,8 +137,16 @@ describe('DashboardService', () => {
         },
       ]);
       mockPrisma.attendance.groupBy.mockResolvedValue([
-        { enrollmentId: 'enr-1', status: 'present', _count: { attendanceId: 6 } },
-        { enrollmentId: 'enr-1', status: 'absent', _count: { attendanceId: 4 } },
+        {
+          enrollmentId: 'enr-1',
+          status: 'present',
+          _count: { attendanceId: 6 },
+        },
+        {
+          enrollmentId: 'enr-1',
+          status: 'absent',
+          _count: { attendanceId: 4 },
+        },
       ]);
       mockPrisma.classSession.groupBy.mockResolvedValue([
         { scheduleId: 'sch-1', _count: { sessionId: 10 } },

@@ -7,7 +7,8 @@ import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 export class SessionAttendanceQueryDto {
   @ApiPropertyOptional({
     example: 'Nguyen',
-    description: 'Filter students by full name or username (MSSV), case-insensitive',
+    description:
+      'Filter students by full name or username (MSSV), case-insensitive',
   })
   @IsOptional()
   @IsString()

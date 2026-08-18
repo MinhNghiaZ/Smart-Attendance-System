@@ -83,9 +83,14 @@ describe('RoomsService', () => {
     });
 
     it('should throw ConflictException if room code already exists', async () => {
-      mockPrisma.room.findUnique.mockResolvedValue({ roomId: 'existing-id', room: 'B4-101' });
+      mockPrisma.room.findUnique.mockResolvedValue({
+        roomId: 'existing-id',
+        room: 'B4-101',
+      });
 
-      await expect(service.createRoom(dto, 'admin-uuid')).rejects.toThrow(ConflictException);
+      await expect(service.createRoom(dto, 'admin-uuid')).rejects.toThrow(
+        ConflictException,
+      );
     });
   });
 
@@ -93,11 +98,20 @@ describe('RoomsService', () => {
 
   describe('getRoomById', () => {
     it('should return RoomResponseDto when room exists', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([{
-        room_id: 'uuid-1', room: 'B4-101', building: 'B4', floor: 1,
-        radius: 50, is_active: true, created_at: null, updated_at: null,
-        latitude: 10.76, longitude: 106.66,
-      }]);
+      mockPrisma.$queryRaw.mockResolvedValue([
+        {
+          room_id: 'uuid-1',
+          room: 'B4-101',
+          building: 'B4',
+          floor: 1,
+          radius: 50,
+          is_active: true,
+          created_at: null,
+          updated_at: null,
+          latitude: 10.76,
+          longitude: 106.66,
+        },
+      ]);
 
       const result = await service.getRoomById('uuid-1');
       expect(result.roomId).toBe('uuid-1');
@@ -105,7 +119,9 @@ describe('RoomsService', () => {
 
     it('should throw NotFoundException when room does not exist', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([]);
-      await expect(service.getRoomById('missing-uuid')).rejects.toThrow(NotFoundException);
+      await expect(service.getRoomById('missing-uuid')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -113,14 +129,22 @@ describe('RoomsService', () => {
 
   describe('deleteRoom', () => {
     it('should throw ConflictException when room has section schedules', async () => {
-      mockPrisma.room.findUnique.mockResolvedValue({ roomId: 'uuid-1', room: 'B4-101' });
+      mockPrisma.room.findUnique.mockResolvedValue({
+        roomId: 'uuid-1',
+        room: 'B4-101',
+      });
       mockPrisma.sectionSchedule.count.mockResolvedValue(3);
 
-      await expect(service.deleteRoom('uuid-1', 'admin-uuid')).rejects.toThrow(ConflictException);
+      await expect(service.deleteRoom('uuid-1', 'admin-uuid')).rejects.toThrow(
+        ConflictException,
+      );
     });
 
     it('should delete room and invalidate cache when no schedules', async () => {
-      mockPrisma.room.findUnique.mockResolvedValue({ roomId: 'uuid-1', room: 'B4-101' });
+      mockPrisma.room.findUnique.mockResolvedValue({
+        roomId: 'uuid-1',
+        room: 'B4-101',
+      });
       mockPrisma.sectionSchedule.count.mockResolvedValue(0);
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({ room: { delete: jest.fn() }, auditLog: { create: jest.fn() } }),
@@ -133,7 +157,9 @@ describe('RoomsService', () => {
 
     it('should throw NotFoundException when room does not exist', async () => {
       mockPrisma.room.findUnique.mockResolvedValue(null);
-      await expect(service.deleteRoom('missing', 'admin-uuid')).rejects.toThrow(NotFoundException);
+      await expect(service.deleteRoom('missing', 'admin-uuid')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

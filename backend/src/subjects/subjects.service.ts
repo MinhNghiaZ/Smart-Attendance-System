@@ -78,13 +78,17 @@ export class SubjectsService {
       return created;
     });
 
-    this.logger.log(`Admin ${adminId} created subject ${subject.subjectId} (${dto.code})`);
+    this.logger.log(
+      `Admin ${adminId} created subject ${subject.subjectId} (${dto.code})`,
+    );
     return this.mapSubject(subject);
   }
 
   // ── List Subjects ─────────────────────────────────────────────────────────
 
-  async listSubjects(query: SubjectQueryDto): Promise<PaginatedSubjectResponseDto> {
+  async listSubjects(
+    query: SubjectQueryDto,
+  ): Promise<PaginatedSubjectResponseDto> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
     const skip = (page - 1) * limit;
@@ -126,7 +130,9 @@ export class SubjectsService {
   // ── Get Subject by ID ─────────────────────────────────────────────────────
 
   async getSubjectById(subjectId: string): Promise<SubjectResponseDto> {
-    const subject = await this.prisma.subject.findUnique({ where: { subjectId } });
+    const subject = await this.prisma.subject.findUnique({
+      where: { subjectId },
+    });
     if (!subject) {
       throw new NotFoundException(`Subject ${subjectId} not found.`);
     }
@@ -140,7 +146,9 @@ export class SubjectsService {
     dto: UpdateSubjectDto,
     adminId: string,
   ): Promise<SubjectResponseDto> {
-    const existing = await this.prisma.subject.findUnique({ where: { subjectId } });
+    const existing = await this.prisma.subject.findUnique({
+      where: { subjectId },
+    });
     if (!existing) {
       throw new NotFoundException(`Subject ${subjectId} not found.`);
     }
@@ -158,7 +166,9 @@ export class SubjectsService {
             ...(dto.code !== undefined && { code: dto.code }),
             ...(dto.name !== undefined && { name: dto.name }),
             ...(dto.credit !== undefined && { credit: dto.credit }),
-            ...(dto.description !== undefined && { description: dto.description }),
+            ...(dto.description !== undefined && {
+              description: dto.description,
+            }),
             ...(dto.isActive !== undefined && { isActive: dto.isActive }),
             updatedBy: adminId,
           },
@@ -179,7 +189,9 @@ export class SubjectsService {
           status: 'success',
           payloadDetails: {
             subjectId,
-            updatedFields: Object.keys(dto).filter((k) => (dto as any)[k] !== undefined),
+            updatedFields: Object.keys(dto).filter(
+              (k) => (dto as any)[k] !== undefined,
+            ),
           },
         },
       });
@@ -193,14 +205,21 @@ export class SubjectsService {
 
   // ── Delete Subject ─────────────────────────────────────────────────────────
 
-  async deleteSubject(subjectId: string, adminId: string): Promise<DeleteSubjectResponseDto> {
-    const subject = await this.prisma.subject.findUnique({ where: { subjectId } });
+  async deleteSubject(
+    subjectId: string,
+    adminId: string,
+  ): Promise<DeleteSubjectResponseDto> {
+    const subject = await this.prisma.subject.findUnique({
+      where: { subjectId },
+    });
     if (!subject) {
       throw new NotFoundException(`Subject ${subjectId} not found.`);
     }
 
     // Pre-check: class_section references (onDelete: Restrict)
-    const sectionCount = await this.prisma.classSection.count({ where: { subjectId } });
+    const sectionCount = await this.prisma.classSection.count({
+      where: { subjectId },
+    });
     if (sectionCount > 0) {
       throw new ConflictException(
         `Cannot delete subject '${subject.code}' — it is referenced by ${sectionCount} class section(s). ` +
@@ -220,8 +239,13 @@ export class SubjectsService {
       });
     });
 
-    this.logger.log(`Admin ${adminId} deleted subject ${subjectId} (${subject.code})`);
-    return { message: 'Subject permanently deleted.', deletedSubjectId: subjectId };
+    this.logger.log(
+      `Admin ${adminId} deleted subject ${subjectId} (${subject.code})`,
+    );
+    return {
+      message: 'Subject permanently deleted.',
+      deletedSubjectId: subjectId,
+    };
   }
 
   // ── Private: mapper ────────────────────────────────────────────────────────

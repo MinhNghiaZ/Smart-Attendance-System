@@ -19,10 +19,15 @@ import { OrthogonalTransformService } from './orthogonal-transform.service';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function makeConfigService(overrides: Record<string, string> = {}): ConfigService {
+function makeConfigService(
+  overrides: Record<string, string> = {},
+): ConfigService {
   const defaults: Record<string, string> = {
-    'biometrics.transformSecret': 'test_secret_that_is_at_least_32_characters_long',
-    'biometrics.storagePath': fs.mkdtempSync(path.join(os.tmpdir(), 'bio-test-')),
+    'biometrics.transformSecret':
+      'test_secret_that_is_at_least_32_characters_long',
+    'biometrics.storagePath': fs.mkdtempSync(
+      path.join(os.tmpdir(), 'bio-test-'),
+    ),
     ...overrides,
   };
   return {
@@ -74,7 +79,9 @@ describe('OrthogonalTransformService', () => {
     // Clean up temp directory
     try {
       fs.rmSync(storagePath, { recursive: true, force: true });
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   });
 
   // ── 1. Orthogonality ────────────────────────────────────────────────────────

@@ -62,7 +62,11 @@ export class UsersController {
       'Biometric face registration (Task 9) requires the StudentProfile row — it is created here. ' +
       'If no password is provided, a 12-character temporary password is auto-generated and returned in temporaryPassword.',
   })
-  @ApiResponse({ status: 201, description: 'User created successfully', type: UserResponseDto })
+  @ApiResponse({
+    status: 201,
+    description: 'User created successfully',
+    type: UserResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 409, description: 'Username or email already exists' })
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -83,9 +87,15 @@ export class UsersController {
       'Returns a paginated list of users. Supports filtering by role and isActive status, ' +
       'full-text search across username/email/fullName, and sorting.',
   })
-  @ApiResponse({ status: 200, description: 'Paginated user list', type: PaginatedUserResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated user list',
+    type: PaginatedUserResponseDto,
+  })
   @Get()
-  async listUsers(@Query() query: UserQueryDto): Promise<PaginatedUserResponseDto> {
+  async listUsers(
+    @Query() query: UserQueryDto,
+  ): Promise<PaginatedUserResponseDto> {
     return this.usersService.listUsers(query);
   }
 
@@ -93,7 +103,11 @@ export class UsersController {
 
   @ApiOperation({ summary: '[Admin] Get user details by ID' })
   @ApiParam({ name: 'id', description: 'User UUID', type: String })
-  @ApiResponse({ status: 200, description: 'User detail', type: UserDetailResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'User detail',
+    type: UserDetailResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'User not found' })
   @Get(':id')
   async getUserById(
@@ -112,7 +126,11 @@ export class UsersController {
       'No ownership checks apply (Rule R4 — Admin Full Access).',
   })
   @ApiParam({ name: 'id', description: 'User UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Updated user', type: UserResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Updated user',
+    type: UserResponseDto,
+  })
   @ApiResponse({ status: 409, description: 'Email already in use' })
   @Patch(':id')
   async updateUser(
@@ -128,11 +146,15 @@ export class UsersController {
   @ApiOperation({
     summary: '[Admin] Deactivate or reactivate a user account',
     description:
-      'Setting isActive=false immediately purges the user\'s Redis refresh-token fingerprint, ' +
+      "Setting isActive=false immediately purges the user's Redis refresh-token fingerprint, " +
       'terminating any active session. The preferred mechanism for disabling users while preserving academic history.',
   })
   @ApiParam({ name: 'id', description: 'User UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Status updated', type: UpdateStatusResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Status updated',
+    type: UpdateStatusResponseDto,
+  })
   @Patch(':id/status')
   async updateUserStatus(
     @Param('id', ParseUUIDPipe) id: string,
@@ -145,15 +167,19 @@ export class UsersController {
   // ── POST /users/:id/reset-password ──────────────────────────────────────────
 
   @ApiOperation({
-    summary: '[Admin] Reset any user\'s password',
+    summary: "[Admin] Reset any user's password",
     description:
       'Resets the password for any user (student, lecturer, or admin). ' +
       'If newPassword is omitted, the server auto-generates a temporary password returned in temporaryPassword. ' +
       'If provided, the password is hashed and stored without being echoed back. ' +
-      'mustChangePassword is always set to true and the target user\'s Redis session is immediately invalidated.',
+      "mustChangePassword is always set to true and the target user's Redis session is immediately invalidated.",
   })
   @ApiParam({ name: 'id', description: 'Target user UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Password reset', type: ResetPasswordResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Password reset',
+    type: ResetPasswordResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'User not found' })
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post(':id/reset-password')
@@ -176,7 +202,11 @@ export class UsersController {
       'to prevent CASCADE data loss. Deactivate the account instead for users with academic history.',
   })
   @ApiParam({ name: 'id', description: 'User UUID to delete', type: String })
-  @ApiResponse({ status: 200, description: 'User deleted', type: DeleteUserResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'User deleted',
+    type: DeleteUserResponseDto,
+  })
   @ApiResponse({ status: 409, description: 'User has active academic history' })
   @Delete(':id')
   async deleteUser(

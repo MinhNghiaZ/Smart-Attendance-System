@@ -91,13 +91,17 @@ export class SemestersService {
       return created;
     });
 
-    this.logger.log(`Admin ${adminId} created semester ${semester.semesterId} (${dto.semesterName})`);
+    this.logger.log(
+      `Admin ${adminId} created semester ${semester.semesterId} (${dto.semesterName})`,
+    );
     return this.mapSemester(semester);
   }
 
   // ── List Semesters ─────────────────────────────────────────────────────────
 
-  async listSemesters(query: SemesterQueryDto): Promise<PaginatedSemesterResponseDto> {
+  async listSemesters(
+    query: SemesterQueryDto,
+  ): Promise<PaginatedSemesterResponseDto> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
     const skip = (page - 1) * limit;
@@ -139,7 +143,9 @@ export class SemestersService {
   // ── Get Semester by ID ─────────────────────────────────────────────────────
 
   async getSemesterById(semesterId: string): Promise<SemesterResponseDto> {
-    const semester = await this.prisma.semester.findUnique({ where: { semesterId } });
+    const semester = await this.prisma.semester.findUnique({
+      where: { semesterId },
+    });
     if (!semester) {
       throw new NotFoundException(`Semester ${semesterId} not found.`);
     }
@@ -153,7 +159,9 @@ export class SemestersService {
     dto: UpdateSemesterDto,
     adminId: string,
   ): Promise<SemesterResponseDto> {
-    const existing = await this.prisma.semester.findUnique({ where: { semesterId } });
+    const existing = await this.prisma.semester.findUnique({
+      where: { semesterId },
+    });
     if (!existing) {
       throw new NotFoundException(`Semester ${semesterId} not found.`);
     }
@@ -179,9 +187,15 @@ export class SemestersService {
           where: { semesterId },
           data: {
             ...(dto.code !== undefined && { code: dto.code }),
-            ...(dto.semesterName !== undefined && { semesterName: dto.semesterName }),
-            ...(dto.semesterStartDate !== undefined && { semesterStartDate: startDate }),
-            ...(dto.semesterEndDate !== undefined && { semesterEndDate: endDate }),
+            ...(dto.semesterName !== undefined && {
+              semesterName: dto.semesterName,
+            }),
+            ...(dto.semesterStartDate !== undefined && {
+              semesterStartDate: startDate,
+            }),
+            ...(dto.semesterEndDate !== undefined && {
+              semesterEndDate: endDate,
+            }),
             ...(dto.isActive !== undefined && { isActive: dto.isActive }),
             updatedBy: adminId,
           },
@@ -203,7 +217,9 @@ export class SemestersService {
           status: 'success',
           payloadDetails: {
             semesterId,
-            updatedFields: Object.keys(dto).filter((k) => (dto as any)[k] !== undefined),
+            updatedFields: Object.keys(dto).filter(
+              (k) => (dto as any)[k] !== undefined,
+            ),
           },
         },
       });
@@ -228,7 +244,9 @@ export class SemestersService {
     dto: UpdateSemesterStatusDto,
     adminId: string,
   ): Promise<SemesterResponseDto> {
-    const existing = await this.prisma.semester.findUnique({ where: { semesterId } });
+    const existing = await this.prisma.semester.findUnique({
+      where: { semesterId },
+    });
     if (!existing) {
       throw new NotFoundException(`Semester ${semesterId} not found.`);
     }
@@ -260,7 +278,9 @@ export class SemestersService {
       await tx.auditLog.create({
         data: {
           actorId: adminId,
-          actionType: dto.isActive ? 'SEMESTER_ACTIVATE' : 'SEMESTER_DEACTIVATE',
+          actionType: dto.isActive
+            ? 'SEMESTER_ACTIVATE'
+            : 'SEMESTER_DEACTIVATE',
           status: 'success',
           payloadDetails: { semesterId, isActive: dto.isActive },
         },
@@ -281,13 +301,17 @@ export class SemestersService {
     semesterId: string,
     adminId: string,
   ): Promise<DeleteSemesterResponseDto> {
-    const semester = await this.prisma.semester.findUnique({ where: { semesterId } });
+    const semester = await this.prisma.semester.findUnique({
+      where: { semesterId },
+    });
     if (!semester) {
       throw new NotFoundException(`Semester ${semesterId} not found.`);
     }
 
     // Pre-check: class_section references (onDelete: Restrict)
-    const sectionCount = await this.prisma.classSection.count({ where: { semesterId } });
+    const sectionCount = await this.prisma.classSection.count({
+      where: { semesterId },
+    });
     if (sectionCount > 0) {
       throw new ConflictException(
         `Cannot delete semester '${semester.semesterName}' — it is referenced by ${sectionCount} class section(s). ` +
@@ -310,8 +334,13 @@ export class SemestersService {
       });
     });
 
-    this.logger.log(`Admin ${adminId} deleted semester ${semesterId} (${semester.semesterName})`);
-    return { message: 'Semester permanently deleted.', deletedSemesterId: semesterId };
+    this.logger.log(
+      `Admin ${adminId} deleted semester ${semesterId} (${semester.semesterName})`,
+    );
+    return {
+      message: 'Semester permanently deleted.',
+      deletedSemesterId: semesterId,
+    };
   }
 
   // ── Private: mapper ────────────────────────────────────────────────────────

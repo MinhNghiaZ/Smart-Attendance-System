@@ -28,7 +28,6 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
 import * as path from 'path';
 
-
 @Module({
   imports: [
     ConfigModule.forRoot({

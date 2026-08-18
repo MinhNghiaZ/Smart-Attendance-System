@@ -19,7 +19,8 @@ import {
 export class CreateSemesterDto {
   @ApiPropertyOptional({
     example: 'HK1-2025-2026',
-    description: 'Optional unique semester code. Auto-derived from semesterName if omitted.',
+    description:
+      'Optional unique semester code. Auto-derived from semesterName if omitted.',
   })
   @IsOptional()
   @IsString()
@@ -45,12 +46,17 @@ export class CreateSemesterDto {
 
   @ApiProperty({
     example: '2026-01-15',
-    description: 'Semester end date (ISO 8601 date string). Must be after semesterStartDate.',
+    description:
+      'Semester end date (ISO 8601 date string). Must be after semesterStartDate.',
   })
   @IsDateString()
   semesterEndDate!: string;
 
-  @ApiPropertyOptional({ example: false, description: 'Whether this semester is currently active (default: false)', default: false })
+  @ApiPropertyOptional({
+    example: false,
+    description: 'Whether this semester is currently active (default: false)',
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   isActive?: boolean = false;

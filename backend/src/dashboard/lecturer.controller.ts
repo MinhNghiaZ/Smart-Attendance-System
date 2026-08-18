@@ -23,15 +23,22 @@ export class LecturerController {
   // ── GET /lecturer/sessions/today ───────────────────────────────────────────
 
   @ApiOperation({
-    summary: "[Lecturer] Get today's class sessions for the requesting lecturer",
+    summary:
+      "[Lecturer] Get today's class sessions for the requesting lecturer",
     description:
       "Returns all of the lecturer's class sessions scheduled for today, " +
       'with live check-in progress counts.',
   })
-  @ApiResponse({ status: 200, description: "Today's session list", type: [LecturerTodaySessionDto] })
+  @ApiResponse({
+    status: 200,
+    description: "Today's session list",
+    type: [LecturerTodaySessionDto],
+  })
   @Get('sessions/today')
   @Roles('lecturer')
-  async getLecturerTodaySessions(@Req() req: Request): Promise<LecturerTodaySessionDto[]> {
+  async getLecturerTodaySessions(
+    @Req() req: Request,
+  ): Promise<LecturerTodaySessionDto[]> {
     return this.dashboardService.getLecturerTodaySessions(req.user!.sub);
   }
 }

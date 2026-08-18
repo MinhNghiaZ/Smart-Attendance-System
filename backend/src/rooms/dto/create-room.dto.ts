@@ -22,13 +22,15 @@ import {
 export class CreateRoomDto {
   @ApiProperty({
     example: 'B4-101',
-    description: 'Unique room code / identifier (e.g. "B4-101"). Must match format: BUILDING-ROOM.',
+    description:
+      'Unique room code / identifier (e.g. "B4-101"). Must match format: BUILDING-ROOM.',
   })
   @IsString()
   @MinLength(3)
   @MaxLength(255)
   @Matches(/^[A-Za-z0-9]+-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/, {
-    message: 'room must be in building-prefixed format, e.g. "B4-101" or "LAB-CS1"',
+    message:
+      'room must be in building-prefixed format, e.g. "B4-101" or "LAB-CS1"',
   })
   room!: string;
 
@@ -38,7 +40,11 @@ export class CreateRoomDto {
   @MaxLength(255)
   building!: string;
 
-  @ApiPropertyOptional({ example: 1, description: 'Floor number (default: 1)', default: 1 })
+  @ApiPropertyOptional({
+    example: 1,
+    description: 'Floor number (default: 1)',
+    default: 1,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -72,7 +78,11 @@ export class CreateRoomDto {
   @Min(1, { message: 'radius must be greater than 0' })
   radius?: number = 50;
 
-  @ApiPropertyOptional({ example: true, description: 'Whether the room is active (default: true)', default: true })
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Whether the room is active (default: true)',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   isActive?: boolean = true;

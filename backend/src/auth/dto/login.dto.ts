@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 /**
  * LoginDto — validated input for POST /auth/login.
@@ -9,7 +15,8 @@ import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-va
 export class LoginDto {
   @ApiProperty({
     example: 'stu_2211001',
-    description: 'Username (e.g. stu_2211001 for Student, admin for Admin, lec_nguyen for Lecturer)',
+    description:
+      'Username (e.g. stu_2211001 for Student, admin for Admin, lec_nguyen for Lecturer)',
   })
   @IsString()
   @IsNotEmpty()
@@ -38,4 +45,3 @@ export class LoginDto {
   @IsOptional()
   rememberMe?: boolean;
 }
-

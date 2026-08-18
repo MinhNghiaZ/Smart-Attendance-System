@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../database/prisma.service';
 import { SubjectsService } from './subjects.service';
@@ -49,7 +53,11 @@ describe('SubjectsService', () => {
         fn({
           subject: {
             create: jest.fn().mockResolvedValue({
-              subjectId: 'sub-uuid', ...dto, description: null, createdAt: null, updatedAt: null,
+              subjectId: 'sub-uuid',
+              ...dto,
+              description: null,
+              createdAt: null,
+              updatedAt: null,
             }),
           },
           auditLog: { create: jest.fn() },
@@ -62,21 +70,26 @@ describe('SubjectsService', () => {
     });
 
     it('should throw BadRequestException when credit <= 0', async () => {
-      await expect(service.createSubject({ ...dto, credit: 0 }, 'admin-uuid'))
-        .rejects.toThrow(BadRequestException);
+      await expect(
+        service.createSubject({ ...dto, credit: 0 }, 'admin-uuid'),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw ConflictException on P2002 (duplicate code)', async () => {
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
           subject: {
-            create: jest.fn().mockRejectedValue({ code: 'P2002', meta: { target: ['code'] } }),
+            create: jest
+              .fn()
+              .mockRejectedValue({ code: 'P2002', meta: { target: ['code'] } }),
           },
           auditLog: { create: jest.fn() },
         }),
       );
 
-      await expect(service.createSubject(dto, 'admin-uuid')).rejects.toThrow(ConflictException);
+      await expect(service.createSubject(dto, 'admin-uuid')).rejects.toThrow(
+        ConflictException,
+      );
     });
   });
 
@@ -85,8 +98,14 @@ describe('SubjectsService', () => {
   describe('getSubjectById', () => {
     it('should return SubjectResponseDto when found', async () => {
       mockPrisma.subject.findUnique.mockResolvedValue({
-        subjectId: 'sub-1', code: 'CS101', name: 'Intro', credit: 3,
-        description: null, isActive: true, createdAt: null, updatedAt: null,
+        subjectId: 'sub-1',
+        code: 'CS101',
+        name: 'Intro',
+        credit: 3,
+        description: null,
+        isActive: true,
+        createdAt: null,
+        updatedAt: null,
       });
       const result = await service.getSubjectById('sub-1');
       expect(result.subjectId).toBe('sub-1');
@@ -94,7 +113,9 @@ describe('SubjectsService', () => {
 
     it('should throw NotFoundException when not found', async () => {
       mockPrisma.subject.findUnique.mockResolvedValue(null);
-      await expect(service.getSubjectById('missing')).rejects.toThrow(NotFoundException);
+      await expect(service.getSubjectById('missing')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -102,14 +123,22 @@ describe('SubjectsService', () => {
 
   describe('deleteSubject', () => {
     it('should throw ConflictException when referenced by class_section', async () => {
-      mockPrisma.subject.findUnique.mockResolvedValue({ subjectId: 'sub-1', code: 'CS101' });
+      mockPrisma.subject.findUnique.mockResolvedValue({
+        subjectId: 'sub-1',
+        code: 'CS101',
+      });
       mockPrisma.classSection.count.mockResolvedValue(2);
 
-      await expect(service.deleteSubject('sub-1', 'admin-uuid')).rejects.toThrow(ConflictException);
+      await expect(
+        service.deleteSubject('sub-1', 'admin-uuid'),
+      ).rejects.toThrow(ConflictException);
     });
 
     it('should delete subject when no class sections reference it', async () => {
-      mockPrisma.subject.findUnique.mockResolvedValue({ subjectId: 'sub-1', code: 'CS101' });
+      mockPrisma.subject.findUnique.mockResolvedValue({
+        subjectId: 'sub-1',
+        code: 'CS101',
+      });
       mockPrisma.classSection.count.mockResolvedValue(0);
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({ subject: { delete: jest.fn() }, auditLog: { create: jest.fn() } }),

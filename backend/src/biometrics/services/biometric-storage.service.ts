@@ -1,16 +1,12 @@
-import {
-  Injectable,
-  Logger,
-  OnModuleInit,
-} from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 
 /** Byte layout constants for the encrypted file header. */
-const IV_LENGTH = 12;    // AES-GCM recommended 96-bit IV
-const TAG_LENGTH = 16;   // GCM authentication tag length (128-bit)
+const IV_LENGTH = 12; // AES-GCM recommended 96-bit IV
+const TAG_LENGTH = 16; // GCM authentication tag length (128-bit)
 const HEADER_LENGTH = IV_LENGTH + TAG_LENGTH; // 28 bytes total
 
 /**
@@ -127,11 +123,7 @@ export class BiometricStorageService implements OnModuleInit {
     const authTag = raw.subarray(IV_LENGTH, HEADER_LENGTH);
     const ciphertext = raw.subarray(HEADER_LENGTH);
 
-    const decipher = crypto.createDecipheriv(
-      'aes-256-gcm',
-      this.keyBuffer,
-      iv,
-    );
+    const decipher = crypto.createDecipheriv('aes-256-gcm', this.keyBuffer, iv);
     decipher.setAuthTag(authTag);
 
     try {
@@ -173,7 +165,9 @@ export class BiometricStorageService implements OnModuleInit {
   private ensureStorageDirectory(): void {
     if (!fs.existsSync(this.storagePath)) {
       fs.mkdirSync(this.storagePath, { recursive: true, mode: 0o700 });
-      this.logger.log(`Created biometric storage directory: ${this.storagePath}`);
+      this.logger.log(
+        `Created biometric storage directory: ${this.storagePath}`,
+      );
     }
   }
 

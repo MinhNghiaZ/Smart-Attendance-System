@@ -72,9 +72,19 @@ export class ClassSectionsController {
       'Creates a class section linking a subject, semester, and lecturer. ' +
       'subjectId must reference an active subject. lecturerId must reference an active user with role "lecturer".',
   })
-  @ApiResponse({ status: 201, description: 'Class section created', type: ClassSectionResponseDto })
-  @ApiResponse({ status: 400, description: 'Validation error (inactive subject/lecturer, wrong role)' })
-  @ApiResponse({ status: 404, description: 'Subject, semester, or lecturer not found' })
+  @ApiResponse({
+    status: 201,
+    description: 'Class section created',
+    type: ClassSectionResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation error (inactive subject/lecturer, wrong role)',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Subject, semester, or lecturer not found',
+  })
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Roles('admin')
@@ -94,14 +104,22 @@ export class ClassSectionsController {
       'Lecturer: auto-scoped to assigned sections (client lecturerId param is ignored). ' +
       'Student: auto-scoped to enrolled sections.',
   })
-  @ApiResponse({ status: 200, description: 'Paginated class section list', type: PaginatedClassSectionResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated class section list',
+    type: PaginatedClassSectionResponseDto,
+  })
   @Get()
   @Roles('admin', 'lecturer', 'student')
   async listSections(
     @Query() query: ClassSectionQueryDto,
     @Req() req: Request,
   ): Promise<PaginatedClassSectionResponseDto> {
-    return this.classSectionsService.listSections(query, req.user!.sub, req.user!.role);
+    return this.classSectionsService.listSections(
+      query,
+      req.user!.sub,
+      req.user!.role,
+    );
   }
 
   // ── GET /class-sections/:id ────────────────────────────────────────────────
@@ -113,8 +131,15 @@ export class ClassSectionsController {
       'Lecturer/Student ownership/enrollment is verified in the service.',
   })
   @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Class section detail', type: ClassSectionDetailResponseDto })
-  @ApiResponse({ status: 403, description: 'Access denied (not assigned or not enrolled)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Class section detail',
+    type: ClassSectionDetailResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Access denied (not assigned or not enrolled)',
+  })
   @ApiResponse({ status: 404, description: 'Class section not found' })
   @Get(':id')
   @Roles('admin', 'lecturer', 'student')
@@ -122,7 +147,11 @@ export class ClassSectionsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ): Promise<ClassSectionDetailResponseDto> {
-    return this.classSectionsService.getSectionById(id, req.user!.sub, req.user!.role);
+    return this.classSectionsService.getSectionById(
+      id,
+      req.user!.sub,
+      req.user!.role,
+    );
   }
 
   // ── PATCH /class-sections/:id ──────────────────────────────────────────────
@@ -134,10 +163,20 @@ export class ClassSectionsController {
       'Admin: can update any field including lecturerId (triggers schedule re-validation).',
   })
   @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Updated class section', type: ClassSectionResponseDto })
-  @ApiResponse({ status: 403, description: 'Access denied or forbidden field update' })
+  @ApiResponse({
+    status: 200,
+    description: 'Updated class section',
+    type: ClassSectionResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Access denied or forbidden field update',
+  })
   @ApiResponse({ status: 404, description: 'Class section not found' })
-  @ApiResponse({ status: 409, description: 'Lecturer change would create schedule conflicts' })
+  @ApiResponse({
+    status: 409,
+    description: 'Lecturer change would create schedule conflicts',
+  })
   @Patch(':id')
   @Roles('admin', 'lecturer')
   async updateSection(
@@ -145,7 +184,12 @@ export class ClassSectionsController {
     @Body() dto: UpdateClassSectionDto,
     @Req() req: Request,
   ): Promise<ClassSectionResponseDto> {
-    return this.classSectionsService.updateSection(id, dto, req.user!.sub, req.user!.role);
+    return this.classSectionsService.updateSection(
+      id,
+      dto,
+      req.user!.sub,
+      req.user!.role,
+    );
   }
 
   // ── DELETE /class-sections/:id ─────────────────────────────────────────────
@@ -157,8 +201,15 @@ export class ClassSectionsController {
       'Unenroll all students and remove sessions before deletion.',
   })
   @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Class section deleted', type: DeleteClassSectionResponseDto })
-  @ApiResponse({ status: 409, description: 'Section has active enrollments or historical sessions' })
+  @ApiResponse({
+    status: 200,
+    description: 'Class section deleted',
+    type: DeleteClassSectionResponseDto,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Section has active enrollments or historical sessions',
+  })
   @Delete(':id')
   @Roles('admin')
   async deleteSection(
@@ -176,8 +227,16 @@ export class ClassSectionsController {
       'Returns all schedule slots for the given section. ' +
       'Lecturer: must own the section. Student: must be enrolled.',
   })
-  @ApiParam({ name: 'sectionId', description: 'Class section UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Schedule list', type: [SectionScheduleResponseDto] })
+  @ApiParam({
+    name: 'sectionId',
+    description: 'Class section UUID',
+    type: String,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Schedule list',
+    type: [SectionScheduleResponseDto],
+  })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'Class section not found' })
   @Get(':sectionId/schedules')
@@ -196,13 +255,18 @@ export class ClassSectionsController {
   // ── GET /class-sections/:id/sessions ─────────────────────────────────────
 
   @ApiOperation({
-    summary: '[Admin|Lecturer|Student] List class sessions for a section with attendance summary',
+    summary:
+      '[Admin|Lecturer|Student] List class sessions for a section with attendance summary',
     description:
       'Returns paginated class sessions. Each session includes attendance summary counts. ' +
       'Lecturer: must own the section. Student: must be enrolled.',
   })
   @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Paginated session list', type: PaginatedClassSessionResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated session list',
+    type: PaginatedClassSessionResponseDto,
+  })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'Class section not found' })
   @Get(':id/sessions')
@@ -229,7 +293,11 @@ export class ClassSectionsController {
       'Lecturer: must own the section.',
   })
   @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Paginated enrolled students list', type: PaginatedEnrolledStudentResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated enrolled students list',
+    type: PaginatedEnrolledStudentResponseDto,
+  })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'Class section not found' })
   @Get(':id/students')
@@ -256,8 +324,15 @@ export class ClassSectionsController {
       'All studentIds must reference active users with role "student".',
   })
   @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
-  @ApiResponse({ status: 201, description: 'Enrollment result', type: BatchEnrollResultDto })
-  @ApiResponse({ status: 400, description: 'Invalid student IDs or non-student users' })
+  @ApiResponse({
+    status: 201,
+    description: 'Enrollment result',
+    type: BatchEnrollResultDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid student IDs or non-student users',
+  })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'Section or students not found' })
   @Post(':id/enrollments')
@@ -285,11 +360,22 @@ export class ClassSectionsController {
       '(present, late, absent, excused). Only enrollments with no finalized records can be removed.',
   })
   @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
-  @ApiParam({ name: 'studentId', description: 'Student user UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Enrollment removed', type: UnenrollResultDto })
+  @ApiParam({
+    name: 'studentId',
+    description: 'Student user UUID',
+    type: String,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Enrollment removed',
+    type: UnenrollResultDto,
+  })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
-  @ApiResponse({ status: 409, description: 'Student has finalized attendance records' })
+  @ApiResponse({
+    status: 409,
+    description: 'Student has finalized attendance records',
+  })
   @Delete(':id/enrollments/:studentId')
   @Roles('admin', 'lecturer')
   async unenrollStudent(

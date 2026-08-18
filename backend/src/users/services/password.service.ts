@@ -11,8 +11,8 @@ const TEMP_PASSWORD_LENGTH = 12;
 /** Character sets that satisfy the password policy. */
 const UPPERCASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const LOWERCASE = 'abcdefghijklmnopqrstuvwxyz';
-const DIGITS    = '0123456789';
-const SPECIALS  = '!@#$%^&*';
+const DIGITS = '0123456789';
+const SPECIALS = '!@#$%^&*';
 const ALL_CHARS = UPPERCASE + LOWERCASE + DIGITS + SPECIALS;
 
 /**

@@ -5,8 +5,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 /** Byte layout constants for the encrypted file header (AES-256-GCM). */
-const IV_LENGTH = 12;    // AES-GCM recommended 96-bit IV
-const TAG_LENGTH = 16;   // GCM authentication tag length (128-bit)
+const IV_LENGTH = 12; // AES-GCM recommended 96-bit IV
+const TAG_LENGTH = 16; // GCM authentication tag length (128-bit)
 const HEADER_LENGTH = IV_LENGTH + TAG_LENGTH; // 28 bytes total
 
 /**
@@ -62,10 +62,19 @@ export class AttendanceStorageService implements OnModuleInit {
     attendanceId: string,
     imageBuffer: Buffer,
   ): Promise<string> {
-    const sanitizedSubject = (subjectCode || 'GENERAL').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const dt = sessionDate instanceof Date ? sessionDate : new Date(sessionDate);
-    const dateStr = !isNaN(dt.getTime()) ? dt.toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
-    const sanitizedStudent = (studentCode || 'unknown').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const sanitizedSubject = (subjectCode || 'GENERAL').replace(
+      /[^a-zA-Z0-9_-]/g,
+      '_',
+    );
+    const dt =
+      sessionDate instanceof Date ? sessionDate : new Date(sessionDate);
+    const dateStr = !isNaN(dt.getTime())
+      ? dt.toISOString().slice(0, 10)
+      : new Date().toISOString().slice(0, 10);
+    const sanitizedStudent = (studentCode || 'unknown').replace(
+      /[^a-zA-Z0-9_-]/g,
+      '_',
+    );
 
     const targetDir = path.join(this.storagePath, sanitizedSubject, dateStr);
     this.ensureDirectory(targetDir);
@@ -123,11 +132,7 @@ export class AttendanceStorageService implements OnModuleInit {
     const authTag = raw.subarray(IV_LENGTH, HEADER_LENGTH);
     const ciphertext = raw.subarray(HEADER_LENGTH);
 
-    const decipher = crypto.createDecipheriv(
-      'aes-256-gcm',
-      this.keyBuffer,
-      iv,
-    );
+    const decipher = crypto.createDecipheriv('aes-256-gcm', this.keyBuffer, iv);
     decipher.setAuthTag(authTag);
 
     try {

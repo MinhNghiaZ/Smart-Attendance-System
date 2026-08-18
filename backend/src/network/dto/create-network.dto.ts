@@ -1,7 +1,18 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, MaxLength, MinLength, Validate } from 'class-validator';
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+  Validate,
+} from 'class-validator';
 import { isValidCidr } from '../cidr.utils';
-import { ValidatorConstraint, ValidatorConstraintInterface, ValidationArguments } from 'class-validator';
+import {
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
+  ValidationArguments,
+} from 'class-validator';
 
 /**
  * Custom class-validator constraint to validate CIDR notation.
@@ -48,7 +59,11 @@ export class CreateNetworkDto {
   @MaxLength(2000)
   description?: string;
 
-  @ApiPropertyOptional({ example: true, description: 'Whether this network is active (default: true)', default: true })
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Whether this network is active (default: true)',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   isActive?: boolean = true;

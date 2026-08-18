@@ -27,7 +27,10 @@ export function ipInCidr(ip: string, cidr: string): boolean {
   let bits: number;
   try {
     [prefix, bits] = ipaddr.parseCIDR(cidr);
-    if (prefix.kind() === 'ipv6' && (prefix as ipaddr.IPv6).isIPv4MappedAddress()) {
+    if (
+      prefix.kind() === 'ipv6' &&
+      (prefix as ipaddr.IPv6).isIPv4MappedAddress()
+    ) {
       prefix = (prefix as ipaddr.IPv6).toIPv4Address();
     }
   } catch {

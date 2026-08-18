@@ -132,8 +132,16 @@ export class AttendanceController {
       'Returns session info, attendance summary, and per-student records with biometric telemetry. ' +
       'Lecturer: must own the section.',
   })
-  @ApiParam({ name: 'sessionId', description: 'Class session UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Session attendance detail', type: SessionAttendanceDetailResponseDto })
+  @ApiParam({
+    name: 'sessionId',
+    description: 'Class session UUID',
+    type: String,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Session attendance detail',
+    type: SessionAttendanceDetailResponseDto,
+  })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'Session not found' })
   @Get('sessions/:sessionId')
@@ -155,13 +163,18 @@ export class AttendanceController {
   // MUST be declared BEFORE PATCH :attendanceId
 
   @ApiOperation({
-    summary: '[Admin|Lecturer] Batch manual override of attendance records for a session',
+    summary:
+      '[Admin|Lecturer] Batch manual override of attendance records for a session',
     description:
       'Atomically upserts attendance status for multiple students in a session. ' +
       'A mandatory reason is required for each override (audit log). ' +
       'Pending is not a valid override target status.',
   })
-  @ApiParam({ name: 'sessionId', description: 'Class session UUID', type: String })
+  @ApiParam({
+    name: 'sessionId',
+    description: 'Class session UUID',
+    type: String,
+  })
   @ApiResponse({ status: 200, description: 'Batch override result' })
   @ApiResponse({ status: 400, description: 'Invalid status or missing reason' })
   @ApiResponse({ status: 403, description: 'Access denied' })
@@ -191,8 +204,16 @@ export class AttendanceController {
       'Changes only affect future BullMQ check-in submissions. ' +
       'At least one flag must be provided.',
   })
-  @ApiParam({ name: 'sessionId', description: 'Class session UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Updated session controls', type: SessionControlsResponseDto })
+  @ApiParam({
+    name: 'sessionId',
+    description: 'Class session UUID',
+    type: String,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Updated session controls',
+    type: SessionControlsResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'No fields provided' })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'Session not found' })
@@ -238,7 +259,11 @@ export class AttendanceController {
       'Preserves original biometric telemetry in attendance_details. ' +
       'A mandatory reason is required for auditability.',
   })
-  @ApiParam({ name: 'attendanceId', description: 'Attendance record UUID', type: String })
+  @ApiParam({
+    name: 'attendanceId',
+    description: 'Attendance record UUID',
+    type: String,
+  })
   @ApiResponse({ status: 200, description: 'Updated attendance status' })
   @ApiResponse({ status: 400, description: 'Invalid status or missing reason' })
   @ApiResponse({ status: 403, description: 'Access denied' })
@@ -266,10 +291,17 @@ export class AttendanceController {
       'Decrypts and streams the check-in photo for the given attendanceId. ' +
       'Accessible by the student owner, the section lecturer, or an admin.',
   })
-  @ApiParam({ name: 'attendanceId', description: 'Attendance record UUID', type: String })
+  @ApiParam({
+    name: 'attendanceId',
+    description: 'Attendance record UUID',
+    type: String,
+  })
   @ApiResponse({ status: 200, description: 'Streams decrypted check-in image' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @ApiResponse({ status: 404, description: 'Attendance record or image not found' })
+  @ApiResponse({
+    status: 404,
+    description: 'Attendance record or image not found',
+  })
   @Roles('student', 'admin', 'lecturer')
   @Get(':attendanceId/image')
   async getAttendanceImage(
@@ -277,11 +309,12 @@ export class AttendanceController {
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
-    const { buffer, mimeType } = await this.attendanceService.getAttendanceImage(
-      attendanceId,
-      req.user!.sub,
-      req.user!.role as 'admin' | 'lecturer' | 'student',
-    );
+    const { buffer, mimeType } =
+      await this.attendanceService.getAttendanceImage(
+        attendanceId,
+        req.user!.sub,
+        req.user!.role,
+      );
 
     res.setHeader('Content-Type', mimeType);
     res.setHeader('Cache-Control', 'no-store, private');

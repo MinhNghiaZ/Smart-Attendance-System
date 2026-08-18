@@ -78,7 +78,8 @@ export class BiometricsController {
         file: {
           type: 'string',
           format: 'binary',
-          description: 'Portrait image file (image/jpeg, image/png, image/webp; max 5MB)',
+          description:
+            'Portrait image file (image/jpeg, image/png, image/webp; max 5MB)',
         },
       },
     },
@@ -86,7 +87,8 @@ export class BiometricsController {
   @ApiQuery({
     name: 'studentId',
     required: false,
-    description: 'Target student UUID (Admin only, allows registering on behalf of a student)',
+    description:
+      'Target student UUID (Admin only, allows registering on behalf of a student)',
     type: String,
   })
   @ApiResponse({
@@ -94,10 +96,21 @@ export class BiometricsController {
     description: 'Biometric face registration completed successfully',
     type: BiometricRegisterResponseDto,
   })
-  @ApiResponse({ status: 400, description: 'No face detected, multiple faces detected, or invalid image format/size' })
-  @ApiResponse({ status: 403, description: 'Liveness verification failed (spoof attempt detected) or access denied' })
+  @ApiResponse({
+    status: 400,
+    description:
+      'No face detected, multiple faces detected, or invalid image format/size',
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Liveness verification failed (spoof attempt detected) or access denied',
+  })
   @ApiResponse({ status: 404, description: 'Student profile not found' })
-  @ApiResponse({ status: 500, description: 'AI processing service unavailable or database error' })
+  @ApiResponse({
+    status: 500,
+    description: 'AI processing service unavailable or database error',
+  })
   @Roles('student', 'admin')
   @Post('register')
   @HttpCode(HttpStatus.OK)
@@ -157,10 +170,18 @@ export class BiometricsController {
   })
   @ApiResponse({
     status: 200,
-    description: 'Streams the decrypted image with stored Content-Type and Cache-Control: no-store, private',
+    description:
+      'Streams the decrypted image with stored Content-Type and Cache-Control: no-store, private',
   })
-  @ApiResponse({ status: 403, description: 'Access denied (e.g. lecturer not teaching student or non-owner student)' })
-  @ApiResponse({ status: 404, description: 'Student profile or biometric image not found' })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Access denied (e.g. lecturer not teaching student or non-owner student)',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Student profile or biometric image not found',
+  })
   @Roles('student', 'admin', 'lecturer')
   @Get('image/:studentId')
   async getImage(
@@ -200,7 +221,10 @@ export class BiometricsController {
     description: 'UUID of the student',
     type: String,
   })
-  @ApiResponse({ status: 204, description: 'Biometric data deleted successfully' })
+  @ApiResponse({
+    status: 204,
+    description: 'Biometric data deleted successfully',
+  })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'Student profile not found' })
   @Roles('admin', 'lecturer')

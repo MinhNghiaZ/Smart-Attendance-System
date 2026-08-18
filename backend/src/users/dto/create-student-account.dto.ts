@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 /**
  * CreateStudentAccountDto — validated request body for POST /students/accounts (Lecturer).
@@ -12,16 +19,23 @@ import { IsEmail, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-
  * creates the Enrollment record inside a single $transaction.
  */
 export class CreateStudentAccountDto {
-  @ApiProperty({ example: 'stu_2311005', description: 'Unique login username for the student account' })
+  @ApiProperty({
+    example: 'stu_2311005',
+    description: 'Unique login username for the student account',
+  })
   @IsString()
   @MinLength(3)
   @MaxLength(50)
   @Matches(/^[a-zA-Z0-9_.\-]+$/, {
-    message: 'username may only contain letters, numbers, underscores, dots, or hyphens',
+    message:
+      'username may only contain letters, numbers, underscores, dots, or hyphens',
   })
   username!: string;
 
-  @ApiProperty({ example: 'stu005@university.edu.vn', description: 'Student institutional email address' })
+  @ApiProperty({
+    example: 'stu005@university.edu.vn',
+    description: 'Student institutional email address',
+  })
   @IsEmail()
   @MaxLength(255)
   email!: string;
@@ -34,7 +48,8 @@ export class CreateStudentAccountDto {
 
   @ApiProperty({
     example: '018e9e3f-0001-7000-8000-000000000001',
-    description: 'UUID of the class section taught by this lecturer. The student will be automatically enrolled.',
+    description:
+      'UUID of the class section taught by this lecturer. The student will be automatically enrolled.',
   })
   @IsUUID(4)
   sectionId!: string;

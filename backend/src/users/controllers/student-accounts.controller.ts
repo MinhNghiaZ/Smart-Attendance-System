@@ -40,7 +40,9 @@ import { StudentAccountsService } from '../services/student-accounts.service';
 @Controller('students')
 @Roles('lecturer')
 export class StudentAccountsController {
-  constructor(private readonly studentAccountsService: StudentAccountsService) {}
+  constructor(
+    private readonly studentAccountsService: StudentAccountsService,
+  ) {}
 
   // ── POST /students/accounts ─────────────────────────────────────────────────
 
@@ -51,8 +53,15 @@ export class StudentAccountsController {
       'in a single atomic transaction. The lecturer must own the target class section (sectionId). ' +
       'A temporary password is always auto-generated and returned in temporaryPassword.',
   })
-  @ApiResponse({ status: 201, description: 'Student account created', type: CreateStudentAccountResponseDto })
-  @ApiResponse({ status: 403, description: 'Lecturer does not own the target section' })
+  @ApiResponse({
+    status: 201,
+    description: 'Student account created',
+    type: CreateStudentAccountResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Lecturer does not own the target section',
+  })
   @ApiResponse({ status: 409, description: 'Username or email already exists' })
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('accounts')
@@ -72,11 +81,23 @@ export class StudentAccountsController {
       'Resets the password of a student enrolled in at least one section taught by this lecturer. ' +
       'Ownership is verified by the join chain: ClassSection.lecturerId → Enrollment → Student. ' +
       'A temporary password is always auto-generated (lecturers cannot supply a custom password). ' +
-      'mustChangePassword is set to true and the student\'s Redis refresh-token session is immediately revoked.',
+      "mustChangePassword is set to true and the student's Redis refresh-token session is immediately revoked.",
   })
-  @ApiParam({ name: 'studentId', description: 'Student user UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Password reset successfully', type: ResetPasswordResponseDto })
-  @ApiResponse({ status: 403, description: 'Lecturer is not assigned to any section containing this student' })
+  @ApiParam({
+    name: 'studentId',
+    description: 'Student user UUID',
+    type: String,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Password reset successfully',
+    type: ResetPasswordResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Lecturer is not assigned to any section containing this student',
+  })
   @ApiResponse({ status: 404, description: 'Student not found' })
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post(':studentId/reset-password')
@@ -85,6 +106,9 @@ export class StudentAccountsController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
   ): Promise<ResetPasswordResponseDto> {
-    return this.studentAccountsService.resetStudentPassword(studentId, req.user!.sub);
+    return this.studentAccountsService.resetStudentPassword(
+      studentId,
+      req.user!.sub,
+    );
   }
 }

@@ -154,7 +154,12 @@ describe('AttendanceService', () => {
     it('should throw NotFoundException if session does not exist', async () => {
       mockPrisma.classSession.findUnique.mockResolvedValue(null);
       await expect(
-        service.getSessionAttendance('missing-session', {}, LECTURER_ID, 'lecturer'),
+        service.getSessionAttendance(
+          'missing-session',
+          {},
+          LECTURER_ID,
+          'lecturer',
+        ),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -394,7 +399,11 @@ describe('AttendanceService', () => {
       mockPrisma.attendance.findUnique.mockResolvedValue(sampleRecord);
 
       await expect(
-        service.getAttendanceImage(ATTENDANCE_ID, 'other-student-id', 'student'),
+        service.getAttendanceImage(
+          ATTENDANCE_ID,
+          'other-student-id',
+          'student',
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -402,7 +411,11 @@ describe('AttendanceService', () => {
       mockPrisma.attendance.findUnique.mockResolvedValue(sampleRecord);
 
       await expect(
-        service.getAttendanceImage(ATTENDANCE_ID, 'other-lecturer-id', 'lecturer'),
+        service.getAttendanceImage(
+          ATTENDANCE_ID,
+          'other-lecturer-id',
+          'lecturer',
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
 

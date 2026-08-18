@@ -43,7 +43,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
               defaultValue: rawMessage,
             })
           : rawMessage;
-        code = resObj.code || this.mapStatusToErrorCode(status);
+        code =
+          resObj.code || resObj.errorCode || this.mapStatusToErrorCode(status);
         details =
           resObj.details || (resObj.message !== message ? resObj : undefined);
       }

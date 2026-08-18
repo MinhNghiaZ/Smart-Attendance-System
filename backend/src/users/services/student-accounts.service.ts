@@ -103,7 +103,9 @@ export class StudentAccountsService {
         const { ConflictException: CE } = await import('@nestjs/common');
         if (err?.code === 'P2002') {
           const fields: string[] = err?.meta?.target ?? [];
-          throw new CE(`A user with this ${fields.join(' and ')} already exists.`);
+          throw new CE(
+            `A user with this ${fields.join(' and ')} already exists.`,
+          );
         }
         throw err;
       }

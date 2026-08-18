@@ -20,8 +20,6 @@ interface VerifyQueryRow {
  */
 const DEFAULT_MIN_CONFIDENCE = 0.65;
 
-
-
 /**
  * Redis cache key prefix for system configuration values.
  * TTL: 5 minutes — safe for an infrequently changed config value.
@@ -59,7 +57,6 @@ export class FaceRecognitionService {
     private readonly redis: RedisService,
     private readonly transform: OrthogonalTransformService,
   ) {}
-
 
   // ── Threshold resolution ────────────────────────────────────────────────────
 
@@ -179,7 +176,6 @@ export class FaceRecognitionService {
       minConfidenceThreshold: minConfidence,
       failureReason: isMatch ? undefined : 'LOW_SIMILARITY',
     });
-
   }
 
   // ── Biometric Profile Registration ─────────────────────────────────────────

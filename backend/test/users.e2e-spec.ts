@@ -24,7 +24,10 @@ import { PrismaService } from '../src/database/prisma.service';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function extractCookie(res: supertest.Response, name: string): string | undefined {
+function extractCookie(
+  res: supertest.Response,
+  name: string,
+): string | undefined {
   const header = res.headers['set-cookie'] as string[] | string | undefined;
   if (!header) return undefined;
   const cookies = Array.isArray(header) ? header : [header];
@@ -68,7 +71,11 @@ describe('User & Account Management (E2E) — Task 8', () => {
     // Flush Redis to avoid throttle interference between runs.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const IORedis = require('ioredis') as typeof import('ioredis');
-    const redis = new IORedis.default({ host: 'localhost', port: 6379, lazyConnect: true });
+    const redis = new IORedis.default({
+      host: 'localhost',
+      port: 6379,
+      lazyConnect: true,
+    });
     await redis.connect();
     await redis.flushdb();
     await redis.quit();
@@ -86,15 +93,17 @@ describe('User & Account Management (E2E) — Task 8', () => {
     server = supertest(app.getHttpServer());
     prisma = module.get<PrismaService>(PrismaService);
 
-    adminToken    = await loginAs(server, 'admin');
+    adminToken = await loginAs(server, 'admin');
     lecturerToken = await loginAs(server, 'lec_nguyen');
-    studentToken  = await loginAs(server, 'stu_2211001');
+    studentToken = await loginAs(server, 'stu_2211001');
   });
 
   afterAll(async () => {
     // Cleanup all user accounts created during tests.
     for (const userId of createdUserIds) {
-      await prisma.user.deleteMany({ where: { userId } }).catch(() => {/* already deleted */});
+      await prisma.user.deleteMany({ where: { userId } }).catch(() => {
+        /* already deleted */
+      });
     }
     await app.close();
   });
@@ -157,10 +166,21 @@ describe('User & Account Management (E2E) — Task 8', () => {
 
     it('409: conflicts on duplicate username', async () => {
       const username = `e2e_dup_${Date.now()}`;
-      const base = { username, email: `${username}@test.edu.vn`, fullName: 'Dup', roleName: 'student' };
-      await server.post('/users').set('Cookie', authCookie(adminToken)).send(base).expect(201)
+      const base = {
+        username,
+        email: `${username}@test.edu.vn`,
+        fullName: 'Dup',
+        roleName: 'student',
+      };
+      await server
+        .post('/users')
+        .set('Cookie', authCookie(adminToken))
+        .send(base)
+        .expect(201)
         .then((r) => createdUserIds.push(r.body.userId));
-      await server.post('/users').set('Cookie', authCookie(adminToken))
+      await server
+        .post('/users')
+        .set('Cookie', authCookie(adminToken))
         .send({ ...base, email: `other_${username}@test.edu.vn` })
         .expect(409);
     });
@@ -169,7 +189,12 @@ describe('User & Account Management (E2E) — Task 8', () => {
       await server
         .post('/users')
         .set('Cookie', authCookie(adminToken))
-        .send({ username: 'bad_role', email: 'bad@test.edu.vn', fullName: 'Bad', roleName: 'superuser' })
+        .send({
+          username: 'bad_role',
+          email: 'bad@test.edu.vn',
+          fullName: 'Bad',
+          roleName: 'superuser',
+        })
         .expect(400);
     });
 
@@ -177,7 +202,12 @@ describe('User & Account Management (E2E) — Task 8', () => {
       await server
         .post('/users')
         .set('Cookie', authCookie(lecturerToken))
-        .send({ username: 'x', email: 'x@y.com', fullName: 'X', roleName: 'student' })
+        .send({
+          username: 'x',
+          email: 'x@y.com',
+          fullName: 'X',
+          roleName: 'student',
+        })
         .expect(403);
     });
 
@@ -185,7 +215,12 @@ describe('User & Account Management (E2E) — Task 8', () => {
       await server
         .post('/users')
         .set('Cookie', authCookie(studentToken))
-        .send({ username: 'x', email: 'x@y.com', fullName: 'X', roleName: 'student' })
+        .send({
+          username: 'x',
+          email: 'x@y.com',
+          fullName: 'X',
+          roleName: 'student',
+        })
         .expect(403);
     });
   });
@@ -215,7 +250,10 @@ describe('User & Account Management (E2E) — Task 8', () => {
     });
 
     it('403: Lecturer is forbidden', async () => {
-      await server.get('/users').set('Cookie', authCookie(lecturerToken)).expect(403);
+      await server
+        .get('/users')
+        .set('Cookie', authCookie(lecturerToken))
+        .expect(403);
     });
   });
 
@@ -382,7 +420,9 @@ describe('User & Account Management (E2E) — Task 8', () => {
 
     beforeAll(async () => {
       // Look up a section belonging to the seeded lecturer lec_nguyen
-      const lecUser = await prisma.user.findUnique({ where: { username: 'lec_nguyen' } });
+      const lecUser = await prisma.user.findUnique({
+        where: { username: 'lec_nguyen' },
+      });
       if (!lecUser) throw new Error('Seeded lecturer lec_nguyen not found');
       const section = await prisma.classSection.findFirst({
         where: { lecturerId: lecUser.userId },
@@ -426,7 +466,13 @@ describe('User & Account Management (E2E) — Task 8', () => {
     it('403: fails when lecturer does not own the section', async () => {
       // Try with a sectionId that belongs to a different lecturer
       const otherSection = await prisma.classSection.findFirst({
-        where: { lecturerId: { not: (await prisma.user.findUnique({ where: { username: 'lec_nguyen' } }))!.userId } },
+        where: {
+          lecturerId: {
+            not: (await prisma.user.findUnique({
+              where: { username: 'lec_nguyen' },
+            }))!.userId,
+          },
+        },
       });
       if (!otherSection) return; // Skip if no other sections exist
 
@@ -456,13 +502,16 @@ describe('User & Account Management (E2E) — Task 8', () => {
 
     beforeAll(async () => {
       // Get a student enrolled in lec_nguyen's section
-      const lecUser = await prisma.user.findUnique({ where: { username: 'lec_nguyen' } });
+      const lecUser = await prisma.user.findUnique({
+        where: { username: 'lec_nguyen' },
+      });
       if (!lecUser) throw new Error('Seeded lecturer not found');
       const enrollment = await prisma.enrollment.findFirst({
         where: { section: { lecturerId: lecUser.userId } },
         include: { student: true },
       });
-      if (!enrollment) throw new Error('No student enrolled in lec_nguyen section');
+      if (!enrollment)
+        throw new Error('No student enrolled in lec_nguyen section');
       lecturerOwnedStudentId = enrollment.studentId;
     });
 
@@ -474,12 +523,16 @@ describe('User & Account Management (E2E) — Task 8', () => {
 
       expect(res.body.mustChangePassword).toBe(true);
       expect(res.body.temporaryPassword).toBeDefined();
-      expect(res.body.studentId ?? res.body.userId).toBe(lecturerOwnedStudentId);
+      expect(res.body.studentId ?? res.body.userId).toBe(
+        lecturerOwnedStudentId,
+      );
     });
 
-    it('403: fails for a student not in lecturer\'s sections', async () => {
+    it("403: fails for a student not in lecturer's sections", async () => {
       // Find a student not enrolled in lec_nguyen's sections
-      const lecUser = await prisma.user.findUnique({ where: { username: 'lec_nguyen' } });
+      const lecUser = await prisma.user.findUnique({
+        where: { username: 'lec_nguyen' },
+      });
       const lecSections = await prisma.classSection.findMany({
         where: { lecturerId: lecUser!.userId },
         select: { sectionId: true },

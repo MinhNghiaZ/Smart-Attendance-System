@@ -125,7 +125,7 @@ export class AttendanceService {
     }
 
     if (state === 'completed') {
-      const result = job.returnvalue as AttendanceSubmissionJobResult;
+      const result = job.returnvalue;
       return {
         jobId,
         status: result.status === 'present' ? 'present' : 'absent',
@@ -152,8 +152,28 @@ export class AttendanceService {
    */
   async getTodaySessions(studentId: string): Promise<TodaySessionDto[]> {
     const now = new Date();
-    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
-    const todayEnd   = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999));
+    const todayStart = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        0,
+        0,
+        0,
+        0,
+      ),
+    );
+    const todayEnd = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        23,
+        59,
+        59,
+        999,
+      ),
+    );
 
     // Tìm tất cả class sessions hôm nay mà student có enrolled
     const sessions = await this.prisma.classSession.findMany({
@@ -221,7 +241,7 @@ export class AttendanceService {
           : 'N/A',
         startTime: fmt(session.schedule.startTime),
         endTime: fmt(session.schedule.endTime),
-        attendanceStatus: (attendance?.status ?? 'pending') as TodaySessionDto['attendanceStatus'],
+        attendanceStatus: attendance?.status ?? 'pending',
         checkedInAt: attendance?.checkedInAt?.toISOString() ?? null,
         validations: {
           // DB columns are Boolean? (nullable) — default true per schema
@@ -236,12 +256,14 @@ export class AttendanceService {
   /**
    * Retrieves the attendance history for a student across all their enrolled sections.
    */
-  async getStudentAttendanceHistory(studentId: string): Promise<AttendanceHistoryDto[]> {
+  async getStudentAttendanceHistory(
+    studentId: string,
+  ): Promise<AttendanceHistoryDto[]> {
     const attendances = await this.prisma.attendance.findMany({
       where: {
         enrollment: { studentId },
         // Only return records that have a definitive status
-        status: { in: ['present', 'late', 'absent', 'excused'] }
+        status: { in: ['present', 'late', 'absent', 'excused'] },
       },
       include: {
         session: {
@@ -251,34 +273,36 @@ export class AttendanceService {
                 section: {
                   include: {
                     subject: true,
-                    semester: true
-                  }
-                }
-              }
-            }
-          }
+                    semester: true,
+                  },
+                },
+              },
+            },
+          },
         },
         attendanceDetails: {
           orderBy: { capturedAt: 'desc' },
-          take: 1
-        }
+          take: 1,
+        },
       },
       orderBy: {
-        checkedInAt: 'desc'
-      }
+        checkedInAt: 'desc',
+      },
     });
 
     return attendances.map((a): AttendanceHistoryDto => {
       const sessionDate = a.session.sessionDate;
       const checkedInDate = a.checkedInAt || sessionDate;
       const detail = a.attendanceDetails?.[0];
-      
+
       const dayStr = checkedInDate.getDate().toString().padStart(2, '0');
-      const monthStr = (checkedInDate.getMonth() + 1).toString().padStart(2, '0');
+      const monthStr = (checkedInDate.getMonth() + 1)
+        .toString()
+        .padStart(2, '0');
       const yearStr = checkedInDate.getFullYear();
       const hoursStr = checkedInDate.getHours().toString().padStart(2, '0');
       const minsStr = checkedInDate.getMinutes().toString().padStart(2, '0');
-      
+
       let method: AttendanceHistoryDto['method'] = 'face_recognition';
       if (a.updatedBy) method = 'manual'; // Overridden by admin/lecturer
 
@@ -331,10 +355,14 @@ export class AttendanceService {
         },
       },
     });
-    if (!session) throw new NotFoundException(`Class session ${sessionId} not found.`);
+    if (!session)
+      throw new NotFoundException(`Class session ${sessionId} not found.`);
 
     // 2. Ownership check: lecturer must own the section
-    if (actorRole === 'lecturer' && session.schedule.section.lecturerId !== actorId) {
+    if (
+      actorRole === 'lecturer' &&
+      session.schedule.section.lecturerId !== actorId
+    ) {
       throw new ForbiddenException('You do not have access to this session.');
     }
 
@@ -408,24 +436,24 @@ export class AttendanceService {
       const att = e.attendances[0] ?? null;
       const detail = att?.attendanceDetails?.[0] ?? null;
       return {
-        enrollmentId:  e.enrollmentId,
-        studentId:     e.student.userId,
-        mssv:          e.student.username,
-        name:          e.student.fullName,
-        email:         e.student.email,
-        avatarUrl:     e.student.avatarUrl ?? null,
+        enrollmentId: e.enrollmentId,
+        studentId: e.student.userId,
+        mssv: e.student.username,
+        name: e.student.fullName,
+        email: e.student.email,
+        avatarUrl: e.student.avatarUrl ?? null,
         faceRegistered: e.student.studentProfile?.registeredAt != null,
-        attendanceId:  att?.attendanceId ?? null,
-        status:        (att?.status ?? 'pending') as 'present' | 'late' | 'absent' | 'excused' | 'pending',
+        attendanceId: att?.attendanceId ?? null,
+        status: att?.status ?? 'pending',
         checkInMethod: att?.checkInMethod ?? null,
-        checkedInAt:   att?.checkedInAt?.toISOString() ?? null,
-        note:          att?.note ?? null,
-        confidence:    detail?.confidence ?? null,
-        deviceInfo:    detail?.deviceInfo ?? null,
-        ipAddress:     detail?.ipAddress ?? null,
-        isOverridden:  att?.checkInMethod === 'MANUAL' || att?.updatedBy != null,
-        updatedBy:     att?.updatedBy ?? null,
-        updatedAt:     att?.updatedAt?.toISOString() ?? null,
+        checkedInAt: att?.checkedInAt?.toISOString() ?? null,
+        note: att?.note ?? null,
+        confidence: detail?.confidence ?? null,
+        deviceInfo: detail?.deviceInfo ?? null,
+        ipAddress: detail?.ipAddress ?? null,
+        isOverridden: att?.checkInMethod === 'MANUAL' || att?.updatedBy != null,
+        updatedBy: att?.updatedBy ?? null,
+        updatedAt: att?.updatedAt?.toISOString() ?? null,
       };
     });
 
@@ -433,11 +461,12 @@ export class AttendanceService {
     const totalStudents = enrollments.length;
     const counts = { present: 0, late: 0, absent: 0, excused: 0, pending: 0 };
     for (const e of enrollments) {
-      const status = (e.attendances[0]?.status ?? 'pending') as keyof typeof counts;
+      const status = e.attendances[0]?.status ?? 'pending';
       if (status in counts) counts[status]++;
     }
     // Pending includes unrecorded enrollments
-    const recorded = counts.present + counts.late + counts.absent + counts.excused;
+    const recorded =
+      counts.present + counts.late + counts.absent + counts.excused;
     counts.pending = Math.max(0, totalStudents - recorded);
 
     return {
@@ -450,7 +479,7 @@ export class AttendanceService {
         date: fmtDate(session.sessionDate),
         startTime: fmtTime(session.schedule.startTime),
         endTime: fmtTime(session.schedule.endTime),
-        sessionStatus: session.sessionStatus as any,
+        sessionStatus: session.sessionStatus,
         validations: {
           networkValidationEnabled: session.networkValidationEnabled ?? true,
           gpsValidationEnabled: session.gpsValidationEnabled ?? true,
@@ -497,12 +526,19 @@ export class AttendanceService {
         },
       },
     });
-    if (!attendance) throw new NotFoundException(`Attendance record ${attendanceId} not found.`);
+    if (!attendance)
+      throw new NotFoundException(
+        `Attendance record ${attendanceId} not found.`,
+      );
 
     // 2. Ownership check
-    if (actorRole === 'lecturer' &&
-      attendance.session.schedule.section.lecturerId !== actorId) {
-      throw new ForbiddenException('You do not have permission to modify this attendance record.');
+    if (
+      actorRole === 'lecturer' &&
+      attendance.session.schedule.section.lecturerId !== actorId
+    ) {
+      throw new ForbiddenException(
+        'You do not have permission to modify this attendance record.',
+      );
     }
 
     const previousStatus = attendance.status;
@@ -518,7 +554,8 @@ export class AttendanceService {
           note: dto.reason,
           updatedBy: actorId,
           updatedAt: now,
-          checkedInAt: dto.status === 'present' || dto.status === 'late' ? now : undefined,
+          checkedInAt:
+            dto.status === 'present' || dto.status === 'late' ? now : undefined,
         },
         select: { attendanceId: true, status: true, updatedAt: true },
       });
@@ -553,11 +590,17 @@ export class AttendanceService {
       sessionId: attendance.sessionId,
       attendanceId,
       // Map to the 3 supported realtime statuses
-      status: dto.status === 'present' || dto.status === 'late' ? 'present' : 'pending',
+      status:
+        dto.status === 'present' || dto.status === 'late'
+          ? 'present'
+          : 'pending',
       checkInMethod: 'MANUAL',
       checkedInAt: now.toISOString(),
     };
-    await this.redis.publish(ATTENDANCE_EVENTS_CHANNEL, JSON.stringify(envelope));
+    await this.redis.publish(
+      ATTENDANCE_EVENTS_CHANNEL,
+      JSON.stringify(envelope),
+    );
 
     this.logger.log(
       `Actor ${actorId} overrode attendance ${attendanceId}: ${previousStatus} -> ${dto.status}`,
@@ -590,14 +633,24 @@ export class AttendanceService {
         },
       },
     });
-    if (!session) throw new NotFoundException(`Class session ${sessionId} not found.`);
-    if (actorRole === 'lecturer' && session.schedule.section.lecturerId !== actorId) {
-      throw new ForbiddenException('You do not have permission to modify this session.');
+    if (!session)
+      throw new NotFoundException(`Class session ${sessionId} not found.`);
+    if (
+      actorRole === 'lecturer' &&
+      session.schedule.section.lecturerId !== actorId
+    ) {
+      throw new ForbiddenException(
+        'You do not have permission to modify this session.',
+      );
     }
 
     const sectionId = session.schedule.sectionId;
     const now = new Date();
-    const overrideResults: { attendanceId: string; studentId: string; status: string }[] = [];
+    const overrideResults: {
+      attendanceId: string;
+      studentId: string;
+      status: string;
+    }[] = [];
     const failed: string[] = [];
 
     // 2. Process each override item atomically
@@ -629,7 +682,10 @@ export class AttendanceService {
             note: item.reason,
             updatedBy: actorId,
             updatedAt: now,
-            checkedInAt: item.status === 'present' || item.status === 'late' ? now : undefined,
+            checkedInAt:
+              item.status === 'present' || item.status === 'late'
+                ? now
+                : undefined,
           },
           update: {
             status: item.status,
@@ -637,7 +693,10 @@ export class AttendanceService {
             note: item.reason,
             updatedBy: actorId,
             updatedAt: now,
-            checkedInAt: item.status === 'present' || item.status === 'late' ? now : undefined,
+            checkedInAt:
+              item.status === 'present' || item.status === 'late'
+                ? now
+                : undefined,
           },
           select: { attendanceId: true, status: true },
         });
@@ -681,11 +740,17 @@ export class AttendanceService {
         studentId: result.studentId,
         sessionId,
         attendanceId: result.attendanceId,
-        status: result.status === 'present' || result.status === 'late' ? 'present' : 'pending',
+        status:
+          result.status === 'present' || result.status === 'late'
+            ? 'present'
+            : 'pending',
         checkInMethod: 'MANUAL',
         checkedInAt: now.toISOString(),
       };
-      await this.redis.publish(ATTENDANCE_EVENTS_CHANNEL, JSON.stringify(envelope));
+      await this.redis.publish(
+        ATTENDANCE_EVENTS_CHANNEL,
+        JSON.stringify(envelope),
+      );
     }
 
     this.logger.log(
@@ -703,7 +768,11 @@ export class AttendanceService {
     actorRole: 'admin' | 'lecturer',
   ): Promise<SessionControlsResponseDto> {
     // 1. Validate at least one field is provided
-    const fields = ['faceValidationEnabled', 'gpsValidationEnabled', 'networkValidationEnabled'] as const;
+    const fields = [
+      'faceValidationEnabled',
+      'gpsValidationEnabled',
+      'networkValidationEnabled',
+    ] as const;
     if (fields.every((f) => dto[f] === undefined)) {
       throw new BadRequestException(
         'At least one of faceValidationEnabled, gpsValidationEnabled, or networkValidationEnabled must be provided.',
@@ -726,9 +795,15 @@ export class AttendanceService {
         },
       },
     });
-    if (!session) throw new NotFoundException(`Class session ${sessionId} not found.`);
-    if (actorRole === 'lecturer' && session.schedule.section.lecturerId !== actorId) {
-      throw new ForbiddenException('You do not have permission to modify this session.');
+    if (!session)
+      throw new NotFoundException(`Class session ${sessionId} not found.`);
+    if (
+      actorRole === 'lecturer' &&
+      session.schedule.section.lecturerId !== actorId
+    ) {
+      throw new ForbiddenException(
+        'You do not have permission to modify this session.',
+      );
     }
 
     const now = new Date();
@@ -743,9 +818,15 @@ export class AttendanceService {
       const result = await tx.classSession.update({
         where: { sessionId },
         data: {
-          ...(dto.faceValidationEnabled !== undefined && { faceValidationEnabled: dto.faceValidationEnabled }),
-          ...(dto.gpsValidationEnabled !== undefined && { gpsValidationEnabled: dto.gpsValidationEnabled }),
-          ...(dto.networkValidationEnabled !== undefined && { networkValidationEnabled: dto.networkValidationEnabled }),
+          ...(dto.faceValidationEnabled !== undefined && {
+            faceValidationEnabled: dto.faceValidationEnabled,
+          }),
+          ...(dto.gpsValidationEnabled !== undefined && {
+            gpsValidationEnabled: dto.gpsValidationEnabled,
+          }),
+          ...(dto.networkValidationEnabled !== undefined && {
+            networkValidationEnabled: dto.networkValidationEnabled,
+          }),
           updatedAt: now,
         },
         select: {
@@ -829,23 +910,39 @@ export class AttendanceService {
     });
 
     if (!attendance) {
-      throw new NotFoundException(`Attendance record ${attendanceId} not found.`);
+      throw new NotFoundException(
+        `Attendance record ${attendanceId} not found.`,
+      );
     }
 
-    if (actorRole === 'student' && attendance.enrollment.studentId !== actorId) {
-      throw new ForbiddenException('Access denied: You can only view your own attendance images.');
+    if (
+      actorRole === 'student' &&
+      attendance.enrollment.studentId !== actorId
+    ) {
+      throw new ForbiddenException(
+        'Access denied: You can only view your own attendance images.',
+      );
     }
 
-    if (actorRole === 'lecturer' && attendance.enrollment.section.lecturerId !== actorId) {
-      throw new ForbiddenException('Access denied: You are not teaching this section.');
+    if (
+      actorRole === 'lecturer' &&
+      attendance.enrollment.section.lecturerId !== actorId
+    ) {
+      throw new ForbiddenException(
+        'Access denied: You are not teaching this section.',
+      );
     }
 
     const detail = attendance.attendanceDetails?.[0];
     if (!detail || !detail.imagePath) {
-      throw new NotFoundException(`No check-in image found for attendance ${attendanceId}.`);
+      throw new NotFoundException(
+        `No check-in image found for attendance ${attendanceId}.`,
+      );
     }
 
-    const buffer = await this.attendanceStorage.decryptAttendancePhoto(detail.imagePath);
+    const buffer = await this.attendanceStorage.decryptAttendancePhoto(
+      detail.imagePath,
+    );
 
     return {
       buffer,

@@ -95,12 +95,10 @@ export class SectionSchedulesService {
         endDate: { gte: startDate },
         startTime: { lt: endTime },
         endTime: { gt: startTime },
-        ...(excludeScheduleId ? { NOT: { scheduleId: excludeScheduleId } } : {}),
-        OR: [
-          { roomId },
-          { section: { lecturerId } },
-          { sectionId },
-        ],
+        ...(excludeScheduleId
+          ? { NOT: { scheduleId: excludeScheduleId } }
+          : {}),
+        OR: [{ roomId }, { section: { lecturerId } }, { sectionId }],
       },
       include: {
         room: { select: { room: true } },
@@ -154,7 +152,9 @@ export class SectionSchedulesService {
         },
       });
       if (!section) {
-        throw new NotFoundException(`Class section ${dto.sectionId} not found.`);
+        throw new NotFoundException(
+          `Class section ${dto.sectionId} not found.`,
+        );
       }
 
       // 2. Ownership check for lecturer
@@ -167,7 +167,8 @@ export class SectionSchedulesService {
       // 3. Validate room
       const room = await tx.room.findUnique({ where: { roomId: dto.roomId } });
       if (!room) throw new NotFoundException(`Room ${dto.roomId} not found.`);
-      if (!room.isActive) throw new BadRequestException(`Room "${room.room}" is not active.`);
+      if (!room.isActive)
+        throw new BadRequestException(`Room "${room.room}" is not active.`);
 
       // 4. Parse and validate times
       const startTime = this.parseTime(dto.startTime);
@@ -206,7 +207,10 @@ export class SectionSchedulesService {
         endDate,
       );
       if (conflicts.length > 0) {
-        throw new ConflictException({ message: 'Schedule conflicts detected.', conflicts });
+        throw new ConflictException({
+          message: 'Schedule conflicts detected.',
+          conflicts,
+        });
       }
 
       // 8. Create schedule
@@ -258,9 +262,15 @@ export class SectionSchedulesService {
   ): Promise<SectionScheduleResponseDto[]> {
     const section = await this.prisma.classSection.findUnique({
       where: { sectionId },
-      include: { enrollments: { where: { studentId: actorId }, select: { enrollmentId: true } } },
+      include: {
+        enrollments: {
+          where: { studentId: actorId },
+          select: { enrollmentId: true },
+        },
+      },
     });
-    if (!section) throw new NotFoundException(`Class section ${sectionId} not found.`);
+    if (!section)
+      throw new NotFoundException(`Class section ${sectionId} not found.`);
 
     // Ownership / enrollment check
     if (actorRole === 'lecturer' && section.lecturerId !== actorId) {
@@ -301,29 +311,43 @@ export class SectionSchedulesService {
           },
         },
       });
-      if (!existing) throw new NotFoundException(`Schedule ${scheduleId} not found.`);
+      if (!existing)
+        throw new NotFoundException(`Schedule ${scheduleId} not found.`);
 
       // 2. Ownership check for lecturer (server-side)
       if (actorRole === 'lecturer' && existing.section.lecturerId !== actorId) {
-        throw new ForbiddenException('You do not have permission to update this schedule.');
+        throw new ForbiddenException(
+          'You do not have permission to update this schedule.',
+        );
       }
 
       // 3. Validate new room if provided
       let roomCode = existing.room.room;
       if (dto.roomId) {
-        const room = await tx.room.findUnique({ where: { roomId: dto.roomId } });
+        const room = await tx.room.findUnique({
+          where: { roomId: dto.roomId },
+        });
         if (!room) throw new NotFoundException(`Room ${dto.roomId} not found.`);
-        if (!room.isActive) throw new BadRequestException(`Room "${room.room}" is not active.`);
+        if (!room.isActive)
+          throw new BadRequestException(`Room "${room.room}" is not active.`);
         roomCode = room.room;
       }
 
       // 4. Resolve effective values (merge patch)
       const effectiveRoomId = dto.roomId ?? existing.roomId;
       const effectiveDayOfWeek = dto.dayOfWeek ?? existing.dayOfWeek;
-      const effectiveStartTime = dto.startTime ? this.parseTime(dto.startTime) : existing.startTime;
-      const effectiveEndTime = dto.endTime ? this.parseTime(dto.endTime) : existing.endTime;
-      const effectiveStartDate = dto.startDate ? new Date(dto.startDate) : existing.startDate;
-      const effectiveEndDate = dto.endDate ? new Date(dto.endDate) : existing.endDate;
+      const effectiveStartTime = dto.startTime
+        ? this.parseTime(dto.startTime)
+        : existing.startTime;
+      const effectiveEndTime = dto.endTime
+        ? this.parseTime(dto.endTime)
+        : existing.endTime;
+      const effectiveStartDate = dto.startDate
+        ? new Date(dto.startDate)
+        : existing.startDate;
+      const effectiveEndDate = dto.endDate
+        ? new Date(dto.endDate)
+        : existing.endDate;
 
       // 5. Validate effective times
       if (effectiveStartTime >= effectiveEndTime) {
@@ -357,7 +381,10 @@ export class SectionSchedulesService {
         scheduleId, // exclude self
       );
       if (conflicts.length > 0) {
-        throw new ConflictException({ message: 'Schedule conflicts detected.', conflicts });
+        throw new ConflictException({
+          message: 'Schedule conflicts detected.',
+          conflicts,
+        });
       }
 
       // 8. Update
@@ -383,7 +410,9 @@ export class SectionSchedulesService {
           payloadDetails: {
             scheduleId,
             sectionId: existing.sectionId,
-            updatedFields: Object.keys(dto).filter((k) => (dto as any)[k] !== undefined),
+            updatedFields: Object.keys(dto).filter(
+              (k) => (dto as any)[k] !== undefined,
+            ),
           },
         },
       });
@@ -407,15 +436,20 @@ export class SectionSchedulesService {
         section: { select: { lecturerId: true } },
       },
     });
-    if (!schedule) throw new NotFoundException(`Schedule ${scheduleId} not found.`);
+    if (!schedule)
+      throw new NotFoundException(`Schedule ${scheduleId} not found.`);
 
     // 2. Ownership check for lecturer
     if (actorRole === 'lecturer' && schedule.section.lecturerId !== actorId) {
-      throw new ForbiddenException('You do not have permission to delete this schedule.');
+      throw new ForbiddenException(
+        'You do not have permission to delete this schedule.',
+      );
     }
 
     // 3. Pre-check: block if class_session rows reference this schedule
-    const sessionCount = await this.prisma.classSession.count({ where: { scheduleId } });
+    const sessionCount = await this.prisma.classSession.count({
+      where: { scheduleId },
+    });
     if (sessionCount > 0) {
       throw new ConflictException(
         `Cannot delete schedule — ${sessionCount} class session(s) have already been generated for it. `,
@@ -430,13 +464,19 @@ export class SectionSchedulesService {
           actorId,
           actionType: 'SECTION_SCHEDULE_DELETE',
           status: 'success',
-          payloadDetails: { deletedScheduleId: scheduleId, sectionId: schedule.sectionId },
+          payloadDetails: {
+            deletedScheduleId: scheduleId,
+            sectionId: schedule.sectionId,
+          },
         },
       });
     });
 
     this.logger.log(`Actor ${actorId} deleted schedule ${scheduleId}`);
-    return { message: 'Section schedule permanently deleted.', deletedScheduleId: scheduleId };
+    return {
+      message: 'Section schedule permanently deleted.',
+      deletedScheduleId: scheduleId,
+    };
   }
 
   // ── Private: mapper ────────────────────────────────────────────────────────

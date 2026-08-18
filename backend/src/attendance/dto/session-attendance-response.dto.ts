@@ -34,18 +34,22 @@ export class StudentAttendanceRecordDto {
   @ApiProperty() name!: string;
   @ApiProperty() email!: string;
   @ApiPropertyOptional({ nullable: true }) avatarUrl!: string | null;
-  @ApiProperty({ description: 'True if face embedding is registered' }) faceRegistered!: boolean;
+  @ApiProperty({ description: 'True if face embedding is registered' })
+  faceRegistered!: boolean;
   @ApiPropertyOptional({ nullable: true }) attendanceId!: string | null;
   @ApiProperty({ enum: ['present', 'late', 'absent', 'excused', 'pending'] })
   status!: 'present' | 'late' | 'absent' | 'excused' | 'pending';
   @ApiPropertyOptional({ nullable: true, enum: ['SELF_CHECKIN', 'MANUAL'] })
   checkInMethod!: 'SELF_CHECKIN' | 'MANUAL' | null;
-  @ApiPropertyOptional({ nullable: true, description: 'ISO 8601' }) checkedInAt!: string | null;
+  @ApiPropertyOptional({ nullable: true, description: 'ISO 8601' })
+  checkedInAt!: string | null;
   @ApiPropertyOptional({ nullable: true }) note!: string | null;
   @ApiPropertyOptional({ nullable: true }) confidence!: number | null;
   @ApiPropertyOptional({ nullable: true }) deviceInfo!: string | null;
   @ApiPropertyOptional({ nullable: true }) ipAddress!: string | null;
-  @ApiProperty({ description: 'True if checkInMethod === MANUAL or updatedBy is set' })
+  @ApiProperty({
+    description: 'True if checkInMethod === MANUAL or updatedBy is set',
+  })
   isOverridden!: boolean;
   @ApiPropertyOptional({ nullable: true }) updatedBy!: string | null;
   @ApiPropertyOptional({ nullable: true }) updatedAt!: string | null;
@@ -54,5 +58,6 @@ export class StudentAttendanceRecordDto {
 export class SessionAttendanceDetailResponseDto {
   @ApiProperty({ type: SessionInfoDto }) session!: SessionInfoDto;
   @ApiProperty({ type: AttendanceSummaryDto }) summary!: AttendanceSummaryDto;
-  @ApiProperty({ type: [StudentAttendanceRecordDto] }) students!: StudentAttendanceRecordDto[];
+  @ApiProperty({ type: [StudentAttendanceRecordDto] })
+  students!: StudentAttendanceRecordDto[];
 }

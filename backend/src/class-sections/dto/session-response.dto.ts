@@ -7,7 +7,10 @@ export class SessionAttendanceSummaryDto {
   @ApiProperty() absentCount!: number;
   @ApiProperty() excusedCount!: number;
   @ApiProperty() pendingCount!: number;
-  @ApiProperty({ description: 'Percentage of (present + late) / totalStudents * 100, rounded' })
+  @ApiProperty({
+    description:
+      'Percentage of (present + late) / totalStudents * 100, rounded',
+  })
   attendanceRate!: number;
 }
 
@@ -20,15 +23,27 @@ export class SessionValidationsDto {
 export class ClassSessionItemDto {
   @ApiProperty() sessionId!: string;
   @ApiProperty({ description: 'YYYY-MM-DD' }) date!: string;
-  @ApiProperty({ enum: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] })
+  @ApiProperty({
+    enum: [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ],
+  })
   dayOfWeek!: string;
   @ApiProperty({ description: 'HH:mm' }) startTime!: string;
   @ApiProperty({ description: 'HH:mm' }) endTime!: string;
   @ApiProperty({ description: 'Room code e.g. "B4-101"' }) room!: string;
   @ApiProperty({ enum: ['scheduled', 'ongoing', 'completed', 'cancelled'] })
   sessionStatus!: 'scheduled' | 'ongoing' | 'completed' | 'cancelled';
-  @ApiProperty({ type: SessionValidationsDto }) validations!: SessionValidationsDto;
-  @ApiProperty({ type: SessionAttendanceSummaryDto }) summary!: SessionAttendanceSummaryDto;
+  @ApiProperty({ type: SessionValidationsDto })
+  validations!: SessionValidationsDto;
+  @ApiProperty({ type: SessionAttendanceSummaryDto })
+  summary!: SessionAttendanceSummaryDto;
 }
 
 export class SessionPaginationMetaDto {
@@ -40,7 +55,8 @@ export class SessionPaginationMetaDto {
 
 export class PaginatedClassSessionResponseDto {
   @ApiProperty({ type: [ClassSessionItemDto] }) data!: ClassSessionItemDto[];
-  @ApiProperty({ type: SessionPaginationMetaDto }) meta!: SessionPaginationMetaDto;
+  @ApiProperty({ type: SessionPaginationMetaDto })
+  meta!: SessionPaginationMetaDto;
 
   constructor(data: ClassSessionItemDto[], meta: SessionPaginationMetaDto) {
     this.data = data;

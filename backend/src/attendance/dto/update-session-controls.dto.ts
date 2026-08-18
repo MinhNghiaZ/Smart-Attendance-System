@@ -12,7 +12,8 @@ import { IsBoolean, IsOptional, ValidateIf } from 'class-validator';
  */
 export class UpdateSessionControlsDto {
   @ApiPropertyOptional({
-    description: 'Toggle face recognition validation for new check-in submissions.',
+    description:
+      'Toggle face recognition validation for new check-in submissions.',
     example: false,
   })
   @IsOptional()
@@ -20,7 +21,8 @@ export class UpdateSessionControlsDto {
   faceValidationEnabled?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Toggle GPS geofencing validation for new check-in submissions.',
+    description:
+      'Toggle GPS geofencing validation for new check-in submissions.',
     example: true,
   })
   @IsOptional()
@@ -28,7 +30,8 @@ export class UpdateSessionControlsDto {
   gpsValidationEnabled?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Toggle campus network (IP whitelist) validation for new check-in submissions.',
+    description:
+      'Toggle campus network (IP whitelist) validation for new check-in submissions.',
     example: true,
   })
   @IsOptional()

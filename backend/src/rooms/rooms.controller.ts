@@ -54,7 +54,11 @@ export class RoomsController {
       'Creates a room with PostGIS geography coordinates. ' +
       'The room code (room field) must be unique and building-prefixed (e.g. "B4-101").',
   })
-  @ApiResponse({ status: 201, description: 'Room created successfully', type: RoomResponseDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Room created successfully',
+    type: RoomResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 409, description: 'Room code already exists' })
   @Post()
@@ -74,17 +78,29 @@ export class RoomsController {
       'Returns a paginated list of rooms. Supports search by room code/building, ' +
       'isActive filter, and sort control.',
   })
-  @ApiResponse({ status: 200, description: 'Paginated room list', type: PaginatedRoomResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated room list',
+    type: PaginatedRoomResponseDto,
+  })
   @Get()
-  async listRooms(@Query() query: RoomQueryDto): Promise<PaginatedRoomResponseDto> {
+  async listRooms(
+    @Query() query: RoomQueryDto,
+  ): Promise<PaginatedRoomResponseDto> {
     return this.roomsService.listRooms(query);
   }
 
   // ── GET /rooms/:id ──────────────────────────────────────────────────────────
 
-  @ApiOperation({ summary: '[Admin] Get room details by ID (includes coordinates)' })
+  @ApiOperation({
+    summary: '[Admin] Get room details by ID (includes coordinates)',
+  })
   @ApiParam({ name: 'id', description: 'Room UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Room detail with PostGIS coordinates', type: RoomResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Room detail with PostGIS coordinates',
+    type: RoomResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'Room not found' })
   @Get(':id')
   async getRoomById(
@@ -102,7 +118,11 @@ export class RoomsController {
       'updates the PostGIS geography and evicts the Redis geofence cache.',
   })
   @ApiParam({ name: 'id', description: 'Room UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Updated room', type: RoomResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Updated room',
+    type: RoomResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'Room not found' })
   @ApiResponse({ status: 409, description: 'Room code conflict' })
   @Patch(':id')
@@ -123,8 +143,15 @@ export class RoomsController {
       'Evicts the Redis geofence cache on success.',
   })
   @ApiParam({ name: 'id', description: 'Room UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Room deleted', type: DeleteRoomResponseDto })
-  @ApiResponse({ status: 409, description: 'Room has active section schedules' })
+  @ApiResponse({
+    status: 200,
+    description: 'Room deleted',
+    type: DeleteRoomResponseDto,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Room has active section schedules',
+  })
   @Delete(':id')
   async deleteRoom(
     @Param('id', ParseUUIDPipe) id: string,

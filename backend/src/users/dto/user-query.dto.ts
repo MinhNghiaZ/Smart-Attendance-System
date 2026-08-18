@@ -19,14 +19,22 @@ import {
  * full-text search across username/email/fullName, and sort control.
  */
 export class UserQueryDto {
-  @ApiPropertyOptional({ example: 1, description: 'Page number (1-based)', default: 1 })
+  @ApiPropertyOptional({
+    example: 1,
+    description: 'Page number (1-based)',
+    default: 1,
+  })
   @IsOptional()
   @Transform(({ value }) => parseInt(value as string, 10))
   @IsInt()
   @Min(1)
   page?: number = 1;
 
-  @ApiPropertyOptional({ example: 10, description: 'Items per page (max 100)', default: 10 })
+  @ApiPropertyOptional({
+    example: 10,
+    description: 'Items per page (max 100)',
+    default: 10,
+  })
   @IsOptional()
   @Transform(({ value }) => parseInt(value as string, 10))
   @IsInt()
@@ -34,12 +42,18 @@ export class UserQueryDto {
   @Max(100)
   limit?: number = 10;
 
-  @ApiPropertyOptional({ enum: ['admin', 'lecturer', 'student'], description: 'Filter by role' })
+  @ApiPropertyOptional({
+    enum: ['admin', 'lecturer', 'student'],
+    description: 'Filter by role',
+  })
   @IsOptional()
   @IsEnum(['admin', 'lecturer', 'student'])
   role?: 'admin' | 'lecturer' | 'student';
 
-  @ApiPropertyOptional({ example: true, description: 'Filter by active status' })
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Filter by active status',
+  })
   @IsOptional()
   @Transform(({ value }) => {
     if (value === 'true') return true;
@@ -49,7 +63,10 @@ export class UserQueryDto {
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiPropertyOptional({ example: 'nguyen', description: 'Search across username, email, fullName (case-insensitive)' })
+  @ApiPropertyOptional({
+    example: 'nguyen',
+    description: 'Search across username, email, fullName (case-insensitive)',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -64,7 +81,11 @@ export class UserQueryDto {
   @IsIn(['createdAt', 'username', 'fullName', 'email'])
   sortBy?: 'createdAt' | 'username' | 'fullName' | 'email' = 'createdAt';
 
-  @ApiPropertyOptional({ example: 'desc', description: 'Sort direction', default: 'desc' })
+  @ApiPropertyOptional({
+    example: 'desc',
+    description: 'Sort direction',
+    default: 'desc',
+  })
   @IsOptional()
   @IsIn(['asc', 'desc'])
   sortOrder?: 'asc' | 'desc' = 'desc';

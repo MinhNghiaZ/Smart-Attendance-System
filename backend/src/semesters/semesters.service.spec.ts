@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../database/prisma.service';
 import { SemestersService } from './semesters.service';
@@ -51,10 +55,13 @@ describe('SemestersService', () => {
         fn({
           semester: {
             create: jest.fn().mockResolvedValue({
-              semesterId: 'sem-uuid', ...dto,
+              semesterId: 'sem-uuid',
+              ...dto,
               semesterStartDate: new Date('2027-09-01'),
               semesterEndDate: new Date('2028-01-15'),
-              code: null, createdAt: null, updatedAt: null,
+              code: null,
+              createdAt: null,
+              updatedAt: null,
             }),
           },
           auditLog: { create: jest.fn() },
@@ -66,24 +73,29 @@ describe('SemestersService', () => {
       expect(result.status).toBe('upcoming');
     });
 
-
     it('should throw BadRequestException when end <= start', async () => {
       await expect(
-        service.createSemester({
-          ...dto,
-          semesterStartDate: '2026-01-15',
-          semesterEndDate: '2025-09-01',
-        }, 'admin-uuid'),
+        service.createSemester(
+          {
+            ...dto,
+            semesterStartDate: '2026-01-15',
+            semesterEndDate: '2025-09-01',
+          },
+          'admin-uuid',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException for equal dates', async () => {
       await expect(
-        service.createSemester({
-          ...dto,
-          semesterStartDate: '2025-09-01',
-          semesterEndDate: '2025-09-01',
-        }, 'admin-uuid'),
+        service.createSemester(
+          {
+            ...dto,
+            semesterStartDate: '2025-09-01',
+            semesterEndDate: '2025-09-01',
+          },
+          'admin-uuid',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
   });
@@ -96,16 +108,26 @@ describe('SemestersService', () => {
 
     it('should atomically deactivate other semesters when activating', async () => {
       mockPrisma.semester.findUnique.mockResolvedValue({
-        semesterId, semesterName: 'HK1', isActive: false,
-        semesterStartDate: new Date('2025-09-01'), semesterEndDate: new Date('2026-01-15'),
-        code: null, createdAt: null, updatedAt: null,
+        semesterId,
+        semesterName: 'HK1',
+        isActive: false,
+        semesterStartDate: new Date('2025-09-01'),
+        semesterEndDate: new Date('2026-01-15'),
+        code: null,
+        createdAt: null,
+        updatedAt: null,
       });
 
       const txUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
       const txUpdate = jest.fn().mockResolvedValue({
-        semesterId, semesterName: 'HK1', isActive: true,
-        semesterStartDate: new Date('2025-09-01'), semesterEndDate: new Date('2026-01-15'),
-        code: null, createdAt: null, updatedAt: null,
+        semesterId,
+        semesterName: 'HK1',
+        isActive: true,
+        semesterStartDate: new Date('2025-09-01'),
+        semesterEndDate: new Date('2026-01-15'),
+        code: null,
+        createdAt: null,
+        updatedAt: null,
       });
 
       mockPrisma.$transaction.mockImplementation((fn: any) =>
@@ -116,10 +138,16 @@ describe('SemestersService', () => {
       );
 
       const dto: UpdateSemesterStatusDto = { isActive: true };
-      const result = await service.updateSemesterStatus(semesterId, dto, adminId);
+      const result = await service.updateSemesterStatus(
+        semesterId,
+        dto,
+        adminId,
+      );
 
       expect(txUpdateMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { isActive: true, NOT: { semesterId } } }),
+        expect.objectContaining({
+          where: { isActive: true, NOT: { semesterId } },
+        }),
       );
       expect(result.isActive).toBe(true);
       expect(result.status).toBe('active');
@@ -127,16 +155,26 @@ describe('SemestersService', () => {
 
     it('should NOT call updateMany when deactivating', async () => {
       mockPrisma.semester.findUnique.mockResolvedValue({
-        semesterId, semesterName: 'HK1', isActive: true,
-        semesterStartDate: new Date('2025-09-01'), semesterEndDate: new Date('2026-01-15'),
-        code: null, createdAt: null, updatedAt: null,
+        semesterId,
+        semesterName: 'HK1',
+        isActive: true,
+        semesterStartDate: new Date('2025-09-01'),
+        semesterEndDate: new Date('2026-01-15'),
+        code: null,
+        createdAt: null,
+        updatedAt: null,
       });
 
       const txUpdateMany = jest.fn();
       const txUpdate = jest.fn().mockResolvedValue({
-        semesterId, semesterName: 'HK1', isActive: false,
-        semesterStartDate: new Date('2025-09-01'), semesterEndDate: new Date('2026-01-15'),
-        code: null, createdAt: null, updatedAt: null,
+        semesterId,
+        semesterName: 'HK1',
+        isActive: false,
+        semesterStartDate: new Date('2025-09-01'),
+        semesterEndDate: new Date('2026-01-15'),
+        code: null,
+        createdAt: null,
+        updatedAt: null,
       });
 
       mockPrisma.$transaction.mockImplementation((fn: any) =>
@@ -165,17 +203,28 @@ describe('SemestersService', () => {
 
   describe('deleteSemester', () => {
     it('should throw ConflictException when referenced by class_section', async () => {
-      mockPrisma.semester.findUnique.mockResolvedValue({ semesterId: 'sem-1', semesterName: 'HK1' });
+      mockPrisma.semester.findUnique.mockResolvedValue({
+        semesterId: 'sem-1',
+        semesterName: 'HK1',
+      });
       mockPrisma.classSection.count.mockResolvedValue(3);
 
-      await expect(service.deleteSemester('sem-1', 'admin-uuid')).rejects.toThrow(ConflictException);
+      await expect(
+        service.deleteSemester('sem-1', 'admin-uuid'),
+      ).rejects.toThrow(ConflictException);
     });
 
     it('should delete semester when no class sections exist', async () => {
-      mockPrisma.semester.findUnique.mockResolvedValue({ semesterId: 'sem-1', semesterName: 'HK1' });
+      mockPrisma.semester.findUnique.mockResolvedValue({
+        semesterId: 'sem-1',
+        semesterName: 'HK1',
+      });
       mockPrisma.classSection.count.mockResolvedValue(0);
       mockPrisma.$transaction.mockImplementation((fn: any) =>
-        fn({ semester: { delete: jest.fn() }, auditLog: { create: jest.fn() } }),
+        fn({
+          semester: { delete: jest.fn() },
+          auditLog: { create: jest.fn() },
+        }),
       );
 
       const result = await service.deleteSemester('sem-1', 'admin-uuid');
@@ -188,9 +237,14 @@ describe('SemestersService', () => {
   describe('status computation', () => {
     it('should return "active" when isActive=true', async () => {
       mockPrisma.semester.findUnique.mockResolvedValue({
-        semesterId: 's1', semesterName: 'HK1', isActive: true,
-        semesterStartDate: new Date('2025-01-01'), semesterEndDate: new Date('2025-12-31'),
-        code: null, createdAt: null, updatedAt: null,
+        semesterId: 's1',
+        semesterName: 'HK1',
+        isActive: true,
+        semesterStartDate: new Date('2025-01-01'),
+        semesterEndDate: new Date('2025-12-31'),
+        code: null,
+        createdAt: null,
+        updatedAt: null,
       });
       const result = await service.getSemesterById('s1');
       expect(result.status).toBe('active');
@@ -198,9 +252,14 @@ describe('SemestersService', () => {
 
     it('should return "closed" when isActive=false and endDate is in the past', async () => {
       mockPrisma.semester.findUnique.mockResolvedValue({
-        semesterId: 's2', semesterName: 'HK2', isActive: false,
-        semesterStartDate: new Date('2020-01-01'), semesterEndDate: new Date('2020-06-30'),
-        code: null, createdAt: null, updatedAt: null,
+        semesterId: 's2',
+        semesterName: 'HK2',
+        isActive: false,
+        semesterStartDate: new Date('2020-01-01'),
+        semesterEndDate: new Date('2020-06-30'),
+        code: null,
+        createdAt: null,
+        updatedAt: null,
       });
       const result = await service.getSemesterById('s2');
       expect(result.status).toBe('closed');

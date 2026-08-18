@@ -35,7 +35,9 @@ export class SingleAttendanceOverrideDto {
     maxLength: 255,
   })
   @IsString()
-  @IsNotEmpty({ message: 'A reason for manual override is mandatory for auditability.' })
+  @IsNotEmpty({
+    message: 'A reason for manual override is mandatory for auditability.',
+  })
   @MaxLength(255)
   reason!: string;
 }
@@ -45,7 +47,8 @@ export class SingleAttendanceOverrideDto {
  */
 export class BatchOverrideItemDto extends SingleAttendanceOverrideDto {
   @ApiProperty({
-    description: 'The student UUID to override. Student must be enrolled in the session section.',
+    description:
+      'The student UUID to override. Student must be enrolled in the session section.',
     example: '018f1234-0000-7000-8000-000000000001',
   })
   @IsUUID('all', { message: 'studentId must be a valid UUID.' })

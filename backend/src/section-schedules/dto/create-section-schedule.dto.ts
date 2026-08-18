@@ -1,5 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsISO8601, IsNotEmpty, IsString, IsUUID, Matches } from 'class-validator';
+import {
+  IsEnum,
+  IsISO8601,
+  IsNotEmpty,
+  IsString,
+  IsUUID,
+  Matches,
+} from 'class-validator';
 import { DayOfWeek } from '../../generated/prisma/client';
 
 /**
@@ -66,7 +73,8 @@ export class CreateSectionScheduleDto {
 
   @ApiProperty({
     example: '2026-06-15',
-    description: 'End date (ISO 8601). Must be >= startDate and <= semester end date.',
+    description:
+      'End date (ISO 8601). Must be >= startDate and <= semester end date.',
   })
   @IsISO8601({ strict: true })
   endDate!: string;

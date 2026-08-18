@@ -45,7 +45,9 @@ import {
 @ApiTags('Section Schedules')
 @Controller('section-schedules')
 export class SectionSchedulesController {
-  constructor(private readonly sectionSchedulesService: SectionSchedulesService) {}
+  constructor(
+    private readonly sectionSchedulesService: SectionSchedulesService,
+  ) {}
 
   // ── POST /section-schedules ────────────────────────────────────────────────
 
@@ -57,11 +59,25 @@ export class SectionSchedulesController {
       'and section-internal conflict are all checked and reported simultaneously. ' +
       'Adjacent classes (e.g. 09:00–10:00 and 10:00–11:00) are allowed.',
   })
-  @ApiResponse({ status: 201, description: 'Schedule created', type: SectionScheduleResponseDto })
-  @ApiResponse({ status: 400, description: 'Validation error (invalid time, room inactive, out of semester bounds)' })
-  @ApiResponse({ status: 403, description: 'Access denied (lecturer does not own this section)' })
+  @ApiResponse({
+    status: 201,
+    description: 'Schedule created',
+    type: SectionScheduleResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Validation error (invalid time, room inactive, out of semester bounds)',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Access denied (lecturer does not own this section)',
+  })
   @ApiResponse({ status: 404, description: 'Section or room not found' })
-  @ApiResponse({ status: 409, description: 'One or more schedule conflicts detected (aggregated)' })
+  @ApiResponse({
+    status: 409,
+    description: 'One or more schedule conflicts detected (aggregated)',
+  })
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Roles('admin', 'lecturer')
@@ -69,7 +85,11 @@ export class SectionSchedulesController {
     @Body() dto: CreateSectionScheduleDto,
     @Req() req: Request,
   ): Promise<SectionScheduleResponseDto> {
-    return this.sectionSchedulesService.createSchedule(dto, req.user!.sub, req.user!.role);
+    return this.sectionSchedulesService.createSchedule(
+      dto,
+      req.user!.sub,
+      req.user!.role,
+    );
   }
 
   // ── PATCH /section-schedules/:id ──────────────────────────────────────────
@@ -82,10 +102,17 @@ export class SectionSchedulesController {
       'sectionId cannot be changed.',
   })
   @ApiParam({ name: 'id', description: 'Schedule UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Updated schedule', type: SectionScheduleResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Updated schedule',
+    type: SectionScheduleResponseDto,
+  })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'Schedule or room not found' })
-  @ApiResponse({ status: 409, description: 'Schedule conflict detected (aggregated)' })
+  @ApiResponse({
+    status: 409,
+    description: 'Schedule conflict detected (aggregated)',
+  })
   @Patch(':id')
   @Roles('admin', 'lecturer')
   async updateSchedule(
@@ -93,7 +120,12 @@ export class SectionSchedulesController {
     @Body() dto: UpdateSectionScheduleDto,
     @Req() req: Request,
   ): Promise<SectionScheduleResponseDto> {
-    return this.sectionSchedulesService.updateSchedule(id, dto, req.user!.sub, req.user!.role);
+    return this.sectionSchedulesService.updateSchedule(
+      id,
+      dto,
+      req.user!.sub,
+      req.user!.role,
+    );
   }
 
   // ── DELETE /section-schedules/:id ─────────────────────────────────────────
@@ -105,15 +137,26 @@ export class SectionSchedulesController {
       'Ownership is verified in the service.',
   })
   @ApiParam({ name: 'id', description: 'Schedule UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Schedule deleted', type: DeleteSectionScheduleResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Schedule deleted',
+    type: DeleteSectionScheduleResponseDto,
+  })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @ApiResponse({ status: 409, description: 'Schedule has generated class sessions and cannot be deleted' })
+  @ApiResponse({
+    status: 409,
+    description: 'Schedule has generated class sessions and cannot be deleted',
+  })
   @Delete(':id')
   @Roles('admin', 'lecturer')
   async deleteSchedule(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ): Promise<DeleteSectionScheduleResponseDto> {
-    return this.sectionSchedulesService.deleteSchedule(id, req.user!.sub, req.user!.role);
+    return this.sectionSchedulesService.deleteSchedule(
+      id,
+      req.user!.sub,
+      req.user!.role,
+    );
   }
 }

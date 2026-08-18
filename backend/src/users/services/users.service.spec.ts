@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../../database/prisma.service';
 import { RedisService } from '../../redis/redis.service';
@@ -84,7 +88,12 @@ describe('UsersService', () => {
       });
 
       const result = await service.createUser(
-        { username: 'stu_001', email: 'stu001@uni.edu.vn', fullName: 'Student One', roleName: 'student' },
+        {
+          username: 'stu_001',
+          email: 'stu001@uni.edu.vn',
+          fullName: 'Student One',
+          roleName: 'student',
+        },
         'admin-uuid',
       );
 
@@ -96,8 +105,16 @@ describe('UsersService', () => {
     });
 
     it('should create a lecturer user with LecturerProfile', async () => {
-      const lecturerRole = { roleId: 'role-uuid-lecturer', roleName: 'lecturer' };
-      const lecturerUser = { ...mockUser, userId: 'lec-uuid-001', roleId: lecturerRole.roleId, role: lecturerRole };
+      const lecturerRole = {
+        roleId: 'role-uuid-lecturer',
+        roleName: 'lecturer',
+      };
+      const lecturerUser = {
+        ...mockUser,
+        userId: 'lec-uuid-001',
+        roleId: lecturerRole.roleId,
+        role: lecturerRole,
+      };
 
       prismaMock.$transaction.mockImplementation(async (fn: any) => {
         prismaMock.role.findUnique.mockResolvedValueOnce(lecturerRole);
@@ -108,7 +125,13 @@ describe('UsersService', () => {
       });
 
       await service.createUser(
-        { username: 'lec_nguyen', email: 'lec@uni.edu.vn', fullName: 'Lecturer Nguyen', roleName: 'lecturer', department: 'CS' },
+        {
+          username: 'lec_nguyen',
+          email: 'lec@uni.edu.vn',
+          fullName: 'Lecturer Nguyen',
+          roleName: 'lecturer',
+          department: 'CS',
+        },
         'admin-uuid',
       );
 
@@ -126,7 +149,12 @@ describe('UsersService', () => {
 
       await expect(
         service.createUser(
-          { username: 'x', email: 'x@y.com', fullName: 'X', roleName: 'student' },
+          {
+            username: 'x',
+            email: 'x@y.com',
+            fullName: 'X',
+            roleName: 'student',
+          },
           'admin-uuid',
         ),
       ).rejects.toThrow(BadRequestException);
@@ -135,13 +163,21 @@ describe('UsersService', () => {
     it('should throw ConflictException on duplicate username/email (P2002)', async () => {
       prismaMock.$transaction.mockImplementation(async (fn: any) => {
         prismaMock.role.findUnique.mockResolvedValueOnce(mockRole);
-        prismaMock.user.create.mockRejectedValueOnce({ code: 'P2002', meta: { target: ['username'] } });
+        prismaMock.user.create.mockRejectedValueOnce({
+          code: 'P2002',
+          meta: { target: ['username'] },
+        });
         return fn(prismaMock);
       });
 
       await expect(
         service.createUser(
-          { username: 'stu_001', email: 'stu001@uni.edu.vn', fullName: 'Student One', roleName: 'student' },
+          {
+            username: 'stu_001',
+            email: 'stu001@uni.edu.vn',
+            fullName: 'Student One',
+            roleName: 'student',
+          },
           'admin-uuid',
         ),
       ).rejects.toThrow(ConflictException);
@@ -150,14 +186,23 @@ describe('UsersService', () => {
     it('should NOT include temporaryPassword when caller supplies a password', async () => {
       prismaMock.$transaction.mockImplementation(async (fn: any) => {
         prismaMock.role.findUnique.mockResolvedValueOnce(mockRole);
-        prismaMock.user.create.mockResolvedValueOnce({ ...mockUser, mustChangePassword: false });
+        prismaMock.user.create.mockResolvedValueOnce({
+          ...mockUser,
+          mustChangePassword: false,
+        });
         prismaMock.studentProfile.create.mockResolvedValueOnce({});
         prismaMock.auditLog.create.mockResolvedValueOnce({});
         return fn(prismaMock);
       });
 
       const result = await service.createUser(
-        { username: 'stu_001', email: 'stu001@uni.edu.vn', fullName: 'Student One', roleName: 'student', password: 'MyP@ss1!' },
+        {
+          username: 'stu_001',
+          email: 'stu001@uni.edu.vn',
+          fullName: 'Student One',
+          roleName: 'student',
+          password: 'MyP@ss1!',
+        },
         'admin-uuid',
       );
 
@@ -176,9 +221,15 @@ describe('UsersService', () => {
         return fn(prismaMock);
       });
 
-      await service.updateUserStatus(mockUser.userId, { isActive: false }, 'admin-uuid');
+      await service.updateUserStatus(
+        mockUser.userId,
+        { isActive: false },
+        'admin-uuid',
+      );
 
-      expect(redisMock.del).toHaveBeenCalledWith(`rt_fingerprint:${mockUser.userId}`);
+      expect(redisMock.del).toHaveBeenCalledWith(
+        `rt_fingerprint:${mockUser.userId}`,
+      );
     });
 
     it('should NOT call redis.del when reactivating', async () => {
@@ -189,7 +240,11 @@ describe('UsersService', () => {
         return fn(prismaMock);
       });
 
-      await service.updateUserStatus(mockUser.userId, { isActive: true }, 'admin-uuid');
+      await service.updateUserStatus(
+        mockUser.userId,
+        { isActive: true },
+        'admin-uuid',
+      );
 
       expect(redisMock.del).not.toHaveBeenCalled();
     });
@@ -197,7 +252,11 @@ describe('UsersService', () => {
     it('should throw NotFoundException for unknown user', async () => {
       prismaMock.user.findUnique.mockResolvedValueOnce(null);
       await expect(
-        service.updateUserStatus('unknown-uuid', { isActive: false }, 'admin-uuid'),
+        service.updateUserStatus(
+          'unknown-uuid',
+          { isActive: false },
+          'admin-uuid',
+        ),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -213,9 +272,15 @@ describe('UsersService', () => {
         return fn(prismaMock);
       });
 
-      const result = await service.adminResetPassword(mockUser.userId, {}, 'admin-uuid');
+      const result = await service.adminResetPassword(
+        mockUser.userId,
+        {},
+        'admin-uuid',
+      );
 
-      expect(redisMock.del).toHaveBeenCalledWith(`rt_fingerprint:${mockUser.userId}`);
+      expect(redisMock.del).toHaveBeenCalledWith(
+        `rt_fingerprint:${mockUser.userId}`,
+      );
       expect(result.mustChangePassword).toBe(true);
       expect(result.temporaryPassword).toBeDefined(); // auto-generated
     });
@@ -248,7 +313,9 @@ describe('UsersService', () => {
       });
       prismaMock.classSection.count.mockResolvedValueOnce(3);
 
-      await expect(service.deleteUser(mockUser.userId, 'admin-uuid')).rejects.toThrow(ConflictException);
+      await expect(
+        service.deleteUser(mockUser.userId, 'admin-uuid'),
+      ).rejects.toThrow(ConflictException);
       expect(prismaMock.$transaction).not.toHaveBeenCalled();
     });
 
@@ -259,7 +326,9 @@ describe('UsersService', () => {
       });
       prismaMock.enrollment.count.mockResolvedValueOnce(2);
 
-      await expect(service.deleteUser(mockUser.userId, 'admin-uuid')).rejects.toThrow(ConflictException);
+      await expect(
+        service.deleteUser(mockUser.userId, 'admin-uuid'),
+      ).rejects.toThrow(ConflictException);
       expect(prismaMock.$transaction).not.toHaveBeenCalled();
     });
 
@@ -278,7 +347,9 @@ describe('UsersService', () => {
       const result = await service.deleteUser(mockUser.userId, 'admin-uuid');
 
       expect(result.deletedUserId).toBe(mockUser.userId);
-      expect(redisMock.del).toHaveBeenCalledWith(`rt_fingerprint:${mockUser.userId}`);
+      expect(redisMock.del).toHaveBeenCalledWith(
+        `rt_fingerprint:${mockUser.userId}`,
+      );
     });
   });
 });

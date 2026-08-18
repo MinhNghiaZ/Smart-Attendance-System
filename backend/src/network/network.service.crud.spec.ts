@@ -52,7 +52,15 @@ describe('NetworkService — Admin CRUD', () => {
       mockPrisma.allowedNetwork.findUnique.mockResolvedValue(null);
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
-          allowedNetwork: { create: jest.fn().mockResolvedValue({ networkId: 'net-uuid', ...dto, description: null, createdAt: null, updatedAt: null }) },
+          allowedNetwork: {
+            create: jest.fn().mockResolvedValue({
+              networkId: 'net-uuid',
+              ...dto,
+              description: null,
+              createdAt: null,
+              updatedAt: null,
+            }),
+          },
           auditLog: { create: jest.fn() },
         }),
       );
@@ -65,9 +73,13 @@ describe('NetworkService — Admin CRUD', () => {
     });
 
     it('should throw ConflictException when IP already exists', async () => {
-      mockPrisma.allowedNetwork.findUnique.mockResolvedValue({ networkId: 'existing' });
+      mockPrisma.allowedNetwork.findUnique.mockResolvedValue({
+        networkId: 'existing',
+      });
 
-      await expect(service.createNetwork(dto, 'admin-uuid')).rejects.toThrow(ConflictException);
+      await expect(service.createNetwork(dto, 'admin-uuid')).rejects.toThrow(
+        ConflictException,
+      );
     });
   });
 
@@ -76,8 +88,13 @@ describe('NetworkService — Admin CRUD', () => {
   describe('getNetworkById', () => {
     it('should return network when found', async () => {
       mockPrisma.allowedNetwork.findUnique.mockResolvedValue({
-        networkId: 'net-1', networkName: 'Test', ipAddress: '10.0.0.0/8',
-        description: null, isActive: true, createdAt: null, updatedAt: null,
+        networkId: 'net-1',
+        networkName: 'Test',
+        ipAddress: '10.0.0.0/8',
+        description: null,
+        isActive: true,
+        createdAt: null,
+        updatedAt: null,
       });
       const result = await service.getNetworkById('net-1');
       expect(result.networkId).toBe('net-1');
@@ -85,7 +102,9 @@ describe('NetworkService — Admin CRUD', () => {
 
     it('should throw NotFoundException when not found', async () => {
       mockPrisma.allowedNetwork.findUnique.mockResolvedValue(null);
-      await expect(service.getNetworkById('missing')).rejects.toThrow(NotFoundException);
+      await expect(service.getNetworkById('missing')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -94,7 +113,9 @@ describe('NetworkService — Admin CRUD', () => {
   describe('deleteNetwork', () => {
     it('should delete and invalidate cache', async () => {
       mockPrisma.allowedNetwork.findUnique.mockResolvedValue({
-        networkId: 'net-1', networkName: 'Test', ipAddress: '10.0.0.0/8',
+        networkId: 'net-1',
+        networkName: 'Test',
+        ipAddress: '10.0.0.0/8',
       });
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
@@ -111,7 +132,9 @@ describe('NetworkService — Admin CRUD', () => {
 
     it('should throw NotFoundException when not found', async () => {
       mockPrisma.allowedNetwork.findUnique.mockResolvedValue(null);
-      await expect(service.deleteNetwork('missing', 'admin-uuid')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.deleteNetwork('missing', 'admin-uuid'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 

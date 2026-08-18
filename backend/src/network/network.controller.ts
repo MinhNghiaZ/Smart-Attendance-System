@@ -54,7 +54,11 @@ export class NetworkController {
       'Creates an allowed network CIDR entry. The ipAddress must be a valid CIDR ' +
       '(e.g. "172.16.0.0/12" or "10.0.0.1/32"). Invalidates the Redis CIDR cache on success.',
   })
-  @ApiResponse({ status: 201, description: 'Network created', type: NetworkResponseDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Network created',
+    type: NetworkResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Invalid CIDR format' })
   @ApiResponse({ status: 409, description: 'IP/CIDR already exists' })
   @Post()
@@ -70,9 +74,14 @@ export class NetworkController {
 
   @ApiOperation({
     summary: '[Admin] List allowed networks (paginated)',
-    description: 'Returns paginated list of allowed networks. Supports search and isActive filter.',
+    description:
+      'Returns paginated list of allowed networks. Supports search and isActive filter.',
   })
-  @ApiResponse({ status: 200, description: 'Paginated network list', type: PaginatedNetworkResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated network list',
+    type: PaginatedNetworkResponseDto,
+  })
   @Get()
   async listNetworks(
     @Query() query: NetworkQueryDto,
@@ -84,7 +93,11 @@ export class NetworkController {
 
   @ApiOperation({ summary: '[Admin] Get network details by ID' })
   @ApiParam({ name: 'id', description: 'Network UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Network detail', type: NetworkResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Network detail',
+    type: NetworkResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'Network not found' })
   @Get(':id')
   async getNetworkById(
@@ -97,10 +110,15 @@ export class NetworkController {
 
   @ApiOperation({
     summary: '[Admin] Update an allowed network',
-    description: 'Partial update of network fields. Invalidates the Redis CIDR cache on success.',
+    description:
+      'Partial update of network fields. Invalidates the Redis CIDR cache on success.',
   })
   @ApiParam({ name: 'id', description: 'Network UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Updated network', type: NetworkResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Updated network',
+    type: NetworkResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'Network not found' })
   @ApiResponse({ status: 409, description: 'IP/CIDR conflict' })
   @Patch(':id')
@@ -116,10 +134,15 @@ export class NetworkController {
 
   @ApiOperation({
     summary: '[Admin] Delete an allowed network',
-    description: 'Hard-deletes a network entry. Invalidates the Redis CIDR cache on success.',
+    description:
+      'Hard-deletes a network entry. Invalidates the Redis CIDR cache on success.',
   })
   @ApiParam({ name: 'id', description: 'Network UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Network deleted', type: DeleteNetworkResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Network deleted',
+    type: DeleteNetworkResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'Network not found' })
   @Delete(':id')
   async deleteNetwork(

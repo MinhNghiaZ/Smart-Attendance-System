@@ -58,24 +58,35 @@ export class ClassSectionsService {
   ): Promise<ClassSectionResponseDto> {
     return this.prisma.$transaction(async (tx) => {
       // 1. Validate subject (must exist and be active)
-      const subject = await tx.subject.findUnique({ where: { subjectId: dto.subjectId } });
-      if (!subject) throw new NotFoundException(`Subject ${dto.subjectId} not found.`);
+      const subject = await tx.subject.findUnique({
+        where: { subjectId: dto.subjectId },
+      });
+      if (!subject)
+        throw new NotFoundException(`Subject ${dto.subjectId} not found.`);
       if (!subject.isActive) {
-        throw new BadRequestException(`Subject "${subject.code}" is not active.`);
+        throw new BadRequestException(
+          `Subject "${subject.code}" is not active.`,
+        );
       }
 
       // 2. Validate semester
-      const semester = await tx.semester.findUnique({ where: { semesterId: dto.semesterId } });
-      if (!semester) throw new NotFoundException(`Semester ${dto.semesterId} not found.`);
+      const semester = await tx.semester.findUnique({
+        where: { semesterId: dto.semesterId },
+      });
+      if (!semester)
+        throw new NotFoundException(`Semester ${dto.semesterId} not found.`);
 
       // 3. Validate lecturer (must exist, be active, and have role 'lecturer')
       const lecturer = await tx.user.findUnique({
         where: { userId: dto.lecturerId },
         include: { role: { select: { roleName: true } } },
       });
-      if (!lecturer) throw new NotFoundException(`User ${dto.lecturerId} not found.`);
+      if (!lecturer)
+        throw new NotFoundException(`User ${dto.lecturerId} not found.`);
       if (!lecturer.isActive) {
-        throw new BadRequestException(`User "${lecturer.username}" is not active.`);
+        throw new BadRequestException(
+          `User "${lecturer.username}" is not active.`,
+        );
       }
       if (lecturer.role.roleName !== 'lecturer') {
         throw new BadRequestException(
@@ -91,7 +102,9 @@ export class ClassSectionsService {
           lecturerId: dto.lecturerId,
         },
         include: {
-          subject: { select: { subjectId: true, code: true, name: true, credit: true } },
+          subject: {
+            select: { subjectId: true, code: true, name: true, credit: true },
+          },
           semester: {
             select: {
               semesterId: true,
@@ -119,7 +132,9 @@ export class ClassSectionsService {
         },
       });
 
-      this.logger.log(`Admin ${adminId} created class section ${section.sectionId}`);
+      this.logger.log(
+        `Admin ${adminId} created class section ${section.sectionId}`,
+      );
       return this.mapSection(section);
     });
   }
@@ -170,7 +185,9 @@ export class ClassSectionsService {
         take: limit,
         orderBy: { [sortBy]: sortOrder },
         include: {
-          subject: { select: { subjectId: true, code: true, name: true, credit: true } },
+          subject: {
+            select: { subjectId: true, code: true, name: true, credit: true },
+          },
           semester: {
             select: {
               semesterId: true,
@@ -205,7 +222,9 @@ export class ClassSectionsService {
     const section = await this.prisma.classSection.findUnique({
       where: { sectionId },
       include: {
-        subject: { select: { subjectId: true, code: true, name: true, credit: true } },
+        subject: {
+          select: { subjectId: true, code: true, name: true, credit: true },
+        },
         semester: {
           select: {
             semesterId: true,
@@ -222,11 +241,14 @@ export class ClassSectionsService {
         enrollments: { select: { enrollmentId: true } },
       },
     });
-    if (!section) throw new NotFoundException(`Class section ${sectionId} not found.`);
+    if (!section)
+      throw new NotFoundException(`Class section ${sectionId} not found.`);
 
     // Ownership check
     if (actorRole === 'lecturer' && section.lecturerId !== actorId) {
-      throw new ForbiddenException('You do not have access to this class section.');
+      throw new ForbiddenException(
+        'You do not have access to this class section.',
+      );
     }
     if (actorRole === 'student') {
       const enrolled = section.enrollments.some((e: any) => true); // We loaded all enrollments
@@ -235,7 +257,9 @@ export class ClassSectionsService {
         where: { sectionId, studentId: actorId },
       });
       if (!enrollment) {
-        throw new ForbiddenException('You are not enrolled in this class section.');
+        throw new ForbiddenException(
+          'You are not enrolled in this class section.',
+        );
       }
     }
 
@@ -253,7 +277,7 @@ export class ClassSectionsService {
     return new ClassSectionDetailResponseDto({
       sectionId: section.sectionId,
       subject: section.subject,
-      semester: section.semester as any,
+      semester: section.semester,
       lecturer: section.lecturer,
       createdAt: section.createdAt,
       updatedAt: section.updatedAt,
@@ -278,32 +302,45 @@ export class ClassSectionsService {
           sectionSchedules: { select: { scheduleId: true } },
         },
       });
-      if (!existing) throw new NotFoundException(`Class section ${sectionId} not found.`);
+      if (!existing)
+        throw new NotFoundException(`Class section ${sectionId} not found.`);
 
       // Ownership check
       if (actorRole === 'lecturer') {
         if (existing.lecturerId !== actorId) {
-          throw new ForbiddenException('You do not have permission to update this section.');
+          throw new ForbiddenException(
+            'You do not have permission to update this section.',
+          );
         }
         // Lecturer may not change lecturerId
         if (dto.lecturerId !== undefined) {
-          throw new ForbiddenException('Lecturer role cannot change the assigned lecturer.');
+          throw new ForbiddenException(
+            'Lecturer role cannot change the assigned lecturer.',
+          );
         }
       }
 
       // Validate new subject if provided
       if (dto.subjectId !== undefined) {
-        const subject = await tx.subject.findUnique({ where: { subjectId: dto.subjectId } });
-        if (!subject) throw new NotFoundException(`Subject ${dto.subjectId} not found.`);
+        const subject = await tx.subject.findUnique({
+          where: { subjectId: dto.subjectId },
+        });
+        if (!subject)
+          throw new NotFoundException(`Subject ${dto.subjectId} not found.`);
         if (!subject.isActive) {
-          throw new BadRequestException(`Subject "${subject.code}" is not active.`);
+          throw new BadRequestException(
+            `Subject "${subject.code}" is not active.`,
+          );
         }
       }
 
       // Validate new semester if provided
       if (dto.semesterId !== undefined) {
-        const semester = await tx.semester.findUnique({ where: { semesterId: dto.semesterId } });
-        if (!semester) throw new NotFoundException(`Semester ${dto.semesterId} not found.`);
+        const semester = await tx.semester.findUnique({
+          where: { semesterId: dto.semesterId },
+        });
+        if (!semester)
+          throw new NotFoundException(`Semester ${dto.semesterId} not found.`);
       }
 
       // Validate new lecturer if provided (Admin only path)
@@ -312,9 +349,12 @@ export class ClassSectionsService {
           where: { userId: dto.lecturerId },
           include: { role: { select: { roleName: true } } },
         });
-        if (!newLecturer) throw new NotFoundException(`User ${dto.lecturerId} not found.`);
+        if (!newLecturer)
+          throw new NotFoundException(`User ${dto.lecturerId} not found.`);
         if (!newLecturer.isActive) {
-          throw new BadRequestException(`User "${newLecturer.username}" is not active.`);
+          throw new BadRequestException(
+            `User "${newLecturer.username}" is not active.`,
+          );
         }
         if (newLecturer.role.roleName !== 'lecturer') {
           throw new BadRequestException(
@@ -367,7 +407,9 @@ export class ClassSectionsService {
           updatedAt: new Date(),
         },
         include: {
-          subject: { select: { subjectId: true, code: true, name: true, credit: true } },
+          subject: {
+            select: { subjectId: true, code: true, name: true, credit: true },
+          },
           semester: {
             select: {
               semesterId: true,
@@ -388,7 +430,9 @@ export class ClassSectionsService {
           status: 'success',
           payloadDetails: {
             sectionId,
-            updatedFields: Object.keys(dto).filter((k) => (dto as any)[k] !== undefined),
+            updatedFields: Object.keys(dto).filter(
+              (k) => (dto as any)[k] !== undefined,
+            ),
           },
         },
       });
@@ -404,11 +448,16 @@ export class ClassSectionsService {
     sectionId: string,
     adminId: string,
   ): Promise<DeleteClassSectionResponseDto> {
-    const section = await this.prisma.classSection.findUnique({ where: { sectionId } });
-    if (!section) throw new NotFoundException(`Class section ${sectionId} not found.`);
+    const section = await this.prisma.classSection.findUnique({
+      where: { sectionId },
+    });
+    if (!section)
+      throw new NotFoundException(`Class section ${sectionId} not found.`);
 
     // Pre-check: enrollments (would CASCADE but we guard explicitly for clarity)
-    const enrollmentCount = await this.prisma.enrollment.count({ where: { sectionId } });
+    const enrollmentCount = await this.prisma.enrollment.count({
+      where: { sectionId },
+    });
     if (enrollmentCount > 0) {
       throw new ConflictException(
         `Cannot delete class section — ${enrollmentCount} student(s) are enrolled. ` +
@@ -443,7 +492,10 @@ export class ClassSectionsService {
     });
 
     this.logger.log(`Admin ${adminId} deleted class section ${sectionId}`);
-    return { message: 'Class section permanently deleted.', deletedSectionId: sectionId };
+    return {
+      message: 'Class section permanently deleted.',
+      deletedSectionId: sectionId,
+    };
   }
 
   // ── Get Section Sessions (with Attendance Summary) ────────────────────────
@@ -459,15 +511,21 @@ export class ClassSectionsService {
       where: { sectionId },
       select: { sectionId: true, lecturerId: true },
     });
-    if (!section) throw new NotFoundException(`Class section ${sectionId} not found.`);
+    if (!section)
+      throw new NotFoundException(`Class section ${sectionId} not found.`);
     if (actorRole === 'lecturer' && section.lecturerId !== actorId) {
-      throw new ForbiddenException('You do not have access to this class section.');
+      throw new ForbiddenException(
+        'You do not have access to this class section.',
+      );
     }
     if (actorRole === 'student') {
       const enrollment = await this.prisma.enrollment.findFirst({
         where: { sectionId, studentId: actorId },
       });
-      if (!enrollment) throw new ForbiddenException('You are not enrolled in this class section.');
+      if (!enrollment)
+        throw new ForbiddenException(
+          'You are not enrolled in this class section.',
+        );
     }
 
     // 2. Build date filter
@@ -511,7 +569,12 @@ export class ClassSectionsService {
     ]);
 
     if (sessions.length === 0) {
-      const meta: SessionPaginationMetaDto = { total, page, limit, totalPages: Math.ceil(total / limit) };
+      const meta: SessionPaginationMetaDto = {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      };
       return new PaginatedClassSessionResponseDto([], meta);
     }
 
@@ -529,8 +592,11 @@ export class ClassSectionsService {
     // 5. Build per-session status map: sessionId -> status -> count
     const summaryMap = new Map<string, Map<string, number>>();
     for (const group of statusGroups) {
-      if (!summaryMap.has(group.sessionId)) summaryMap.set(group.sessionId, new Map());
-      summaryMap.get(group.sessionId)!.set(group.status, group._count.attendanceId);
+      if (!summaryMap.has(group.sessionId))
+        summaryMap.set(group.sessionId, new Map());
+      summaryMap
+        .get(group.sessionId)!
+        .set(group.status, group._count.attendanceId);
     }
 
     // 6. Format time helper (HH:mm from full DateTime)
@@ -539,30 +605,41 @@ export class ClassSectionsService {
     const fmtDate = (dt: Date): string => dt.toISOString().slice(0, 10);
 
     const data: ClassSessionItemDto[] = sessions.map((s) => {
-      const statusMap = summaryMap.get(s.sessionId) ?? new Map<string, number>();
+      const statusMap =
+        summaryMap.get(s.sessionId) ?? new Map<string, number>();
       const presentCount = statusMap.get('present') ?? 0;
-      const lateCount    = statusMap.get('late')    ?? 0;
-      const absentCount  = statusMap.get('absent')  ?? 0;
+      const lateCount = statusMap.get('late') ?? 0;
+      const absentCount = statusMap.get('absent') ?? 0;
       const excusedCount = statusMap.get('excused') ?? 0;
-      const evaluated    = presentCount + lateCount + absentCount + excusedCount;
+      const evaluated = presentCount + lateCount + absentCount + excusedCount;
       const pendingCount = Math.max(0, totalStudents - evaluated);
       const attendanceRate =
-        totalStudents > 0 ? Math.round(((presentCount + lateCount) / totalStudents) * 100) : 0;
+        totalStudents > 0
+          ? Math.round(((presentCount + lateCount) / totalStudents) * 100)
+          : 0;
 
       return {
-        sessionId:     s.sessionId,
-        date:          fmtDate(s.sessionDate),
-        dayOfWeek:     s.schedule.dayOfWeek,
-        startTime:     fmtTime(s.schedule.startTime),
-        endTime:       fmtTime(s.schedule.endTime),
-        room:          s.schedule.room.room,
-        sessionStatus: s.sessionStatus as 'scheduled' | 'ongoing' | 'completed' | 'cancelled',
+        sessionId: s.sessionId,
+        date: fmtDate(s.sessionDate),
+        dayOfWeek: s.schedule.dayOfWeek,
+        startTime: fmtTime(s.schedule.startTime),
+        endTime: fmtTime(s.schedule.endTime),
+        room: s.schedule.room.room,
+        sessionStatus: s.sessionStatus,
         validations: {
           networkEnabled: s.networkValidationEnabled ?? true,
-          gpsEnabled:     s.gpsValidationEnabled     ?? true,
-          faceEnabled:    s.faceValidationEnabled    ?? true,
+          gpsEnabled: s.gpsValidationEnabled ?? true,
+          faceEnabled: s.faceValidationEnabled ?? true,
         },
-        summary: { totalStudents, presentCount, lateCount, absentCount, excusedCount, pendingCount, attendanceRate },
+        summary: {
+          totalStudents,
+          presentCount,
+          lateCount,
+          absentCount,
+          excusedCount,
+          pendingCount,
+          attendanceRate,
+        },
       };
     });
 
@@ -588,14 +665,17 @@ export class ClassSectionsService {
       where: { sectionId },
       select: { lecturerId: true },
     });
-    if (!section) throw new NotFoundException(`Class section ${sectionId} not found.`);
+    if (!section)
+      throw new NotFoundException(`Class section ${sectionId} not found.`);
     if (actorRole === 'lecturer' && section.lecturerId !== actorId) {
-      throw new ForbiddenException('You do not have access to this class section.');
+      throw new ForbiddenException(
+        'You do not have access to this class section.',
+      );
     }
 
-    const page  = query.page  ?? 1;
+    const page = query.page ?? 1;
     const limit = query.limit ?? 50;
-    const skip  = (page - 1) * limit;
+    const skip = (page - 1) * limit;
 
     // 2. Build enrollment where clause with optional search
     const enrollmentWhere: any = { sectionId };
@@ -634,7 +714,12 @@ export class ClassSectionsService {
     ]);
 
     if (enrollments.length === 0) {
-      const meta: EnrolledStudentsPaginationMetaDto = { total, page, limit, totalPages: Math.ceil(total / limit) };
+      const meta: EnrolledStudentsPaginationMetaDto = {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      };
       return new PaginatedEnrolledStudentResponseDto([], meta);
     }
 
@@ -645,7 +730,7 @@ export class ClassSectionsService {
 
     // 5. Attendance stats per enrollment via groupBy
     const enrollmentIds = enrollments.map((e) => e.enrollmentId);
-    const statusGroups  = await this.prisma.attendance.groupBy({
+    const statusGroups = await this.prisma.attendance.groupBy({
       by: ['enrollmentId', 'status'],
       where: { enrollmentId: { in: enrollmentIds } },
       _count: { attendanceId: true },
@@ -654,31 +739,43 @@ export class ClassSectionsService {
     // Build map: enrollmentId -> status -> count
     const statsMap = new Map<string, Map<string, number>>();
     for (const group of statusGroups) {
-      if (!statsMap.has(group.enrollmentId)) statsMap.set(group.enrollmentId, new Map());
-      statsMap.get(group.enrollmentId)!.set(group.status, group._count.attendanceId);
+      if (!statsMap.has(group.enrollmentId))
+        statsMap.set(group.enrollmentId, new Map());
+      statsMap
+        .get(group.enrollmentId)!
+        .set(group.status, group._count.attendanceId);
     }
 
     const data: EnrolledStudentItemDto[] = enrollments.map((e) => {
       const sm = statsMap.get(e.enrollmentId) ?? new Map<string, number>();
       const presentCount = sm.get('present') ?? 0;
-      const lateCount    = sm.get('late')    ?? 0;
-      const absentCount  = sm.get('absent')  ?? 0;
+      const lateCount = sm.get('late') ?? 0;
+      const absentCount = sm.get('absent') ?? 0;
       const excusedCount = sm.get('excused') ?? 0;
       const attendanceRate =
         totalSessions > 0
-          ? Math.round(((presentCount + lateCount) / totalSessions) * 100 * 10) / 10
+          ? Math.round(
+              ((presentCount + lateCount) / totalSessions) * 100 * 10,
+            ) / 10
           : 0;
 
       return {
-        enrollmentId:  e.enrollmentId,
-        studentId:     e.student.userId,
-        mssv:          e.student.username,
-        name:          e.student.fullName,
-        email:         e.student.email,
-        avatarUrl:     e.student.avatarUrl ?? null,
+        enrollmentId: e.enrollmentId,
+        studentId: e.student.userId,
+        mssv: e.student.username,
+        name: e.student.fullName,
+        email: e.student.email,
+        avatarUrl: e.student.avatarUrl ?? null,
         faceRegistered: e.student.studentProfile?.registeredAt != null,
-        enrolledAt:    e.createdAt?.toISOString() ?? new Date(0).toISOString(),
-        attendanceStats: { totalSessions, presentCount, lateCount, absentCount, excusedCount, attendanceRate },
+        enrolledAt: e.createdAt?.toISOString() ?? new Date(0).toISOString(),
+        attendanceStats: {
+          totalSessions,
+          presentCount,
+          lateCount,
+          absentCount,
+          excusedCount,
+          attendanceRate,
+        },
       };
     });
 
@@ -705,9 +802,12 @@ export class ClassSectionsService {
         where: { sectionId },
         select: { lecturerId: true },
       });
-      if (!section) throw new NotFoundException(`Class section ${sectionId} not found.`);
+      if (!section)
+        throw new NotFoundException(`Class section ${sectionId} not found.`);
       if (actorRole === 'lecturer' && section.lecturerId !== actorId) {
-        throw new ForbiddenException('You do not have access to this class section.');
+        throw new ForbiddenException(
+          'You do not have access to this class section.',
+        );
       }
 
       // 2. Validate each student: must exist, be active, and have role 'student'
@@ -718,7 +818,9 @@ export class ClassSectionsService {
       const foundIds = new Set(users.map((u) => u.userId));
       const missingIds = dto.studentIds.filter((id) => !foundIds.has(id));
       if (missingIds.length > 0) {
-        throw new NotFoundException(`User(s) not found: ${missingIds.join(', ')}`);
+        throw new NotFoundException(
+          `User(s) not found: ${missingIds.join(', ')}`,
+        );
       }
       const invalidUsers = users.filter(
         (u) => !u.isActive || u.role.roleName !== 'student',
@@ -735,7 +837,9 @@ export class ClassSectionsService {
         where: { sectionId, studentId: { in: dto.studentIds } },
         select: { studentId: true },
       });
-      const alreadyEnrolled = new Set(existingEnrollments.map((e) => e.studentId));
+      const alreadyEnrolled = new Set(
+        existingEnrollments.map((e) => e.studentId),
+      );
       const toEnroll = dto.studentIds.filter((id) => !alreadyEnrolled.has(id));
 
       // 4. Create enrollment rows
@@ -782,9 +886,12 @@ export class ClassSectionsService {
         where: { sectionId },
         select: { lecturerId: true },
       });
-      if (!section) throw new NotFoundException(`Class section ${sectionId} not found.`);
+      if (!section)
+        throw new NotFoundException(`Class section ${sectionId} not found.`);
       if (actorRole === 'lecturer' && section.lecturerId !== actorId) {
-        throw new ForbiddenException('You do not have access to this class section.');
+        throw new ForbiddenException(
+          'You do not have access to this class section.',
+        );
       }
 
       // 2. Verify enrollment exists
@@ -793,7 +900,9 @@ export class ClassSectionsService {
         select: { enrollmentId: true },
       });
       if (!enrollment) {
-        throw new NotFoundException(`Student ${studentId} is not enrolled in section ${sectionId}.`);
+        throw new NotFoundException(
+          `Student ${studentId} is not enrolled in section ${sectionId}.`,
+        );
       }
 
       // 3. Check for active attendance history (soft restriction)
@@ -814,7 +923,9 @@ export class ClassSectionsService {
       await tx.attendance.deleteMany({
         where: { enrollmentId: enrollment.enrollmentId },
       });
-      await tx.enrollment.delete({ where: { enrollmentId: enrollment.enrollmentId } });
+      await tx.enrollment.delete({
+        where: { enrollmentId: enrollment.enrollmentId },
+      });
 
       // 5. Audit log
       await tx.auditLog.create({
@@ -822,11 +933,17 @@ export class ClassSectionsService {
           actorId,
           actionType: 'ENROLLMENT_REMOVE',
           status: 'success',
-          payloadDetails: { sectionId, studentId, deletedEnrollmentId: enrollment.enrollmentId },
+          payloadDetails: {
+            sectionId,
+            studentId,
+            deletedEnrollmentId: enrollment.enrollmentId,
+          },
         },
       });
 
-      this.logger.log(`Actor ${actorId} unenrolled student ${studentId} from section ${sectionId}`);
+      this.logger.log(
+        `Actor ${actorId} unenrolled student ${studentId} from section ${sectionId}`,
+      );
       return {
         message: 'Student unenrolled successfully.',
         deletedEnrollmentId: enrollment.enrollmentId,

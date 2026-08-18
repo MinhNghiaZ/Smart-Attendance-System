@@ -31,8 +31,10 @@ export class DashboardService {
   /** Returns today at midnight (UTC) and start of tomorrow for date range queries */
   private todayRange(): { start: Date; end: Date } {
     const now = new Date();
-    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    const end   = new Date(start.getTime() + 86_400_000);
+    const start = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
+    const end = new Date(start.getTime() + 86_400_000);
     return { start, end };
   }
 
@@ -47,47 +49,58 @@ export class DashboardService {
       select: { semesterId: true },
     });
 
-    const [totalClasses, totalStudents, attendanceCounts, activeClassesNow] = await Promise.all([
-      // Class sections in the active semester (or total if none active)
-      this.prisma.classSection.count({
-        where: activeSemester
-          ? { semesterId: activeSemester.semesterId }
-          : {},
-      }),
-      // Total active students
-      this.prisma.user.count({
-        where: { isActive: true, role: { roleName: 'student' } },
-      }),
-      // Attendance aggregates for overall rate
-      this.prisma.attendance.groupBy({
-        by: ['status'],
-        _count: { attendanceId: true },
-        where: activeSemester
-          ? {
-              session: { schedule: { section: { semesterId: activeSemester.semesterId } } },
-            }
-          : {},
-      }),
-      // Sessions currently ongoing today
-      this.prisma.classSession.count({
-        where: {
-          sessionStatus: 'ongoing',
-          sessionDate: { gte: todayStart, lt: todayEnd },
-        },
-      }),
-    ]);
+    const [totalClasses, totalStudents, attendanceCounts, activeClassesNow] =
+      await Promise.all([
+        // Class sections in the active semester (or total if none active)
+        this.prisma.classSection.count({
+          where: activeSemester
+            ? { semesterId: activeSemester.semesterId }
+            : {},
+        }),
+        // Total active students
+        this.prisma.user.count({
+          where: { isActive: true, role: { roleName: 'student' } },
+        }),
+        // Attendance aggregates for overall rate
+        this.prisma.attendance.groupBy({
+          by: ['status'],
+          _count: { attendanceId: true },
+          where: activeSemester
+            ? {
+                session: {
+                  schedule: {
+                    section: { semesterId: activeSemester.semesterId },
+                  },
+                },
+              }
+            : {},
+        }),
+        // Sessions currently ongoing today
+        this.prisma.classSession.count({
+          where: {
+            sessionStatus: 'ongoing',
+            sessionDate: { gte: todayStart, lt: todayEnd },
+          },
+        }),
+      ]);
 
     // Compute overall attendance rate
-    let present = 0, totalEvaluated = 0;
+    let present = 0,
+      totalEvaluated = 0;
     for (const g of attendanceCounts) {
-      if (g.status === 'present' || g.status === 'late') present += g._count.attendanceId;
+      if (g.status === 'present' || g.status === 'late')
+        present += g._count.attendanceId;
       if (g.status !== 'pending') totalEvaluated += g._count.attendanceId;
     }
-    const overallAttendanceRate = totalEvaluated > 0
-      ? Math.round((present / totalEvaluated) * 100)
-      : 0;
+    const overallAttendanceRate =
+      totalEvaluated > 0 ? Math.round((present / totalEvaluated) * 100) : 0;
 
-    return { totalClasses, totalStudents, overallAttendanceRate, activeClassesNow };
+    return {
+      totalClasses,
+      totalStudents,
+      overallAttendanceRate,
+      activeClassesNow,
+    };
   }
 
   // ── Admin: Active Classes ───────────────────────────────────────────────────
@@ -135,34 +148,45 @@ export class DashboardService {
       }),
       this.prisma.attendance.groupBy({
         by: ['sessionId', 'status'],
-        where: { sessionId: { in: sessionIds }, status: { in: ['present', 'late'] } },
+        where: {
+          sessionId: { in: sessionIds },
+          status: { in: ['present', 'late'] },
+        },
         _count: { attendanceId: true },
       }),
     ]);
 
-    const enrollMap = new Map(enrollmentCounts.map((e) => [e.sectionId, e._count.enrollmentId]));
+    const enrollMap = new Map(
+      enrollmentCounts.map((e) => [e.sectionId, e._count.enrollmentId]),
+    );
     const presentMap = new Map<string, number>();
     for (const g of presentCounts) {
-      presentMap.set(g.sessionId, (presentMap.get(g.sessionId) ?? 0) + g._count.attendanceId);
+      presentMap.set(
+        g.sessionId,
+        (presentMap.get(g.sessionId) ?? 0) + g._count.attendanceId,
+      );
     }
 
     return sessions.map((s) => {
       const totalEnrolled = enrollMap.get(s.schedule.sectionId) ?? 0;
-      const presentCount  = presentMap.get(s.sessionId) ?? 0;
-      const progressPercentage = totalEnrolled > 0 ? Math.round((presentCount / totalEnrolled) * 100) : 0;
+      const presentCount = presentMap.get(s.sessionId) ?? 0;
+      const progressPercentage =
+        totalEnrolled > 0
+          ? Math.round((presentCount / totalEnrolled) * 100)
+          : 0;
       return {
-        sessionId:    s.sessionId,
-        sectionId:    s.schedule.sectionId,
-        courseCode:   s.schedule.section.subject.code,
-        courseName:   s.schedule.section.subject.name,
-        roomCode:     s.schedule.room.room,
-        building:     s.schedule.room.building ?? '',
+        sessionId: s.sessionId,
+        sectionId: s.schedule.sectionId,
+        courseCode: s.schedule.section.subject.code,
+        courseName: s.schedule.section.subject.name,
+        roomCode: s.schedule.room.room,
+        building: s.schedule.room.building ?? '',
         lecturerName: s.schedule.section.lecturer.fullName,
         scheduleTime: `${this.fmtTime(s.schedule.startTime)} – ${this.fmtTime(s.schedule.endTime)}`,
-        status:       s.sessionStatus as 'ongoing' | 'completed',
+        status: s.sessionStatus as 'ongoing' | 'completed',
         presentCount,
         totalEnrolled,
-        attendanceRatio:     `${presentCount}/${totalEnrolled}`,
+        attendanceRatio: `${presentCount}/${totalEnrolled}`,
         progressPercentage,
       };
     });
@@ -170,7 +194,9 @@ export class DashboardService {
 
   // ── Lecturer Stats ──────────────────────────────────────────────────────────
 
-  async getLecturerStats(lecturerId: string): Promise<LecturerStatsResponseDto> {
+  async getLecturerStats(
+    lecturerId: string,
+  ): Promise<LecturerStatsResponseDto> {
     const { start: todayStart, end: todayEnd } = this.todayRange();
 
     // All sections assigned to this lecturer
@@ -189,37 +215,41 @@ export class DashboardService {
       };
     }
 
-    const [totalStudentsCount, attendanceCounts, todaySessionsCount] = await Promise.all([
-      // Distinct enrolled students across all assigned sections
-      this.prisma.enrollment.groupBy({
-        by: ['studentId'],
-        where: { sectionId: { in: sectionIds } },
-      }).then((rows) => rows.length),
-      // Attendance status breakdown for all sessions in assigned sections
-      this.prisma.attendance.groupBy({
-        by: ['status'],
-        where: {
-          session: { schedule: { sectionId: { in: sectionIds } } },
-        },
-        _count: { attendanceId: true },
-      }),
-      // Today's sessions for this lecturer
-      this.prisma.classSession.count({
-        where: {
-          sessionDate: { gte: todayStart, lt: todayEnd },
-          schedule: { sectionId: { in: sectionIds } },
-        },
-      }),
-    ]);
+    const [totalStudentsCount, attendanceCounts, todaySessionsCount] =
+      await Promise.all([
+        // Distinct enrolled students across all assigned sections
+        this.prisma.enrollment
+          .groupBy({
+            by: ['studentId'],
+            where: { sectionId: { in: sectionIds } },
+          })
+          .then((rows) => rows.length),
+        // Attendance status breakdown for all sessions in assigned sections
+        this.prisma.attendance.groupBy({
+          by: ['status'],
+          where: {
+            session: { schedule: { sectionId: { in: sectionIds } } },
+          },
+          _count: { attendanceId: true },
+        }),
+        // Today's sessions for this lecturer
+        this.prisma.classSession.count({
+          where: {
+            sessionDate: { gte: todayStart, lt: todayEnd },
+            schedule: { sectionId: { in: sectionIds } },
+          },
+        }),
+      ]);
 
-    let present = 0, totalEvaluated = 0;
+    let present = 0,
+      totalEvaluated = 0;
     for (const g of attendanceCounts) {
-      if (g.status === 'present' || g.status === 'late') present += g._count.attendanceId;
+      if (g.status === 'present' || g.status === 'late')
+        present += g._count.attendanceId;
       if (g.status !== 'pending') totalEvaluated += g._count.attendanceId;
     }
-    const averageAttendanceRate = totalEvaluated > 0
-      ? Math.round((present / totalEvaluated) * 100)
-      : 0;
+    const averageAttendanceRate =
+      totalEvaluated > 0 ? Math.round((present / totalEvaluated) * 100) : 0;
 
     return {
       assignedClassesCount: sectionIds.length,
@@ -231,7 +261,9 @@ export class DashboardService {
 
   // ── Lecturer: Today's Sessions ─────────────────────────────────────────────
 
-  async getLecturerTodaySessions(lecturerId: string): Promise<LecturerTodaySessionDto[]> {
+  async getLecturerTodaySessions(
+    lecturerId: string,
+  ): Promise<LecturerTodaySessionDto[]> {
     const { start: todayStart, end: todayEnd } = this.todayRange();
 
     const sessions = await this.prisma.classSession.findMany({
@@ -275,43 +307,58 @@ export class DashboardService {
       }),
       this.prisma.attendance.groupBy({
         by: ['sessionId', 'status'],
-        where: { sessionId: { in: sessionIds }, status: { in: ['present', 'late'] } },
+        where: {
+          sessionId: { in: sessionIds },
+          status: { in: ['present', 'late'] },
+        },
         _count: { attendanceId: true },
       }),
     ]);
 
-    const enrollMap  = new Map(enrollmentCounts.map((e) => [e.sectionId, e._count.enrollmentId]));
+    const enrollMap = new Map(
+      enrollmentCounts.map((e) => [e.sectionId, e._count.enrollmentId]),
+    );
     const presentMap = new Map<string, number>();
     for (const g of presentCounts) {
-      presentMap.set(g.sessionId, (presentMap.get(g.sessionId) ?? 0) + g._count.attendanceId);
+      presentMap.set(
+        g.sessionId,
+        (presentMap.get(g.sessionId) ?? 0) + g._count.attendanceId,
+      );
     }
 
     return sessions.map((s) => {
-      const totalEnrolled      = enrollMap.get(s.schedule.sectionId) ?? 0;
-      const presentCount        = presentMap.get(s.sessionId) ?? 0;
-      const progressPercentage  = totalEnrolled > 0 ? Math.round((presentCount / totalEnrolled) * 100) : 0;
-      const startTime           = this.fmtTime(s.schedule.startTime);
-      const endTime             = this.fmtTime(s.schedule.endTime);
+      const totalEnrolled = enrollMap.get(s.schedule.sectionId) ?? 0;
+      const presentCount = presentMap.get(s.sessionId) ?? 0;
+      const progressPercentage =
+        totalEnrolled > 0
+          ? Math.round((presentCount / totalEnrolled) * 100)
+          : 0;
+      const startTime = this.fmtTime(s.schedule.startTime);
+      const endTime = this.fmtTime(s.schedule.endTime);
 
       return {
-        sessionId:    s.sessionId,
-        sectionId:    s.schedule.sectionId,
-        courseCode:   s.schedule.section.subject.code,
-        courseName:   s.schedule.section.subject.name,
-        roomCode:     s.schedule.room.room,
-        building:     s.schedule.room.building ?? '',
-        timeRange:    `${startTime} – ${endTime}`,
+        sessionId: s.sessionId,
+        sectionId: s.schedule.sectionId,
+        courseCode: s.schedule.section.subject.code,
+        courseName: s.schedule.section.subject.name,
+        roomCode: s.schedule.room.room,
+        building: s.schedule.room.building ?? '',
+        timeRange: `${startTime} – ${endTime}`,
         startTime,
         endTime,
-        status:       s.sessionStatus as 'upcoming' | 'ongoing' | 'completed' | 'cancelled',
+        status: s.sessionStatus as
+          | 'upcoming'
+          | 'ongoing'
+          | 'completed'
+          | 'cancelled',
         presentCount,
         totalEnrolled,
-        attendanceRatio:    `${presentCount}/${totalEnrolled}`,
+        attendanceRatio: `${presentCount}/${totalEnrolled}`,
         progressPercentage,
         validations: {
           networkEnabled: s.networkValidationEnabled ?? true,
-          gpsEnabled:     s.gpsValidationEnabled     ?? true,
-          faceEnabled:    s.faceValidationEnabled    ?? true,
+          gpsEnabled: s.gpsValidationEnabled ?? true,
+          faceEnabled: s.faceValidationEnabled ?? true,
         },
       };
     });
@@ -349,7 +396,7 @@ export class DashboardService {
     }
 
     const enrollmentIds = enrollments.map((e) => e.enrollmentId);
-    const sectionIds    = enrollments.map((e) => e.sectionId);
+    const sectionIds = enrollments.map((e) => e.sectionId);
 
     // Get attendance status breakdown per enrollment
     const [statusGroups, totalSessionsPerSection] = await Promise.all([
@@ -371,58 +418,70 @@ export class DashboardService {
       where: { sectionId: { in: sectionIds } },
       select: { scheduleId: true, sectionId: true },
     });
-    const scheduleToSection = new Map(schedules.map((s) => [s.scheduleId, s.sectionId]));
+    const scheduleToSection = new Map(
+      schedules.map((s) => [s.scheduleId, s.sectionId]),
+    );
 
     // sectionId -> totalSessions
     const sectionSessionCount = new Map<string, number>();
     for (const g of totalSessionsPerSection) {
       const secId = scheduleToSection.get(g.scheduleId);
       if (secId) {
-        sectionSessionCount.set(secId, (sectionSessionCount.get(secId) ?? 0) + g._count.sessionId);
+        sectionSessionCount.set(
+          secId,
+          (sectionSessionCount.get(secId) ?? 0) + g._count.sessionId,
+        );
       }
     }
 
     // enrollment -> status counts
     const enrollStatusMap = new Map<string, Map<string, number>>();
     for (const g of statusGroups) {
-      if (!enrollStatusMap.has(g.enrollmentId)) enrollStatusMap.set(g.enrollmentId, new Map());
+      if (!enrollStatusMap.has(g.enrollmentId))
+        enrollStatusMap.set(g.enrollmentId, new Map());
       enrollStatusMap.get(g.enrollmentId)!.set(g.status, g._count.attendanceId);
     }
 
     // Build aggregate totals and per-course at-risk analysis
-    let totalPresent = 0, totalLate = 0, totalAbsent = 0, totalExcused = 0, totalEvaluated = 0;
+    let totalPresent = 0,
+      totalLate = 0,
+      totalAbsent = 0,
+      totalExcused = 0,
+      totalEvaluated = 0;
     const atRiskCourses: AtRiskCourseDto[] = [];
 
     for (const e of enrollments) {
-      const sm = enrollStatusMap.get(e.enrollmentId) ?? new Map<string, number>();
-      const present  = sm.get('present') ?? 0;
-      const late     = sm.get('late')    ?? 0;
-      const absent   = sm.get('absent')  ?? 0;
-      const excused  = sm.get('excused') ?? 0;
+      const sm =
+        enrollStatusMap.get(e.enrollmentId) ?? new Map<string, number>();
+      const present = sm.get('present') ?? 0;
+      const late = sm.get('late') ?? 0;
+      const absent = sm.get('absent') ?? 0;
+      const excused = sm.get('excused') ?? 0;
 
-      totalPresent  += present;
-      totalLate     += late;
-      totalAbsent   += absent;
-      totalExcused  += excused;
+      totalPresent += present;
+      totalLate += late;
+      totalAbsent += absent;
+      totalExcused += excused;
       totalEvaluated += present + late + absent + excused;
 
       // At-risk: absent rate > 20% of total sessions held
       const totalSessions = sectionSessionCount.get(e.sectionId) ?? 0;
-      if (totalSessions > 0 && absent / totalSessions > 0.20) {
+      if (totalSessions > 0 && absent / totalSessions > 0.2) {
         const absentRate = Math.round((absent / totalSessions) * 100);
         atRiskCourses.push({
-          sectionId:   e.sectionId,
+          sectionId: e.sectionId,
           subjectCode: e.section.subject.code,
           subjectName: e.section.subject.name,
           absentRate,
-          warning:     `Attendance cảnh báo: ${absentRate}% vắng (>${20}% ngưỡng quy định).`,
+          warning: `Attendance cảnh báo: ${absentRate}% vắng (>${20}% ngưỡng quy định).`,
         });
       }
     }
 
-    const overallAttendanceRate = totalEvaluated > 0
-      ? Math.round(((totalPresent + totalLate) / totalEvaluated) * 100)
-      : 0;
+    const overallAttendanceRate =
+      totalEvaluated > 0
+        ? Math.round(((totalPresent + totalLate) / totalEvaluated) * 100)
+        : 0;
 
     return {
       enrolledCoursesCount: enrollmentCount,

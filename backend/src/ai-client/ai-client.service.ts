@@ -139,7 +139,9 @@ export class AiServiceClient {
 
         // Any other 4xx is a client error, should not be retried
         if (status >= 400 && status < 500) {
-          throw new Error(`AI Service Client Error (${status}): ${detail?.message || 'unknown error'}`);
+          throw new Error(
+            `AI Service Client Error (${status}): ${detail?.message || 'unknown error'}`,
+          );
         }
 
         // ── 5xx — transient, allow BullMQ to retry ────────────────────────

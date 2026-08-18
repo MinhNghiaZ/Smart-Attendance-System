@@ -10,7 +10,10 @@ export class AdminStatsResponseDto {
   @ApiProperty({ description: 'Total active users with role "student"' })
   totalStudents!: number;
 
-  @ApiProperty({ description: 'Overall (present + late) / total evaluated attendance * 100, rounded' })
+  @ApiProperty({
+    description:
+      'Overall (present + late) / total evaluated attendance * 100, rounded',
+  })
   overallAttendanceRate!: number;
 
   @ApiProperty({ description: 'Class sessions currently ongoing right now' })
@@ -24,10 +27,15 @@ export class LecturerStatsResponseDto {
   @ApiProperty({ description: 'Total class sections assigned to the lecturer' })
   assignedClassesCount!: number;
 
-  @ApiProperty({ description: 'Total distinct students enrolled across assigned sections' })
+  @ApiProperty({
+    description: 'Total distinct students enrolled across assigned sections',
+  })
   totalStudentsCount!: number;
 
-  @ApiProperty({ description: 'Average attendance rate (present + late) / total sessions * 100 across all sections' })
+  @ApiProperty({
+    description:
+      'Average attendance rate (present + late) / total sessions * 100 across all sections',
+  })
   averageAttendanceRate!: number;
 
   @ApiProperty({ description: 'Number of sessions for this lecturer today' })
@@ -41,16 +49,21 @@ export class AtRiskCourseDto {
   @ApiProperty() sectionId!: string;
   @ApiProperty() subjectCode!: string;
   @ApiProperty() subjectName!: string;
-  @ApiProperty({ description: 'Percentage of absent sessions (absent / totalSessions * 100)' })
+  @ApiProperty({
+    description: 'Percentage of absent sessions (absent / totalSessions * 100)',
+  })
   absentRate!: number;
-  @ApiProperty({ description: 'Human-readable warning message' }) warning!: string;
+  @ApiProperty({ description: 'Human-readable warning message' })
+  warning!: string;
 }
 
 export class StudentStatsResponseDto {
   @ApiProperty({ description: 'Total enrolled courses this semester' })
   enrolledCoursesCount!: number;
 
-  @ApiProperty({ description: '(present + late) / total evaluated sessions * 100' })
+  @ApiProperty({
+    description: '(present + late) / total evaluated sessions * 100',
+  })
   overallAttendanceRate!: number;
 
   @ApiProperty() totalPresent!: number;
@@ -76,7 +89,10 @@ export class ActiveClassItemDto {
   @ApiProperty() building!: string;
   @ApiProperty() lecturerName!: string;
   @ApiProperty({ description: 'HH:mm – HH:mm' }) scheduleTime!: string;
-  @ApiProperty({ enum: ['ongoing', 'upcoming', 'completed'] }) status!: 'ongoing' | 'upcoming' | 'completed';
+  @ApiProperty({ enum: ['ongoing', 'upcoming', 'completed'] }) status!:
+    | 'ongoing'
+    | 'upcoming'
+    | 'completed';
   @ApiProperty() presentCount!: number;
   @ApiProperty() totalEnrolled!: number;
   @ApiProperty({ description: 'e.g. "18/35"' }) attendanceRatio!: string;
@@ -102,5 +118,9 @@ export class LecturerTodaySessionDto {
   @ApiProperty() totalEnrolled!: number;
   @ApiProperty({ description: 'e.g. "18/35"' }) attendanceRatio!: string;
   @ApiProperty({ description: 'Percentage 0–100' }) progressPercentage!: number;
-  @ApiProperty() validations!: { networkEnabled: boolean; gpsEnabled: boolean; faceEnabled: boolean };
+  @ApiProperty() validations!: {
+    networkEnabled: boolean;
+    gpsEnabled: boolean;
+    faceEnabled: boolean;
+  };
 }

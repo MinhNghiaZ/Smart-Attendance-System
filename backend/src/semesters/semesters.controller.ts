@@ -54,8 +54,15 @@ export class SemestersController {
       'Creates a semester. semesterEndDate must be after semesterStartDate. ' +
       'code is optional — if omitted the semester has no code.',
   })
-  @ApiResponse({ status: 201, description: 'Semester created', type: SemesterResponseDto })
-  @ApiResponse({ status: 400, description: 'Date range violation (end <= start)' })
+  @ApiResponse({
+    status: 201,
+    description: 'Semester created',
+    type: SemesterResponseDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Date range violation (end <= start)',
+  })
   @ApiResponse({ status: 409, description: 'Duplicate code or semesterName' })
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -74,7 +81,11 @@ export class SemestersController {
       'Returns paginated list. Supports search by name/code and isActive filter. ' +
       'Each item includes a computed status field (active/upcoming/closed/inactive).',
   })
-  @ApiResponse({ status: 200, description: 'Paginated semester list', type: PaginatedSemesterResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Paginated semester list',
+    type: PaginatedSemesterResponseDto,
+  })
   @Get()
   async listSemesters(
     @Query() query: SemesterQueryDto,
@@ -86,7 +97,11 @@ export class SemestersController {
 
   @ApiOperation({ summary: '[Admin] Get semester details by ID' })
   @ApiParam({ name: 'id', description: 'Semester UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Semester detail', type: SemesterResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Semester detail',
+    type: SemesterResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'Semester not found' })
   @Get(':id')
   async getSemesterById(
@@ -104,7 +119,11 @@ export class SemestersController {
       'Use PATCH /semesters/:id/status to activate/deactivate.',
   })
   @ApiParam({ name: 'id', description: 'Semester UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Updated semester', type: SemesterResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Updated semester',
+    type: SemesterResponseDto,
+  })
   @ApiResponse({ status: 400, description: 'Date range violation' })
   @ApiResponse({ status: 404, description: 'Semester not found' })
   @Patch(':id')
@@ -125,7 +144,11 @@ export class SemestersController {
       'transaction, enforcing the single-active-semester invariant.',
   })
   @ApiParam({ name: 'id', description: 'Semester UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Semester status updated', type: SemesterResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Semester status updated',
+    type: SemesterResponseDto,
+  })
   @ApiResponse({ status: 404, description: 'Semester not found' })
   @Patch(':id/status')
   async updateSemesterStatus(
@@ -145,8 +168,15 @@ export class SemestersController {
       'Deactivate (isActive=false) instead to preserve historical data.',
   })
   @ApiParam({ name: 'id', description: 'Semester UUID', type: String })
-  @ApiResponse({ status: 200, description: 'Semester deleted', type: DeleteSemesterResponseDto })
-  @ApiResponse({ status: 409, description: 'Semester has active class sections' })
+  @ApiResponse({
+    status: 200,
+    description: 'Semester deleted',
+    type: DeleteSemesterResponseDto,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Semester has active class sections',
+  })
   @Delete(':id')
   async deleteSemester(
     @Param('id', ParseUUIDPipe) id: string,

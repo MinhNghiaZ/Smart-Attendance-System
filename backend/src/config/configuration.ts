@@ -41,15 +41,13 @@ export default () => ({
      * Root directory where encrypted biometric image files and matrix_v1.bin
      * are stored. Defaults to storage/biometrics relative to the process CWD.
      */
-    storagePath:
-      process.env.BIOMETRIC_STORAGE_PATH ?? 'storage/biometrics',
+    storagePath: process.env.BIOMETRIC_STORAGE_PATH ?? 'storage/biometrics',
   },
   attendance: {
     /**
      * Root directory where encrypted attendance check-in images are stored.
      * Defaults to storage/attendance relative to the process CWD.
      */
-    storagePath:
-      process.env.ATTENDANCE_STORAGE_PATH ?? 'storage/attendance',
+    storagePath: process.env.ATTENDANCE_STORAGE_PATH ?? 'storage/attendance',
   },
 });

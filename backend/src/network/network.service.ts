@@ -74,7 +74,10 @@ export class NetworkService {
   /**
    * Create a new allowed network entry.
    */
-  async createNetwork(dto: CreateNetworkDto, adminId: string): Promise<NetworkResponseDto> {
+  async createNetwork(
+    dto: CreateNetworkDto,
+    adminId: string,
+  ): Promise<NetworkResponseDto> {
     // Unique constraint on ipAddress — return 409 cleanly
     const existing = await this.prisma.allowedNetwork.findUnique({
       where: { ipAddress: dto.ipAddress },
@@ -114,14 +117,18 @@ export class NetworkService {
     });
 
     await this.invalidateCache();
-    this.logger.log(`Admin ${adminId} created network ${network.networkId} (${dto.ipAddress})`);
+    this.logger.log(
+      `Admin ${adminId} created network ${network.networkId} (${dto.ipAddress})`,
+    );
     return this.mapNetwork(network);
   }
 
   /**
    * List allowed networks (paginated, filtered, sorted).
    */
-  async listNetworks(query: NetworkQueryDto): Promise<PaginatedNetworkResponseDto> {
+  async listNetworks(
+    query: NetworkQueryDto,
+  ): Promise<PaginatedNetworkResponseDto> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
     const skip = (page - 1) * limit;
@@ -181,7 +188,9 @@ export class NetworkService {
     dto: UpdateNetworkDto,
     adminId: string,
   ): Promise<NetworkResponseDto> {
-    const existing = await this.prisma.allowedNetwork.findUnique({ where: { networkId } });
+    const existing = await this.prisma.allowedNetwork.findUnique({
+      where: { networkId },
+    });
     if (!existing) {
       throw new NotFoundException(`Network ${networkId} not found.`);
     }
@@ -202,9 +211,13 @@ export class NetworkService {
       const network = await tx.allowedNetwork.update({
         where: { networkId },
         data: {
-          ...(dto.networkName !== undefined && { networkName: dto.networkName }),
+          ...(dto.networkName !== undefined && {
+            networkName: dto.networkName,
+          }),
           ...(dto.ipAddress !== undefined && { ipAddress: dto.ipAddress }),
-          ...(dto.description !== undefined && { description: dto.description }),
+          ...(dto.description !== undefined && {
+            description: dto.description,
+          }),
           ...(dto.isActive !== undefined && { isActive: dto.isActive }),
           updatedBy: adminId,
         },
@@ -217,7 +230,9 @@ export class NetworkService {
           status: 'success',
           payloadDetails: {
             networkId,
-            updatedFields: Object.keys(dto).filter((k) => (dto as any)[k] !== undefined),
+            updatedFields: Object.keys(dto).filter(
+              (k) => (dto as any)[k] !== undefined,
+            ),
           },
         },
       });
@@ -233,8 +248,13 @@ export class NetworkService {
   /**
    * Delete an allowed network entry.
    */
-  async deleteNetwork(networkId: string, adminId: string): Promise<DeleteNetworkResponseDto> {
-    const network = await this.prisma.allowedNetwork.findUnique({ where: { networkId } });
+  async deleteNetwork(
+    networkId: string,
+    adminId: string,
+  ): Promise<DeleteNetworkResponseDto> {
+    const network = await this.prisma.allowedNetwork.findUnique({
+      where: { networkId },
+    });
     if (!network) {
       throw new NotFoundException(`Network ${networkId} not found.`);
     }
@@ -256,8 +276,13 @@ export class NetworkService {
     });
 
     await this.invalidateCache();
-    this.logger.log(`Admin ${adminId} deleted network ${networkId} (${network.ipAddress})`);
-    return { message: 'Network permanently deleted.', deletedNetworkId: networkId };
+    this.logger.log(
+      `Admin ${adminId} deleted network ${networkId} (${network.ipAddress})`,
+    );
+    return {
+      message: 'Network permanently deleted.',
+      deletedNetworkId: networkId,
+    };
   }
 
   // ── Private: cache helpers ─────────────────────────────────────────────────

@@ -57,15 +57,22 @@ export class RoomsService {
   /**
    * Insert a new room row using a raw SQL INSERT (required for PostGIS geography).
    */
-  async createRoom(dto: CreateRoomDto, adminId: string): Promise<RoomResponseDto> {
+  async createRoom(
+    dto: CreateRoomDto,
+    adminId: string,
+  ): Promise<RoomResponseDto> {
     const floor = dto.floor ?? 1;
     const radius = dto.radius ?? 50;
     const isActive = dto.isActive ?? true;
 
     // Unique check on room code — return 409 to match the error pattern
-    const existing = await this.prisma.room.findUnique({ where: { room: dto.room } });
+    const existing = await this.prisma.room.findUnique({
+      where: { room: dto.room },
+    });
     if (existing) {
-      throw new ConflictException(`A room with code '${dto.room}' already exists.`);
+      throw new ConflictException(
+        `A room with code '${dto.room}' already exists.`,
+      );
     }
 
     const rows = await this.prisma.$queryRaw<RoomRawRow[]>`
@@ -110,7 +117,9 @@ export class RoomsService {
       },
     });
 
-    this.logger.log(`Admin ${adminId} created room ${row.room_id} (${dto.room})`);
+    this.logger.log(
+      `Admin ${adminId} created room ${row.room_id} (${dto.room})`,
+    );
     return this.mapRow(row);
   }
 
@@ -139,9 +148,11 @@ export class RoomsService {
 
     // Map sortBy to SQL column name
     const sortColumn =
-      sortBy === 'room' ? 'r.room' :
-      sortBy === 'building' ? 'r.building' :
-      'r.created_at';
+      sortBy === 'room'
+        ? 'r.room'
+        : sortBy === 'building'
+          ? 'r.building'
+          : 'r.created_at';
     const sortDir = sortOrder === 'asc' ? 'ASC' : 'DESC';
 
     // Build dynamic WHERE conditions as parameters
@@ -183,7 +194,6 @@ export class RoomsService {
     return new PaginatedRoomResponseDto(data, meta);
   }
 
-
   // ── Get Room by ID ─────────────────────────────────────────────────────────
 
   async getRoomById(roomId: string): Promise<RoomResponseDto> {
@@ -212,7 +222,11 @@ export class RoomsService {
 
   // ── Update Room ────────────────────────────────────────────────────────────
 
-  async updateRoom(roomId: string, dto: UpdateRoomDto, adminId: string): Promise<RoomResponseDto> {
+  async updateRoom(
+    roomId: string,
+    dto: UpdateRoomDto,
+    adminId: string,
+  ): Promise<RoomResponseDto> {
     // Verify room exists
     const existing = await this.prisma.$queryRaw<{ room_id: string }[]>`
       SELECT room_id FROM room WHERE room_id = ${roomId}::uuid
@@ -227,11 +241,14 @@ export class RoomsService {
         where: { room: dto.room, NOT: { roomId } },
       });
       if (codeConflict) {
-        throw new ConflictException(`A room with code '${dto.room}' already exists.`);
+        throw new ConflictException(
+          `A room with code '${dto.room}' already exists.`,
+        );
       }
     }
 
-    const hasLocationUpdate = dto.latitude !== undefined || dto.longitude !== undefined;
+    const hasLocationUpdate =
+      dto.latitude !== undefined || dto.longitude !== undefined;
 
     if (hasLocationUpdate) {
       // Must use raw SQL when updating geography
@@ -278,7 +295,9 @@ export class RoomsService {
         status: 'success',
         payloadDetails: {
           roomId,
-          updatedFields: Object.keys(dto).filter((k) => (dto as any)[k] !== undefined),
+          updatedFields: Object.keys(dto).filter(
+            (k) => (dto as any)[k] !== undefined,
+          ),
         },
       },
     });
@@ -289,14 +308,19 @@ export class RoomsService {
 
   // ── Delete Room ────────────────────────────────────────────────────────────
 
-  async deleteRoom(roomId: string, adminId: string): Promise<DeleteRoomResponseDto> {
+  async deleteRoom(
+    roomId: string,
+    adminId: string,
+  ): Promise<DeleteRoomResponseDto> {
     const room = await this.prisma.room.findUnique({ where: { roomId } });
     if (!room) {
       throw new NotFoundException(`Room ${roomId} not found.`);
     }
 
     // Pre-check: section_schedule references (onDelete: Restrict)
-    const scheduleCount = await this.prisma.sectionSchedule.count({ where: { roomId } });
+    const scheduleCount = await this.prisma.sectionSchedule.count({
+      where: { roomId },
+    });
     if (scheduleCount > 0) {
       throw new ConflictException(
         `Cannot delete room '${room.room}' — it is referenced by ${scheduleCount} section schedule(s). ` +

@@ -54,8 +54,14 @@ export class AuthController {
     description:
       'Validates credentials and returns JWT access token in response body as well as setting HttpOnly cookie.',
   })
-  @ApiResponse({ status: 200, description: 'Login successful, returns JWT access token' })
-  @ApiResponse({ status: 401, description: 'Invalid username or password / Account inactive' })
+  @ApiResponse({
+    status: 200,
+    description: 'Login successful, returns JWT access token',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Invalid username or password / Account inactive',
+  })
   @Public()
   @Throttle({
     default: {

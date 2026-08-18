@@ -27,8 +27,8 @@ async function bootstrap() {
     'cors.allowedOrigin',
     'http://localhost:3000',
   );
-  
-  const allowedOrigins = allowedOriginStr.split(',').map(o => o.trim());
+
+  const allowedOrigins = allowedOriginStr.split(',').map((o) => o.trim());
 
   app.enableCors({
     origin: allowedOrigins,
@@ -66,7 +66,8 @@ async function bootstrap() {
   const port = process.env.PORT ?? 3001;
   await app.listen(port);
   console.log(`🚀 Application running on: http://localhost:${port}`);
-  console.log(`📚 Swagger documentation available at: http://localhost:${port}/api/docs`);
+  console.log(
+    `📚 Swagger documentation available at: http://localhost:${port}/api/docs`,
+  );
 }
 bootstrap();
-

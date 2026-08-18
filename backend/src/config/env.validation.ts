@@ -12,7 +12,6 @@ import {
   validateSync,
 } from 'class-validator';
 
-
 class EnvironmentVariables {
   @IsString()
   DATABASE_URL: string;
@@ -78,7 +77,6 @@ class EnvironmentVariables {
   @IsHexadecimal()
   @Length(64, 64)
   BIOMETRIC_ENCRYPTION_KEY: string;
-
 
   // Biometrics — passphrase for deterministic orthogonal matrix generation
   @IsString()

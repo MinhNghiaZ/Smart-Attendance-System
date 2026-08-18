@@ -36,7 +36,11 @@ export class DashboardController {
       'Returns total classes, total students, overall attendance rate, ' +
       'and active sessions right now.',
   })
-  @ApiResponse({ status: 200, description: 'Admin KPI stats', type: AdminStatsResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Admin KPI stats',
+    type: AdminStatsResponseDto,
+  })
   @Get(['admin/stats', 'admin-stats'])
   @Roles('admin')
   async getAdminStats(): Promise<AdminStatsResponseDto> {
@@ -46,12 +50,17 @@ export class DashboardController {
   // ── GET /dashboard/admin/active-classes ────────────────────────────────────
 
   @ApiOperation({
-    summary: '[Admin] Get list of active (ongoing/completed today) class sessions',
+    summary:
+      '[Admin] Get list of active (ongoing/completed today) class sessions',
     description:
       'Returns up to 50 class sessions that are ongoing or were completed today, ' +
       'with attendance ratio.',
   })
-  @ApiResponse({ status: 200, description: 'Active class list', type: [ActiveClassItemDto] })
+  @ApiResponse({
+    status: 200,
+    description: 'Active class list',
+    type: [ActiveClassItemDto],
+  })
   @Get('admin/active-classes')
   @Roles('admin')
   async getAdminActiveClasses(): Promise<ActiveClassItemDto[]> {
@@ -66,25 +75,38 @@ export class DashboardController {
       'Returns assigned classes count, total enrolled students, ' +
       'average attendance rate, and today session count for the requesting lecturer.',
   })
-  @ApiResponse({ status: 200, description: 'Lecturer KPI stats', type: LecturerStatsResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Lecturer KPI stats',
+    type: LecturerStatsResponseDto,
+  })
   @Get(['lecturer/stats', 'lecturer-stats'])
   @Roles('lecturer')
-  async getLecturerStats(@Req() req: Request): Promise<LecturerStatsResponseDto> {
+  async getLecturerStats(
+    @Req() req: Request,
+  ): Promise<LecturerStatsResponseDto> {
     return this.dashboardService.getLecturerStats(req.user!.sub);
   }
 
   // ── GET /dashboard/lecturer/today-sessions ─────────────────────────────────
 
   @ApiOperation({
-    summary: "[Lecturer] Get today's class sessions for the requesting lecturer",
+    summary:
+      "[Lecturer] Get today's class sessions for the requesting lecturer",
     description:
       "Returns all of the lecturer's class sessions scheduled for today, " +
       'with live check-in progress counts.',
   })
-  @ApiResponse({ status: 200, description: "Today's session list", type: [LecturerTodaySessionDto] })
+  @ApiResponse({
+    status: 200,
+    description: "Today's session list",
+    type: [LecturerTodaySessionDto],
+  })
   @Get('lecturer/today-sessions')
   @Roles('lecturer')
-  async getLecturerTodaySessions(@Req() req: Request): Promise<LecturerTodaySessionDto[]> {
+  async getLecturerTodaySessions(
+    @Req() req: Request,
+  ): Promise<LecturerTodaySessionDto[]> {
     return this.dashboardService.getLecturerTodaySessions(req.user!.sub);
   }
 
@@ -96,7 +118,11 @@ export class DashboardController {
       "Returns the student's overall attendance rate, per-status totals, " +
       'enrolled course count, and list of at-risk courses (absent rate > 20%).',
   })
-  @ApiResponse({ status: 200, description: 'Student attendance stats', type: StudentStatsResponseDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Student attendance stats',
+    type: StudentStatsResponseDto,
+  })
   @Get(['student/stats', 'student-stats'])
   @Roles('student')
   async getStudentStats(@Req() req: Request): Promise<StudentStatsResponseDto> {

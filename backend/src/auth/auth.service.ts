@@ -130,7 +130,7 @@ export class AuthService {
       ...cookieBase,
       path: '/',
     };
-    
+
     if (rememberMe) {
       refreshTokenOptions.maxAge = 7 * 24 * 60 * 60 * 1000;
     }
@@ -161,7 +161,11 @@ export class AuthService {
   /**
    * Helper to finish login process: generates tokens, sets cookies, and sends response.
    */
-  private async completeLogin(user: any, res: Response, rememberMe: boolean = false): Promise<void> {
+  private async completeLogin(
+    user: any,
+    res: Response,
+    rememberMe: boolean = false,
+  ): Promise<void> {
     // 4. Generate tokens.
     const { accessToken, refreshToken } = await this.generateTokens(
       user.userId,
@@ -210,8 +214,6 @@ export class AuthService {
     });
   }
 
-
-
   // ─── Public Methods ───────────────────────────────────────────────────────
 
   async login(dto: LoginDto, res: Response): Promise<void> {
@@ -246,9 +248,12 @@ export class AuthService {
     let picture: string | undefined;
 
     try {
-      const { data } = await axios.get('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${dto.token}` },
-      });
+      const { data } = await axios.get(
+        'https://www.googleapis.com/oauth2/v3/userinfo',
+        {
+          headers: { Authorization: `Bearer ${dto.token}` },
+        },
+      );
       email = data.email;
       picture = data.picture;
     } catch (error) {
@@ -266,7 +271,9 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new UnauthorizedException('Email chưa được đăng ký trong hệ thống!');
+      throw new UnauthorizedException(
+        'Email chưa được đăng ký trong hệ thống!',
+      );
     }
 
     if (!user.isActive) {

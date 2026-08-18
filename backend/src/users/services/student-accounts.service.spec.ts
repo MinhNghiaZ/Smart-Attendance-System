@@ -7,7 +7,10 @@ import { StudentAccountsService } from './student-accounts.service';
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
-const mockSection = { sectionId: 'section-uuid-001', lecturerId: 'lec-uuid-001' };
+const mockSection = {
+  sectionId: 'section-uuid-001',
+  lecturerId: 'lec-uuid-001',
+};
 const mockStudentRole = { roleId: 'role-uuid-student', roleName: 'student' };
 const mockStudent = {
   userId: 'stu-uuid-001',
@@ -78,7 +81,12 @@ describe('StudentAccountsService', () => {
       });
 
       const result = await service.createStudentAccount(
-        { username: 'stu_test', email: 'stu@uni.edu.vn', fullName: 'Student Test', sectionId: mockSection.sectionId },
+        {
+          username: 'stu_test',
+          email: 'stu@uni.edu.vn',
+          fullName: 'Student Test',
+          sectionId: mockSection.sectionId,
+        },
         'lec-uuid-001',
       );
 
@@ -86,7 +94,10 @@ describe('StudentAccountsService', () => {
         data: { studentId: mockStudent.userId },
       });
       expect(prismaMock.enrollment.create).toHaveBeenCalledWith({
-        data: { studentId: mockStudent.userId, sectionId: mockSection.sectionId },
+        data: {
+          studentId: mockStudent.userId,
+          sectionId: mockSection.sectionId,
+        },
       });
       expect(result.temporaryPassword).toBeDefined();
       expect(result.mustChangePassword).toBe(true);
@@ -97,7 +108,12 @@ describe('StudentAccountsService', () => {
 
       await expect(
         service.createStudentAccount(
-          { username: 'x', email: 'x@y.com', fullName: 'X', sectionId: 'bad-uuid' },
+          {
+            username: 'x',
+            email: 'x@y.com',
+            fullName: 'X',
+            sectionId: 'bad-uuid',
+          },
           'lec-uuid-001',
         ),
       ).rejects.toThrow(NotFoundException);
@@ -111,7 +127,12 @@ describe('StudentAccountsService', () => {
 
       await expect(
         service.createStudentAccount(
-          { username: 'x', email: 'x@y.com', fullName: 'X', sectionId: mockSection.sectionId },
+          {
+            username: 'x',
+            email: 'x@y.com',
+            fullName: 'X',
+            sectionId: mockSection.sectionId,
+          },
           'lec-uuid-001',
         ),
       ).rejects.toThrow(ForbiddenException);
@@ -122,7 +143,9 @@ describe('StudentAccountsService', () => {
 
   describe('resetStudentPassword', () => {
     it('should reset password, set mustChangePassword, and purge Redis RT session', async () => {
-      prismaMock.enrollment.findFirst.mockResolvedValueOnce({ enrollmentId: 'enroll-001' });
+      prismaMock.enrollment.findFirst.mockResolvedValueOnce({
+        enrollmentId: 'enroll-001',
+      });
       prismaMock.user.findUnique.mockResolvedValueOnce(mockStudent);
       prismaMock.$transaction.mockImplementation(async (fn: any) => {
         prismaMock.user.update.mockResolvedValueOnce({});
@@ -130,14 +153,19 @@ describe('StudentAccountsService', () => {
         return fn(prismaMock);
       });
 
-      const result = await service.resetStudentPassword(mockStudent.userId, 'lec-uuid-001');
+      const result = await service.resetStudentPassword(
+        mockStudent.userId,
+        'lec-uuid-001',
+      );
 
-      expect(redisMock.del).toHaveBeenCalledWith(`rt_fingerprint:${mockStudent.userId}`);
+      expect(redisMock.del).toHaveBeenCalledWith(
+        `rt_fingerprint:${mockStudent.userId}`,
+      );
       expect(result.mustChangePassword).toBe(true);
       expect(result.temporaryPassword).toBeDefined();
     });
 
-    it('should throw ForbiddenException when student is not in any of lecturer\'s sections', async () => {
+    it("should throw ForbiddenException when student is not in any of lecturer's sections", async () => {
       prismaMock.enrollment.findFirst.mockResolvedValueOnce(null);
 
       await expect(
@@ -146,7 +174,9 @@ describe('StudentAccountsService', () => {
     });
 
     it('should throw NotFoundException when student record not found', async () => {
-      prismaMock.enrollment.findFirst.mockResolvedValueOnce({ enrollmentId: 'enroll-001' });
+      prismaMock.enrollment.findFirst.mockResolvedValueOnce({
+        enrollmentId: 'enroll-001',
+      });
       prismaMock.user.findUnique.mockResolvedValueOnce(null);
 
       await expect(
@@ -155,7 +185,9 @@ describe('StudentAccountsService', () => {
     });
 
     it('should throw ForbiddenException if target user is not a student', async () => {
-      prismaMock.enrollment.findFirst.mockResolvedValueOnce({ enrollmentId: 'enroll-001' });
+      prismaMock.enrollment.findFirst.mockResolvedValueOnce({
+        enrollmentId: 'enroll-001',
+      });
       prismaMock.user.findUnique.mockResolvedValueOnce({
         ...mockStudent,
         role: { roleName: 'lecturer' },

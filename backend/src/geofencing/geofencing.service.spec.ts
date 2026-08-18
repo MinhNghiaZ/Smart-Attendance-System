@@ -206,7 +206,11 @@ describe('GeofencingService', () => {
 
       // Should resolve normally despite Redis failure
       await expect(
-        service.isStudentInRoomRange(ROOM_ID, STUDENT_LAT_NEAR, STUDENT_LNG_NEAR),
+        service.isStudentInRoomRange(
+          ROOM_ID,
+          STUDENT_LAT_NEAR,
+          STUDENT_LNG_NEAR,
+        ),
       ).resolves.toBeDefined();
     });
   });

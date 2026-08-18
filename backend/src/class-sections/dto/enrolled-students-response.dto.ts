@@ -7,7 +7,10 @@ export class StudentAttendanceStatsDto {
   @ApiProperty() lateCount!: number;
   @ApiProperty() absentCount!: number;
   @ApiProperty() excusedCount!: number;
-  @ApiProperty({ description: 'Percentage rounded to 1 decimal place: (present + late) / totalSessions * 100' })
+  @ApiProperty({
+    description:
+      'Percentage rounded to 1 decimal place: (present + late) / totalSessions * 100',
+  })
   attendanceRate!: number;
 }
 
@@ -18,10 +21,14 @@ export class EnrolledStudentItemDto {
   @ApiProperty() name!: string;
   @ApiProperty() email!: string;
   @ApiPropertyOptional({ nullable: true }) avatarUrl!: string | null;
-  @ApiProperty({ description: 'True if the student has a registered face embedding' })
+  @ApiProperty({
+    description: 'True if the student has a registered face embedding',
+  })
   faceRegistered!: boolean;
-  @ApiProperty({ description: 'ISO 8601 enrollment timestamp' }) enrolledAt!: string;
-  @ApiProperty({ type: StudentAttendanceStatsDto }) attendanceStats!: StudentAttendanceStatsDto;
+  @ApiProperty({ description: 'ISO 8601 enrollment timestamp' })
+  enrolledAt!: string;
+  @ApiProperty({ type: StudentAttendanceStatsDto })
+  attendanceStats!: StudentAttendanceStatsDto;
 }
 
 export class EnrolledStudentsPaginationMetaDto {
@@ -32,18 +39,27 @@ export class EnrolledStudentsPaginationMetaDto {
 }
 
 export class PaginatedEnrolledStudentResponseDto {
-  @ApiProperty({ type: [EnrolledStudentItemDto] }) data!: EnrolledStudentItemDto[];
-  @ApiProperty({ type: EnrolledStudentsPaginationMetaDto }) meta!: EnrolledStudentsPaginationMetaDto;
+  @ApiProperty({ type: [EnrolledStudentItemDto] })
+  data!: EnrolledStudentItemDto[];
+  @ApiProperty({ type: EnrolledStudentsPaginationMetaDto })
+  meta!: EnrolledStudentsPaginationMetaDto;
 
-  constructor(data: EnrolledStudentItemDto[], meta: EnrolledStudentsPaginationMetaDto) {
+  constructor(
+    data: EnrolledStudentItemDto[],
+    meta: EnrolledStudentsPaginationMetaDto,
+  ) {
     this.data = data;
     this.meta = meta;
   }
 }
 
 export class BatchEnrollResultDto {
-  @ApiProperty({ description: 'Number of students successfully enrolled' }) enrolled!: number;
-  @ApiProperty({ description: 'Student IDs skipped because they were already enrolled', type: [String] })
+  @ApiProperty({ description: 'Number of students successfully enrolled' })
+  enrolled!: number;
+  @ApiProperty({
+    description: 'Student IDs skipped because they were already enrolled',
+    type: [String],
+  })
   skipped!: string[];
 }
 

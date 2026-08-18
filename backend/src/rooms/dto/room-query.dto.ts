@@ -15,14 +15,22 @@ import {
  * RoomQueryDto — validated query parameters for GET /rooms (Admin).
  */
 export class RoomQueryDto {
-  @ApiPropertyOptional({ example: 1, description: 'Page number (1-based)', default: 1 })
+  @ApiPropertyOptional({
+    example: 1,
+    description: 'Page number (1-based)',
+    default: 1,
+  })
   @IsOptional()
   @Transform(({ value }) => parseInt(value as string, 10))
   @IsInt()
   @Min(1)
   page?: number = 1;
 
-  @ApiPropertyOptional({ example: 10, description: 'Items per page (max 100)', default: 10 })
+  @ApiPropertyOptional({
+    example: 10,
+    description: 'Items per page (max 100)',
+    default: 10,
+  })
   @IsOptional()
   @Transform(({ value }) => parseInt(value as string, 10))
   @IsInt()
@@ -30,13 +38,19 @@ export class RoomQueryDto {
   @Max(100)
   limit?: number = 10;
 
-  @ApiPropertyOptional({ example: 'B4', description: 'Search by room code, building (case-insensitive)' })
+  @ApiPropertyOptional({
+    example: 'B4',
+    description: 'Search by room code, building (case-insensitive)',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   search?: string;
 
-  @ApiPropertyOptional({ example: true, description: 'Filter by active status' })
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Filter by active status',
+  })
   @IsOptional()
   @Transform(({ value }) => {
     if (value === 'true') return true;
@@ -46,12 +60,20 @@ export class RoomQueryDto {
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiPropertyOptional({ example: 'createdAt', description: 'Sort field', default: 'createdAt' })
+  @ApiPropertyOptional({
+    example: 'createdAt',
+    description: 'Sort field',
+    default: 'createdAt',
+  })
   @IsOptional()
   @IsIn(['createdAt', 'room', 'building'])
   sortBy?: 'createdAt' | 'room' | 'building' = 'createdAt';
 
-  @ApiPropertyOptional({ example: 'desc', description: 'Sort direction', default: 'desc' })
+  @ApiPropertyOptional({
+    example: 'desc',
+    description: 'Sort direction',
+    default: 'desc',
+  })
   @IsOptional()
   @IsIn(['asc', 'desc'])
   sortOrder?: 'asc' | 'desc' = 'desc';

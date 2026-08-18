@@ -98,7 +98,9 @@ describe('SectionSchedulesService', () => {
     it('should create a schedule successfully (no conflicts)', async () => {
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
-          classSection: { findUnique: jest.fn().mockResolvedValue(sectionWithLecturer) },
+          classSection: {
+            findUnique: jest.fn().mockResolvedValue(sectionWithLecturer),
+          },
           room: { findUnique: jest.fn().mockResolvedValue(activeRoom) },
           sectionSchedule: {
             findMany: jest.fn().mockResolvedValue([]), // no conflicts
@@ -122,48 +124,73 @@ describe('SectionSchedulesService', () => {
           auditLog: { create: jest.fn() },
         }),
       );
-      await expect(service.createSchedule(baseDto, ADMIN_ID, 'admin')).rejects.toThrow(NotFoundException);
+      await expect(
+        service.createSchedule(baseDto, ADMIN_ID, 'admin'),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw ForbiddenException when lecturer does not own section', async () => {
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
           classSection: {
-            findUnique: jest.fn().mockResolvedValue({ ...sectionWithLecturer, lecturerId: 'other-lec' }),
+            findUnique: jest.fn().mockResolvedValue({
+              ...sectionWithLecturer,
+              lecturerId: 'other-lec',
+            }),
           },
           room: { findUnique: jest.fn() },
           sectionSchedule: { findMany: jest.fn(), create: jest.fn() },
           auditLog: { create: jest.fn() },
         }),
       );
-      await expect(service.createSchedule(baseDto, LECTURER_ID, 'lecturer')).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.createSchedule(baseDto, LECTURER_ID, 'lecturer'),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should throw BadRequestException when startTime >= endTime', async () => {
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
-          classSection: { findUnique: jest.fn().mockResolvedValue(sectionWithLecturer) },
+          classSection: {
+            findUnique: jest.fn().mockResolvedValue(sectionWithLecturer),
+          },
           room: { findUnique: jest.fn().mockResolvedValue(activeRoom) },
-          sectionSchedule: { findMany: jest.fn().mockResolvedValue([]), create: jest.fn() },
+          sectionSchedule: {
+            findMany: jest.fn().mockResolvedValue([]),
+            create: jest.fn(),
+          },
           auditLog: { create: jest.fn() },
         }),
       );
       await expect(
-        service.createSchedule({ ...baseDto, startTime: '09:30', endTime: '07:30' }, ADMIN_ID, 'admin'),
+        service.createSchedule(
+          { ...baseDto, startTime: '09:30', endTime: '07:30' },
+          ADMIN_ID,
+          'admin',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('should throw BadRequestException when date range outside semester bounds', async () => {
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
-          classSection: { findUnique: jest.fn().mockResolvedValue(sectionWithLecturer) },
+          classSection: {
+            findUnique: jest.fn().mockResolvedValue(sectionWithLecturer),
+          },
           room: { findUnique: jest.fn().mockResolvedValue(activeRoom) },
-          sectionSchedule: { findMany: jest.fn().mockResolvedValue([]), create: jest.fn() },
+          sectionSchedule: {
+            findMany: jest.fn().mockResolvedValue([]),
+            create: jest.fn(),
+          },
           auditLog: { create: jest.fn() },
         }),
       );
       await expect(
-        service.createSchedule({ ...baseDto, startDate: '2025-01-01', endDate: '2026-06-15' }, ADMIN_ID, 'admin'),
+        service.createSchedule(
+          { ...baseDto, startDate: '2025-01-01', endDate: '2026-06-15' },
+          ADMIN_ID,
+          'admin',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -181,7 +208,9 @@ describe('SectionSchedulesService', () => {
 
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
-          classSection: { findUnique: jest.fn().mockResolvedValue(sectionWithLecturer) },
+          classSection: {
+            findUnique: jest.fn().mockResolvedValue(sectionWithLecturer),
+          },
           room: { findUnique: jest.fn().mockResolvedValue(activeRoom) },
           sectionSchedule: {
             findMany: jest.fn().mockResolvedValue([conflictRow]),
@@ -212,18 +241,28 @@ describe('SectionSchedulesService', () => {
         sectionId: 'other-section',
         startTime: new Date('1970-01-01T09:00:00Z'),
         endTime: new Date('1970-01-01T10:00:00Z'),
-        section: { lecturerId: 'other-lec', subject: { code: 'CS201' }, lecturer: { fullName: 'Dr. X' } },
+        section: {
+          lecturerId: 'other-lec',
+          subject: { code: 'CS201' },
+          lecturer: { fullName: 'Dr. X' },
+        },
         room: { room: 'B4-101' },
       };
 
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
-          classSection: { findUnique: jest.fn().mockResolvedValue(sectionWithLecturer) },
+          classSection: {
+            findUnique: jest.fn().mockResolvedValue(sectionWithLecturer),
+          },
           room: { findUnique: jest.fn().mockResolvedValue(activeRoom) },
           sectionSchedule: {
             // No rows returned (adjacent — strict lt/gt does not match)
             findMany: jest.fn().mockResolvedValue([]),
-            create: jest.fn().mockResolvedValue({ ...scheduleRow, startTime: new Date('1970-01-01T10:00:00Z'), endTime: new Date('1970-01-01T11:00:00Z') }),
+            create: jest.fn().mockResolvedValue({
+              ...scheduleRow,
+              startTime: new Date('1970-01-01T10:00:00Z'),
+              endTime: new Date('1970-01-01T11:00:00Z'),
+            }),
           },
           auditLog: { create: jest.fn() },
         }),
@@ -231,7 +270,11 @@ describe('SectionSchedulesService', () => {
 
       // Should not throw — adjacent classes are allowed
       await expect(
-        service.createSchedule({ ...baseDto, startTime: '10:00', endTime: '11:00' }, ADMIN_ID, 'admin'),
+        service.createSchedule(
+          { ...baseDto, startTime: '10:00', endTime: '11:00' },
+          ADMIN_ID,
+          'admin',
+        ),
       ).resolves.not.toThrow();
     });
   });
@@ -242,7 +285,9 @@ describe('SectionSchedulesService', () => {
     it('should throw ConflictException when class sessions exist', async () => {
       mockPrisma.sectionSchedule.findUnique.mockResolvedValue(scheduleRow);
       mockPrisma.classSession.count.mockResolvedValue(5);
-      await expect(service.deleteSchedule(SCHEDULE_ID, ADMIN_ID, 'admin')).rejects.toThrow(ConflictException);
+      await expect(
+        service.deleteSchedule(SCHEDULE_ID, ADMIN_ID, 'admin'),
+      ).rejects.toThrow(ConflictException);
     });
 
     it('should throw ForbiddenException when lecturer does not own the schedule', async () => {
@@ -251,16 +296,25 @@ describe('SectionSchedulesService', () => {
         section: { lecturerId: 'other-lec' },
       });
       mockPrisma.classSession.count.mockResolvedValue(0);
-      await expect(service.deleteSchedule(SCHEDULE_ID, LECTURER_ID, 'lecturer')).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.deleteSchedule(SCHEDULE_ID, LECTURER_ID, 'lecturer'),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should delete successfully when no sessions exist and actor owns section', async () => {
       mockPrisma.sectionSchedule.findUnique.mockResolvedValue(scheduleRow);
       mockPrisma.classSession.count.mockResolvedValue(0);
       mockPrisma.$transaction.mockImplementation((fn: any) =>
-        fn({ sectionSchedule: { delete: jest.fn() }, auditLog: { create: jest.fn() } }),
+        fn({
+          sectionSchedule: { delete: jest.fn() },
+          auditLog: { create: jest.fn() },
+        }),
       );
-      const result = await service.deleteSchedule(SCHEDULE_ID, LECTURER_ID, 'lecturer');
+      const result = await service.deleteSchedule(
+        SCHEDULE_ID,
+        LECTURER_ID,
+        'lecturer',
+      );
       expect(result.deletedScheduleId).toBe(SCHEDULE_ID);
     });
   });

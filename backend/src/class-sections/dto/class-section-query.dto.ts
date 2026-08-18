@@ -20,14 +20,22 @@ import {
  *   - Admin:     all query params respected.
  */
 export class ClassSectionQueryDto {
-  @ApiPropertyOptional({ example: 1, description: 'Page number (1-based)', default: 1 })
+  @ApiPropertyOptional({
+    example: 1,
+    description: 'Page number (1-based)',
+    default: 1,
+  })
   @IsOptional()
   @Transform(({ value }) => parseInt(value as string, 10))
   @IsInt()
   @Min(1)
   page?: number = 1;
 
-  @ApiPropertyOptional({ example: 10, description: 'Items per page (max 100)', default: 10 })
+  @ApiPropertyOptional({
+    example: 10,
+    description: 'Items per page (max 100)',
+    default: 10,
+  })
   @IsOptional()
   @Transform(({ value }) => parseInt(value as string, 10))
   @IsInt()
@@ -53,7 +61,8 @@ export class ClassSectionQueryDto {
 
   @ApiPropertyOptional({
     example: '018f1234-0000-7000-8000-000000000003',
-    description: 'Filter by lecturer UUID (Admin only — ignored for lecturer/student roles)',
+    description:
+      'Filter by lecturer UUID (Admin only — ignored for lecturer/student roles)',
   })
   @IsOptional()
   @IsUUID()
@@ -77,7 +86,11 @@ export class ClassSectionQueryDto {
   @IsIn(['createdAt', 'updatedAt'])
   sortBy?: 'createdAt' | 'updatedAt' = 'createdAt';
 
-  @ApiPropertyOptional({ example: 'desc', description: 'Sort direction', default: 'desc' })
+  @ApiPropertyOptional({
+    example: 'desc',
+    description: 'Sort direction',
+    default: 'desc',
+  })
   @IsOptional()
   @IsIn(['asc', 'desc'])
   sortOrder?: 'asc' | 'desc' = 'desc';

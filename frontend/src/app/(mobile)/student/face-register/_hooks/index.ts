@@ -66,8 +66,10 @@ export function useFaceRegister() {
       let displayMsg = errorMsg;
       if (err?.code === 'LIVENESS_FAILED') {
          displayMsg = 'Ảnh không qua được bài kiểm tra thực thể (Liveness). Vui lòng thử lại.';
-      } else if (err?.code === 'NO_FACE') {
+      } else if (err?.code === 'NO_FACE_DETECTED') {
          displayMsg = 'Không tìm thấy khuôn mặt trong ảnh.';
+      } else if (err?.code === 'MULTIPLE_FACES_DETECTED') {
+         displayMsg = 'Phát hiện nhiều khuôn mặt trong ảnh. Vui lòng chỉ chụp một khuôn mặt duy nhất.';
       }
       setError(displayMsg);
       toast.error(displayMsg);
