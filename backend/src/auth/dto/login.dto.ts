@@ -6,6 +6,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 /**
  * LoginDto — validated input for POST /auth/login.
@@ -21,6 +22,7 @@ export class LoginDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
+  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\0/g, '') : value))
   username!: string;
 
   @ApiProperty({

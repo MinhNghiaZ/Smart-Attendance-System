@@ -42,8 +42,8 @@ function LoginForm() {
     e.preventDefault();
     setErrors({});
     
-    // Chuẩn hóa tên đăng nhập thành chữ thường (lowercase)
-    const normalizedUsername = username.trim().toLowerCase();
+    // Chuẩn hóa tên đăng nhập thành chữ thường (lowercase) và loại bỏ null byte
+    const normalizedUsername = username.replace(/\0/g, '').trim().toLowerCase();
 
     const result = loginSchema.safeParse({ username: normalizedUsername, password });
     if (!result.success) {
