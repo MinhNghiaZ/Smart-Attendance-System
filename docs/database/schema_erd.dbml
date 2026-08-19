@@ -1,0 +1,279 @@
+// Smart Attendance System — DBML (Database Markup Language) Schema
+// Paste this directly into https://dbdiagram.io or https://drawsql.app / Eraser.io
+
+Enum DayOfWeek {
+  Monday
+  Tuesday
+  Wednesday
+  Thursday
+  Friday
+  Saturday
+  Sunday
+}
+
+Enum SessionStatus {
+  scheduled
+  ongoing
+  completed
+  cancelled
+}
+
+Enum AttendanceStatus {
+  present
+  absent
+  late
+  excused
+  pending
+}
+
+Enum CheckInMethod {
+  SELF_CHECKIN
+  MANUAL
+}
+
+Enum RecognitionResult {
+  success
+  failed
+  spoof_detected
+}
+
+Enum DisputeStatus {
+  pending
+  approved
+  rejected
+}
+
+Table role {
+  role_id uuid [pk, note: "UUIDv7 Primary Key"]
+  role_name varchar(50) [unique, not null, note: "ADMIN, LECTURER, STUDENT"]
+}
+
+Table user {
+  user_id uuid [pk, note: "UUIDv7 Primary Key"]
+  role_id uuid [not null, ref: > role.role_id]
+  username varchar(255) [unique, not null]
+  full_name varchar(255) [not null]
+  email varchar(255) [unique, not null]
+  password varchar(255) [not null]
+  avatar_url varchar(255)
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz [default: `now()`]
+  is_active boolean [default: true, not null]
+  must_change_password boolean [default: false, not null]
+  password_changed_at timestamptz
+  created_by uuid
+  updated_by uuid
+
+  indexes {
+    role_id [name: "user_role_id_index"]
+  }
+}
+
+Table student_profile {
+  student_id uuid [pk, ref: - user.user_id, note: "1-to-1 extension with user"]
+  face_embedding "vector(512)" [note: "pgvector 512D transformed embedding"]
+  encrypted_image_path varchar(500) [note: "AES-256 encrypted raw photo"]
+  image_mime_type varchar(50)
+  image_size_bytes int
+  matrix_version int [default: 1, not null]
+  registered_at timestamptz
+  updated_at timestamptz [default: `now()`]
+}
+
+Table lecturer_profile {
+  lecturer_id uuid [pk, ref: - user.user_id, note: "1-to-1 extension with user"]
+  department varchar(255)
+}
+
+Table semester {
+  semester_id uuid [pk, note: "UUIDv7 Primary Key"]
+  semester_name varchar(255) [not null]
+  semester_start_date date [not null]
+  semester_end_date date [not null]
+  is_active boolean [default: false, not null]
+  code varchar(50) [unique]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz [default: `now()`]
+  created_by uuid
+  updated_by uuid
+}
+
+Table subject {
+  subject_id uuid [pk, note: "UUIDv7 Primary Key"]
+  name varchar(255) [not null]
+  code varchar(50) [unique, not null]
+  credit int [not null, note: "credit > 0"]
+  description text
+  is_active boolean [default: true, not null]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz [default: `now()`]
+  created_by uuid
+  updated_by uuid
+}
+
+Table room {
+  room_id uuid [pk, note: "UUIDv7 Primary Key"]
+  location "geography(Point,4326)" [not null, note: "GPS coordinates"]
+  radius int [not null, note: "Geofence radius in meters (> 0)"]
+  room varchar(255) [unique, not null, note: "e.g. B4-101"]
+  building varchar(255) [not null]
+  floor int [default: 1, not null]
+  is_active boolean [default: true, not null]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz [default: `now()`]
+  created_by uuid
+  updated_by uuid
+}
+
+Table allowed_network {
+  network_id uuid [pk, note: "UUIDv7 Primary Key"]
+  network_name varchar(255) [not null]
+  ip_address varchar(255) [unique, not null, note: "CIDR subnet or IP address"]
+  description text
+  is_active boolean [default: true, not null]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz [default: `now()`]
+  created_by uuid
+  updated_by uuid
+}
+
+Table class_section {
+  section_id uuid [pk, note: "UUIDv7 Primary Key"]
+  subject_id uuid [not null, ref: > subject.subject_id]
+  semester_id uuid [not null, ref: > semester.semester_id]
+  lecturer_id uuid [not null, ref: > user.user_id]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz [default: `now()`]
+
+  indexes {
+    lecturer_id [name: "class_section_lecturer_id_index"]
+    subject_id [name: "class_section_subject_id_index"]
+    semester_id [name: "class_section_semester_id_index"]
+  }
+}
+
+Table section_schedule {
+  schedule_id uuid [pk, note: "UUIDv7 Primary Key"]
+  section_id uuid [not null, ref: > class_section.section_id]
+  room_id uuid [not null, ref: > room.room_id]
+  day_of_week DayOfWeek [not null]
+  start_time time [not null]
+  end_time time [not null]
+  start_date date [not null]
+  end_date date [not null]
+
+  indexes {
+    room_id [name: "section_schedule_room_id_index"]
+    section_id [name: "section_schedule_section_id_index"]
+  }
+}
+
+Table enrollment {
+  enrollment_id uuid [pk, note: "UUIDv7 Primary Key"]
+  student_id uuid [not null, ref: > user.user_id]
+  section_id uuid [not null, ref: > class_section.section_id]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz [default: `now()`]
+
+  indexes {
+    (student_id, section_id) [unique, name: "enrollment_student_section_unique"]
+    section_id [name: "enrollment_section_id_index"]
+    student_id [name: "enrollment_student_id_index"]
+  }
+}
+
+Table class_session {
+  session_id uuid [pk, note: "UUIDv7 Primary Key"]
+  schedule_id uuid [not null, ref: > section_schedule.schedule_id]
+  session_date date [not null]
+  session_status SessionStatus [default: 'scheduled', not null]
+  started_at timestamptz
+  ended_at timestamptz
+  network_validation_enabled boolean [default: true]
+  gps_validation_enabled boolean [default: true]
+  face_validation_enabled boolean [default: true]
+  created_at timestamptz [default: `now()`]
+  updated_at timestamptz [default: `now()`]
+
+  indexes {
+    (schedule_id, session_date) [unique, name: "class_session_schedule_date_unique"]
+    session_date [name: "class_session_session_date_index"]
+  }
+}
+
+Table attendance {
+  attendance_id uuid [pk, note: "UUIDv7 Primary Key"]
+  enrollment_id uuid [not null, ref: > enrollment.enrollment_id]
+  session_id uuid [not null, ref: > class_session.session_id]
+  updated_by uuid [ref: > user.user_id]
+  updated_at timestamptz [default: `now()`]
+  checked_in_at timestamptz
+  status AttendanceStatus [default: 'pending', not null]
+  check_in_method CheckInMethod
+  note varchar(255)
+  created_at timestamptz [default: `now()`]
+
+  indexes {
+    (enrollment_id, session_id) [unique, name: "attendance_student_session_unique"]
+    enrollment_id [name: "attendance_enrollment_id_index"]
+    session_id [name: "attendance_session_id_index"]
+  }
+}
+
+Table attendance_details {
+  detail_id uuid [pk, note: "UUIDv7 Primary Key"]
+  attendance_id uuid [not null, ref: > attendance.attendance_id]
+  image_path varchar(255) [not null]
+  confidence float [not null]
+  recognition_result RecognitionResult [not null]
+  ip_address varchar(255) [not null]
+  student_location "geography(Point,4326)" [not null]
+  device_info varchar(255)
+  captured_at timestamptz [default: `now()`]
+
+  indexes {
+    attendance_id [name: "captured_images_attendance_id_index"]
+  }
+}
+
+Table attendance_dispute {
+  dispute_id uuid [pk, note: "UUIDv7 Primary Key"]
+  attendance_id uuid [not null, ref: > attendance.attendance_id]
+  reason text [not null]
+  evidence_image_path varchar(255)
+  status DisputeStatus [default: 'pending', not null]
+  lecturer_note text
+  resolved_at timestamptz
+  resolved_by uuid [ref: > user.user_id]
+  created_at timestamptz [default: `now()`, not null]
+
+  indexes {
+    attendance_id [name: "attendance_dispute_attendance_id_index"]
+  }
+}
+
+Table system_configurations {
+  config_id varchar(500) [pk]
+  config_value varchar(500)
+  description text
+  updated_at timestamptz [default: `now()`]
+  updated_by uuid [ref: > user.user_id]
+}
+
+Table audit_logs {
+  log_id uuid [pk, note: "UUIDv7 Primary Key"]
+  actor_id uuid [ref: > user.user_id]
+  session_id uuid [ref: > class_session.session_id]
+  config_id varchar(500) [ref: > system_configurations.config_id]
+  action_type varchar(500) [not null]
+  status varchar(500)
+  failure_reason varchar(500)
+  payload_details jsonb
+  created_at timestamptz [default: `now()`]
+
+  indexes {
+    actor_id [name: "audit_logs_actor_id_index"]
+    session_id [name: "audit_logs_session_id_index"]
+    created_at [name: "audit_logs_created_at_index"]
+  }
+}

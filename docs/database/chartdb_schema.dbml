@@ -1,0 +1,349 @@
+// =============================================================================
+// Smart Attendance System — ChartDB / DBML ERD Schema (Full & Up-to-date)
+// Dùng để paste trực tiếp vào ChartDB (https://chartdb.io) hoặc dbdiagram.io
+// =============================================================================
+
+Enum "DayOfWeek" {
+  "Monday"
+  "Tuesday"
+  "Wednesday"
+  "Thursday"
+  "Friday"
+  "Saturday"
+  "Sunday"
+}
+
+Enum "SessionStatus" {
+  "scheduled"
+  "ongoing"
+  "completed"
+  "cancelled"
+}
+
+Enum "AttendanceStatus" {
+  "present"
+  "absent"
+  "late"
+  "excused"
+  "pending"
+}
+
+Enum "CheckInMethod" {
+  "SELF_CHECKIN"
+  "MANUAL"
+}
+
+Enum "RecognitionResult" {
+  "success"
+  "failed"
+  "spoof_detected"
+}
+
+Enum "DisputeStatus" {
+  "pending"
+  "approved"
+  "rejected"
+}
+
+// -----------------------------------------------------------------------------
+// 1. role
+// -----------------------------------------------------------------------------
+Table "public"."role" {
+  "role_id" uuid [pk, not null, note: "UUIDv7"]
+  "role_name" varchar(50) [unique, not null, note: "ADMIN, LECTURER, STUDENT"]
+}
+
+// -----------------------------------------------------------------------------
+// 2. user
+// -----------------------------------------------------------------------------
+Table "public"."user" {
+  "user_id" uuid [pk, not null, note: "UUIDv7"]
+  "role_id" uuid [not null, ref: > "public"."role"."role_id"]
+  "username" varchar(255) [unique, not null]
+  "full_name" varchar(255) [not null]
+  "email" varchar(255) [unique, not null]
+  "password" varchar(255) [not null]
+  "avatar_url" varchar(255)
+  "created_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "is_active" boolean [not null, default: true]
+  "must_change_password" boolean [not null, default: false]
+  "password_changed_at" timestamptz
+  "created_by" uuid
+  "updated_by" uuid
+
+  Indexes {
+    role_id [name: "user_role_id_index"]
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 3. student_profile (1-1 with user)
+// -----------------------------------------------------------------------------
+Table "public"."student_profile" {
+  "student_id" uuid [pk, not null, ref: - "public"."user"."user_id"]
+  "face_embedding" "vector(512)" [note: "pgvector 512D transformed vector"]
+  "encrypted_image_path" varchar(500) [note: "AES-256 encrypted raw photo"]
+  "image_mime_type" varchar(50)
+  "image_size_bytes" integer
+  "matrix_version" integer [not null, default: 1]
+  "registered_at" timestamptz
+  "updated_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+}
+
+// -----------------------------------------------------------------------------
+// 4. lecturer_profile (1-1 with user)
+// -----------------------------------------------------------------------------
+Table "public"."lecturer_profile" {
+  "lecturer_id" uuid [pk, not null, ref: - "public"."user"."user_id"]
+  "department" varchar(255)
+}
+
+// -----------------------------------------------------------------------------
+// 5. semester
+// -----------------------------------------------------------------------------
+Table "public"."semester" {
+  "semester_id" uuid [pk, not null, note: "UUIDv7"]
+  "semester_name" varchar(255) [not null]
+  "semester_start_date" date [not null]
+  "semester_end_date" date [not null]
+  "is_active" boolean [not null, default: false]
+  "code" varchar(50) [unique]
+  "created_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "created_by" uuid
+  "updated_by" uuid
+
+  checks {
+    `"semester_end_date" > "semester_start_date"`
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 6. subject
+// -----------------------------------------------------------------------------
+Table "public"."subject" {
+  "subject_id" uuid [pk, not null, note: "UUIDv7"]
+  "name" varchar(255) [not null]
+  "code" varchar(50) [unique, not null]
+  "credit" integer [not null]
+  "description" text
+  "is_active" boolean [not null, default: true]
+  "created_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "created_by" uuid
+  "updated_by" uuid
+
+  checks {
+    `"credit" > 0`
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 7. room
+// -----------------------------------------------------------------------------
+Table "public"."room" {
+  "room_id" uuid [pk, not null, note: "UUIDv7"]
+  "location" "geography(Point,4326)" [not null, note: "GPS Point"]
+  "radius" integer [not null, note: "Radius in meters"]
+  "room" varchar(255) [unique, not null, note: "Room code e.g. B4-101"]
+  "building" varchar(255) [not null]
+  "floor" integer [not null, default: 1]
+  "is_active" boolean [not null, default: true]
+  "created_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "created_by" uuid
+  "updated_by" uuid
+
+  checks {
+    `"radius" > 0`
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 8. allowed_network
+// -----------------------------------------------------------------------------
+Table "public"."allowed_network" {
+  "network_id" uuid [pk, not null, note: "UUIDv7"]
+  "network_name" varchar(255) [not null]
+  "ip_address" varchar(255) [unique, not null, note: "CIDR subnet or IP address"]
+  "description" text
+  "is_active" boolean [not null, default: true]
+  "created_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "created_by" uuid
+  "updated_by" uuid
+}
+
+// -----------------------------------------------------------------------------
+// 9. class_section
+// -----------------------------------------------------------------------------
+Table "public"."class_section" {
+  "section_id" uuid [pk, not null, note: "UUIDv7"]
+  "subject_id" uuid [not null, ref: > "public"."subject"."subject_id"]
+  "semester_id" uuid [not null, ref: > "public"."semester"."semester_id"]
+  "lecturer_id" uuid [not null, ref: > "public"."user"."user_id"]
+  "created_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    lecturer_id [name: "class_section_lecturer_id_index"]
+    subject_id [name: "class_section_subject_id_index"]
+    semester_id [name: "class_section_semester_id_index"]
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 10. section_schedule
+// -----------------------------------------------------------------------------
+Table "public"."section_schedule" {
+  "schedule_id" uuid [pk, not null, note: "UUIDv7"]
+  "section_id" uuid [not null, ref: > "public"."class_section"."section_id"]
+  "room_id" uuid [not null, ref: > "public"."room"."room_id"]
+  "day_of_week" DayOfWeek [not null]
+  "start_time" time [not null]
+  "end_time" time [not null]
+  "start_date" date [not null]
+  "end_date" date [not null]
+
+  Indexes {
+    room_id [name: "section_schedule_room_id_index"]
+    section_id [name: "section_schedule_section_id_index"]
+  }
+
+  checks {
+    `"end_time" > "start_time"`
+    `"end_date" >= "start_date"`
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 11. enrollment
+// -----------------------------------------------------------------------------
+Table "public"."enrollment" {
+  "enrollment_id" uuid [pk, not null, note: "UUIDv7"]
+  "student_id" uuid [not null, ref: > "public"."user"."user_id"]
+  "section_id" uuid [not null, ref: > "public"."class_section"."section_id"]
+  "created_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    section_id [name: "enrollment_section_id_index"]
+    student_id [name: "enrollment_student_id_index"]
+    (student_id, section_id) [unique, name: "enrollment_student_section_unique"]
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 12. class_session
+// -----------------------------------------------------------------------------
+Table "public"."class_session" {
+  "session_id" uuid [pk, not null, note: "UUIDv7"]
+  "schedule_id" uuid [not null, ref: > "public"."section_schedule"."schedule_id"]
+  "session_date" date [not null]
+  "session_status" SessionStatus [not null, default: 'scheduled']
+  "started_at" timestamptz
+  "ended_at" timestamptz
+  "network_validation_enabled" boolean [default: true]
+  "gps_validation_enabled" boolean [default: true]
+  "face_validation_enabled" boolean [default: true]
+  "created_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "updated_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    session_date [name: "class_session_session_date_index"]
+    (schedule_id, session_date) [unique, name: "class_session_schedule_date_unique"]
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 13. attendance
+// -----------------------------------------------------------------------------
+Table "public"."attendance" {
+  "attendance_id" uuid [pk, not null, note: "UUIDv7"]
+  "enrollment_id" uuid [not null, ref: > "public"."enrollment"."enrollment_id"]
+  "session_id" uuid [not null, ref: > "public"."class_session"."session_id"]
+  "updated_by" uuid [ref: > "public"."user"."user_id"]
+  "updated_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "checked_in_at" timestamptz
+  "status" AttendanceStatus [not null, default: 'pending']
+  "check_in_method" CheckInMethod
+  "note" varchar(255)
+  "created_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    enrollment_id [name: "attendance_enrollment_id_index"]
+    session_id [name: "attendance_session_id_index"]
+    (enrollment_id, session_id) [unique, name: "attendance_student_session_unique"]
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 14. attendance_details
+// -----------------------------------------------------------------------------
+Table "public"."attendance_details" {
+  "detail_id" uuid [pk, not null, note: "UUIDv7"]
+  "attendance_id" uuid [not null, ref: > "public"."attendance"."attendance_id"]
+  "image_path" varchar(255) [not null]
+  "confidence" float [not null]
+  "recognition_result" RecognitionResult [not null]
+  "ip_address" varchar(255) [not null]
+  "student_location" "geography(Point,4326)" [not null]
+  "device_info" varchar(255)
+  "captured_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    attendance_id [name: "captured_images_attendance_id_index"]
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 15. attendance_dispute
+// -----------------------------------------------------------------------------
+Table "public"."attendance_dispute" {
+  "dispute_id" uuid [pk, not null, note: "UUIDv7"]
+  "attendance_id" uuid [not null, ref: > "public"."attendance"."attendance_id"]
+  "reason" text [not null]
+  "evidence_image_path" varchar(255)
+  "status" DisputeStatus [not null, default: 'pending']
+  "lecturer_note" text
+  "resolved_at" timestamptz
+  "resolved_by" uuid [ref: > "public"."user"."user_id"]
+  "created_at" timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    attendance_id [name: "attendance_dispute_attendance_id_index"]
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 16. system_configurations
+// -----------------------------------------------------------------------------
+Table "public"."system_configurations" {
+  "config_id" varchar(500) [pk, not null]
+  "config_value" varchar(500)
+  "description" text
+  "updated_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+  "updated_by" uuid [ref: > "public"."user"."user_id"]
+}
+
+// -----------------------------------------------------------------------------
+// 17. audit_logs
+// -----------------------------------------------------------------------------
+Table "public"."audit_logs" {
+  "log_id" uuid [pk, not null, note: "UUIDv7"]
+  "actor_id" uuid [ref: > "public"."user"."user_id"]
+  "session_id" uuid [ref: > "public"."class_session"."session_id"]
+  "config_id" varchar(500) [ref: > "public"."system_configurations"."config_id"]
+  "action_type" varchar(500) [not null]
+  "status" varchar(500)
+  "failure_reason" varchar(500)
+  "payload_details" jsonb
+  "created_at" timestamptz [default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    actor_id [name: "audit_logs_actor_id_index"]
+    session_id [name: "audit_logs_session_id_index"]
+    created_at [name: "audit_logs_created_at_index"]
+  }
+}

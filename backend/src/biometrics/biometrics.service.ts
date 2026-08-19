@@ -102,27 +102,39 @@ export class BiometricsService {
     let livenessScore: number;
 
     try {
-      const aiResult = await this.aiClient.verifyFace({ imageBuffer: fileBuffer });
+      const aiResult = await this.aiClient.verifyFace({
+        imageBuffer: fileBuffer,
+      });
       rawEmbedding = aiResult.embedding;
       livenessScore = aiResult.realScore;
     } catch (err) {
       if (err instanceof NoFaceDetectedException) {
-        throw new HttpException({
-          message: 'No face detected in the submitted image',
-          errorCode: 'NO_FACE_DETECTED'
-        }, HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          {
+            message: 'No face detected in the submitted image',
+            errorCode: 'NO_FACE_DETECTED',
+          },
+          HttpStatus.BAD_REQUEST,
+        );
       }
       if (err instanceof MultipleFacesDetectedException) {
-        throw new HttpException({
-          message: 'Multiple faces detected — exactly 1 face required for registration',
-          errorCode: 'MULTIPLE_FACES_DETECTED'
-        }, HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+          {
+            message:
+              'Multiple faces detected — exactly 1 face required for registration',
+            errorCode: 'MULTIPLE_FACES_DETECTED',
+          },
+          HttpStatus.BAD_REQUEST,
+        );
       }
       if (err instanceof LivenessFailedException) {
-        throw new HttpException({
-          message: 'Liveness verification failed — spoof attempt detected',
-          errorCode: 'LIVENESS_FAILED'
-        }, HttpStatus.FORBIDDEN);
+        throw new HttpException(
+          {
+            message: 'Liveness verification failed — spoof attempt detected',
+            errorCode: 'LIVENESS_FAILED',
+          },
+          HttpStatus.FORBIDDEN,
+        );
       }
       if (err instanceof AiServiceUnavailableException) {
         throw new InternalServerErrorException(
@@ -135,7 +147,10 @@ export class BiometricsService {
     // ── 4. Encrypt image and write to filesystem ───────────────────────────────
     let newEncryptedPath: string;
     try {
-      newEncryptedPath = await this.storage.encryptAndSave(studentId, fileBuffer);
+      newEncryptedPath = await this.storage.encryptAndSave(
+        studentId,
+        fileBuffer,
+      );
     } finally {
       // Zero the plaintext buffer regardless of success or failure.
       fileBuffer.fill(0);
@@ -299,7 +314,8 @@ export class BiometricsService {
    * Checks the first 4 bytes against known image signatures.
    */
   private validateMagicBytes(buffer: Buffer, mimeType: string): void {
-    const isJpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    const isJpeg =
+      buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
     const isPng =
       buffer[0] === 0x89 &&
       buffer[1] === 0x50 &&
@@ -309,7 +325,7 @@ export class BiometricsService {
       buffer[0] === 0x52 && // R
       buffer[1] === 0x49 && // I
       buffer[2] === 0x46 && // F
-      buffer[3] === 0x46;   // F  (RIFF header; full WEBP check needs bytes 8-11)
+      buffer[3] === 0x46; // F  (RIFF header; full WEBP check needs bytes 8-11)
 
     const valid =
       (mimeType === 'image/jpeg' && isJpeg) ||

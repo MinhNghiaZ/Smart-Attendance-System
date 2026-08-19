@@ -22,7 +22,9 @@ export class LoginDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\0/g, '') : value))
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.replace(/\0/g, '') : value,
+  )
   username!: string;
 
   @ApiProperty({

@@ -48,6 +48,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
         details =
           resObj.details || (resObj.message !== message ? resObj : undefined);
       }
+    } else if (
+      exception?.type === 'entity.too.large' ||
+      exception?.status === 413 ||
+      exception?.name === 'PayloadTooLargeError'
+    ) {
+      status = HttpStatus.PAYLOAD_TOO_LARGE;
+      code = 'PAYLOAD_TOO_LARGE';
+      message =
+        'Dữ liệu tải lên vượt quá kích thước cho phép. Vui lòng thử lại với kích thước nhỏ hơn.';
     } else {
       console.error('Unhandled server exception:', exception);
     }
@@ -85,6 +94,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
         return 'TIMEOUT';
       case HttpStatus.CONFLICT:
         return 'ALREADY_CHECKED_IN';
+      case HttpStatus.PAYLOAD_TOO_LARGE:
+        return 'PAYLOAD_TOO_LARGE';
       default:
         if (status >= 500) return 'SERVER_ERROR';
         return 'UNKNOWN';

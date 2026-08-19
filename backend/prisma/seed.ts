@@ -96,7 +96,7 @@ async function main(): Promise<void> {
 
   const adminUser = await prisma.user.upsert({
     where: { username: 'admin' },
-    update: {},
+    update: { email: 'admin@eiu.edu.vn' },
     create: {
       roleId: roleAdmin.roleId,
       username: 'admin',
@@ -110,7 +110,7 @@ async function main(): Promise<void> {
   const [lecNguyen, lecTran, lecLe] = await Promise.all([
     prisma.user.upsert({
       where: { username: 'lec_nguyen' },
-      update: {},
+      update: { email: 'an.nguyen@eiu.edu.vn', fullName: 'Nguyễn Văn An' },
       create: {
         roleId: roleLecturer.roleId,
         username: 'lec_nguyen',
@@ -122,7 +122,7 @@ async function main(): Promise<void> {
     }),
     prisma.user.upsert({
       where: { username: 'lec_tran' },
-      update: {},
+      update: { email: 'bich.tran@eiu.edu.vn', fullName: 'Trần Thị Bích' },
       create: {
         roleId: roleLecturer.roleId,
         username: 'lec_tran',
@@ -134,7 +134,7 @@ async function main(): Promise<void> {
     }),
     prisma.user.upsert({
       where: { username: 'lec_le' },
-      update: {},
+      update: { email: 'duc.le@eiu.edu.vn', fullName: 'Lê Minh Đức' },
       create: {
         roleId: roleLecturer.roleId,
         username: 'lec_le',
@@ -162,7 +162,7 @@ async function main(): Promise<void> {
     studentDefs.map((s) =>
       prisma.user.upsert({
         where: { username: s.username },
-        update: {},
+        update: { email: s.email, fullName: s.fullName },
         create: {
           roleId: roleStudent.roleId,
           username: s.username,
@@ -466,7 +466,11 @@ async function main(): Promise<void> {
     sessionDefs.map((def) =>
       prisma.classSession.upsert({
         where: { scheduleId_sessionDate: { scheduleId: def.scheduleId, sessionDate: def.sessionDate } },
-        update: {},
+        update: {
+          startedAt: def.startedAt,
+          endedAt: def.endedAt,
+          sessionStatus: SessionStatus.completed,
+        },
         create: {
           ...def,
           sessionStatus: SessionStatus.completed,
@@ -540,10 +544,11 @@ async function main(): Promise<void> {
 
         const isPresent = status === AttendanceStatus.present;
         const isLate    = status === AttendanceStatus.late;
+        const sessionStart = session.startedAt ?? session.sessionDate ?? new Date();
         // Present = checked in 5 min after start; Late = 18 min after start (past the 15-min threshold)
         const checkedInAt =
           isPresent || isLate
-            ? new Date(session.startedAt!.getTime() + (isLate ? 18 : 5) * 60_000)
+            ? new Date(sessionStart.getTime() + (isLate ? 18 : 5) * 60_000)
             : null;
 
         attendanceCreateData.push({
@@ -736,7 +741,7 @@ async function main(): Promise<void> {
     configs.map((c) =>
       prisma.systemConfiguration.upsert({
         where: { configId: c.configId },
-        update: {},
+        update: { configValue: c.configValue, description: c.description },
         create: { ...c, updatedBy: adminUser.userId },
       }),
     ),
