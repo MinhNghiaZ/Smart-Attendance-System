@@ -123,7 +123,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
           onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
           className="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] bg-surface-input hover:bg-emerald-50 transition-colors overflow-hidden cursor-pointer"
           title={language === 'vi' ? tHeader('switchToEnglish') : tHeader('switchToVietnamese')}
-          aria-label="Đổi ngôn ngữ"
+          aria-label={language === 'vi' ? tHeader('switchToEnglish') : tHeader('switchToVietnamese')}
         >
           <img
             src={language === 'vi' ? '/flag-vn.svg' : '/flag-uk.svg'}
@@ -164,7 +164,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
           onClick={() => setShowLogoutConfirm(true)}
           className="p-2.5 rounded-[14px] transition-all bg-rose-50 border border-rose-100 text-rose-500 hover:text-white hover:bg-rose-500 hover:shadow-[0_4px_12px_rgba(244,63,94,0.3)] focus:outline-none cursor-pointer"
           title={tCommon("logout")}
-          aria-label="Đăng xuất"
+          aria-label={tCommon("logout")}
         >
           <PiSignOut size={22} />
         </button>

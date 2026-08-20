@@ -13,6 +13,7 @@ interface Props {
 }
 
 export default function SessionsList({ sessions, selectedSessionId, onSelectSession }: Props) {
+  const t = useTranslations('Admin.SessionsList');
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const locale = useLocale();
@@ -47,21 +48,21 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
     }
   };
 
+  const totalStudents = currentSession.totalStudents || 0;
   const attendancePercent =
-    currentSession.totalStudents > 0
-      ? Math.round((currentSession.presentCount / currentSession.totalStudents) * 100)
-      : 0;
+    totalStudents > 0 ? Math.round((currentSession.presentCount / totalStudents) * 100) : 0;
 
   const percentColor =
-    attendancePercent >= 90
-      ? 'text-emerald-600 dark:text-emerald-400'
-      : attendancePercent >= 80
+    attendancePercent >= 80
+      ? 'text-emerald-600'
+      : attendancePercent >= 50
       ? 'text-amber-500'
       : 'text-red-500';
 
-  // Check if date is today (Vietnam UTC+7)
+  // Today in Vietnam (UTC+7)
   const now = new Date();
-  const vnMs = now.getTime() + 7 * 60 * 60 * 1000;
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const vnMs = utcMs + 7 * 3600000;
   const todayStr = new Date(vnMs).toISOString().slice(0, 10);
 
   return (
@@ -72,7 +73,7 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
           onClick={handlePrev}
           disabled={currentIndex <= 0}
           className="p-2 rounded-xl text-text-muted hover:text-accent hover:bg-surface-input disabled:opacity-30 disabled:hover:bg-transparent trans-all cursor-pointer disabled:cursor-not-allowed"
-          title="Buổi học trước"
+          title={t('prevSession')}
         >
           <PiCaretLeft size={16} />
         </button>
@@ -87,7 +88,7 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
         >
           <div className="flex items-center gap-2">
             <span className="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-accent/15 text-accent border border-accent/20">
-              Buổi {currentIndex + 1}/{sessions.length}
+              {t('sessionCount', { current: currentIndex + 1, total: sessions.length })}
             </span>
             <div className="flex items-center gap-1.5 font-bold text-sm text-text-primary">
               <PiCalendar size={15} className="text-text-muted" />
@@ -117,7 +118,7 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
           onClick={handleNext}
           disabled={currentIndex >= sessions.length - 1}
           className="p-2 rounded-xl text-text-muted hover:text-accent hover:bg-surface-input disabled:opacity-30 disabled:hover:bg-transparent trans-all cursor-pointer disabled:cursor-not-allowed"
-          title="Buổi học tiếp theo"
+          title={t('nextSession')}
         >
           <PiCaretRight size={16} />
         </button>
@@ -128,10 +129,10 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
         <div className="absolute top-full left-0 mt-2 z-50 w-80 sm:w-96 bg-surface-card rounded-2xl border border-surface-border shadow-2xl overflow-hidden animate-zoom-in">
           <div className="p-3 bg-surface-input/60 border-b border-surface-border flex items-center justify-between">
             <span className="text-xs font-bold text-text-primary uppercase tracking-wider">
-              Danh sách ca học ({sessions.length})
+              {t('sessionsListTitle')} ({sessions.length})
             </span>
             <span className="text-[11px] text-text-muted">
-              Chọn ngày cần xem
+              {t('selectDateDesc')}
             </span>
           </div>
 
@@ -171,7 +172,7 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
                         <span className="text-[11px] text-text-muted">({s.dayOfWeek})</span>
                         {isToday && (
                           <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-500 text-white uppercase tracking-tight">
-                            Hôm nay
+                            {t('todayBadge')}
                           </span>
                         )}
                       </div>

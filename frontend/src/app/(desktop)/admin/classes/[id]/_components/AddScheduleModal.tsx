@@ -119,7 +119,7 @@ export default function AddScheduleModal({ isOpen, onClose, classId: propClassId
                     onSearchChange={setRoomSearch}
                     isLoading={isLoadingRooms}
                     placeholder={t('selectRoomPlaceholder')}
-                    searchPlaceholder="Tìm kiếm phòng học..."
+                    searchPlaceholder={t('searchRoomPlaceholder')}
                   />
                 </div>
               </div>
@@ -135,13 +135,13 @@ export default function AddScheduleModal({ isOpen, onClose, classId: propClassId
                     onChange={e => setSelectedDay(e.target.value)}
                     className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all appearance-none cursor-pointer"
                   >
-                    <option value="Monday">Thứ 2 (Monday)</option>
-                    <option value="Tuesday">Thứ 3 (Tuesday)</option>
-                    <option value="Wednesday">Thứ 4 (Wednesday)</option>
-                    <option value="Thursday">Thứ 5 (Thursday)</option>
-                    <option value="Friday">Thứ 6 (Friday)</option>
-                    <option value="Saturday">Thứ 7 (Saturday)</option>
-                    <option value="Sunday">Chủ nhật (Sunday)</option>
+                    <option value="Monday">{t('day_Monday')}</option>
+                    <option value="Tuesday">{t('day_Tuesday')}</option>
+                    <option value="Wednesday">{t('day_Wednesday')}</option>
+                    <option value="Thursday">{t('day_Thursday')}</option>
+                    <option value="Friday">{t('day_Friday')}</option>
+                    <option value="Saturday">{t('day_Saturday')}</option>
+                    <option value="Sunday">{t('day_Sunday')}</option>
                   </select>
                 </div>
               </div>
@@ -186,7 +186,7 @@ export default function AddScheduleModal({ isOpen, onClose, classId: propClassId
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                    Ngày Bắt Đầu Lịch
+                    {t('scheduleStartDate')}
                   </label>
                   <input
                     type="date"
@@ -197,7 +197,7 @@ export default function AddScheduleModal({ isOpen, onClose, classId: propClassId
                 </div>
                 <div>
                   <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                    Ngày Kết Thúc Lịch
+                    {t('scheduleEndDate')}
                   </label>
                   <input
                     type="date"

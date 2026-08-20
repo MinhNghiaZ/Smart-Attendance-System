@@ -117,7 +117,7 @@ export default function AddRoomModal({ isOpen, onClose }: Props) {
                       required
                       value={building}
                       onChange={e => setBuilding(e.target.value)}
-                      placeholder="Tòa nhà B4..."
+                      placeholder={t('buildingPlaceholder')}
                       className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all"
                     />
                   </div>
@@ -175,7 +175,7 @@ export default function AddRoomModal({ isOpen, onClose }: Props) {
 
               <div>
                 <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
-                  {t('attendanceRadius')} (mét)
+                  {t('attendanceRadius')}
                 </label>
                 <div className="relative">
                   <PiArrowsOut className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />

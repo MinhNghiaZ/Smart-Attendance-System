@@ -101,7 +101,7 @@ export default function AttendanceTable({
   if (isLoading) {
     return (
       <div className="bg-surface-card rounded-2xl border-2 border-surface-border shadow-sm trans-color overflow-hidden flex-1 flex items-center justify-center min-h-[200px]">
-        <span className="text-text-muted text-sm animate-pulse">{t('loading') || 'Đang tải dữ liệu điểm danh...'}</span>
+        <span className="text-text-muted text-sm animate-pulse">{t('loading')}</span>
       </div>
     );
   }

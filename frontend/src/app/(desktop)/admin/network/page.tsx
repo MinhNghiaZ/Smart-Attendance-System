@@ -45,8 +45,8 @@ export default function NetworkPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 animate-fade-in-up">
         <div>
-          <h1 className="text-3xl font-heading font-bold text-text-primary">Quản lý Mạng / IP Whitelist</h1>
-          <p className="text-text-secondary mt-1">Cấu hình các dải mạng hợp lệ cho điểm danh</p>
+          <h1 className="text-3xl font-heading font-bold text-text-primary">{t('title')}</h1>
+          <p className="text-text-secondary mt-1">{t('subtitle')}</p>
         </div>
         
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
@@ -54,7 +54,7 @@ export default function NetworkPage() {
             <PiMagnifyingGlass className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted group-focus-within:text-accent trans-color" size={20} />
             <input 
               type="text" 
-              placeholder="Tìm kiếm IP..."
+              placeholder={t('searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full sm:w-56 pl-11 pr-4 py-2.5 rounded-2xl bg-surface-input border border-surface-border/50 text-sm text-text-primary focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent trans-all"
@@ -62,7 +62,7 @@ export default function NetworkPage() {
           </div>
           <button onClick={() => setIsAddOpen(true)} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-semibold text-sm trans-all active:scale-95 bg-accent text-white hover:bg-accent-hover shadow-lg hover:shadow-accent/25">
             <PiPlus size={18} />
-            <span>Thêm Mạng</span>
+            <span>{t('addNetwork')}</span>
           </button>
         </div>
       </div>
@@ -72,20 +72,20 @@ export default function NetworkPage() {
           <table className="w-full text-left border-collapse min-w-[600px] relative">
             <thead className="sticky top-0 z-10 bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
               <tr>
-                <th className="py-4 px-6 font-semibold">Tên mạng</th>
-                <th className="py-4 px-6 font-semibold">Địa chỉ IP / Subnet</th>
-                <th className="py-4 px-6 font-semibold text-center">Trạng thái</th>
-                <th className="py-4 px-6 font-semibold text-right">Thao tác</th>
+                <th className="py-4 px-6 font-semibold">{t('networkName')}</th>
+                <th className="py-4 px-6 font-semibold">{t('ipAddress')}</th>
+                <th className="py-4 px-6 font-semibold text-center">{t('status')}</th>
+                <th className="py-4 px-6 font-semibold text-right">{t('actions')}</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((net: any) => (
                 <tr key={net.networkId || net.id} className="border-b border-surface-border/50 last:border-0 hover:bg-surface-card-hover trans-all">
-                  <td className="py-5 px-6 font-semibold text-text-primary">{net.networkName || 'Mạng không tên'}</td>
+                  <td className="py-5 px-6 font-semibold text-text-primary">{net.networkName || t('unnamedNetwork')}</td>
                   <td className="py-5 px-6 font-mono text-sm text-accent">{net.ipAddress}</td>
                   <td className="py-5 px-6 text-center">
                     <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${net.isActive ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
-                      {net.isActive ? 'Hoạt động' : 'Tạm khóa'}
+                      {net.isActive ? t('active') : t('inactive')}
                     </span>
                   </td>
                   <td className="py-5 px-6 text-right">
@@ -108,7 +108,7 @@ export default function NetworkPage() {
               ))}
               {filtered.length === 0 && !isLoading && (
                 <tr>
-                  <td colSpan={4} className="py-8 text-center text-text-muted">Không có dải mạng nào được cấu hình.</td>
+                  <td colSpan={4} className="py-8 text-center text-text-muted">{t('noNetworks')}</td>
                 </tr>
               )}
             </tbody>
@@ -120,8 +120,8 @@ export default function NetworkPage() {
       <EditNetworkModal isOpen={editNetwork !== null} onClose={() => setEditNetwork(null)} network={editNetwork} />
       <ConfirmModal
         isOpen={deleteId !== null}
-        title="Xác nhận xóa mạng"
-        message="Bạn có chắc chắn muốn xóa dải mạng này khỏi danh sách cho phép điểm danh?"
+        title={t('deleteConfirmTitle')}
+        message={t('deleteConfirmMsg')}
         type="delete"
         onConfirm={handleDeleteNetwork}
         onCancel={() => setDeleteId(null)}

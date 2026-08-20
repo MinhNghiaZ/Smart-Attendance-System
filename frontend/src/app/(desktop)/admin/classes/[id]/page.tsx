@@ -96,7 +96,7 @@ export default function ClassDetailPage() {
   const isLoading = isLoadingDetails || isLoadingSessions || isLoadingStudents;
 
   if (isLoading) {
-    return <div className="p-8 flex items-center justify-center text-text-muted">Đang tải dữ liệu lớp học...</div>;
+    return <div className="p-8 flex items-center justify-center text-text-muted">{tClass('loading')}</div>;
   }
 
   // Map API Session object to what SessionsList expects
@@ -127,12 +127,12 @@ export default function ClassDetailPage() {
                 {t('classDetailTitle')} <span className="text-emerald-600 dark:text-emerald-400">{details?.subject?.code || classId}</span>
               </h1>
               <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-surface-card border border-surface-border text-text-muted">
-                {details?.semester?.semesterName || 'Học kỳ'}
+                {details?.semester?.semesterName || tClass('semester')}
               </span>
               <button
                 onClick={() => setIsEditOpen(true)}
                 className="p-1.5 rounded-lg text-text-muted hover:text-accent hover:bg-surface-card-hover border border-transparent hover:border-surface-border trans-all"
-                title="Chỉnh sửa lớp"
+                title={tClass('editClass')}
               >
                 <PiPencilSimple size={18} />
               </button>
@@ -170,7 +170,7 @@ export default function ClassDetailPage() {
                       key={sch.scheduleId}
                       onClick={() => setIsManageSchedulesOpen(true)}
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/20 hover:border-emerald-500/40 trans-all cursor-pointer shadow-xs"
-                      title="Bấm để xem danh sách & quản lý lịch học"
+                      title={tClass('manageSchedulesTooltip')}
                     >
                       <PiCalendar size={13} className="text-emerald-500" />
                       <span>{dayLabel}</span>

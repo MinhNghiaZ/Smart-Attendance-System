@@ -23,7 +23,7 @@ export default function UsersTable({ users, onSelectUser, isLoading }: Props) {
               <th className="py-4 px-6 font-semibold">{t('user')}</th>
               <th className="py-4 px-6 font-semibold">{t('id')}</th>
               <th className="py-4 px-6 font-semibold">{tAdmin("role")}</th>
-              <th className="py-4 px-6 font-semibold">Face Data</th>
+              <th className="py-4 px-6 font-semibold">{t('faceData')}</th>
               <th className="py-4 px-6 font-semibold text-center">{tAdmin("status")}</th>
               <th className="py-4 px-6 font-semibold text-right"></th>
             </tr>

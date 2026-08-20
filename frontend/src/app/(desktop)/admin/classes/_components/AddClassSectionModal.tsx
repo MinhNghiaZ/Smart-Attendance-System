@@ -116,7 +116,7 @@ export default function AddClassSectionModal({ isOpen, onClose }: Props) {
                     onSearchChange={setSubjectSearch}
                     isLoading={isLoadingSubjects}
                     placeholder={t('selectSubjectPlaceholder')}
-                    searchPlaceholder="Tìm kiếm môn học..."
+                    searchPlaceholder={t('searchSubjectPlaceholder')}
                   />
                 </div>
               </div>
@@ -134,7 +134,7 @@ export default function AddClassSectionModal({ isOpen, onClose }: Props) {
                     onSearchChange={setSemesterSearch}
                     isLoading={isLoadingSemesters}
                     placeholder={t('selectSemesterPlaceholder')}
-                    searchPlaceholder="Tìm kiếm học kỳ..."
+                    searchPlaceholder={t('searchSemesterPlaceholder')}
                   />
                 </div>
               </div>
@@ -152,7 +152,7 @@ export default function AddClassSectionModal({ isOpen, onClose }: Props) {
                     onSearchChange={setLecturerSearch}
                     isLoading={isLoadingLecturers}
                     placeholder={t('selectLecturerPlaceholder')}
-                    searchPlaceholder="Tìm kiếm giảng viên..."
+                    searchPlaceholder={t('searchLecturerPlaceholder')}
                   />
                 </div>
               </div>

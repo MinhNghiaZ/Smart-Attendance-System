@@ -11,7 +11,7 @@ interface Props {
 }
 
 export default function ClassesTable({ classes, isLoading }: Props) {
-  const t = useTranslations('Admin');
+  const t = useTranslations('Admin.ClassesTable');
   const language = useLocale();
 
   const getClassNameText = (name: string) => {
@@ -22,7 +22,7 @@ export default function ClassesTable({ classes, isLoading }: Props) {
   if (isLoading) {
     return (
       <div className="bg-surface-card rounded-2xl p-8 border border-surface-border shadow-sm flex items-center justify-center">
-        <span className="text-text-muted font-medium">Đang tải dữ liệu...</span>
+        <span className="text-text-muted font-medium">{t('loading')}</span>
       </div>
     );
   }
@@ -33,12 +33,12 @@ export default function ClassesTable({ classes, isLoading }: Props) {
         <table className="w-full text-left border-collapse min-w-[850px] relative">
           <thead className="sticky top-0 z-10">
             <tr className="bg-surface-input text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
-              <th className="py-4 px-6 font-semibold">{t("classId") || "Mã HP"}</th>
-              <th className="py-4 px-6 font-semibold">{t("className") || "Môn học"}</th>
-              <th className="py-4 px-6 font-semibold">{t("classLecturer") || "Giảng viên"}</th>
-              <th className="py-4 px-6 font-semibold">{t("classSemester") || "Học kỳ"}</th>
-              <th className="py-4 px-6 font-semibold">{t("classSessions") || "Số tiết"}</th>
-              <th className="py-4 px-6 font-semibold text-right">Chi tiết</th>
+              <th className="py-4 px-6 font-semibold">{t("classId")}</th>
+              <th className="py-4 px-6 font-semibold">{t("className")}</th>
+              <th className="py-4 px-6 font-semibold">{t("classLecturer")}</th>
+              <th className="py-4 px-6 font-semibold">{t("classSemester")}</th>
+              <th className="py-4 px-6 font-semibold">{t("classSessions")}</th>
+              <th className="py-4 px-6 font-semibold text-right">{t("actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -66,7 +66,7 @@ export default function ClassesTable({ classes, isLoading }: Props) {
             ))}
             {classes.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-text-muted">Không có lớp học nào.</td>
+                <td colSpan={6} className="py-8 text-center text-text-muted">{t('noClasses')}</td>
               </tr>
             )}
           </tbody>

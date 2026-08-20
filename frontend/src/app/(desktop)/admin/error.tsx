@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { PiWarning, PiArrowClockwise, PiHouse } from 'react-icons/pi';
+import { useTranslations } from 'next-intl';
 
 export default function AdminError({
   error,
@@ -11,6 +12,8 @@ export default function AdminError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations('Admin.Error');
+
   useEffect(() => {
     console.error('Admin zone error:', error);
   }, [error]);
@@ -33,12 +36,12 @@ export default function AdminError({
 
         {/* Title */}
         <h2 className="text-2xl font-bold text-text-primary mb-2">
-          Khu vực quản trị gặp sự cố
+          {t('title')}
         </h2>
 
         {/* Description */}
         <p className="text-text-muted text-sm mb-8 px-4 leading-relaxed">
-          Đã xảy ra lỗi trong quá trình tải dữ liệu quản trị viên. Vui lòng tải lại hoặc liên hệ quản trị viên hệ thống nếu lỗi tiếp diễn.
+          {t('message')}
         </p>
 
         {/* Developer Info */}
@@ -56,7 +59,7 @@ export default function AdminError({
             className="flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-amber-600 to-yellow-600 text-white font-medium rounded-xl shadow-md hover:shadow-lg active:scale-[0.98] transition-all duration-200 text-sm cursor-pointer"
           >
             <PiArrowClockwise className="w-4 h-4" />
-            Thử lại
+            {t('retry')}
           </button>
 
           <a
@@ -64,7 +67,7 @@ export default function AdminError({
             className="flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 bg-surface-card border border-surface-border text-text-secondary font-medium rounded-xl hover:bg-surface-card-hover active:scale-[0.98] transition-all duration-200 text-sm shadow-sm cursor-pointer"
           >
             <PiHouse className="w-4 h-4" />
-            Về Dashboard
+            {t('backDashboard')}
           </a>
         </div>
       </motion.div>
