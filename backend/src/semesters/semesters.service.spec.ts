@@ -118,13 +118,16 @@ describe('SemestersService', () => {
         updatedAt: null,
       });
 
+      const futureEnd = new Date();
+      futureEnd.setMonth(futureEnd.getMonth() + 3);
+
       const txUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
       const txUpdate = jest.fn().mockResolvedValue({
         semesterId,
         semesterName: 'HK1',
         isActive: true,
         semesterStartDate: new Date('2025-09-01'),
-        semesterEndDate: new Date('2026-01-15'),
+        semesterEndDate: futureEnd,
         code: null,
         createdAt: null,
         updatedAt: null,
@@ -235,13 +238,18 @@ describe('SemestersService', () => {
   // ── computeStatus ───────────────────────────────────────────────────────────
 
   describe('status computation', () => {
-    it('should return "active" when isActive=true', async () => {
+    it('should return "active" when isActive=true and within date range', async () => {
+      const start = new Date();
+      start.setMonth(start.getMonth() - 1);
+      const end = new Date();
+      end.setMonth(end.getMonth() + 1);
+
       mockPrisma.semester.findUnique.mockResolvedValue({
         semesterId: 's1',
         semesterName: 'HK1',
         isActive: true,
-        semesterStartDate: new Date('2025-01-01'),
-        semesterEndDate: new Date('2025-12-31'),
+        semesterStartDate: start,
+        semesterEndDate: end,
         code: null,
         createdAt: null,
         updatedAt: null,
@@ -250,11 +258,11 @@ describe('SemestersService', () => {
       expect(result.status).toBe('active');
     });
 
-    it('should return "closed" when isActive=false and endDate is in the past', async () => {
+    it('should return "closed" when endDate is in the past even if isActive=true', async () => {
       mockPrisma.semester.findUnique.mockResolvedValue({
         semesterId: 's2',
         semesterName: 'HK2',
-        isActive: false,
+        isActive: true,
         semesterStartDate: new Date('2020-01-01'),
         semesterEndDate: new Date('2020-06-30'),
         code: null,

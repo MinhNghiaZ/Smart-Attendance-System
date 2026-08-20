@@ -47,6 +47,8 @@ export class ClassSectionResponseDto {
   readonly lecturer: LecturerSummaryDto;
   readonly createdAt: Date | null;
   readonly updatedAt: Date | null;
+  readonly totalSessions?: number;
+  readonly completedSessions?: number;
 
   constructor(data: ClassSectionResponseDto) {
     Object.assign(this, data);

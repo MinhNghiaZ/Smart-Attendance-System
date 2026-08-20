@@ -446,13 +446,13 @@ export class SectionSchedulesService {
       );
     }
 
-    // 3. Pre-check: block if class_session rows reference this schedule
-    const sessionCount = await this.prisma.classSession.count({
-      where: { scheduleId },
+    // 3. Pre-check: block if attendance records exist for sessions of this schedule
+    const attendanceCount = await this.prisma.attendance.count({
+      where: { session: { scheduleId } },
     });
-    if (sessionCount > 0) {
+    if (attendanceCount > 0) {
       throw new ConflictException(
-        `Cannot delete schedule — ${sessionCount} class session(s) have already been generated for it. `,
+        `Cannot delete schedule — ${attendanceCount} attendance record(s) exist for its sessions.`,
       );
     }
 
@@ -477,6 +477,119 @@ export class SectionSchedulesService {
       message: 'Section schedule permanently deleted.',
       deletedScheduleId: scheduleId,
     };
+  }
+  // ── Generate Sessions ──────────────────────────────────────────────────────
+
+  async generateSessions(
+    scheduleId: string,
+    actorId: string,
+    actorRole: 'admin' | 'lecturer',
+  ): Promise<{ generatedCount: number }> {
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Find schedule with section and semester
+      const schedule = await tx.sectionSchedule.findUnique({
+        where: { scheduleId },
+        include: {
+          section: {
+            include: { semester: true },
+          },
+        },
+      });
+
+      if (!schedule) {
+        throw new NotFoundException(`Schedule ${scheduleId} not found.`);
+      }
+
+      if (actorRole === 'lecturer' && schedule.section.lecturerId !== actorId) {
+        throw new ForbiddenException(
+          'You do not have permission to manage sessions for this section.',
+        );
+      }
+
+      // 2. Check if sessions already exist
+      const existingCount = await tx.classSession.count({
+        where: { scheduleId },
+      });
+      
+      if (existingCount > 0) {
+        throw new ConflictException(
+          `Sessions have already been generated for this schedule.`,
+        );
+      }
+
+      const { semester } = schedule.section;
+      if (!semester.semesterStartDate || !semester.semesterEndDate) {
+        throw new BadRequestException('Semester dates are not properly configured.');
+      }
+
+      // 3. Map dayOfWeek string to JS Date getDay() index (0 = Sunday, 1 = Monday, etc.)
+      const dayMap: Record<string, number> = {
+        'Sunday': 0,
+        'Monday': 1,
+        'Tuesday': 2,
+        'Wednesday': 3,
+        'Thursday': 4,
+        'Friday': 5,
+        'Saturday': 6,
+      };
+      
+      const targetDay = dayMap[schedule.dayOfWeek];
+      if (targetDay === undefined) {
+        throw new BadRequestException(`Invalid dayOfWeek: ${schedule.dayOfWeek}`);
+      }
+
+      // 4. Calculate all matching dates in range
+      const startDate = new Date(semester.semesterStartDate);
+      const endDate = new Date(semester.semesterEndDate);
+      
+      const sessionsToCreate: any[] = [];
+      let currentDate = new Date(startDate);
+
+      // Advance currentDate to the first matching day of week
+      while (currentDate.getDay() !== targetDay) {
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+
+      // Generate sessions until we pass the semester end date
+      while (currentDate <= endDate) {
+        sessionsToCreate.push({
+          scheduleId: schedule.scheduleId,
+          sessionDate: new Date(currentDate), // clone
+          sessionStatus: 'scheduled' as any, // bypassing enum type check dynamically
+          networkValidationEnabled: true,
+          gpsValidationEnabled: true,
+          faceValidationEnabled: true,
+        });
+        currentDate.setDate(currentDate.getDate() + 7);
+      }
+
+      if (sessionsToCreate.length === 0) {
+        throw new BadRequestException('No matching dates found in the semester range for this schedule.');
+      }
+
+      // 5. Bulk insert
+      const result = await tx.classSession.createMany({
+        data: sessionsToCreate as any,
+      });
+
+      // 6. Audit log
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          actionType: 'CLASS_SESSION_GENERATE',
+          status: 'success',
+          payloadDetails: {
+            scheduleId,
+            sectionId: schedule.sectionId,
+            generatedCount: result.count,
+          },
+        },
+      });
+
+      this.logger.log(`Actor ${actorId} generated ${result.count} sessions for schedule ${scheduleId}`);
+      
+      return { generatedCount: result.count };
+    });
   }
 
   // ── Private: mapper ────────────────────────────────────────────────────────

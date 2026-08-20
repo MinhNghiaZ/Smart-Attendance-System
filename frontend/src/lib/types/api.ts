@@ -14,27 +14,33 @@ export interface User {
 }
 
 export interface Subject {
-  id: string;
+  subjectId: string;
   code: string;
   name: string;
-  credits: number;
+  credit: number;
+  description?: string | null;
+  isActive: boolean;
 }
 
 export interface Room {
-  id: string;
-  name: string;
-  capacity: number;
-  latitude?: number;
-  longitude?: number;
-  radius?: number;
+  roomId: string;
+  room: string;
+  building: string;
+  floor: number;
+  latitude: number;
+  longitude: number;
+  radius: number;
+  isActive: boolean;
 }
 
 export interface Semester {
-  id: string;
-  name: string;
-  startDate: string;
-  endDate: string;
+  semesterId: string;
+  code?: string | null;
+  semesterName: string;
+  semesterStartDate: string;
+  semesterEndDate: string;
   isActive: boolean;
+  status: 'active' | 'upcoming' | 'closed' | 'inactive';
 }
 
 export interface ClassSection {

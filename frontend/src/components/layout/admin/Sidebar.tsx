@@ -8,6 +8,7 @@ import {
   PiBookOpen,
   PiMapPin,
   PiGear,
+  PiWifiHigh,
 } from 'react-icons/pi';
 import clsx from 'clsx';
 import { useTranslations } from 'next-intl';
@@ -22,7 +23,7 @@ const navItems = [
   { nameKey: 'adminSidebarUsers', href: '/admin/users', icon: PiUsers },
   { nameKey: 'adminSidebarSubjects', href: '/admin/subjects', icon: PiBookOpen },
   { nameKey: 'adminSidebarRooms', href: '/admin/rooms', icon: PiMapPin },
-  { nameKey: 'adminSidebarSettings', href: '/admin/settings', icon: PiGear },
+  { nameKey: 'adminSidebarNetwork', href: '/admin/network', icon: PiWifiHigh },
 ] as const;
 
 export default function Sidebar({ isOpen }: SidebarProps) {

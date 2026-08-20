@@ -109,6 +109,11 @@ export class SubjectsService {
     const [subjects, total] = await this.prisma.$transaction([
       this.prisma.subject.findMany({
         where,
+        include: {
+          _count: {
+            select: { classSections: true },
+          },
+        },
         skip,
         take: limit,
         orderBy: { [sortBy]: sortOrder },
@@ -258,6 +263,7 @@ export class SubjectsService {
       credit: s.credit,
       description: s.description ?? null,
       isActive: s.isActive,
+      sectionsCount: s._count?.classSections ?? s.sectionsCount ?? 0,
       createdAt: s.createdAt ?? null,
       updatedAt: s.updatedAt ?? null,
     });

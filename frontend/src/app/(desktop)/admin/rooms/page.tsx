@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { PiPlus, PiMagnifyingGlass } from 'react-icons/pi';
-import { MOCK_ROOMS } from './_utils';
+import { useRooms } from '@/lib/api/hooks/academic';
 import RoomsTable from './_components/RoomsTable';
 import { useTranslations, useLocale } from 'next-intl';
 import AddRoomModal from './_components/AddRoomModal';
@@ -12,7 +12,10 @@ export default function RoomsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
 
-  const filteredRooms = MOCK_ROOMS.filter(r => 
+  const { data: roomsRes, isLoading } = useRooms();
+  const rooms = roomsRes?.data || [];
+
+  const filteredRooms = rooms.filter(r => 
     r.room.toLowerCase().includes(searchQuery.toLowerCase()) || 
     r.building.toLowerCase().includes(searchQuery.toLowerCase())
   );

@@ -23,6 +23,7 @@ const mockPrisma = {
   },
   room: { findUnique: jest.fn() },
   classSession: { count: jest.fn() },
+  attendance: { count: jest.fn() },
   auditLog: { create: jest.fn() },
   $transaction: jest.fn(),
 };
@@ -282,9 +283,9 @@ describe('SectionSchedulesService', () => {
   // ── deleteSchedule ─────────────────────────────────────────────────────────
 
   describe('deleteSchedule', () => {
-    it('should throw ConflictException when class sessions exist', async () => {
+    it('should throw ConflictException when attendance records exist', async () => {
       mockPrisma.sectionSchedule.findUnique.mockResolvedValue(scheduleRow);
-      mockPrisma.classSession.count.mockResolvedValue(5);
+      mockPrisma.attendance.count.mockResolvedValue(5);
       await expect(
         service.deleteSchedule(SCHEDULE_ID, ADMIN_ID, 'admin'),
       ).rejects.toThrow(ConflictException);
@@ -295,15 +296,15 @@ describe('SectionSchedulesService', () => {
         ...scheduleRow,
         section: { lecturerId: 'other-lec' },
       });
-      mockPrisma.classSession.count.mockResolvedValue(0);
+      mockPrisma.attendance.count.mockResolvedValue(0);
       await expect(
         service.deleteSchedule(SCHEDULE_ID, LECTURER_ID, 'lecturer'),
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('should delete successfully when no sessions exist and actor owns section', async () => {
+    it('should delete successfully when no attendance records exist and actor owns section', async () => {
       mockPrisma.sectionSchedule.findUnique.mockResolvedValue(scheduleRow);
-      mockPrisma.classSession.count.mockResolvedValue(0);
+      mockPrisma.attendance.count.mockResolvedValue(0);
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
           sectionSchedule: { delete: jest.fn() },

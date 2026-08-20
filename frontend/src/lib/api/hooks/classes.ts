@@ -1,4 +1,4 @@
-﻿import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 
 export interface SubjectSummary {
@@ -37,6 +37,8 @@ export interface ClassSectionResponse {
   subject: SubjectSummary;
   semester: SemesterSummary;
   lecturer: LecturerSummary;
+  totalSessions?: number;
+  completedSessions?: number;
   createdAt: string | null;
   updatedAt: string | null;
 }
@@ -131,5 +133,159 @@ export function useClassSessions(sectionId: string, page = 1, limit = 100) {
       return response.data;
     },
     enabled: !!sectionId,
+  });
+}
+
+export interface EnrolledStudentItem {
+  studentId: string;
+  username: string;
+  fullName: string;
+  email: string;
+  attendanceRate: number;
+}
+
+export interface PaginatedEnrolledStudentResponse {
+  data: EnrolledStudentItem[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
+
+export function useClassStudents(sectionId: string, page = 1, limit = 100) {
+  return useQuery({
+    queryKey: ['class-students', sectionId, page, limit],
+    queryFn: async () => {
+      const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+      const response = await apiClient.get<PaginatedEnrolledStudentResponse>(`/class-sections/${sectionId}/students?${params.toString()}`);
+      return response.data;
+    },
+    enabled: !!sectionId,
+  });
+}
+
+export function useCreateClassSection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { subjectId: string; semesterId: string; lecturerId: string }) => {
+      const res = await apiClient.post<{ sectionId: string }>('/class-sections', data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['class-sections'] });
+    },
+  });
+}
+
+export function useCreateSectionSchedule() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: {
+      sectionId: string;
+      roomId: string;
+      dayOfWeek: string;
+      startTime: string;
+      endTime: string;
+      startDate: string;
+      endDate: string;
+    }) => {
+      const res = await apiClient.post<{ scheduleId: string }>('/section-schedules', data);
+      const scheduleId = res.data.scheduleId;
+      // Auto-generate sessions for this recurring schedule
+      await apiClient.post(`/section-schedules/${scheduleId}/generate-sessions`);
+      return res.data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['class-section', variables.sectionId] });
+      queryClient.invalidateQueries({ queryKey: ['class-sessions', variables.sectionId] });
+      queryClient.invalidateQueries({ queryKey: ['class-sections'] });
+    },
+  });
+}
+
+export function useEnrollStudents() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ sectionId, studentIds }: { sectionId: string; studentIds: string[] }) => {
+      const res = await apiClient.post(`/class-sections/${sectionId}/enrollments`, { studentIds });
+      return res.data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['class-students', variables.sectionId] });
+      queryClient.invalidateQueries({ queryKey: ['class-section', variables.sectionId] });
+    },
+  });
+}
+
+export function useUnenrollStudent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ sectionId, studentId }: { sectionId: string; studentId: string }) => {
+      const res = await apiClient.delete(`/class-sections/${sectionId}/enrollments/${studentId}`);
+      return res.data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['class-students', variables.sectionId] });
+      queryClient.invalidateQueries({ queryKey: ['class-section', variables.sectionId] });
+      queryClient.invalidateQueries({ queryKey: ['class-sessions', variables.sectionId] });
+    },
+  });
+}
+
+export function useDeleteSectionSchedule() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ scheduleId, sectionId }: { scheduleId: string; sectionId: string }) => {
+      const res = await apiClient.delete(`/section-schedules/${scheduleId}`);
+      return res.data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['class-section', variables.sectionId] });
+      queryClient.invalidateQueries({ queryKey: ['class-sessions', variables.sectionId] });
+      queryClient.invalidateQueries({ queryKey: ['class-sections'] });
+    },
+  });
+}
+
+export function useGenerateSessions() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ scheduleId, sectionId }: { scheduleId: string; sectionId: string }) => {
+      const res = await apiClient.post(`/section-schedules/${scheduleId}/generate-sessions`);
+      return res.data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['class-section', variables.sectionId] });
+      queryClient.invalidateQueries({ queryKey: ['class-sessions', variables.sectionId] });
+    },
+  });
+}
+
+export function useUpdateClassSection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ sectionId, data }: { sectionId: string; data: { lecturerId?: string } }) => {
+      const res = await apiClient.patch(`/class-sections/${sectionId}`, data);
+      return res.data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['class-sections'] });
+      queryClient.invalidateQueries({ queryKey: ['class-section', variables.sectionId] });
+    },
+  });
+}
+
+export function useDeleteClassSection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (sectionId: string) => {
+      const res = await apiClient.delete(`/class-sections/${sectionId}`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['class-sections'] });
+    },
   });
 }

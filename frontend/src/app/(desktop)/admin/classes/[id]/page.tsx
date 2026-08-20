@@ -1,71 +1,275 @@
-"use client";
+'use client';
+
 import { useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { PiCaretLeft, PiFloppyDisk } from 'react-icons/pi';
+import { PiCaretLeft, PiPlus, PiUsers, PiTrash, PiCalendar, PiPencilSimple } from 'react-icons/pi';
 
 import SessionsList from './_components/SessionsList';
 import AttendanceTable from './_components/AttendanceTable';
 import AttendanceReport from './_components/AttendanceReport';
-import { useAttendance } from './_hooks';
-import { MOCK_SESSIONS, MOCK_SESSION_STUDENTS, CLASS_INFO } from './_utils';
+import AddScheduleModal from './_components/AddScheduleModal';
+import ManageSchedulesModal, { formatTime } from './_components/ManageSchedulesModal';
+import EnrollStudentsModal from './_components/EnrollStudentsModal';
+import EditClassSectionModal from './_components/EditClassSectionModal';
+import ConfirmModal from '@/app/(desktop)/admin/_components/ConfirmModal';
+import { useAttendanceOverride } from './_hooks';
+import { useSessionAttendance } from '@/lib/api/hooks/attendance';
 import { useTranslations } from 'next-intl';
+import { useClassDetails, useClassSessions, useClassStudents, useDeleteClassSection } from '@/lib/api/hooks/classes';
+import toast from 'react-hot-toast';
 
 export default function ClassDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const classId = params.id as string;
-  const { attendance, handleStatusChange } = useAttendance();
   const t = useTranslations('Admin');
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(MOCK_SESSIONS[0]?.sessionId || null);
+  const tClass = useTranslations('Admin.ClassDetails');
+
+  const { data: detailsData, isLoading: isLoadingDetails } = useClassDetails(classId);
+  const { data: sessionsData, isLoading: isLoadingSessions } = useClassSessions(classId);
+  const { data: studentsData, isLoading: isLoadingStudents } = useClassStudents(classId);
+  const deleteClassMutation = useDeleteClassSection();
+
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  
+  const [isAddScheduleOpen, setIsAddScheduleOpen] = useState(false);
+  const [isManageSchedulesOpen, setIsManageSchedulesOpen] = useState(false);
+  const [isEnrollStudentsOpen, setIsEnrollStudentsOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+
+  // Transform real students data into SessionStudent expected by AttendanceTable
+  const students = (studentsData?.data || []).map((stu) => {
+    const name = stu.fullName || stu.username || 'Unknown';
+    return {
+      enrollmentId: stu.studentId,
+      mssv: stu.username,
+      name: name,
+      email: stu.email || '',
+      avatar: name.substring(0, 2).toUpperCase(),
+      device: '—',
+      checkinTime: null,
+      method: null,
+      status: 'pending' as const,
+    };
+  });
+
+  const { pendingChanges, handleStatusChange } = useAttendanceOverride(selectedSessionId);
+  const { data: attendanceData, isLoading: isLoadingAttendance } = useSessionAttendance(selectedSessionId || '');
+
+  const details = detailsData;
+  const rawSessions = sessionsData?.data || [];
+  const schedules = details?.schedules || [];
+
+  // Sort sessions chronologically ascending (Buổi 1 is earliest date)
+  const sortedSessions = [...rawSessions].sort(
+    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+  );
+
+  // Set default session if not set (smart pick today's session if available)
+  if (sortedSessions.length > 0 && !selectedSessionId) {
+    const vnMs = Date.now() + 7 * 60 * 60 * 1000;
+    const todayStr = new Date(vnMs).toISOString().slice(0, 10);
+    const todaySession = sortedSessions.find((s) => s.date === todayStr);
+    setSelectedSessionId(todaySession ? todaySession.sessionId : sortedSessions[0].sessionId);
+  }
+
+  const handleDeleteClass = async () => {
+    try {
+      await deleteClassMutation.mutateAsync(classId);
+      toast.success(t('deleteClassSuccess'));
+      setIsDeleteOpen(false);
+      router.push('/admin/classes');
+    } catch (err: any) {
+      toast.error(
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        err.message ||
+        tClass('deleteError')
+      );
+      setIsDeleteOpen(false);
+    }
+  };
+
+  const isLoading = isLoadingDetails || isLoadingSessions || isLoadingStudents;
+
+  if (isLoading) {
+    return <div className="p-8 flex items-center justify-center text-text-muted">Đang tải dữ liệu lớp học...</div>;
+  }
+
+  // Map API Session object to what SessionsList expects
+  const mappedSessions = sortedSessions.map((s) => ({
+    sessionId: s.sessionId,
+    date: s.date,
+    dayOfWeek: s.dayOfWeek,
+    startTime: s.startTime,
+    endTime: s.endTime,
+    room: s.room,
+    presentCount: s.summary.presentCount,
+    lateCount: s.summary.lateCount,
+    absentCount: s.summary.absentCount,
+    totalStudents: s.summary.totalStudents,
+  }));
 
   return (
     <div className="h-full flex flex-col gap-3">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 animate-fade-in-up">
-        <div className="flex items-center gap-4">
-          <Link href="/admin/classes" className="p-2 rounded-xl bg-surface-card border border-surface-border hover:bg-surface-card-hover text-text-muted hover:text-accent trans-color">
+        <div className="flex items-start sm:items-center gap-4">
+          <Link href="/admin/classes" className="p-2 rounded-xl bg-surface-card border border-surface-border hover:bg-surface-card-hover text-text-muted hover:text-accent trans-color shrink-0 mt-1 sm:mt-0">
             <PiCaretLeft size={20} />
           </Link>
           <div>
-            <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">
-              {t("classDetailTitle")} <span className="text-emerald-600">{classId}</span>
-            </h1>
-            <p className="text-text-muted font-medium text-[15px] mt-1">
-              {CLASS_INFO.name} • {CLASS_INFO.room} • {CLASS_INFO.schedule} • {CLASS_INFO.time}
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="font-heading text-2xl sm:text-3xl font-bold text-text-primary tracking-tight">
+                {t('classDetailTitle')} <span className="text-emerald-600 dark:text-emerald-400">{details?.subject?.code || classId}</span>
+              </h1>
+              <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-surface-card border border-surface-border text-text-muted">
+                {details?.semester?.semesterName || 'Học kỳ'}
+              </span>
+              <button
+                onClick={() => setIsEditOpen(true)}
+                className="p-1.5 rounded-lg text-text-muted hover:text-accent hover:bg-surface-card-hover border border-transparent hover:border-surface-border trans-all"
+                title="Chỉnh sửa lớp"
+              >
+                <PiPencilSimple size={18} />
+              </button>
+            </div>
+
+            <p className="text-text-muted font-medium text-sm mt-1 flex items-center gap-2 flex-wrap">
+              <span>{details?.subject?.name}</span>
+              {details?.lecturer?.fullName && (
+                <>
+                  <span className="opacity-40">•</span>
+                  <span>{tClass('lecturerPrefix')}: <strong className="text-text-primary">{details.lecturer.fullName}</strong></span>
+                </>
+              )}
             </p>
+
+            {/* Schedule Badges */}
+            <div className="flex flex-wrap items-center gap-2 mt-2.5">
+              <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                {tClass('schedulesLabel')}:
+              </span>
+              {schedules.length === 0 ? (
+                <button
+                  onClick={() => setIsAddScheduleOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20 hover:bg-amber-500/20 trans-all cursor-pointer"
+                >
+                  <PiCalendar size={13} />
+                  <span>{tClass('noSchedulesBadge')}</span>
+                </button>
+              ) : (
+                schedules.map((sch: any) => {
+                  const dayLabel = tClass(`day_${sch.dayOfWeek}` as any) || sch.dayOfWeek;
+                  const timeLabel = `${formatTime(sch.startTime)} – ${formatTime(sch.endTime)}`;
+                  return (
+                    <button
+                      key={sch.scheduleId}
+                      onClick={() => setIsManageSchedulesOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/20 hover:border-emerald-500/40 trans-all cursor-pointer shadow-xs"
+                      title="Bấm để xem danh sách & quản lý lịch học"
+                    >
+                      <PiCalendar size={13} className="text-emerald-500" />
+                      <span>{dayLabel}</span>
+                      <span className="opacity-40">•</span>
+                      <span className="font-mono">{timeLabel}</span>
+                      <span className="opacity-40">•</span>
+                      <span className="font-bold text-text-primary">{sch.roomCode}</span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
-        <button className="flex items-center gap-2 text-white px-4 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
-                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)' }}>
-          <PiFloppyDisk size={18} />
-          {t("saveChanges")}
-        </button>
+
+        <div className="flex gap-2 flex-wrap sm:flex-nowrap">
+          <button
+            onClick={() => setIsAddScheduleOpen(true)}
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-text-primary bg-surface-card border border-surface-border hover:bg-surface-card-hover trans-all"
+          >
+            <PiPlus size={18} />
+            {t('addScheduleBtn')}
+          </button>
+          <button
+            onClick={() => setIsEnrollStudentsOpen(true)}
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-text-primary bg-surface-card border border-surface-border hover:bg-surface-card-hover trans-all"
+          >
+            <PiUsers size={18} />
+            {t('enrollStudentsBtn')}
+          </button>
+          <button
+            onClick={() => setIsDeleteOpen(true)}
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-sm font-semibold text-red-500 bg-red-500/10 border border-red-500/20 hover:bg-red-500 hover:text-white trans-all"
+            title={t('deleteClass')}
+          >
+            <PiTrash size={18} />
+            <span className="hidden md:inline">{t('deleteClass')}</span>
+          </button>
+        </div>
       </div>
 
       {/* Compact Controls Row */}
       <div className="flex flex-col xl:flex-row gap-4 shrink-0">
         <SessionsList
-          sessions={MOCK_SESSIONS}
+          sessions={mappedSessions}
           selectedSessionId={selectedSessionId}
           onSelectSession={setSelectedSessionId}
         />
         <div className="flex-1 min-w-0">
-          <AttendanceReport sessions={MOCK_SESSIONS} />
+          <AttendanceReport sessions={mappedSessions} />
         </div>
       </div>
 
       {/* Table – HERO ELEMENT – fills remaining space */}
       <div className="flex-1 flex flex-col min-h-0">
         <AttendanceTable
-          students={MOCK_SESSION_STUDENTS}
-          attendance={attendance}
+          records={attendanceData?.students || []}
+          pendingChanges={pendingChanges}
+          isLoading={isLoadingAttendance}
           onStatusChange={handleStatusChange}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          totalStudents={CLASS_INFO.enrollmentCount}
+          totalStudents={details?.enrollmentCount || 0}
+          sectionId={classId}
         />
       </div>
+
+      <ManageSchedulesModal
+        isOpen={isManageSchedulesOpen}
+        onClose={() => setIsManageSchedulesOpen(false)}
+        sectionId={classId}
+        schedules={schedules}
+        onOpenAddSchedule={() => setIsAddScheduleOpen(true)}
+      />
+      <AddScheduleModal
+        isOpen={isAddScheduleOpen}
+        onClose={() => setIsAddScheduleOpen(false)}
+        classId={classId}
+      />
+      <EnrollStudentsModal
+        isOpen={isEnrollStudentsOpen}
+        onClose={() => setIsEnrollStudentsOpen(false)}
+        classId={classId}
+      />
+      <EditClassSectionModal
+        isOpen={isEditOpen}
+        onClose={() => setIsEditOpen(false)}
+        sectionId={classId}
+        currentLecturerId={details?.lecturer?.userId}
+        currentLecturerName={details?.lecturer?.fullName}
+      />
+      <ConfirmModal
+        isOpen={isDeleteOpen}
+        title={t('deleteClassTitle')}
+        message={t('deleteClassMessage')}
+        type="delete"
+        onConfirm={handleDeleteClass}
+        onCancel={() => setIsDeleteOpen(false)}
+      />
     </div>
   );
 }

@@ -1,15 +1,18 @@
 export interface Subject {
-  id: string;
+  subjectId: string;
   name: string;
   code: string;
   credit: number;
   sectionsCount: number;
+  description?: string | null;
+  isActive: boolean;
 }
 
 export interface Semester {
-  id: string;
-  name: string;
-  startDate: string;
-  endDate: string;
+  semesterId: string;
+  semesterName: string;
+  semesterStartDate: string;
+  semesterEndDate: string;
   isActive: boolean;
+  status?: 'active' | 'upcoming' | 'closed' | 'inactive';
 }

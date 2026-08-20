@@ -361,16 +361,16 @@ export class SemestersService {
 
   /**
    * Compute lifecycle status without a separate DB column.
-   * - active   → isActive = true (regardless of dates)
-   * - upcoming → isActive = false, now < startDate
-   * - closed   → isActive = false, now > endDate
-   * - inactive → isActive = false, within date range
+   * - closed   → now > endDate (expired / past end date)
+   * - upcoming → now < startDate
+   * - active   → isActive = true (and within date range)
+   * - inactive → isActive = false (and within date range)
    */
   private computeStatus(s: any): SemesterStatus {
-    if (s.isActive) return 'active';
     const now = new Date();
-    if (now < new Date(s.semesterStartDate)) return 'upcoming';
     if (now > new Date(s.semesterEndDate)) return 'closed';
+    if (now < new Date(s.semesterStartDate)) return 'upcoming';
+    if (s.isActive) return 'active';
     return 'inactive';
   }
 }

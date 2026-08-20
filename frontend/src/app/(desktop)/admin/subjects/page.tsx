@@ -1,17 +1,31 @@
 "use client";
 import { useState } from 'react';
 import { PiPlus, PiMagnifyingGlass, PiBookOpen, PiCalendar } from 'react-icons/pi';
-import { MOCK_SUBJECTS, MOCK_SEMESTERS } from './_utils';
+import { useSubjects, useSemesters } from '@/lib/api/hooks/academic';
 import SubjectsTable from './_components/SubjectsTable';
 import SemestersTable from './_components/SemestersTable';
 import { useTranslations } from 'next-intl';
 import AddSubjectModal from './_components/AddSubjectModal';
+import AddSemesterModal from './_components/AddSemesterModal';
 
 export default function SubjectsPage() {
   const t = useTranslations('Admin');
   const [activeTab, setActiveTab] = useState<'subjects' | 'semesters'>('subjects');
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
+
+  const { data: subjectsRes } = useSubjects();
+  const { data: semestersRes } = useSemesters();
+
+  const subjects = (subjectsRes?.data || []).map((s: any) => ({
+    ...s,
+    sectionsCount: s.sectionsCount || 0
+  }));
+
+  const semesters = (semestersRes?.data || []).map((s: any) => ({
+    ...s,
+    // Add any mapped properties if needed
+  }));
 
   return (
     <div className="h-full flex flex-col gap-6 relative">
@@ -59,13 +73,17 @@ export default function SubjectsPage() {
 
       <div className="animate-fade-in-up flex-1 flex flex-col min-h-0">
         {activeTab === 'subjects' ? (
-          <SubjectsTable subjects={MOCK_SUBJECTS.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.code.toLowerCase().includes(searchQuery.toLowerCase()))} />
+          <SubjectsTable subjects={subjects.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.code.toLowerCase().includes(searchQuery.toLowerCase()))} />
         ) : (
-          <SemestersTable semesters={MOCK_SEMESTERS.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase()))} />
+          <SemestersTable semesters={semesters.filter(s => s.semesterName.toLowerCase().includes(searchQuery.toLowerCase()))} />
         )}
       </div>
 
-      <AddSubjectModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} />
+      {activeTab === 'subjects' ? (
+        <AddSubjectModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} />
+      ) : (
+        <AddSemesterModal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} />
+      )}
     </div>
   );
 }

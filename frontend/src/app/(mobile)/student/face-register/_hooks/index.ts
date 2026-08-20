@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { REGISTER_STEPS } from '../_utils';
+import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { useRegisterFace } from '@/lib/api/hooks/attendance';
 
@@ -23,6 +24,7 @@ function dataURLtoBlob(dataurl: string): Blob {
  * Xử lý logic chụp ảnh và gửi trực tiếp về Backend thông qua useRegisterFace.
  */
 export function useFaceRegister() {
+  const t = useTranslations('Student');
   const [capturedSteps, setCapturedSteps] = useState<number[]>([]);
   const [capturedImages, setCapturedImages] = useState<Record<number, string>>({});
   const [capturedPreviews, setCapturedPreviews] = useState<Record<number, string>>({});
@@ -59,7 +61,7 @@ export function useFaceRegister() {
       setCapturedPreviews((prev) => ({ ...prev, [stepId]: imageSrc }));
       setCapturedImages((prev) => ({ ...prev, [stepId]: 'success' }));
       setCapturedSteps((prev) => [...prev, stepId]);
-      toast.success(`Đã đăng ký thành công góc ${stepLabel.toLowerCase()}`);
+      toast.success(t('registerAngleSuccess', { step: stepLabel.toLowerCase() }));
     } catch (err: any) {
       // Backend error code có thể là LIVENESS_FAILED, MULTIPLE_FACES, v.v.
       const errorMsg = err?.message || 'Lỗi kết nối mạng hoặc lỗi máy ảnh.';

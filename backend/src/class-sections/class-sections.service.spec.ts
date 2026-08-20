@@ -286,25 +286,25 @@ describe('ClassSectionsService', () => {
     it('should throw ConflictException when enrollments exist', async () => {
       mockPrisma.classSection.findUnique.mockResolvedValue(sectionRow);
       mockPrisma.enrollment.count.mockResolvedValue(5);
-      mockPrisma.classSession.count.mockResolvedValue(0);
+      mockPrisma.attendance.count.mockResolvedValue(0);
       await expect(service.deleteSection(SECTION_ID, ADMIN_ID)).rejects.toThrow(
         ConflictException,
       );
     });
 
-    it('should throw ConflictException when class sessions exist', async () => {
+    it('should throw ConflictException when attendance records exist', async () => {
       mockPrisma.classSection.findUnique.mockResolvedValue(sectionRow);
       mockPrisma.enrollment.count.mockResolvedValue(0);
-      mockPrisma.classSession.count.mockResolvedValue(2);
+      mockPrisma.attendance.count.mockResolvedValue(2);
       await expect(service.deleteSection(SECTION_ID, ADMIN_ID)).rejects.toThrow(
         ConflictException,
       );
     });
 
-    it('should delete when no enrollments or sessions exist', async () => {
+    it('should delete when no enrollments or attendance records exist', async () => {
       mockPrisma.classSection.findUnique.mockResolvedValue(sectionRow);
       mockPrisma.enrollment.count.mockResolvedValue(0);
-      mockPrisma.classSession.count.mockResolvedValue(0);
+      mockPrisma.attendance.count.mockResolvedValue(0);
       mockPrisma.$transaction.mockImplementation((fn: any) =>
         fn({
           classSection: { delete: jest.fn() },

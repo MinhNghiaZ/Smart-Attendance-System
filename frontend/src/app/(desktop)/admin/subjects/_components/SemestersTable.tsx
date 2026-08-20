@@ -4,6 +4,10 @@ import { PiPencil, PiTrash } from 'react-icons/pi';
 import type { Semester } from '../_types';
 import { useTranslations, useLocale } from 'next-intl';
 import ConfirmModal from '../../_components/ConfirmModal';
+import EditSemesterModal from './EditSemesterModal';
+
+import { useDeleteSemester } from '@/lib/api/hooks/academic';
+import toast from 'react-hot-toast';
 
 interface Props {
   semesters: Semester[];
@@ -14,6 +18,25 @@ export default function SemestersTable({ semesters }: Props) {
   const tSem = useTranslations('Admin.SemestersTable');
   const language = useLocale();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [editSemester, setEditSemester] = useState<Semester | null>(null);
+
+  const deleteSemesterMutation = useDeleteSemester();
+
+  const handleDeleteSemester = async () => {
+    if (!deleteId) return;
+    try {
+      await deleteSemesterMutation.mutateAsync(deleteId);
+      toast.success(tSem('deleteSuccess'));
+      setDeleteId(null);
+    } catch (err: any) {
+      toast.error(
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        err.message ||
+        tSem('deleteError')
+      );
+    }
+  };
 
   const getSemesterName = (name: string) => {
     if (language === 'vi') return name;
@@ -35,34 +58,62 @@ export default function SemestersTable({ semesters }: Props) {
           </thead>
           <tbody>
             {semesters.map((sem) => (
-              <tr key={sem.id} className="border-b border-surface-border/50 last:border-0 hover:bg-surface-card-hover trans-color">
+              <tr key={sem.semesterId} className="border-b border-surface-border/50 last:border-0 hover:bg-surface-card-hover trans-color">
                 <td className="py-4 px-6">
-                  <span className="text-text-primary font-semibold text-sm">{getSemesterName(sem.name)}</span>
+                  <span className="text-text-primary font-semibold text-sm">{getSemesterName(sem.semesterName)}</span>
                 </td>
                 <td className="py-4 px-6">
-                  <span className="text-text-secondary text-sm">{sem.startDate}</span>
+                  <span className="text-text-secondary text-sm">{new Date(sem.semesterStartDate).toLocaleDateString()}</span>
                 </td>
                 <td className="py-4 px-6">
-                  <span className="text-text-secondary text-sm">{sem.endDate}</span>
+                  <span className="text-text-secondary text-sm">{new Date(sem.semesterEndDate).toLocaleDateString()}</span>
                 </td>
                 <td className="py-4 px-6 text-center">
-                  {sem.isActive ? (
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-green-500/10 text-green-500 border border-green-500/20">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-500 mr-1.5 animate-pulse"></span>
-                      {t("activeStatus")}
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-surface-input text-text-muted border border-surface-border">
-                      {t("finishedStatus")}
-                    </span>
-                  )}
+                  {(() => {
+                    const now = new Date();
+                    const startDate = new Date(sem.semesterStartDate);
+                    const endDate = new Date(sem.semesterEndDate);
+                    const isEnded = now > endDate || sem.status === 'closed';
+                    const isUpcoming = now < startDate || sem.status === 'upcoming';
+
+                    if (isEnded) {
+                      return (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-surface-input text-text-muted border border-surface-border">
+                          {t("finishedStatus")}
+                        </span>
+                      );
+                    }
+
+                    if (sem.isActive || sem.status === 'active') {
+                      return (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-green-500/10 text-green-500 border border-green-500/20 shadow-sm">
+                          <span className="w-1.5 h-1.5 rounded-full bg-green-500 mr-1.5 animate-pulse"></span>
+                          {t("activeStatus")}
+                        </span>
+                      );
+                    }
+
+                    if (isUpcoming) {
+                      return (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-500 border border-blue-500/20">
+                          {t("upcomingStatus")}
+                        </span>
+                      );
+                    }
+
+                    return (
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                        {t("inactiveStatus")}
+                      </span>
+                    );
+                  })()}
                 </td>
                 <td className="py-4 px-6 text-right">
                   <div className="flex justify-end gap-2">
-                    <button className="p-2 text-text-muted hover:text-blue-500 hover:bg-blue-500/10 rounded-xl trans-all">
+                    <button onClick={() => setEditSemester(sem)} className="p-2 text-text-muted hover:text-blue-500 hover:bg-blue-500/10 rounded-xl trans-all">
                       <PiPencil size={16} />
                     </button>
-                    <button onClick={() => setDeleteId(sem.id)} className="p-2 text-text-muted hover:text-red-500 hover:bg-red-500/10 rounded-xl trans-all">
+                    <button onClick={() => setDeleteId(sem.semesterId)} className="p-2 text-text-muted hover:text-red-500 hover:bg-red-500/10 rounded-xl trans-all">
                       <PiTrash size={16} />
                     </button>
                   </div>
@@ -77,8 +128,13 @@ export default function SemestersTable({ semesters }: Props) {
         title={tSem('deleteSemesterTitle')}
         message={tSem('deleteSemesterMessage')}
         type="delete"
-        onConfirm={() => console.log('Delete semester', deleteId)}
+        onConfirm={handleDeleteSemester}
         onCancel={() => setDeleteId(null)}
+      />
+      <EditSemesterModal 
+        isOpen={editSemester !== null}
+        onClose={() => setEditSemester(null)}
+        semester={editSemester as import('@/lib/types/api').Semester}
       />
     </div>
   );

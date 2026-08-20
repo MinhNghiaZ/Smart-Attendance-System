@@ -75,6 +75,11 @@ export class ClassSectionsService {
       });
       if (!semester)
         throw new NotFoundException(`Semester ${dto.semesterId} not found.`);
+      if (semester.semesterEndDate < new Date() && !semester.isActive) {
+        throw new BadRequestException(
+          `Cannot create class section for a past semester (${semester.semesterName}).`,
+        );
+      }
 
       // 3. Validate lecturer (must exist, be active, and have role 'lecturer')
       const lecturer = await tx.user.findUnique({
@@ -197,6 +202,13 @@ export class ClassSectionsService {
             },
           },
           lecturer: { select: { userId: true, fullName: true, email: true } },
+          sectionSchedules: {
+            select: {
+              classSessions: {
+                select: { sessionStatus: true },
+              },
+            },
+          },
         },
       }),
       this.prisma.classSection.count({ where }),
@@ -465,13 +477,13 @@ export class ClassSectionsService {
       );
     }
 
-    // Pre-check: class_session rows (via section_schedule cascade chain)
-    const sessionCount = await this.prisma.classSession.count({
-      where: { schedule: { sectionId } },
+    // Pre-check: attendance records (block if actual attendance check-in records exist)
+    const attendanceRecordCount = await this.prisma.attendance.count({
+      where: { session: { schedule: { sectionId } } },
     });
-    if (sessionCount > 0) {
+    if (attendanceRecordCount > 0) {
       throw new ConflictException(
-        `Cannot delete class section — ${sessionCount} historical attendance session(s) exist.`,
+        `Cannot delete class section — ${attendanceRecordCount} finalized attendance record(s) exist.`,
       );
     }
 
@@ -547,7 +559,7 @@ export class ClassSectionsService {
         where,
         skip,
         take: limit,
-        orderBy: { sessionDate: 'desc' },
+        orderBy: { sessionDate: 'asc' },
         select: {
           sessionId: true,
           sessionDate: true,
@@ -954,6 +966,22 @@ export class ClassSectionsService {
   // ── Private: mapper ────────────────────────────────────────────────────────
 
   private mapSection(s: any): ClassSectionResponseDto {
+    let totalSessions: number | undefined = undefined;
+    let completedSessions: number | undefined = undefined;
+
+    if (s.sectionSchedules) {
+      totalSessions = 0;
+      completedSessions = 0;
+      for (const sch of s.sectionSchedules) {
+        if (sch.classSessions) {
+          totalSessions += sch.classSessions.length;
+          completedSessions += sch.classSessions.filter(
+            (sess: any) => sess.sessionStatus === 'completed' || sess.sessionStatus === 'ongoing'
+          ).length;
+        }
+      }
+    }
+
     return new ClassSectionResponseDto({
       sectionId: s.sectionId,
       subject: {
@@ -975,6 +1003,8 @@ export class ClassSectionsService {
       },
       createdAt: s.createdAt ?? null,
       updatedAt: s.updatedAt ?? null,
+      totalSessions,
+      completedSessions,
     });
   }
 }

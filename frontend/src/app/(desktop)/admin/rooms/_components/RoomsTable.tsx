@@ -1,9 +1,13 @@
-"use client";
+'use client';
+
 import { useState } from 'react';
 import { PiPencil, PiTrash, PiMapPin } from 'react-icons/pi';
-import type { Room } from '../_types';
+import type { Room } from '@/lib/types/api';
 import { useTranslations } from 'next-intl';
 import ConfirmModal from '../../_components/ConfirmModal';
+import EditRoomModal from './EditRoomModal';
+import { useDeleteRoom } from '@/lib/api/hooks/academic';
+import toast from 'react-hot-toast';
 
 interface Props {
   rooms: Room[];
@@ -13,6 +17,25 @@ export default function RoomsTable({ rooms }: Props) {
   const t = useTranslations('Admin');
   const tRoom = useTranslations('Admin.RoomsTable');
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [editRoom, setEditRoom] = useState<Room | null>(null);
+
+  const deleteRoomMutation = useDeleteRoom();
+
+  const handleDeleteRoom = async () => {
+    if (!deleteId) return;
+    try {
+      await deleteRoomMutation.mutateAsync(deleteId);
+      toast.success(tRoom('deleteSuccess'));
+      setDeleteId(null);
+    } catch (err: any) {
+      toast.error(
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        err.message ||
+        tRoom('deleteError')
+      );
+    }
+  };
 
   return (
     <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border shadow-sm flex-1 flex flex-col min-h-0">
@@ -30,7 +53,7 @@ export default function RoomsTable({ rooms }: Props) {
           </thead>
           <tbody>
             {rooms.map((room) => (
-              <tr key={room.id} className="border-b border-surface-border/50 last:border-0 hover:bg-surface-card-hover trans-color">
+              <tr key={room.roomId} className="border-b border-surface-border/50 last:border-0 hover:bg-surface-card-hover trans-color">
                 <td className="py-4 px-6">
                   <span className="font-bold text-accent font-heading text-sm">{room.room}</span>
                 </td>
@@ -40,7 +63,7 @@ export default function RoomsTable({ rooms }: Props) {
                 <td className="py-4 px-6">
                   <div className="flex items-center gap-2 text-text-secondary text-sm">
                     <PiMapPin className="text-accent" size={14} />
-                    <span>{room.latitude.toFixed(6)}, {room.longitude.toFixed(6)}</span>
+                    <span>{typeof room.latitude === 'number' ? room.latitude.toFixed(6) : room.latitude}, {typeof room.longitude === 'number' ? room.longitude.toFixed(6) : room.longitude}</span>
                   </div>
                 </td>
                 <td className="py-4 px-6 text-center">
@@ -49,14 +72,14 @@ export default function RoomsTable({ rooms }: Props) {
                   </span>
                 </td>
                 <td className="py-4 px-6 text-center">
-                  <span className="text-text-secondary text-sm">{room.schedulesCount}</span>
+                  <span className="text-text-secondary text-sm">{(room as any).schedulesCount || 0}</span>
                 </td>
                 <td className="py-4 px-6 text-right">
                   <div className="flex justify-end gap-2">
-                    <button className="p-2 text-text-muted hover:text-blue-500 hover:bg-blue-500/10 rounded-xl trans-all">
+                    <button onClick={() => setEditRoom(room)} className="p-2 text-text-muted hover:text-accent hover:bg-accent/10 rounded-xl trans-all">
                       <PiPencil size={16} />
                     </button>
-                    <button onClick={() => setDeleteId(room.room)} className="p-2 text-text-muted hover:text-red-500 hover:bg-red-500/10 rounded-xl trans-all">
+                    <button onClick={() => setDeleteId(room.roomId)} className="p-2 text-text-muted hover:text-red-500 hover:bg-red-500/10 rounded-xl trans-all">
                       <PiTrash size={16} />
                     </button>
                   </div>
@@ -66,12 +89,17 @@ export default function RoomsTable({ rooms }: Props) {
           </tbody>
         </table>
       </div>
+      <EditRoomModal
+        isOpen={editRoom !== null}
+        onClose={() => setEditRoom(null)}
+        room={editRoom}
+      />
       <ConfirmModal
         isOpen={deleteId !== null}
         title={tRoom('deleteRoomTitle')}
         message={tRoom('deleteRoomMessage')}
         type="delete"
-        onConfirm={() => console.log('Delete room', deleteId)}
+        onConfirm={handleDeleteRoom}
         onCancel={() => setDeleteId(null)}
       />
     </div>

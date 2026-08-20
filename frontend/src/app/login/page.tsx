@@ -15,7 +15,6 @@ import {
 } from "react-icons/pi";
 import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
 import axios from "axios";
-import { MOCK_USERS } from "@/app/(desktop)/admin/users/_utils";
 
 import { loginSchema } from "@/lib/validators";
 import toast from "react-hot-toast";
@@ -84,11 +83,14 @@ function LoginForm() {
           
           let translatedError = err?.message || t("loginError");
           if (err?.code) {
-             // Look up translated error by code, fallback to raw message
              const key = `errors.${err.code}` as any;
-             const translation = t(key);
-             if (translation && !translation.startsWith("Login.errors")) {
-                translatedError = translation;
+             try {
+               const translation = t(key);
+               if (translation && !translation.startsWith("Login.errors")) {
+                  translatedError = translation;
+               }
+             } catch {
+               // Fallback to error message or default loginError
              }
           }
           
@@ -133,7 +135,7 @@ function LoginForm() {
         }
       );
     },
-    onError: () => toast.error("Đăng nhập bằng Google thất bại"),
+    onError: () => toast.error(t("googleLoginFailed")),
   });
 
   return (

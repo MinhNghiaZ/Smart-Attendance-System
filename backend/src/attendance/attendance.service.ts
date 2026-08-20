@@ -151,29 +151,16 @@ export class AttendanceService {
    * Dùng cho student dashboard và TimeStatusCard.
    */
   async getTodaySessions(studentId: string): Promise<TodaySessionDto[]> {
+    // Calculate local date (UTC+7 for Vietnam / EIU campus)
     const now = new Date();
-    const todayStart = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate(),
-        0,
-        0,
-        0,
-        0,
-      ),
-    );
-    const todayEnd = new Date(
-      Date.UTC(
-        now.getUTCFullYear(),
-        now.getUTCMonth(),
-        now.getUTCDate(),
-        23,
-        59,
-        59,
-        999,
-      ),
-    );
+    const vnMs = now.getTime() + 7 * 60 * 60 * 1000;
+    const vnDate = new Date(vnMs);
+    const y = vnDate.getUTCFullYear();
+    const m = vnDate.getUTCMonth();
+    const d = vnDate.getUTCDate();
+
+    const todayStart = new Date(Date.UTC(y, m, d, 0, 0, 0, 0));
+    const todayEnd = new Date(Date.UTC(y, m, d, 23, 59, 59, 999));
 
     // Tìm tất cả class sessions hôm nay mà student có enrolled
     const sessions = await this.prisma.classSession.findMany({

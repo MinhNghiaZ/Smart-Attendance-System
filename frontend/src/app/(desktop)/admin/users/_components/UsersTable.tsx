@@ -2,7 +2,6 @@
 import { PiUserFocus, PiPencilSimple } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { User } from '@/lib/types/api';
-import { daysAgo, faceStatus } from '../_utils';
 import { useTranslations } from 'next-intl';
 
 interface Props {
@@ -16,7 +15,7 @@ export default function UsersTable({ users, onSelectUser, isLoading }: Props) {
   const t = useTranslations('Admin.UsersTable');
 
   return (
-    <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border shadow-sm animate-fade-in-up flex-1 flex flex-col min-h-0">
+    <div className="flex-1 flex flex-col min-h-0 relative">
       <div className="overflow-auto custom-scrollbar flex-1 relative">
         <table className="w-full text-left border-collapse min-w-[800px] relative">
           <thead className="sticky top-0 z-10">

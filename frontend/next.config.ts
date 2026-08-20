@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     turbopackFileSystemCacheForDev: false
   },
   allowedDevOrigins: [
+    '192.168.1.40',
     '192.168.1.179',
     '10.60.244.101',
     '<DEV_TUNNEL>',

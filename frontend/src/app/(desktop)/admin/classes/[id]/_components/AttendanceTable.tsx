@@ -1,16 +1,27 @@
-"use client";
+'use client';
+
+import { useState } from 'react';
 import clsx from 'clsx';
-import { PiUsers, PiMagnifyingGlass } from 'react-icons/pi';
-import type { SessionStudent, AttendanceStatus } from '../_types';
+import { PiUsers, PiMagnifyingGlass, PiTrash } from 'react-icons/pi';
+import type { AttendanceStatus } from '../_types';
 import { useTranslations } from 'next-intl';
+import { useUnenrollStudent } from '@/lib/api/hooks/classes';
+import type { StudentAttendanceRecord } from '@/lib/api/hooks/attendance';
+import ConfirmModal from '@/app/(desktop)/admin/_components/ConfirmModal';
+import toast from 'react-hot-toast';
 
 interface Props {
-  students: SessionStudent[];
-  attendance: Record<string, AttendanceStatus>;
-  onStatusChange: (enrollmentId: string, status: AttendanceStatus) => void;
+  /** Real attendance records from GET /attendance/sessions/:sessionId */
+  records: StudentAttendanceRecord[];
+  /** Pending local overrides (studentId → new status) */
+  pendingChanges: Record<string, AttendanceStatus>;
+  /** Callback when admin clicks a status button */
+  onStatusChange: (studentId: string, status: AttendanceStatus, currentStatus: AttendanceStatus) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   totalStudents: number;
+  sectionId?: string;
+  isLoading?: boolean;
 }
 
 const STATUS_OPTIONS: { value: AttendanceStatus; labelKey: string; color: string; glowColor: string }[] = [
@@ -20,30 +31,80 @@ const STATUS_OPTIONS: { value: AttendanceStatus; labelKey: string; color: string
   { value: 'excused', labelKey: 'excused', color: '#3b82f6', glowColor: 'rgba(59, 130, 246, 0.4)' },
 ];
 
-export default function AttendanceTable({ students, attendance, onStatusChange, searchQuery, onSearchChange, totalStudents }: Props) {
+export default function AttendanceTable({
+  records,
+  pendingChanges,
+  onStatusChange,
+  searchQuery,
+  onSearchChange,
+  totalStudents,
+  sectionId,
+  isLoading,
+}: Props) {
   const t = useTranslations('Admin.AttendanceTable');
+  const [unenrollTarget, setUnenrollTarget] = useState<StudentAttendanceRecord | null>(null);
 
-  const filteredStudents = students.filter((student) => {
+  const unenrollMutation = useUnenrollStudent();
+
+  const filteredRecords = records.filter((rec) => {
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
     return (
-      student.mssv.toLowerCase().includes(q) ||
-      student.name.toLowerCase().includes(q) ||
-      student.email.toLowerCase().includes(q)
+      rec.mssv.toLowerCase().includes(q) ||
+      rec.name.toLowerCase().includes(q) ||
+      rec.email.toLowerCase().includes(q)
     );
   });
 
-  const getMethodLabel = (method: SessionStudent['method']) => {
-    if (method === 'face_recognition') return 'AI';
-    if (method === 'manual') return t('manual');
+  const getMethodLabel = (method: string | null) => {
+    if (method === 'SELF_CHECKIN') return 'AI';
+    if (method === 'MANUAL') return t('manual');
     return '—';
   };
 
-  const getMethodColor = (method: SessionStudent['method']) => {
-    if (method === 'face_recognition') return 'bg-teal-500/10 text-teal-600 border-teal-500/20';
-    if (method === 'manual') return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
+  const getMethodColor = (method: string | null) => {
+    if (method === 'SELF_CHECKIN') return 'bg-teal-500/10 text-teal-600 border-teal-500/20';
+    if (method === 'MANUAL') return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
     return 'bg-surface-input text-text-muted border-surface-border';
   };
+
+  const formatTime = (iso: string | null) => {
+    if (!iso) return '—';
+    try {
+      const d = new Date(iso);
+      return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    } catch {
+      return '—';
+    }
+  };
+
+  const handleUnenroll = async () => {
+    if (!unenrollTarget || !sectionId) return;
+
+    try {
+      await unenrollMutation.mutateAsync({
+        sectionId,
+        studentId: unenrollTarget.studentId,
+      });
+      toast.success(t('unenrollSuccess'));
+      setUnenrollTarget(null);
+    } catch (err: any) {
+      toast.error(
+        err.response?.data?.error?.message ||
+        err.response?.data?.message ||
+        err.message ||
+        t('unenrollError')
+      );
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="bg-surface-card rounded-2xl border-2 border-surface-border shadow-sm trans-color overflow-hidden flex-1 flex items-center justify-center min-h-[200px]">
+        <span className="text-text-muted text-sm animate-pulse">{t('loading') || 'Đang tải dữ liệu điểm danh...'}</span>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-surface-card rounded-2xl border-2 border-surface-border shadow-sm trans-color overflow-hidden flex-1 flex flex-col min-h-0">
@@ -82,53 +143,55 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
               <th className="text-center px-3 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted w-12">#</th>
               <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('mssv')}</th>
               <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('student')}</th>
-              <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('device')}</th>
               <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('time')}</th>
               <th className="text-left px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('method')}</th>
               <th className="text-center px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('attendance')}</th>
+              {sectionId && (
+                <th className="text-right px-4 py-3.5 text-[11px] uppercase tracking-wider font-bold text-text-muted">{t('actions')}</th>
+              )}
             </tr>
           </thead>
           <tbody>
-            {filteredStudents.map((student, idx) => {
-              const currentStatus = attendance[student.enrollmentId] || student.status;
+            {filteredRecords.map((rec, idx) => {
+              // Use pending override status if exists, else API status
+              const currentStatus = pendingChanges[rec.studentId] || rec.status;
+              const displayName = rec.name && rec.name !== 'Unknown' ? rec.name : rec.mssv;
+              const initials = displayName.substring(0, 2).toUpperCase();
               return (
-                <tr key={student.enrollmentId} className={clsx(
+                <tr key={rec.studentId} className={clsx(
                   "trans-color hover:bg-emerald-50/50 dark:hover:bg-emerald-500/5",
-                  idx < filteredStudents.length - 1 && "border-b border-surface-border/40",
+                  idx < filteredRecords.length - 1 && "border-b border-surface-border/40",
                   idx % 2 === 1 && "bg-surface-input/40"
                 )}>
                   <td className="text-center px-3 py-4">
                     <span className="text-[12px] font-bold text-text-muted/60">{idx + 1}</span>
                   </td>
                   <td className="px-4 py-4">
-                    <span className="text-[13px] font-mono font-bold text-text-muted">{student.mssv}</span>
+                    <span className="text-[13px] font-mono font-bold text-text-muted">{rec.mssv}</span>
                   </td>
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-[14px] font-extrabold flex-shrink-0 shadow-md"
                            style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)' }}>
-                        {student.avatar}
+                        {initials}
                       </div>
                       <div>
-                        <p className="text-[14px] font-bold text-text-primary">{student.name}</p>
-                        <p className="text-[12px] font-medium text-text-muted">{student.email}</p>
+                        <p className="text-[14px] font-bold text-text-primary">{displayName}</p>
+                        <p className="text-[12px] font-medium text-text-muted">{rec.email}</p>
                       </div>
                     </div>
                   </td>
                   <td className="px-4 py-4">
-                    <span className="text-[13px] font-medium text-text-secondary">{student.device}</span>
-                  </td>
-                  <td className="px-4 py-4">
                     <span className="text-[13px] font-bold text-text-secondary">
-                      {student.checkinTime || '—'}
+                      {formatTime(rec.checkedInAt)}
                     </span>
                   </td>
                   <td className="px-4 py-4">
                     <span className={clsx(
                       "px-2.5 py-1 rounded-md text-[11px] font-bold border",
-                      getMethodColor(student.method)
+                      getMethodColor(rec.checkInMethod)
                     )}>
-                      {getMethodLabel(student.method)}
+                      {getMethodLabel(rec.checkInMethod)}
                     </span>
                   </td>
                   <td className="px-4 py-4">
@@ -138,7 +201,7 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
                         return (
                           <button
                             key={opt.value}
-                            onClick={() => onStatusChange(student.enrollmentId, opt.value)}
+                            onClick={() => onStatusChange(rec.studentId, opt.value, currentStatus)}
                             className={clsx(
                               "px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold trans-all cursor-pointer border",
                               isActive
@@ -157,12 +220,23 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
                       })}
                     </div>
                   </td>
+                  {sectionId && (
+                    <td className="px-4 py-4 text-right">
+                      <button
+                        onClick={() => setUnenrollTarget(rec)}
+                        className="p-2 rounded-xl text-text-muted hover:text-red-500 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 trans-all"
+                        title={t('unenroll')}
+                      >
+                        <PiTrash size={16} />
+                      </button>
+                    </td>
+                  )}
                 </tr>
               );
             })}
-            {filteredStudents.length === 0 && (
+            {filteredRecords.length === 0 && (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-text-muted text-[14px]">
+                <td colSpan={sectionId ? 7 : 6} className="text-center py-12 text-text-muted text-[14px]">
                   {t('noStudentsFound')}
                 </td>
               </tr>
@@ -170,6 +244,18 @@ export default function AttendanceTable({ students, attendance, onStatusChange, 
           </tbody>
         </table>
       </div>
+
+      <ConfirmModal
+        isOpen={unenrollTarget !== null}
+        title={t('unenrollConfirmTitle')}
+        message={t('unenrollConfirmMsg', {
+          name: unenrollTarget?.name && unenrollTarget.name !== 'Unknown' ? unenrollTarget.name : (unenrollTarget?.mssv || ''),
+          mssv: unenrollTarget?.mssv || '',
+        })}
+        type="delete"
+        onConfirm={handleUnenroll}
+        onCancel={() => setUnenrollTarget(null)}
+      />
     </div>
   );
 }

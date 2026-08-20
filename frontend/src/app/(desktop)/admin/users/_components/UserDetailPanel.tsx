@@ -11,10 +11,10 @@ import {
 import clsx from 'clsx';
 import type { ActivityLog } from '../_types';
 import type { User } from '@/lib/types/api';
-import { ALL_SUBJECTS, SUBJECT_NAMES } from '../_utils';
+import { useSubjects } from '@/lib/api/hooks/academic';
 import { useTranslations } from 'next-intl';
 import ConfirmModal from '../../_components/ConfirmModal';
-import { useUpdateUser, useUpdateUserStatus, useResetPassword } from '@/lib/api/hooks/users';
+import { useUpdateUser, useUpdateUserStatus, useResetPassword, useDeleteUser } from '@/lib/api/hooks/users';
 import { useDeleteBiometricData } from '@/lib/api/hooks/attendance';
 import toast from 'react-hot-toast';
 
@@ -63,16 +63,18 @@ function SubjectDropdown({
   const t = useTranslations('Admin.UserDetailPanel');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const { data: subjectsRes } = useSubjects(1, 100);
+  const subjects = subjectsRes?.data || [];
 
   const available = useMemo(
     () =>
-      ALL_SUBJECTS.filter(
+      subjects.filter(
         (s) =>
-          !assigned.includes(s) &&
-          (s.toLowerCase().includes(query.toLowerCase()) ||
-            SUBJECT_NAMES[s]?.toLowerCase().includes(query.toLowerCase())),
+          !assigned.includes(s.code) &&
+          (s.code.toLowerCase().includes(query.toLowerCase()) ||
+            s.name.toLowerCase().includes(query.toLowerCase())),
       ),
-    [assigned, query],
+    [assigned, query, subjects],
   );
 
   return (
@@ -103,15 +105,15 @@ function SubjectDropdown({
             {available.length === 0 ? (
               <p className="px-4 py-3 text-xs text-text-muted text-center">{t('noMatchingSubjects')}</p>
             ) : (
-              available.map((code) => (
+              available.map((sub) => (
                 <button
-                  key={code}
-                  onClick={() => { onAdd(code); setQuery(""); }}
+                  key={sub.code}
+                  onClick={() => { onAdd(sub.code); setQuery(""); }}
                   className="flex items-center justify-between w-full px-4 py-2.5 text-left hover:bg-accent/5 trans-all group"
                 >
                   <div>
-                    <span className="text-sm font-semibold text-text-primary">{code}</span>
-                    <span className="text-xs text-text-muted ml-2">{SUBJECT_NAMES[code]}</span>
+                    <span className="text-sm font-semibold text-text-primary">{sub.code}</span>
+                    <span className="text-xs text-text-muted ml-2">{sub.name}</span>
                   </div>
                   <PiPlus size={14} className="text-text-muted group-hover:text-accent trans-color" />
                 </button>
@@ -125,7 +127,7 @@ function SubjectDropdown({
 }
 
 /* ─── Tab: Thông tin ─── */
-function TabInfo({ user, editName, setEditName, onAction }: { user: User, editName: string, setEditName: (v: string) => void, onAction: (type: 'lock' | 'reset' | 'delete-face', title: string, message: string) => void }) {
+function TabInfo({ user, editName, setEditName, onAction }: { user: User, editName: string, setEditName: (v: string) => void, onAction: (type: 'lock' | 'reset' | 'delete-face' | 'delete-user', title: string, message: string) => void }) {
   const tAdmin = useTranslations('Admin');
   const t = useTranslations('Admin.UserDetailPanel');
   return (
@@ -256,6 +258,22 @@ function TabInfo({ user, editName, setEditName, onAction }: { user: User, editNa
             </div>
           </button>
         )}
+        <button
+          onClick={() => onAction('delete-user', t('deleteUserConfirmTitle'), t('deleteUserConfirmMsg', { name: user.fullName }))}
+          className="w-full flex items-center gap-3 px-4 py-3 bg-red-500/5 hover:bg-red-500/15 border border-red-500/20 rounded-2xl trans-all group"
+        >
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center trans-all bg-red-500/10 group-hover:bg-red-500/20">
+            <PiTrash size={18} className="text-red-500" />
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-semibold text-red-500">
+              {t('deleteUser')}
+            </p>
+            <p className="text-[11px] text-text-muted">
+              {t('deleteUserDesc')}
+            </p>
+          </div>
+        </button>
       </div>
     </div>
   );
@@ -313,6 +331,7 @@ export default function UserDetailPanel({
   const { mutateAsync: updateStatus, isPending: isUpdatingStatus } = useUpdateUserStatus();
   const { mutateAsync: resetPassword, isPending: isResetting } = useResetPassword();
   const { mutateAsync: deleteBiometric, isPending: isDeletingFace } = useDeleteBiometricData();
+  const { mutateAsync: deleteUser, isPending: isDeletingUser } = useDeleteUser();
 
   /* ─── Tab definitions ─── */
   const TABS = useMemo(() => [
@@ -327,7 +346,7 @@ export default function UserDetailPanel({
     setTimeout(() => setActiveTab('info'), 300);
   };
 
-  const [confirmAction, setConfirmAction] = useState<{ type: 'lock' | 'reset' | 'delete-face' | null, title: string, message: string }>({ type: null, title: '', message: '' });
+  const [confirmAction, setConfirmAction] = useState<{ type: 'lock' | 'reset' | 'delete-face' | 'delete-user' | null, title: string, message: string }>({ type: null, title: '', message: '' });
 
   const handleConfirm = async () => {
     if (!user) return;
@@ -345,6 +364,9 @@ export default function UserDetailPanel({
       } else if (confirmAction.type === 'delete-face') {
         await deleteBiometric(user.userId);
         toast.success(t('deleteFaceSuccess'));
+      } else if (confirmAction.type === 'delete-user') {
+        await deleteUser(user.userId);
+        toast.success(t('deleteUserSuccess'));
       }
       setConfirmAction({ type: null, title: '', message: '' });
       onClose(); // Đóng modal để UI cập nhật lại (hoặc có thể giữ modal và chỉ refetch)
@@ -372,7 +394,7 @@ export default function UserDetailPanel({
         isOpen={confirmAction.type !== null}
         title={confirmAction.title}
         message={confirmAction.message}
-        type={confirmAction.type === 'lock' ? 'lock' : 'warning'}
+        type={confirmAction.type === 'lock' ? 'lock' : confirmAction.type === 'delete-user' ? 'delete' : 'warning'}
         onConfirm={handleConfirm}
         onCancel={() => setConfirmAction({ type: null, title: '', message: '' })}
         confirmText={confirmAction.type === 'lock' && user?.isActive === false ? t('reactivate') : undefined}

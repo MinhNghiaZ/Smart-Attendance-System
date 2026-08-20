@@ -4,16 +4,19 @@ import { PiScales, PiClock, PiCheckCircle, PiXCircle } from 'react-icons/pi';
 import clsx from 'clsx';
 import DisputesTable from './_components/DisputesTable';
 import DisputeDetailPanel from './_components/DisputeDetailPanel';
-import { MOCK_DISPUTES } from './_utils';
 import type { Dispute, DisputeStatus } from './_types';
 import { useTranslations } from 'next-intl';
+import { useDisputes, useResolveDispute } from '@/lib/api/hooks/disputes';
 
 export default function LecturerDisputesPage() {
   const t = useTranslations('Lecturer.DisputesPage');
-  const [disputes, setDisputes] = useState(MOCK_DISPUTES);
   const [selectedDispute, setSelectedDispute] = useState<Dispute | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState<DisputeStatus | 'all'>('all');
+
+  const { data: disputesRes, isLoading } = useDisputes(1, 100);
+  const disputes = (disputesRes?.data || []) as unknown as Dispute[];
+  const resolveMutation = useResolveDispute();
 
   const openPanel = (dispute: Dispute) => {
     setSelectedDispute(dispute);
@@ -25,23 +28,25 @@ export default function LecturerDisputesPage() {
     setTimeout(() => setSelectedDispute(null), 300);
   };
 
-  const handleApprove = (id: string) => {
-    setDisputes((prev) => prev.map((d) => d.id === id ? { ...d, status: 'approved' as const } : d));
+  const handleApprove = async (id: string) => {
+    await resolveMutation.mutateAsync({ id, status: 'APPROVED' });
     closePanel();
   };
 
-  const handleReject = (id: string) => {
-    setDisputes((prev) => prev.map((d) => d.id === id ? { ...d, status: 'rejected' as const } : d));
+  const handleReject = async (id: string) => {
+    await resolveMutation.mutateAsync({ id, status: 'REJECTED' });
     closePanel();
   };
 
-  const filteredDisputes = filterStatus === 'all' ? disputes : disputes.filter((d) => d.status === filterStatus);
+  const filteredDisputes = filterStatus === 'all' 
+    ? disputes 
+    : disputes.filter((d) => d.status.toLowerCase() === filterStatus.toLowerCase());
 
   const counts = {
     all: disputes.length,
-    pending: disputes.filter((d) => d.status === 'pending').length,
-    approved: disputes.filter((d) => d.status === 'approved').length,
-    rejected: disputes.filter((d) => d.status === 'rejected').length,
+    pending: disputes.filter((d) => d.status.toLowerCase() === 'pending').length,
+    approved: disputes.filter((d) => d.status.toLowerCase() === 'approved').length,
+    rejected: disputes.filter((d) => d.status.toLowerCase() === 'rejected').length,
   };
 
   const tabs = [

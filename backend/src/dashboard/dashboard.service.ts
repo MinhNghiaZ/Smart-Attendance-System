@@ -28,13 +28,17 @@ export class DashboardService {
     return dt ? dt.toISOString().slice(11, 16) : '--:--';
   }
 
-  /** Returns today at midnight (UTC) and start of tomorrow for date range queries */
+  /** Returns today at midnight (UTC) and start of tomorrow for date range queries (UTC+7 Vietnam) */
   private todayRange(): { start: Date; end: Date } {
     const now = new Date();
-    const start = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-    );
-    const end = new Date(start.getTime() + 86_400_000);
+    const vnMs = now.getTime() + 7 * 60 * 60 * 1000;
+    const vnDate = new Date(vnMs);
+    const y = vnDate.getUTCFullYear();
+    const m = vnDate.getUTCMonth();
+    const d = vnDate.getUTCDate();
+
+    const start = new Date(Date.UTC(y, m, d, 0, 0, 0, 0));
+    const end = new Date(Date.UTC(y, m, d, 23, 59, 59, 999));
     return { start, end };
   }
 
@@ -110,7 +114,7 @@ export class DashboardService {
 
     const sessions = await this.prisma.classSession.findMany({
       where: {
-        sessionStatus: { in: ['ongoing', 'completed'] },
+        sessionStatus: { in: ['scheduled', 'ongoing', 'completed'] },
         sessionDate: { gte: todayStart, lt: todayEnd },
       },
       orderBy: { sessionDate: 'asc' },
@@ -183,7 +187,7 @@ export class DashboardService {
         building: s.schedule.room.building ?? '',
         lecturerName: s.schedule.section.lecturer.fullName,
         scheduleTime: `${this.fmtTime(s.schedule.startTime)} – ${this.fmtTime(s.schedule.endTime)}`,
-        status: s.sessionStatus as 'ongoing' | 'completed',
+        status: (s.sessionStatus === 'scheduled' ? 'upcoming' : s.sessionStatus) as 'upcoming' | 'ongoing' | 'completed',
         presentCount,
         totalEnrolled,
         attendanceRatio: `${presentCount}/${totalEnrolled}`,
@@ -346,7 +350,7 @@ export class DashboardService {
         timeRange: `${startTime} – ${endTime}`,
         startTime,
         endTime,
-        status: s.sessionStatus as
+        status: (s.sessionStatus === 'scheduled' ? 'upcoming' : s.sessionStatus) as
           | 'upcoming'
           | 'ongoing'
           | 'completed'

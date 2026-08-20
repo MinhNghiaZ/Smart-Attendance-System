@@ -6,8 +6,6 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ALL_CLASSES } from '@/app/(desktop)/admin/classes/_utils';
-import { MOCK_USERS } from '@/app/(desktop)/admin/users/_utils';
 import { useCurrentUser } from '@/lib/api/hooks/auth';
 
 interface HeaderProps {
@@ -29,33 +27,9 @@ export default function Header({ toggleSidebar }: HeaderProps) {
   const [showDropdown, setShowDropdown] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  const getSearchResults = () => {
-    if (!searchQuery.trim()) return [];
-    const q = searchQuery.toLowerCase();
-    
-    const matchedClasses = ALL_CLASSES.filter(c => 
-      c.id.toLowerCase().includes(q) || 
-      c.name.toLowerCase().includes(q)
-    ).map(c => ({
-      type: 'class' as const,
-      id: c.id,
-      name: c.name,
-      code: c.id,
-    }));
-
-    const matchedUsers = MOCK_USERS.filter(u => 
-      u.name.toLowerCase().includes(q) || 
-      u.mssv.toLowerCase().includes(q) || 
-      u.email.toLowerCase().includes(q)
-    ).map(u => ({
-      type: 'user' as const,
-      id: u.id,
-      name: u.name,
-      mssv: u.mssv,
-      email: u.email,
-    }));
-
-    return [...matchedClasses, ...matchedUsers].slice(0, 3);
+  const getSearchResults = (): any[] => {
+    // Search API disabled for now
+    return [];
   };
 
   const results = getSearchResults();

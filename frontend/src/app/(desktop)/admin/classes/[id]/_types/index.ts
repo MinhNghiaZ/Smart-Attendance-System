@@ -24,6 +24,7 @@ export interface StudentEnrollment {
 }
 
 export interface SessionStudent {
+  studentId?: string;
   enrollmentId: string;
   mssv: string;
   name: string;

@@ -128,6 +128,37 @@ export class SectionSchedulesController {
     );
   }
 
+
+  // ── POST /section-schedules/:id/generate-sessions ───────────────────────────
+
+  @ApiOperation({
+    summary: '[Admin|Lecturer] Generate class sessions for a schedule',
+    description:
+      'Calculates and bulk-inserts all class sessions for this schedule based on the semester dates. ' +
+      'Throws 409 if sessions have already been generated.',
+  })
+  @ApiParam({ name: 'id', description: 'Schedule UUID', type: String })
+  @ApiResponse({
+    status: 201,
+    description: 'Sessions successfully generated',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Sessions already generated',
+  })
+  @Post(':id/generate-sessions')
+  @Roles('admin', 'lecturer')
+  async generateSessions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ): Promise<{ generatedCount: number }> {
+    return this.sectionSchedulesService.generateSessions(
+      id,
+      req.user!.sub,
+      req.user!.role as 'admin' | 'lecturer',
+    );
+  }
+
   // ── DELETE /section-schedules/:id ─────────────────────────────────────────
 
   @ApiOperation({

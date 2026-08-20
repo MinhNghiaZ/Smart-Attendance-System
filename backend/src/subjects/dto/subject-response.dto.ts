@@ -9,6 +9,7 @@ export class SubjectResponseDto {
   readonly credit: number;
   readonly description: string | null;
   readonly isActive: boolean;
+  readonly sectionsCount?: number;
   readonly createdAt: Date | null;
   readonly updatedAt: Date | null;
 

@@ -64,33 +64,35 @@ export default function UsersPage() {
         </div>
       </div>
 
-      {/* Table */}
-      <UsersTable users={users} onSelectUser={openPanel} isLoading={isLoading} />
-      
-      {/* Pagination */}
-      {!isLoading && totalPages > 1 && (
-        <div className="flex items-center justify-between bg-surface-card px-6 py-3 rounded-2xl border border-surface-border shrink-0">
-          <span className="text-sm text-text-muted">
-            Trang {page} / {totalPages}
-          </span>
-          <div className="flex gap-2">
-            <button 
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              disabled={page === 1}
-              className="p-2 rounded-xl border border-surface-border hover:bg-surface-card-hover disabled:opacity-50 disabled:cursor-not-allowed trans-all"
-            >
-              <PiCaretLeft />
-            </button>
-            <button 
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-              className="p-2 rounded-xl border border-surface-border hover:bg-surface-card-hover disabled:opacity-50 disabled:cursor-not-allowed trans-all"
-            >
-              <PiCaretRight />
-            </button>
+      <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border shadow-sm animate-fade-in-up flex-1 flex flex-col min-h-0">
+        {/* Table */}
+        <UsersTable users={users} onSelectUser={openPanel} isLoading={isLoading} />
+        
+        {/* Pagination */}
+        {!isLoading && totalPages > 1 && (
+          <div className="flex items-center justify-between px-6 py-3 border-t border-surface-border shrink-0 bg-surface-input/30">
+            <span className="text-sm text-text-muted">
+              {t("page")} {page} / {totalPages}
+            </span>
+            <div className="flex gap-2">
+              <button 
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="p-2 rounded-xl border border-surface-border hover:bg-surface-card-hover disabled:opacity-50 disabled:cursor-not-allowed trans-all bg-surface-card"
+              >
+                <PiCaretLeft />
+              </button>
+              <button 
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+                className="p-2 rounded-xl border border-surface-border hover:bg-surface-card-hover disabled:opacity-50 disabled:cursor-not-allowed trans-all bg-surface-card"
+              >
+                <PiCaretRight />
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Slide-over Panel */}
       <UserDetailPanel
