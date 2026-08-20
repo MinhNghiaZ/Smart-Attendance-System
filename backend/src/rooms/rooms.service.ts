@@ -31,6 +31,7 @@ interface RoomRawRow {
   updated_at: Date | null;
   latitude: number;
   longitude: number;
+  schedules_count?: number;
 }
 
 /**
@@ -170,8 +171,10 @@ export class RoomsService {
         r.created_at,
         r.updated_at,
         ST_Y(r.location::geometry) AS latitude,
-        ST_X(r.location::geometry) AS longitude
+        ST_X(r.location::geometry) AS longitude,
+        COUNT(ss.schedule_id)::int AS schedules_count
       FROM room r
+      LEFT JOIN section_schedule ss ON ss.room_id = r.room_id
       WHERE
         (${isActiveFilter === undefined} OR r.is_active = ${isActiveFilter ?? null}::boolean)
         AND (
@@ -179,6 +182,16 @@ export class RoomsService {
           r.room ILIKE ${searchTerm ?? ''}
           OR r.building ILIKE ${searchTerm ?? ''}
         )
+      GROUP BY
+        r.room_id,
+        r.room,
+        r.building,
+        r.floor,
+        r.radius,
+        r.is_active,
+        r.created_at,
+        r.updated_at,
+        r.location
       ORDER BY ${Prisma.raw(sortColumn)} ${Prisma.raw(sortDir)}
       LIMIT ${limit} OFFSET ${skip}
     `);
@@ -208,9 +221,21 @@ export class RoomsService {
         r.created_at,
         r.updated_at,
         ST_Y(r.location::geometry) AS latitude,
-        ST_X(r.location::geometry) AS longitude
+        ST_X(r.location::geometry) AS longitude,
+        COUNT(ss.schedule_id)::int AS schedules_count
       FROM room r
+      LEFT JOIN section_schedule ss ON ss.room_id = r.room_id
       WHERE r.room_id = ${roomId}::uuid
+      GROUP BY
+        r.room_id,
+        r.room,
+        r.building,
+        r.floor,
+        r.radius,
+        r.is_active,
+        r.created_at,
+        r.updated_at,
+        r.location
     `;
 
     if (rows.length === 0) {
@@ -359,6 +384,7 @@ export class RoomsService {
       isActive: Boolean(row.is_active),
       latitude: Number(row.latitude),
       longitude: Number(row.longitude),
+      schedulesCount: row.schedules_count !== undefined ? Number(row.schedules_count) : 0,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     });

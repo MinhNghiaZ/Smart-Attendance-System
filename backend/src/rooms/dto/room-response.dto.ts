@@ -13,6 +13,7 @@ export class RoomResponseDto {
   readonly longitude: number;
   readonly radius: number;
   readonly isActive: boolean;
+  readonly schedulesCount?: number;
   readonly createdAt: Date | null;
   readonly updatedAt: Date | null;
 

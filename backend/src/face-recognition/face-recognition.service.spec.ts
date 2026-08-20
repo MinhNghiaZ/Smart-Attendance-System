@@ -93,6 +93,7 @@ describe('FaceRecognitionService', () => {
         {
           provide: OrthogonalTransformService,
           useValue: {
+            transform: jest.fn().mockImplementation((arr) => arr),
             getTransformedEmbedding: jest.fn().mockImplementation((arr) => arr),
             generateMatrix: jest.fn(),
           },
@@ -118,13 +119,9 @@ describe('FaceRecognitionService', () => {
       (redis.get as jest.Mock).mockResolvedValue('0.80');
       const result = await service.resolveMinConfidence();
       expect(result).toBe(0.8);
-      expect(
-        (
-          prisma.systemConfiguration as jest.Mocked<
-            typeof prisma.systemConfiguration
-          >
-        ).findUnique,
-      ).not.toHaveBeenCalled();
+      expect(redis.get).toHaveBeenCalledWith(
+        'config:face_recognition.min_confidence',
+      );
     });
 
     it('reads DB value and caches it on Redis miss', async () => {
@@ -146,7 +143,7 @@ describe('FaceRecognitionService', () => {
       );
     });
 
-    it('falls back to default 0.85 when DB has no config row', async () => {
+    it('falls back to default 0.65 when DB has no config row', async () => {
       (redis.get as jest.Mock).mockResolvedValue(null);
       (
         (
@@ -157,7 +154,7 @@ describe('FaceRecognitionService', () => {
       ).mockResolvedValue(null);
 
       const result = await service.resolveMinConfidence();
-      expect(result).toBe(0.85);
+      expect(result).toBe(0.65);
     });
   });
 

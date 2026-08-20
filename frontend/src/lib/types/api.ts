@@ -31,6 +31,7 @@ export interface Room {
   longitude: number;
   radius: number;
   isActive: boolean;
+  schedulesCount?: number;
 }
 
 export interface Semester {

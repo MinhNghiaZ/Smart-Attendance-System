@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PiPencil, PiTrash, PiMapPin } from 'react-icons/pi';
 import type { Room } from '@/lib/types/api';
 import { useTranslations } from 'next-intl';
+import clsx from 'clsx';
 import ConfirmModal from '../../_components/ConfirmModal';
 import EditRoomModal from './EditRoomModal';
 import { useDeleteRoom } from '@/lib/api/hooks/academic';
@@ -29,9 +30,7 @@ export default function RoomsTable({ rooms }: Props) {
       setDeleteId(null);
     } catch (err: any) {
       toast.error(
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        err.message ||
+        err?.response?.data?.message ||
         tRoom('deleteError')
       );
     }
@@ -40,7 +39,7 @@ export default function RoomsTable({ rooms }: Props) {
   return (
     <div className="bg-surface-card rounded-2xl overflow-hidden border border-surface-border shadow-sm flex-1 flex flex-col min-h-0">
       <div className="overflow-auto custom-scrollbar flex-1">
-        <table className="w-full text-left border-collapse min-w-[700px] relative">
+        <table className="w-full text-left border-collapse min-w-[750px] relative">
           <thead className="sticky top-0 z-10 bg-surface-input">
             <tr className="text-text-muted text-xs uppercase tracking-wider border-b border-surface-border">
               <th className="py-4 px-6 font-semibold">{t("classRoom")}</th>
@@ -48,6 +47,7 @@ export default function RoomsTable({ rooms }: Props) {
               <th className="py-4 px-6 font-semibold">{t("gpsCoordinates")}</th>
               <th className="py-4 px-6 font-semibold text-center">{t("radius")}</th>
               <th className="py-4 px-6 font-semibold text-center">{t("classSchedule")}</th>
+              <th className="py-4 px-6 font-semibold text-center">{t("status")}</th>
               <th className="py-4 px-6 font-semibold text-right">{t("actions")}</th>
             </tr>
           </thead>
@@ -72,7 +72,17 @@ export default function RoomsTable({ rooms }: Props) {
                   </span>
                 </td>
                 <td className="py-4 px-6 text-center">
-                  <span className="text-text-secondary text-sm">{(room as any).schedulesCount || 0}</span>
+                  <span className="text-text-secondary text-sm">{room.schedulesCount ?? 0}</span>
+                </td>
+                <td className="py-4 px-6 text-center">
+                  <span className={clsx(
+                    "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold",
+                    room.isActive
+                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                      : "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20"
+                  )}>
+                    {room.isActive ? t("activeStatus") : t("inactiveStatus")}
+                  </span>
                 </td>
                 <td className="py-4 px-6 text-right">
                   <div className="flex justify-end gap-2">

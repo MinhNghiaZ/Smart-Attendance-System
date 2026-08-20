@@ -94,6 +94,34 @@ describe('RoomsService', () => {
     });
   });
 
+  // ── listRooms ───────────────────────────────────────────────────────────────
+
+  describe('listRooms', () => {
+    it('should return paginated rooms with schedulesCount', async () => {
+      mockPrisma.room.count = jest.fn().mockResolvedValue(1);
+      mockPrisma.$queryRaw.mockResolvedValue([
+        {
+          room_id: 'uuid-1',
+          room: 'B4-101',
+          building: 'B4',
+          floor: 1,
+          radius: 50,
+          is_active: true,
+          created_at: null,
+          updated_at: null,
+          latitude: 10.76,
+          longitude: 106.66,
+          schedules_count: 3,
+        },
+      ]);
+
+      const result = await service.listRooms({});
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].schedulesCount).toBe(3);
+      expect(result.meta.total).toBe(1);
+    });
+  });
+
   // ── getRoomById ──────────────────────────────────────────────────────────────
 
   describe('getRoomById', () => {
