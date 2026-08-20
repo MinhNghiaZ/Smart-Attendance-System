@@ -55,3 +55,12 @@ export function useLogout() {
     },
   });
 }
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: async (data: { currentPassword: string; newPassword: string }) => {
+      const response = await apiClient.post<{ message: string }>('/auth/change-password', data);
+      return response.data;
+    },
+  });
+}

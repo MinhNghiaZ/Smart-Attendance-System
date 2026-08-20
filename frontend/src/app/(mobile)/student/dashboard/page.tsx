@@ -1,10 +1,9 @@
-﻿"use client";
+"use client";
 
 import DashboardHeader from './_components/DashboardHeader';
 import TimeStatusCard from './_components/TimeStatusCard';
 import LocationGuide from './_components/LocationGuide';
 import TodaySchedule from './_components/TodaySchedule';
-import StudentStatsOverview from './_components/StudentStatsOverview';
 import AtRiskCourses from './_components/AtRiskCourses';
 import { useCurrentUser } from '@/lib/api/hooks/auth';
 import { useTodaySessions } from './_hooks';
@@ -30,9 +29,6 @@ export default function StudentDashboardPage() {
 
       {/* Floating time & status card (overlaps header) */}
       <TimeStatusCard sessions={sessions} />
-
-      {/* Student Stats Overview */}
-      <StudentStatsOverview stats={stats} />
 
       {/* At Risk Courses Warnings */}
       <AtRiskCourses courses={stats?.atRiskCourses || []} />

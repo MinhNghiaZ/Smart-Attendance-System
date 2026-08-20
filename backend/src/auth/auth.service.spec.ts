@@ -295,6 +295,56 @@ describe('AuthService', () => {
     });
   });
 
+  // ---------------------------------------------------------------------------
+  // changePassword
+  // ---------------------------------------------------------------------------
+  describe('changePassword', () => {
+    it('successfully changes password when current password matches', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(MOCK_USER);
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+      (bcrypt.hash as jest.Mock).mockResolvedValue('new-hashed-password');
+      prisma.user.update = jest.fn().mockResolvedValue(MOCK_USER);
+
+      const result = await service.changePassword('user-uuid-1', {
+        currentPassword: 'old-password',
+        newPassword: 'new-password-123',
+      });
+
+      expect(result).toEqual({ message: 'Password changed successfully' });
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { userId: 'user-uuid-1' },
+        data: {
+          password: 'new-hashed-password',
+          passwordChangedAt: expect.any(Date),
+          mustChangePassword: false,
+        },
+      });
+    });
+
+    it('throws BadRequestException when current password does not match', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(MOCK_USER);
+      (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+
+      await expect(
+        service.changePassword('user-uuid-1', {
+          currentPassword: 'wrong-password',
+          newPassword: 'new-password-123',
+        }),
+      ).rejects.toThrow('Current password is incorrect');
+    });
+
+    it('throws UnauthorizedException when user does not exist or is inactive', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        service.changePassword('non-existent-user', {
+          currentPassword: 'any-password',
+          newPassword: 'new-password-123',
+        }),
+      ).rejects.toThrow('User not found or inactive');
+    });
+  });
+
   // Keep jwtService in scope so jest tracks it
   afterAll(() => {
     expect(jwtService).toBeDefined();

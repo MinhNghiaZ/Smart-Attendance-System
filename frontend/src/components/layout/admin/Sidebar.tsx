@@ -24,6 +24,7 @@ const navItems = [
   { nameKey: 'adminSidebarSubjects', href: '/admin/subjects', icon: PiBookOpen },
   { nameKey: 'adminSidebarRooms', href: '/admin/rooms', icon: PiMapPin },
   { nameKey: 'adminSidebarNetwork', href: '/admin/network', icon: PiWifiHigh },
+  { nameKey: 'adminSidebarSettings', href: '/admin/settings', icon: PiGear },
 ] as const;
 
 export default function Sidebar({ isOpen }: SidebarProps) {

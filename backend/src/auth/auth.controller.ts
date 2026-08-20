@@ -14,6 +14,7 @@ import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { Public } from './decorators/public.decorator';
 import { Roles } from './decorators/roles.decorator';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { CurrentUserResponseDto } from './dto/current-user-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
@@ -121,5 +122,20 @@ export class AuthController {
   @Get('me')
   async me(@Req() req: Request): Promise<CurrentUserResponseDto> {
     return this.authService.getMe(req.user!.sub);
+  }
+
+  /**
+   * POST /auth/change-password
+   * Requires a valid Access Token. Any authenticated role is permitted.
+   * Updates the authenticated user's password.
+   */
+  @Roles('admin', 'lecturer', 'student')
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  async changePassword(
+    @Req() req: Request,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<{ message: string }> {
+    return this.authService.changePassword(req.user!.sub, dto);
   }
 }

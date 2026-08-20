@@ -1,105 +1,232 @@
 "use client";
-import { PiLock, PiUser, PiEnvelope, PiShieldCheck } from 'react-icons/pi';
+import { useState } from 'react';
+import { 
+  PiLock, 
+  PiUser, 
+  PiEnvelope, 
+  PiShieldCheck, 
+  PiChalkboardTeacher, 
+  PiEye, 
+  PiEyeSlash, 
+  PiSpinnerGap
+} from 'react-icons/pi';
 import { useTranslations } from 'next-intl';
+import toast from 'react-hot-toast';
+import { useCurrentUser, useChangePassword } from '@/lib/api/hooks/auth';
+import { useClasses } from '@/lib/api/hooks/classes';
 
 export default function LecturerSettingsPage() {
   const t = useTranslations('Lecturer.SettingsPage');
 
+  const { data: user, isLoading: isLoadingUser } = useCurrentUser();
+  const { data: classesData, isLoading: isLoadingClasses } = useClasses(1, 100);
+  const changePasswordMutation = useChangePassword();
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+
+  const [showCurrentPass, setShowCurrentPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
+
+  const assignedClassesCount = classesData?.meta?.total ?? classesData?.data?.length ?? 0;
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!currentPassword || !newPassword || !confirmNewPassword) {
+      toast.error(t('fillAllFields'));
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      toast.error(t('passwordMinLength'));
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      toast.error(t('passwordMismatch'));
+      return;
+    }
+
+    try {
+      await changePasswordMutation.mutateAsync({
+        currentPassword,
+        newPassword,
+      });
+
+      toast.success(t('passwordUpdated'));
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+    } catch (err: any) {
+      const msg = err.response?.data?.message;
+      if (typeof msg === 'string') {
+        toast.error(msg);
+      } else {
+        toast.error(t('updateError'));
+      }
+    }
+  };
+
   return (
-    <div className="space-y-8 max-w-2xl">
+    <div className="max-w-5xl mx-auto w-full space-y-4">
       {/* Page Header */}
-      <div className="animate-fade-in-up">
-        <h1 className="font-heading text-3xl font-bold text-text-primary tracking-tight">
+      <div className="flex flex-col gap-0.5 animate-fade-in-up">
+        <h1 className="font-heading text-2xl font-bold text-text-primary tracking-tight">
           {t('title')}
         </h1>
-        <p className="text-text-muted text-sm mt-1">
+        <p className="text-text-muted text-xs">
           {t('subtitle')}
         </p>
       </div>
 
-      {/* Account Info (Read-only) */}
-      <div className="bg-surface-card rounded-2xl border border-surface-border p-6 trans-color animate-fade-in-up">
-        <h2 className="font-heading text-lg font-bold text-text-primary mb-5 flex items-center gap-2">
-          <PiUser size={20} style={{ color: '#f59e0b' }} />
-          {t('accountInfo')}
-        </h2>
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* 2-Column Balanced Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start animate-fade-in-up">
+        {/* Left Column: Account Info */}
+        <div className="bg-surface-card rounded-2xl border border-surface-border p-5 trans-color shadow-sm space-y-4">
+          <h2 className="font-heading text-sm font-bold text-text-primary flex items-center gap-2">
+            <PiUser size={18} className="text-amber-500" />
+            {t('accountInfo')}
+          </h2>
+          
+          <div className="space-y-3.5">
             <div>
               <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{t('fullName')}</label>
-              <div className="mt-1.5 px-4 py-3 rounded-2xl bg-surface-bg border border-surface-border text-sm text-text-primary font-medium">
-                Nguyễn Văn A
+              <div className="mt-1 px-3.5 py-2.5 rounded-xl bg-surface-bg border border-surface-border text-xs text-text-primary font-medium">
+                {isLoadingUser ? (
+                  <div className="h-4 w-32 bg-surface-border animate-pulse rounded"></div>
+                ) : (
+                  user?.fullName || '—'
+                )}
               </div>
             </div>
+
             <div>
               <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">Email</label>
-              <div className="mt-1.5 px-4 py-3 rounded-2xl bg-surface-bg border border-surface-border text-sm text-text-primary font-medium flex items-center gap-2">
-                <PiEnvelope size={14} className="text-text-muted" />
-                a.nv@eiu.edu.vn
+              <div className="mt-1 px-3.5 py-2.5 rounded-xl bg-surface-bg border border-surface-border text-xs text-text-primary font-medium flex items-center gap-2">
+                <PiEnvelope size={14} className="text-text-muted shrink-0" />
+                <span className="truncate">
+                  {isLoadingUser ? (
+                    <div className="h-4 w-40 bg-surface-border animate-pulse rounded"></div>
+                  ) : (
+                    user?.email || '—'
+                  )}
+                </span>
               </div>
             </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{t('role')}</label>
-              <div className="mt-1.5 px-4 py-3 rounded-2xl bg-surface-bg border border-surface-border text-sm font-medium flex items-center gap-2">
-                <PiShieldCheck size={14} style={{ color: '#f59e0b' }} />
-                <span style={{ color: '#f59e0b' }}>{t('lecturerRole')}</span>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{t('role')}</label>
+                <div className="mt-1 px-3 py-2.5 rounded-xl bg-surface-bg border border-surface-border text-xs font-medium flex items-center gap-1.5">
+                  <PiShieldCheck size={14} className="text-amber-500 shrink-0" />
+                  <span className="text-amber-600 font-semibold truncate">{t('lecturerRole')}</span>
+                </div>
               </div>
-            </div>
-            <div>
-              <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{t('assignedClasses')}</label>
-              <div className="mt-1.5 px-4 py-3 rounded-2xl bg-surface-bg border border-surface-border text-sm text-text-primary font-medium">
-                6 {t('classesCount')}
+
+              <div>
+                <label className="text-[10px] uppercase tracking-wider font-semibold text-text-muted">{t('assignedClasses')}</label>
+                <div className="mt-1 px-3 py-2.5 rounded-xl bg-surface-bg border border-surface-border text-xs text-text-primary font-medium flex items-center gap-1.5">
+                  <PiChalkboardTeacher size={14} className="text-text-muted shrink-0" />
+                  {isLoadingClasses ? (
+                    <div className="h-4 w-12 bg-surface-border animate-pulse rounded"></div>
+                  ) : (
+                    <span>{assignedClassesCount} {t('classesCount')}</span>
+                  )}
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Change Password */}
-      <div className="bg-surface-card rounded-2xl border border-surface-border p-6 trans-color animate-fade-in-up">
-        <h2 className="font-heading text-lg font-bold text-text-primary mb-5 flex items-center gap-2">
-          <PiLock size={20} style={{ color: '#f59e0b' }} />
-          {t('changePassword')}
-        </h2>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-semibold text-text-primary mb-1.5">
-              {t('currentPassword')}
-            </label>
-            <input
-              type="password"
-              placeholder="••••••••"
-              className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-text-primary mb-1.5">
-              {t('newPassword')}
-            </label>
-            <input
-              type="password"
-              placeholder="••••••••"
-              className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-text-primary mb-1.5">
-              {t('confirmNewPassword')}
-            </label>
-            <input
-              type="password"
-              placeholder="••••••••"
-              className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all"
-            />
-          </div>
-          <button
-            className="w-full sm:w-auto px-6 py-3 rounded-2xl text-white text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg mt-2"
-            style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}
-          >
-            {t('updatePassword')}
-          </button>
+        {/* Right Column: Change Password */}
+        <div className="bg-surface-card rounded-2xl border border-surface-border p-5 trans-color shadow-sm space-y-4">
+          <h2 className="font-heading text-sm font-bold text-text-primary flex items-center gap-2">
+            <PiLock size={18} className="text-amber-500" />
+            {t('changePassword')}
+          </h2>
+
+          <form onSubmit={handlePasswordSubmit} className="space-y-3">
+            <div>
+              <label className="block text-xs font-semibold text-text-primary mb-1">
+                {t('currentPassword')}
+              </label>
+              <div className="relative">
+                <input
+                  type={showCurrentPass ? "text" : "password"}
+                  placeholder={t('currentPassPlaceholder')}
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-surface-border bg-surface-input text-text-primary text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/40 trans-all placeholder:text-text-muted"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPass(!showCurrentPass)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-1 cursor-pointer"
+                >
+                  {showCurrentPass ? <PiEyeSlash size={16} /> : <PiEye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-text-primary mb-1">
+                {t('newPassword')}
+              </label>
+              <div className="relative">
+                <input
+                  type={showNewPass ? "text" : "password"}
+                  placeholder={t('newPassPlaceholder')}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-surface-border bg-surface-input text-text-primary text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/40 trans-all placeholder:text-text-muted"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPass(!showNewPass)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-1 cursor-pointer"
+                >
+                  {showNewPass ? <PiEyeSlash size={16} /> : <PiEye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-text-primary mb-1">
+                {t('confirmNewPassword')}
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPass ? "text" : "password"}
+                  placeholder={t('confirmPassPlaceholder')}
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-surface-border bg-surface-input text-text-primary text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/40 trans-all placeholder:text-text-muted"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPass(!showConfirmPass)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-1 cursor-pointer"
+                >
+                  {showConfirmPass ? <PiEyeSlash size={16} /> : <PiEye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-1">
+              <button
+                type="submit"
+                disabled={changePasswordMutation.isPending}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-white text-xs font-semibold trans-all hover:-translate-y-0.5 hover:shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 3px 12px rgba(245, 158, 11, 0.25)' }}
+              >
+                {changePasswordMutation.isPending && <PiSpinnerGap className="animate-spin" size={16} />}
+                {changePasswordMutation.isPending ? t('updating') : t('updatePassword')}
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>

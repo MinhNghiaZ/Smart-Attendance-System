@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -12,6 +13,7 @@ import type { Response } from 'express';
 import type { StringValue } from 'ms';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { CurrentUserResponseDto } from './dto/current-user-response.dto';
 import { LoginDto } from './dto/login.dto';
 import type { JwtPayload } from './types/jwt-payload.interface';
@@ -431,5 +433,40 @@ export class AuthService {
       createdAt: user.createdAt ?? null,
       hasRegisteredFace,
     };
+  }
+
+  /**
+   * POST /auth/change-password — self-service password update for logged-in users.
+   */
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+  ): Promise<{ message: string }> {
+    const user = await this.prisma.user.findUnique({
+      where: { userId },
+      select: { userId: true, password: true, isActive: true },
+    });
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('User not found or inactive');
+    }
+
+    const isMatch = await bcrypt.compare(dto.currentPassword, user.password);
+    if (!isMatch) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
+
+    await this.prisma.user.update({
+      where: { userId },
+      data: {
+        password: hashedPassword,
+        passwordChangedAt: new Date(),
+        mustChangePassword: false,
+      },
+    });
+
+    return { message: 'Password changed successfully' };
   }
 }
