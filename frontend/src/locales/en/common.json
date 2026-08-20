@@ -331,6 +331,8 @@
       "logoutOfAccount": "Log Out of Account"
     },
     "AttendanceReport": {
+      "sessionSummary": "Session Summary",
+      "total": "Total Students",
       "exportByDay": "By Day",
       "exportByDayDesc": "Export selected session data",
       "exportByWeek": "By Week",
@@ -840,7 +842,10 @@
     "SessionsList": {
       "title": "Class Sessions",
       "session": "Session",
-      "noSessionsFound": "No sessions found."
+      "noSessionsFound": "No sessions found.",
+      "completed": "Completed",
+      "ongoing": "Ongoing",
+      "scheduled": "Upcoming"
     },
     "SessionControlsPanel": {
       "title": "Security Controls",

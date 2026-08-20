@@ -331,6 +331,8 @@
       "logoutOfAccount": "Đăng xuất tài khoản"
     },
     "AttendanceReport": {
+      "sessionSummary": "Tổng kết buổi học",
+      "total": "Tổng sinh viên",
       "exportByDay": "Theo ngày",
       "exportByDayDesc": "Xuất dữ liệu của buổi đang chọn",
       "exportByWeek": "Theo tuần",
@@ -842,8 +844,11 @@
     },
     "SessionsList": {
       "title": "Các buổi học",
-      "session": "Tiết",
-      "noSessionsFound": "Không có buổi học nào."
+      "session": "Buổi",
+      "noSessionsFound": "Không có buổi học nào.",
+      "completed": "Đã kết thúc",
+      "ongoing": "Đang diễn ra",
+      "scheduled": "Sắp tới"
     },
     "SessionControlsPanel": {
       "title": "Cấu hình Bảo mật",

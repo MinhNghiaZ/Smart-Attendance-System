@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import clsx from 'clsx';
 import { PiCalendarCheckDuotone, PiCheckCircleDuotone, PiClockDuotone } from 'react-icons/pi';
 import type { ClassSessionItem } from '@/lib/api/hooks/classes';
@@ -57,7 +57,7 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
                   session.sessionStatus === 'ongoing' ? "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400 animate-pulse" :
                   "bg-surface-border text-text-secondary"
                 )}>
-                  {session.sessionStatus}
+                  {session.sessionStatus === 'completed' ? t('completed') : session.sessionStatus === 'ongoing' ? t('ongoing') : t('scheduled')}
                 </span>
                 
                 {session.summary && (

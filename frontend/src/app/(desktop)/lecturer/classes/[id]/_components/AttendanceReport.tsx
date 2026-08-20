@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useTranslations } from 'next-intl';
 import { PiCheckCircleDuotone, PiClockDuotone, PiXCircleDuotone, PiUsersDuotone } from 'react-icons/pi';
 import type { AttendanceSummary } from '@/lib/api/hooks/attendance';
@@ -9,12 +9,13 @@ interface Props {
 
 export default function AttendanceReport({ summary }: Props) {
   const t = useTranslations('Admin.AttendanceTable');
+  const tReport = useTranslations('Admin.AttendanceReport');
 
   return (
     <div className="bg-surface-card rounded-2xl p-5 border border-surface-border shadow-sm animate-fade-in-up stagger-3">
       <h3 className="font-heading text-lg font-extrabold text-text-primary mb-4 flex items-center gap-2">
         <PiUsersDuotone className="text-amber-500" size={22} />
-        Session Summary
+        {tReport('sessionSummary')}
       </h3>
       
       <div className="grid grid-cols-2 gap-3">
@@ -51,7 +52,7 @@ export default function AttendanceReport({ summary }: Props) {
         <div className="p-3 rounded-xl bg-surface-input border border-surface-border">
           <div className="flex items-center gap-2 text-text-secondary font-bold mb-1">
             <PiUsersDuotone size={18} />
-            <span className="text-xs">Total</span>
+            <span className="text-xs">{tReport('total')}</span>
           </div>
           <p className="text-2xl font-extrabold text-text-primary font-heading">
             {summary.totalStudents}
