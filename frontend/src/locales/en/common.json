@@ -10,6 +10,8 @@
     "failure": "Verification failed!"
   },
   "Common": {
+    "projectName": "Smart Attendance System",
+    "projectInstitution": "Eastern International University (EIU)",
     "hello": "Hello,",
     "today": "Today",
     "notCheckedIn": "Not checked in",
@@ -129,6 +131,7 @@
       "createError": "Failed to add room"
     },
     "RoomsTable": {
+      "noRooms": "No classrooms found.",
       "deleteRoomTitle": "Delete Room",
       "deleteRoomMessage": "Are you sure you want to delete this room? This action cannot be undone.",
       "deleteSuccess": "Room deleted successfully!",

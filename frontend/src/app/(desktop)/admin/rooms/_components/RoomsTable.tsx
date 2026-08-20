@@ -96,6 +96,13 @@ export default function RoomsTable({ rooms }: Props) {
                 </td>
               </tr>
             ))}
+            {rooms.length === 0 && (
+              <tr>
+                <td colSpan={7} className="py-8 text-center text-text-muted">
+                  {tRoom('noRooms')}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

@@ -23,16 +23,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
   const router = useRouter();
   const { data: user } = useCurrentUser();
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showDropdown, setShowDropdown] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-
-  const getSearchResults = (): any[] => {
-    // Search API disabled for now
-    return [];
-  };
-
-  const results = getSearchResults();
 
   // Helper variables for user rendering
   const displayName = user?.fullName || 'Admin System';
@@ -42,78 +33,22 @@ export default function Header({ toggleSidebar }: HeaderProps) {
   return (
     <>
     <header className="h-[76px] bg-surface-card/90 backdrop-blur-md border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-50 sticky top-0 transition-colors duration-300">
-      <div className="flex items-center gap-5">
+      <div className="flex items-center gap-4 lg:gap-5">
         <button
           onClick={toggleSidebar}
-          className="text-text-muted hover:text-emerald-600 transition-colors p-2.5 rounded-[14px] hover:bg-emerald-50 focus:outline-none"
+          className="text-text-muted hover:text-emerald-600 transition-colors p-2.5 rounded-[14px] hover:bg-emerald-50 focus:outline-none cursor-pointer"
         >
           <PiList size={24} />
         </button>
 
-        {/* Search Bar */}
-        <div className="relative hidden md:block">
-          <div className="flex items-center bg-surface-input rounded-2xl px-5 py-3 w-72 lg:w-96 transition-all duration-300 focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-surface-border focus-within:border-emerald-500/30">
-            <PiMagnifyingGlass className="text-text-muted mr-3 flex-shrink-0" size={20} />
-            <input
-              type="text"
-              placeholder={tAdmin("adminHeaderSearch")}
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setShowDropdown(true);
-              }}
-              onFocus={() => setShowDropdown(true)}
-              className="bg-transparent border-none outline-none text-[14px] font-medium w-full text-text-primary placeholder-text-muted"
-            />
-          </div>
-
-          {/* Search Dropdown */}
-          {showDropdown && searchQuery && (
-            <>
-              {/* Overlay to close dropdown on click outside */}
-              <div 
-                className="fixed inset-0 z-30" 
-                onClick={() => setShowDropdown(false)} 
-              />
-              <div className="absolute top-[60px] left-0 w-full bg-surface-card border border-surface-border rounded-[20px] shadow-[0_10px_40px_rgba(0,0,0,0.08)] z-40 overflow-hidden py-3 animate-fade-in-up">
-                {results.length === 0 ? (
-                  <div className="px-5 py-4 text-[13px] text-text-muted font-medium text-center">
-                    {tHeader('noResultsFound')}
-                  </div>
-                ) : (
-                  results.map((item) => (
-                    <button
-                      key={item.id}
-                      onClick={() => {
-                        setShowDropdown(false);
-                        setSearchQuery('');
-                        if (item.type === 'class') {
-                          router.push(`/admin/classes/${item.code}`);
-                        } else {
-                          router.push(`/admin/users?select=${item.id}`);
-                        }
-                      }}
-                      className="w-full text-left px-5 py-3 hover:bg-surface-card-hover flex flex-col cursor-pointer border-b border-surface-border/50 last:border-0 transition-colors"
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[14px] font-bold text-text-primary">
-                          {item.name}
-                        </span>
-                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 tracking-wider">
-                          {item.type === 'class' 
-                            ? tHeader('class') 
-                            : tHeader('user')}
-                        </span>
-                      </div>
-                      <span className="text-[12px] text-text-muted font-medium">
-                        {item.type === 'class' ? item.code : `${item.mssv} • ${item.email}`}
-                      </span>
-                    </button>
-                  ))
-                )}
-              </div>
-            </>
-          )}
+        {/* Project Branding */}
+        <div className="flex flex-col justify-center">
+          <span className="font-heading font-extrabold text-base lg:text-lg text-text-primary tracking-tight leading-tight">
+            {tCommon('projectName')}
+          </span>
+          <span className="text-[11px] font-semibold text-text-muted">
+            {tCommon('projectInstitution')}
+          </span>
         </div>
       </div>
 

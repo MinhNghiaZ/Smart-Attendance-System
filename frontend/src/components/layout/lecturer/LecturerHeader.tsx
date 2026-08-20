@@ -23,7 +23,6 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
   const router = useRouter();
   const { data: user } = useCurrentUser();
 
-  const [searchQuery, setSearchQuery] = useState('');
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   // Helper variables for user rendering
@@ -34,26 +33,22 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
   return (
     <>
     <header className="h-[76px] bg-surface-card/90 backdrop-blur-md border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-50 sticky top-0 transition-colors duration-300">
-      <div className="flex items-center gap-5">
+      <div className="flex items-center gap-4 lg:gap-5">
         <button
           onClick={toggleSidebar}
-          className="text-text-muted hover:text-amber-600 transition-colors p-2.5 rounded-[14px] hover:bg-amber-50 focus:outline-none"
+          className="text-text-muted hover:text-amber-600 transition-colors p-2.5 rounded-[14px] hover:bg-amber-50 focus:outline-none cursor-pointer"
         >
           <PiList size={24} />
         </button>
 
-        {/* Search Bar */}
-        <div className="relative hidden md:block">
-          <div className="flex items-center bg-surface-input rounded-2xl px-5 py-3 w-72 lg:w-96 transition-all duration-300 focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-amber-500/20 focus-within:shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-surface-border focus-within:border-amber-500/30">
-            <PiMagnifyingGlass className="text-text-muted mr-3 flex-shrink-0" size={20} />
-            <input
-              type="text"
-              placeholder={tLecturer("lecturerHeaderSearch")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-transparent border-none outline-none text-[14px] font-medium w-full text-text-primary placeholder-text-muted"
-            />
-          </div>
+        {/* Project Branding */}
+        <div className="flex flex-col justify-center">
+          <span className="font-heading font-extrabold text-base lg:text-lg text-text-primary tracking-tight leading-tight">
+            {tCommon('projectName')}
+          </span>
+          <span className="text-[11px] font-semibold text-text-muted">
+            {tCommon('projectInstitution')}
+          </span>
         </div>
       </div>
 

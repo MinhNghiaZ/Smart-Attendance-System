@@ -10,6 +10,8 @@
     "failure": "Xác thực thất bại!"
   },
   "Common": {
+    "projectName": "Hệ thống Điểm danh Thông minh",
+    "projectInstitution": "Đại học Quốc tế Miền Đông (EIU)",
     "hello": "Xin chào,",
     "today": "Hôm nay",
     "notCheckedIn": "Chưa điểm danh",
@@ -129,6 +131,7 @@
       "createError": "Không thể thêm phòng học"
     },
     "RoomsTable": {
+      "noRooms": "Không có phòng học nào.",
       "deleteRoomTitle": "Xóa Phòng Học",
       "deleteRoomMessage": "Bạn có chắc chắn muốn xóa phòng học này? Hành động này không thể hoàn tác.",
       "deleteSuccess": "Xóa phòng học thành công!",
