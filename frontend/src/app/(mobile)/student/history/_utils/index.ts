@@ -2,31 +2,32 @@ import type { AttendanceRecord, AttendanceSummaryStats, FilterStatus } from '../
 
 
 
-export function getStatusConfig(status: AttendanceRecord['status']) {
+export function getStatusConfig(status: AttendanceRecord['status'], lang: 'vi' | 'en' = 'vi') {
+  const isVi = lang === 'vi';
   const configs = {
     present: {
-      label: 'Có mặt',
+      label: isVi ? 'Có mặt' : 'Present',
       color: 'text-emerald-700',
       bgColor: 'bg-emerald-50',
       borderColor: 'border-emerald-200',
       dotColor: 'bg-emerald-500',
     },
     late: {
-      label: 'Đi trễ',
+      label: isVi ? 'Đi trễ' : 'Late',
       color: 'text-amber-700',
       bgColor: 'bg-amber-50',
       borderColor: 'border-amber-200',
       dotColor: 'bg-amber-500',
     },
     absent: {
-      label: 'Vắng mặt',
+      label: isVi ? 'Vắng mặt' : 'Absent',
       color: 'text-red-700',
       bgColor: 'bg-red-50',
       borderColor: 'border-red-200',
       dotColor: 'bg-red-500',
     },
     excused: {
-      label: 'Có phép',
+      label: isVi ? 'Có phép' : 'Excused',
       color: 'text-blue-700',
       bgColor: 'bg-blue-50',
       borderColor: 'border-blue-200',

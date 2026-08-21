@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { PiCaretLeft, PiPlus, PiUsers, PiTrash, PiCalendar, PiPencilSimple } from 'react-icons/pi';
@@ -68,13 +68,39 @@ export default function ClassDetailPage() {
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
 
-  // Set default session if not set (smart pick today's session if available)
-  if (sortedSessions.length > 0 && !selectedSessionId) {
-    const vnMs = Date.now() + 7 * 60 * 60 * 1000;
-    const todayStr = new Date(vnMs).toISOString().slice(0, 10);
-    const todaySession = sortedSessions.find((s) => s.date === todayStr);
-    setSelectedSessionId(todaySession ? todaySession.sessionId : sortedSessions[0].sessionId);
-  }
+  // Set default session if not set (smart pick today's session or closest upcoming/past)
+  useEffect(() => {
+    if (sortedSessions.length > 0) {
+      setSelectedSessionId((prev) => {
+        if (prev && sortedSessions.some((s) => s.sessionId === prev)) {
+          return prev;
+        }
+        const vnMs = Date.now() + 7 * 60 * 60 * 1000;
+        const todayStr = new Date(vnMs).toISOString().slice(0, 10);
+
+        // 1. Session today or ongoing
+        const todaySession = sortedSessions.find((s) => s.date === todayStr);
+        if (todaySession) return todaySession.sessionId;
+
+        const ongoingSession = sortedSessions.find((s) => s.sessionStatus === 'ongoing');
+        if (ongoingSession) return ongoingSession.sessionId;
+
+        // 2. Closest past session (date < todayStr, sorted descending)
+        const pastSessions = sortedSessions
+          .filter((s) => s.date < todayStr)
+          .sort((a, b) => b.date.localeCompare(a.date));
+        if (pastSessions.length > 0) return pastSessions[0].sessionId;
+
+        // 3. Closest upcoming session (date > todayStr, sorted ascending)
+        const upcomingSessions = sortedSessions
+          .filter((s) => s.date > todayStr)
+          .sort((a, b) => a.date.localeCompare(b.date));
+        if (upcomingSessions.length > 0) return upcomingSessions[0].sessionId;
+
+        return sortedSessions[0].sessionId;
+      });
+    }
+  }, [sortedSessions]);
 
   const handleDeleteClass = async () => {
     try {

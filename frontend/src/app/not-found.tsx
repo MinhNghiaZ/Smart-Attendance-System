@@ -3,8 +3,11 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { PiQuestion, PiHouse } from 'react-icons/pi';
+import { useTranslations } from 'next-intl';
 
 export default function NotFoundPage() {
+  const t = useTranslations('NotFound');
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#f0f6ff] to-[#e8f0fe] flex items-center justify-center p-6">
       <motion.div
@@ -45,7 +48,7 @@ export default function NotFoundPage() {
           transition={{ delay: 0.4 }}
           className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3"
         >
-          Không tìm thấy trang
+          {t('title')}
         </motion.h1>
 
         {/* Description */}
@@ -55,8 +58,7 @@ export default function NotFoundPage() {
           transition={{ delay: 0.5 }}
           className="text-gray-500 text-sm leading-relaxed mb-8 max-w-sm mx-auto"
         >
-          Đường dẫn bạn truy cập không tồn tại hoặc đã bị di chuyển.
-          Vui lòng kiểm tra lại địa chỉ hoặc quay về trang chủ.
+          {t('description')}
         </motion.p>
 
         {/* Action Buttons */}
@@ -71,7 +73,7 @@ export default function NotFoundPage() {
             className="flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white font-semibold rounded-2xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/35 active:scale-[0.98] transition-all duration-200 text-sm"
           >
             <PiHouse className="w-4 h-4" />
-            Quay lại trang chủ
+            {t('backHome')}
           </Link>
         </motion.div>
 
@@ -82,7 +84,7 @@ export default function NotFoundPage() {
           transition={{ delay: 0.8 }}
           className="mt-8 text-xs text-gray-400"
         >
-          Nếu bạn cho rằng đây là lỗi, vui lòng liên hệ quản trị viên.
+          {t('help')}
         </motion.p>
       </motion.div>
     </div>

@@ -36,8 +36,8 @@ export enum ErrorCode {
   UNKNOWN = 'UNKNOWN',
 }
 
-// ── Error Messages (tiếng Việt mặc định) ──────────────────
-export const ERROR_MESSAGES: Record<ErrorCode, string> = {
+// ── Error Messages (Bilingual) ───────────────────────────
+export const ERROR_MESSAGES_VI: Record<ErrorCode, string> = {
   [ErrorCode.INVALID_CREDENTIALS]: 'Tên đăng nhập hoặc mật khẩu không chính xác.',
   [ErrorCode.TOKEN_EXPIRED]: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   [ErrorCode.ACCOUNT_LOCKED]: 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.',
@@ -63,13 +63,55 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   [ErrorCode.UNKNOWN]: 'Đã xảy ra lỗi không xác định.',
 };
 
+export const ERROR_MESSAGES_EN: Record<ErrorCode, string> = {
+  [ErrorCode.INVALID_CREDENTIALS]: 'Invalid username or password.',
+  [ErrorCode.TOKEN_EXPIRED]: 'Session expired. Please log in again.',
+  [ErrorCode.ACCOUNT_LOCKED]: 'Account is locked. Please contact the administrator.',
+  [ErrorCode.UNAUTHORIZED]: 'You must log in to perform this action.',
+  [ErrorCode.FORBIDDEN]: 'You do not have permission to access this resource.',
+
+  [ErrorCode.SESSION_EXPIRED]: 'Session has ended or not yet started.',
+  [ErrorCode.SESSION_NOT_FOUND]: 'Session not found.',
+  [ErrorCode.FACE_NOT_MATCHED]: 'Face does not match. Please try again.',
+  [ErrorCode.FACE_NOT_REGISTERED]: 'Face is not registered. Please register before checking in.',
+  [ErrorCode.LOCATION_REJECTED]: 'Your location is outside the classroom area.',
+  [ErrorCode.ALREADY_CHECKED_IN]: 'You have already checked in for this session.',
+
+  [ErrorCode.FILE_TOO_LARGE]: 'File size exceeds the allowed limit.',
+  [ErrorCode.INVALID_FILE_TYPE]: 'Unsupported file format.',
+  [ErrorCode.VALIDATION_ERROR]: 'Invalid data. Please verify your input.',
+
+  [ErrorCode.NETWORK_ERROR]: 'Unable to connect to the server. Please check your network connection.',
+  [ErrorCode.TIMEOUT]: 'Request timed out. Please try again.',
+  [ErrorCode.SERVER_ERROR]: 'Server encountered an issue. Please try again later.',
+  [ErrorCode.TOO_MANY_REQUESTS]: 'Too many requests. Please wait a moment and try again.',
+  [ErrorCode.NOT_FOUND]: 'Requested resource not found.',
+  [ErrorCode.UNKNOWN]: 'An unexpected error occurred.',
+};
+
+export function getCurrentLocale(): 'vi' | 'en' {
+  if (typeof document !== 'undefined') {
+    const match = document.cookie.match(new RegExp('(^| )NEXT_LOCALE=([^;]+)'));
+    if (match && match[2] === 'en') return 'en';
+  }
+  return 'vi';
+}
+
+export function getErrorMessage(code: ErrorCode, lang?: 'vi' | 'en'): string {
+  const currentLang = lang || getCurrentLocale();
+  const dict = currentLang === 'en' ? ERROR_MESSAGES_EN : ERROR_MESSAGES_VI;
+  return dict[code] || ERROR_MESSAGES_VI[code] || 'Error';
+}
+
+export const ERROR_MESSAGES: Record<ErrorCode, string> = ERROR_MESSAGES_VI;
+
 // ── Base Error Class ───────────────────────────────────────
 export class AppError extends Error {
   public readonly code: ErrorCode;
   public readonly timestamp: Date;
 
   constructor(code: ErrorCode, message?: string) {
-    super(message || ERROR_MESSAGES[code]);
+    super(message || getErrorMessage(code));
     this.name = 'AppError';
     this.code = code;
     this.timestamp = new Date();
@@ -114,7 +156,7 @@ export class ValidationError extends AppError {
 export function parseApiError(statusCode: number, body?: Record<string, unknown>): ApiError {
   const errorBody = body?.error as Record<string, unknown> | undefined;
   const code = (errorBody?.code as ErrorCode) || mapStatusToErrorCode(statusCode);
-  const message = (errorBody?.message as string) || ERROR_MESSAGES[code];
+  const message = (errorBody?.message as string) || getErrorMessage(code);
   const details = errorBody?.details as Record<string, unknown> | undefined;
 
   return new ApiError(statusCode, code, message, details);

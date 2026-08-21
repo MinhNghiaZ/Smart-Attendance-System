@@ -32,6 +32,7 @@ import {
   UnenrollResultDto,
 } from './dto/enrolled-students-response.dto';
 import { BatchEnrollStudentsDto } from './dto/enroll-students.dto';
+import { resolveEffectiveSessionStatus } from '../common/utils/session-status.util';
 
 /**
  * ClassSectionsService — CRUD for class_section.
@@ -630,6 +631,13 @@ export class ClassSectionsService {
           ? Math.round(((presentCount + lateCount) / totalStudents) * 100)
           : 0;
 
+      const effectiveStatus = resolveEffectiveSessionStatus(
+        s.sessionStatus,
+        s.sessionDate,
+        s.schedule.startTime,
+        s.schedule.endTime,
+      );
+
       return {
         sessionId: s.sessionId,
         date: fmtDate(s.sessionDate),
@@ -637,7 +645,7 @@ export class ClassSectionsService {
         startTime: fmtTime(s.schedule.startTime),
         endTime: fmtTime(s.schedule.endTime),
         room: s.schedule.room.room,
-        sessionStatus: s.sessionStatus,
+        sessionStatus: effectiveStatus,
         validations: {
           networkEnabled: s.networkValidationEnabled ?? true,
           gpsEnabled: s.gpsValidationEnabled ?? true,
@@ -975,9 +983,15 @@ export class ClassSectionsService {
       for (const sch of s.sectionSchedules) {
         if (sch.classSessions) {
           totalSessions += sch.classSessions.length;
-          completedSessions += sch.classSessions.filter(
-            (sess: any) => sess.sessionStatus === 'completed' || sess.sessionStatus === 'ongoing'
-          ).length;
+          completedSessions += sch.classSessions.filter((sess: any) => {
+            const st = resolveEffectiveSessionStatus(
+              sess.sessionStatus,
+              sess.sessionDate,
+              sch.startTime,
+              sch.endTime,
+            );
+            return st === 'completed' || st === 'ongoing';
+          }).length;
         }
       }
     }

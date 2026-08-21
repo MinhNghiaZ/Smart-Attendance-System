@@ -8,6 +8,7 @@ import {
   LecturerTodaySessionDto,
   StudentStatsResponseDto,
 } from './dto/dashboard-response.dto';
+import { resolveEffectiveSessionStatus } from '../common/utils/session-status.util';
 
 /**
  * DashboardService — read-only aggregate statistics for all three dashboards.
@@ -38,7 +39,7 @@ export class DashboardService {
     const d = vnDate.getUTCDate();
 
     const start = new Date(Date.UTC(y, m, d, 0, 0, 0, 0));
-    const end = new Date(Date.UTC(y, m, d, 23, 59, 59, 999));
+    const end = new Date(Date.UTC(y, m, d + 1, 0, 0, 0, 0));
     return { start, end };
   }
 
@@ -121,6 +122,7 @@ export class DashboardService {
       take: 50,
       select: {
         sessionId: true,
+        sessionDate: true,
         sessionStatus: true,
         schedule: {
           select: {
@@ -178,6 +180,14 @@ export class DashboardService {
         totalEnrolled > 0
           ? Math.round((presentCount / totalEnrolled) * 100)
           : 0;
+      const eff = resolveEffectiveSessionStatus(
+        s.sessionStatus,
+        s.sessionDate,
+        s.schedule.startTime,
+        s.schedule.endTime,
+      );
+      const status = (eff === 'scheduled' ? 'upcoming' : eff) as 'upcoming' | 'ongoing' | 'completed';
+
       return {
         sessionId: s.sessionId,
         sectionId: s.schedule.sectionId,
@@ -187,7 +197,7 @@ export class DashboardService {
         building: s.schedule.room.building ?? '',
         lecturerName: s.schedule.section.lecturer.fullName,
         scheduleTime: `${this.fmtTime(s.schedule.startTime)} – ${this.fmtTime(s.schedule.endTime)}`,
-        status: (s.sessionStatus === 'scheduled' ? 'upcoming' : s.sessionStatus) as 'upcoming' | 'ongoing' | 'completed',
+        status,
         presentCount,
         totalEnrolled,
         attendanceRatio: `${presentCount}/${totalEnrolled}`,
@@ -278,6 +288,7 @@ export class DashboardService {
       orderBy: { schedule: { startTime: 'asc' } },
       select: {
         sessionId: true,
+        sessionDate: true,
         sessionStatus: true,
         networkValidationEnabled: true,
         gpsValidationEnabled: true,
@@ -339,6 +350,17 @@ export class DashboardService {
           : 0;
       const startTime = this.fmtTime(s.schedule.startTime);
       const endTime = this.fmtTime(s.schedule.endTime);
+      const eff = resolveEffectiveSessionStatus(
+        s.sessionStatus,
+        s.sessionDate,
+        s.schedule.startTime,
+        s.schedule.endTime,
+      );
+      const status = (eff === 'scheduled' ? 'upcoming' : eff) as
+        | 'upcoming'
+        | 'ongoing'
+        | 'completed'
+        | 'cancelled';
 
       return {
         sessionId: s.sessionId,
@@ -350,11 +372,7 @@ export class DashboardService {
         timeRange: `${startTime} – ${endTime}`,
         startTime,
         endTime,
-        status: (s.sessionStatus === 'scheduled' ? 'upcoming' : s.sessionStatus) as
-          | 'upcoming'
-          | 'ongoing'
-          | 'completed'
-          | 'cancelled',
+        status,
         presentCount,
         totalEnrolled,
         attendanceRatio: `${presentCount}/${totalEnrolled}`,
@@ -477,7 +495,7 @@ export class DashboardService {
           subjectCode: e.section.subject.code,
           subjectName: e.section.subject.name,
           absentRate,
-          warning: `Attendance cảnh báo: ${absentRate}% vắng (>${20}% ngưỡng quy định).`,
+          warning: `Cảnh báo chuyên cần: ${absentRate}% vắng (>${20}% ngưỡng quy định).`,
         });
       }
     }

@@ -49,7 +49,12 @@
     "success": "Thành công",
     "loading": "Đang tải...",
     "retry": "Thử lại",
-    "confirm": "Xác nhận"
+    "confirm": "Xác nhận",
+    "switchLanguage": "Đổi ngôn ngữ",
+    "switchToEnglish": "Switch to English",
+    "switchToVietnamese": "Chuyển sang Tiếng Việt",
+    "student": "Sinh viên",
+    "notUpdated": "Chưa cập nhật"
   },
   "Login": {
     "loginTitle": "ĐIỂM DANH",
@@ -1076,7 +1081,8 @@
     "MobileHeader": {
       "back": "Quay lại",
       "switchLanguage": "Đổi ngôn ngữ",
-      "switchToEnglish": "Chuyển sang Tiếng Việt"
+      "switchToEnglish": "Switch to English",
+      "switchToVietnamese": "Chuyển sang Tiếng Việt"
     },
     "Submitting": {
       "title": "Đang xác minh danh tính",
@@ -1165,6 +1171,40 @@
       "confirmPassPlaceholder": "Nhập lại mật khẩu mới...",
       "logout": "Đăng xuất tài khoản",
       "logoutConfirm": "Bạn có chắc chắn muốn đăng xuất?"
+    },
+    "aiModelLoadError": "Lỗi tải AI Model",
+    "keepFaceStill": "Giữ yên khuôn mặt...",
+    "loadingModelProgress": "Đang tải AI... {progress}%",
+    "atRiskWarning": "Cảnh báo chuyên cần: {rate}% vắng (>{threshold}% ngưỡng quy định).",
+    "cameraDataError": "Không lấy được dữ liệu ảnh từ Camera.",
+    "cameraNetworkError": "Lỗi kết nối mạng hoặc lỗi máy ảnh.",
+    "livenessCheckFailed": "Ảnh không qua được bài kiểm tra thực thể (Liveness). Vui lòng thử lại.",
+    "multipleFacesInPhoto": "Phát hiện nhiều khuôn mặt trong ảnh. Vui lòng chỉ chụp một khuôn mặt duy nhất.",
+    "Error": {
+      "title": "Đã xảy ra lỗi",
+      "description": "Hệ thống gặp lỗi khi tải trang sinh viên. Vui lòng thử lại hoặc quay lại trang chính.",
+      "retry": "Thử lại",
+      "backDashboard": "Về Dashboard"
     }
+  },
+  "NotFound": {
+    "title": "Không tìm thấy trang",
+    "description": "Đường dẫn bạn truy cập không tồn tại hoặc đã bị di chuyển. Vui lòng kiểm tra lại địa chỉ hoặc quay về trang chủ.",
+    "backHome": "Quay lại trang chủ",
+    "help": "Nếu bạn cho rằng đây là lỗi, vui lòng liên hệ quản trị viên."
+  },
+  "Unauthorized": {
+    "title": "Không có quyền truy cập",
+    "description": "Bạn không có quyền truy cập vào trang này. Vui lòng đăng nhập bằng tài khoản có quyền phù hợp hoặc quay lại trang trước.",
+    "relogin": "Đăng nhập lại",
+    "goBack": "Quay lại trang trước",
+    "help": "Nếu bạn cho rằng đây là lỗi, vui lòng liên hệ quản trị viên."
+  },
+  "GlobalError": {
+    "title": "Đã xảy ra sự cố hệ thống",
+    "description": "Ứng dụng gặp lỗi không mong muốn. Vui lòng tải lại trang hoặc quay lại trang chủ.",
+    "retry": "Thử lại",
+    "backHome": "Về trang chủ",
+    "help": "Nếu sự cố tiếp tục xảy ra, vui lòng thông báo cho bộ phận kỹ thuật."
   }
 }

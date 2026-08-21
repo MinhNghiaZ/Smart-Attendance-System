@@ -49,7 +49,12 @@
     "success": "Success",
     "loading": "Loading...",
     "retry": "Retry",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "switchLanguage": "Switch Language",
+    "switchToEnglish": "Switch to English",
+    "switchToVietnamese": "Chuyển sang Tiếng Việt",
+    "student": "Student",
+    "notUpdated": "Not updated"
   },
   "Login": {
     "loginTitle": "ATTENDANCE",
@@ -678,7 +683,10 @@
       "setActive": "Set as Active Semester",
       "cancel": "Cancel",
       "save": "Save Changes"
-    }
+    },
+    "adminSidebarHelpCenter": "Help Center",
+    "adminSidebarSupport": "Support",
+    "adminSidebarVersion": "Version"
   },
   "Lecturer": {
     "lecturerSidebarTitle": "Lecturer",
@@ -1073,7 +1081,8 @@
     "MobileHeader": {
       "back": "Back",
       "switchLanguage": "Switch Language",
-      "switchToEnglish": "Switch to English"
+      "switchToEnglish": "Switch to English",
+      "switchToVietnamese": "Chuyển sang Tiếng Việt"
     },
     "Submitting": {
       "title": "Verifying your identity",
@@ -1162,6 +1171,40 @@
       "confirmPassPlaceholder": "Confirm new password...",
       "logout": "Log Out Account",
       "logoutConfirm": "Are you sure you want to log out?"
+    },
+    "aiModelLoadError": "Failed to Load AI Model",
+    "keepFaceStill": "Keep face steady...",
+    "loadingModelProgress": "Loading AI... {progress}%",
+    "atRiskWarning": "Attendance warning: {rate}% absent (>{threshold}% required threshold).",
+    "cameraDataError": "Unable to capture image data from camera.",
+    "cameraNetworkError": "Network connection error or camera fault.",
+    "livenessCheckFailed": "Image failed the liveness test. Please try again.",
+    "multipleFacesInPhoto": "Multiple faces detected. Please ensure only one face is in the photo.",
+    "Error": {
+      "title": "An Error Occurred",
+      "description": "The system encountered an error loading the student page. Please try again or return to dashboard.",
+      "retry": "Try Again",
+      "backDashboard": "Back to Dashboard"
     }
+  },
+  "NotFound": {
+    "title": "Page Not Found",
+    "description": "The page you are looking for does not exist or has been moved. Please check the URL or return to home.",
+    "backHome": "Back to Home",
+    "help": "If you believe this is an error, please contact the administrator."
+  },
+  "Unauthorized": {
+    "title": "Access Denied",
+    "description": "You do not have permission to access this page. Please log in with an appropriate account or return to the previous page.",
+    "relogin": "Log In Again",
+    "goBack": "Go Back",
+    "help": "If you believe this is an error, please contact the administrator."
+  },
+  "GlobalError": {
+    "title": "System Error Occurred",
+    "description": "The application encountered an unexpected error. Please reload the page or return to home.",
+    "retry": "Try Again",
+    "backHome": "Back to Home",
+    "help": "If the issue persists, please notify technical support."
   }
 }

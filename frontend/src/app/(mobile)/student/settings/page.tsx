@@ -22,6 +22,7 @@ import MobileHeader from '@/components/layout/student/MobileHeader';
 
 export default function StudentSettingsPage() {
   const t = useTranslations('Student.SettingsPage');
+  const tCommon = useTranslations('Common');
 
   const { data: user, isLoading: isLoadingUser } = useCurrentUser();
   const changePasswordMutation = useChangePassword();
@@ -97,7 +98,7 @@ export default function StudentSettingsPage() {
                 {isLoadingUser ? (
                   <div className="h-4 w-32 bg-gray-200 dark:bg-surface-border animate-pulse rounded"></div>
                 ) : (
-                  user?.fullName || 'Sinh viên'
+                  user?.fullName || tCommon('student')
                 )}
               </h2>
               <p className="text-xs text-text-muted truncate">

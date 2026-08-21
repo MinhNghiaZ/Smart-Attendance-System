@@ -166,4 +166,102 @@ describe('DashboardService', () => {
       expect(result.atRiskCourses[0].absentRate).toBe(40);
     });
   });
+
+  describe('getLecturerTodaySessions', () => {
+    it('should return empty list if lecturer has no sessions today', async () => {
+      mockPrisma.classSession.findMany.mockResolvedValue([]);
+
+      const result = await service.getLecturerTodaySessions('lec-1');
+
+      expect(result).toEqual([]);
+    });
+
+    it('should return mapped today sessions with progress ratio', async () => {
+      mockPrisma.classSession.findMany.mockResolvedValue([
+        {
+          sessionId: 'sess-1',
+          sessionDate: new Date('2026-08-21T00:00:00.000Z'),
+          sessionStatus: 'scheduled',
+          networkValidationEnabled: true,
+          gpsValidationEnabled: true,
+          faceValidationEnabled: true,
+          schedule: {
+            sectionId: 'sec-1',
+            startTime: new Date('1970-01-01T08:00:00.000Z'),
+            endTime: new Date('1970-01-01T10:00:00.000Z'),
+            room: { room: 'B4-101', building: 'B4' },
+            section: {
+              subject: { name: 'Programming', code: 'CS101' },
+            },
+          },
+        },
+      ]);
+      mockPrisma.enrollment.groupBy.mockResolvedValue([
+        { sectionId: 'sec-1', _count: { enrollmentId: 20 } },
+      ]);
+      mockPrisma.attendance.groupBy.mockResolvedValue([
+        { sessionId: 'sess-1', status: 'present', _count: { attendanceId: 15 } },
+      ]);
+
+      const result = await service.getLecturerTodaySessions('lec-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        sessionId: 'sess-1',
+        sectionId: 'sec-1',
+        courseCode: 'CS101',
+        courseName: 'Programming',
+        roomCode: 'B4-101',
+        building: 'B4',
+        presentCount: 15,
+        totalEnrolled: 20,
+        attendanceRatio: '15/20',
+        progressPercentage: 75,
+      });
+    });
+  });
+
+  describe('getAdminActiveClasses', () => {
+    it('should return mapped active classes for admin', async () => {
+      mockPrisma.classSession.findMany.mockResolvedValue([
+        {
+          sessionId: 'sess-1',
+          sessionDate: new Date('2026-08-21T00:00:00.000Z'),
+          sessionStatus: 'ongoing',
+          schedule: {
+            sectionId: 'sec-1',
+            startTime: new Date('1970-01-01T00:00:00.000Z'),
+            endTime: new Date('1970-01-01T23:59:00.000Z'),
+            room: { room: 'B4-101', building: 'B4' },
+            section: {
+              lecturer: { fullName: 'Dr. Smith' },
+              subject: { name: 'Programming', code: 'CS101' },
+            },
+          },
+        },
+      ]);
+      mockPrisma.enrollment.groupBy.mockResolvedValue([
+        { sectionId: 'sec-1', _count: { enrollmentId: 20 } },
+      ]);
+      mockPrisma.attendance.groupBy.mockResolvedValue([
+        { sessionId: 'sess-1', status: 'present', _count: { attendanceId: 10 } },
+      ]);
+
+      const result = await service.getAdminActiveClasses();
+
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        sessionId: 'sess-1',
+        sectionId: 'sec-1',
+        courseCode: 'CS101',
+        courseName: 'Programming',
+        lecturerName: 'Dr. Smith',
+        status: 'ongoing',
+        presentCount: 10,
+        totalEnrolled: 20,
+        attendanceRatio: '10/20',
+        progressPercentage: 50,
+      });
+    });
+  });
 });

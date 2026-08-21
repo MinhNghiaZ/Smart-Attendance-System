@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { PiWarningCircleFill } from 'react-icons/pi';
 import { useTranslations } from 'next-intl';
@@ -24,7 +24,9 @@ export default function AtRiskCourses({ courses }: { courses: AtRiskCourse[] }) 
                 <span className="font-black text-red-600 dark:text-red-400 text-[14px]">{course.absentRate}%</span>
               </div>
               <p className="text-[12px] font-medium text-text-secondary">{course.subjectCode}</p>
-              <p className="text-[12px] font-semibold text-red-500 mt-1.5">{course.warning}</p>
+              <p className="text-[12px] font-semibold text-red-500 mt-1.5">
+                {t('atRiskWarning', { rate: course.absentRate, threshold: 20 })}
+              </p>
             </div>
           ))}
         </div>

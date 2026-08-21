@@ -41,6 +41,7 @@ import {
   AttendanceRealtimeEnvelope,
 } from './types/attendance-realtime.types';
 import { AttendanceStorageService } from './services/attendance-storage.service';
+import { resolveEffectiveSessionStatus } from '../common/utils/session-status.util';
 
 @Injectable()
 export class AttendanceService {
@@ -466,7 +467,12 @@ export class AttendanceService {
         date: fmtDate(session.sessionDate),
         startTime: fmtTime(session.schedule.startTime),
         endTime: fmtTime(session.schedule.endTime),
-        sessionStatus: session.sessionStatus,
+        sessionStatus: resolveEffectiveSessionStatus(
+          session.sessionStatus,
+          session.sessionDate,
+          session.schedule.startTime,
+          session.schedule.endTime,
+        ),
         validations: {
           networkValidationEnabled: session.networkValidationEnabled ?? true,
           gpsValidationEnabled: session.gpsValidationEnabled ?? true,

@@ -39,7 +39,7 @@ export function useFaceRegister() {
   const handleCapture = useCallback(async (imageSrc: string | null) => {
     if (isComplete || isCapturing) return;
     if (!imageSrc) {
-      const errorMsg = 'Không lấy được dữ liệu ảnh từ Camera.';
+      const errorMsg = t('cameraDataError');
       setError(errorMsg);
       toast.error(errorMsg);
       return;
@@ -64,19 +64,19 @@ export function useFaceRegister() {
       toast.success(t('registerAngleSuccess', { step: stepLabel.toLowerCase() }));
     } catch (err: any) {
       // Backend error code có thể là LIVENESS_FAILED, MULTIPLE_FACES, v.v.
-      const errorMsg = err?.message || 'Lỗi kết nối mạng hoặc lỗi máy ảnh.';
+      const errorMsg = err?.message || t('cameraNetworkError');
       let displayMsg = errorMsg;
       if (err?.code === 'LIVENESS_FAILED') {
-         displayMsg = 'Ảnh không qua được bài kiểm tra thực thể (Liveness). Vui lòng thử lại.';
+         displayMsg = t('livenessCheckFailed');
       } else if (err?.code === 'NO_FACE_DETECTED') {
-         displayMsg = 'Không tìm thấy khuôn mặt trong ảnh.';
+         displayMsg = t('faceNotFound');
       } else if (err?.code === 'MULTIPLE_FACES_DETECTED') {
-         displayMsg = 'Phát hiện nhiều khuôn mặt trong ảnh. Vui lòng chỉ chụp một khuôn mặt duy nhất.';
+         displayMsg = t('multipleFacesInPhoto');
       }
       setError(displayMsg);
       toast.error(displayMsg);
     }
-  }, [isComplete, isCapturing, capturedSteps.length, registerFace]);
+  }, [isComplete, isCapturing, capturedSteps.length, registerFace, t]);
 
   const handleReset = useCallback(() => {
     setCapturedSteps([]);

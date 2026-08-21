@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { PiWarningCircle, PiArrowClockwise, PiHouse } from 'react-icons/pi';
+import { useTranslations } from 'next-intl';
 
 export default function StudentError({
   error,
@@ -11,6 +12,8 @@ export default function StudentError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations('Student.Error');
+
   useEffect(() => {
     console.error('Student zone error:', error);
   }, [error]);
@@ -33,12 +36,12 @@ export default function StudentError({
 
         {/* Title */}
         <h2 className="text-xl font-bold text-text-primary mb-2">
-          Đã xảy ra lỗi
+          {t('title')}
         </h2>
 
         {/* Description */}
         <p className="text-text-secondary text-sm mb-6 px-4">
-          Hệ thống gặp lỗi khi tải trang sinh viên. Vui lòng thử lại hoặc quay lại trang chính.
+          {t('description')}
         </p>
 
         {/* Action Buttons */}
@@ -48,7 +51,7 @@ export default function StudentError({
             className="flex items-center justify-center gap-2 w-full py-3 bg-gradient-to-r from-red-500 to-rose-600 text-white font-medium rounded-xl shadow-md shadow-red-500/10 hover:shadow-lg hover:shadow-red-500/20 active:scale-[0.98] transition-all duration-200 text-sm cursor-pointer"
           >
             <PiArrowClockwise className="w-4 h-4" />
-            Thử lại
+            {t('retry')}
           </button>
 
           <a
@@ -56,7 +59,7 @@ export default function StudentError({
             className="flex items-center justify-center gap-2 w-full py-3 bg-surface-card border border-surface-border text-text-secondary font-medium rounded-xl hover:bg-surface-card-hover active:scale-[0.98] transition-all duration-200 text-sm shadow-sm cursor-pointer"
           >
             <PiHouse className="w-4 h-4" />
-            Về Dashboard
+            {t('backDashboard')}
           </a>
         </div>
       </motion.div>

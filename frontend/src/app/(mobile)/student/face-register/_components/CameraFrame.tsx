@@ -149,7 +149,7 @@ export default function CameraFrame({
           {/* Model Error */}
           {modelError && !cameraError && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-red-950/95 z-30 text-white px-5 text-center">
-              <p className="font-bold text-sm mb-1.5">Lỗi tải AI Model</p>
+              <p className="font-bold text-sm mb-1.5">{t("aiModelLoadError")}</p>
               <p className="text-xs text-red-200">{modelError}</p>
             </div>
           )}
@@ -208,7 +208,7 @@ export default function CameraFrame({
             <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-300 text-sm bg-gray-950/80 backdrop-blur-sm z-20">
               <div className="h-10 w-10 rounded-full border-4 border-gray-600 border-t-blue-500 animate-spin mb-3" />
               <span className="font-medium">
-                {!isModelLoaded ? `Đang tải AI... ${modelProgress}%` : t("startingCamera")}
+                {!isModelLoaded ? t("loadingModelProgress", { progress: modelProgress }) : t("startingCamera")}
               </span>
             </div>
           )}
@@ -253,7 +253,7 @@ export default function CameraFrame({
         {isCapturing || autoCapturing
           ? t("processing")
           : !isModelLoaded
-            ? `Tải AI... ${modelProgress}%`
+            ? t("loadingModelProgress", { progress: modelProgress })
             : !isCameraReady
               ? t("preparingCamera")
               : faceStatus === 'none'
@@ -264,7 +264,7 @@ export default function CameraFrame({
                     ? t("faceTooFar")
                     : faceStatus === 'not_centered'
                       ? t("faceNotCentered")
-                      : "Giữ yên khuôn mặt..."}
+                      : t("keepFaceStill")}
       </motion.div>
     </>
   );

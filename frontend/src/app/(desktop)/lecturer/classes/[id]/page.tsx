@@ -1,5 +1,5 @@
 "use client";
-import { useState, use } from 'react';
+import { useState, use, useEffect } from 'react';
 import Link from 'next/link';
 import { PiArrowLeft, PiExport } from 'react-icons/pi';
 import { useTranslations } from 'next-intl';
@@ -22,9 +22,38 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
   const sessions = sessionsData?.data || [];
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
-  if (!selectedSessionId && sessions.length > 0) {
-    setSelectedSessionId(sessions[0].sessionId);
-  }
+  useEffect(() => {
+    if (sessions.length > 0) {
+      setSelectedSessionId((prev) => {
+        if (prev && sessions.some((s) => s.sessionId === prev)) {
+          return prev;
+        }
+        const vnMs = Date.now() + 7 * 60 * 60 * 1000;
+        const todayStr = new Date(vnMs).toISOString().slice(0, 10);
+
+        // 1. Session today or ongoing
+        const todaySession = sessions.find((s) => s.date === todayStr);
+        if (todaySession) return todaySession.sessionId;
+
+        const ongoingSession = sessions.find((s) => s.sessionStatus === 'ongoing');
+        if (ongoingSession) return ongoingSession.sessionId;
+
+        // 2. Closest past session (date < todayStr, sorted descending)
+        const pastSessions = sessions
+          .filter((s) => s.date < todayStr)
+          .sort((a, b) => b.date.localeCompare(a.date));
+        if (pastSessions.length > 0) return pastSessions[0].sessionId;
+
+        // 3. Closest upcoming session (date > todayStr, sorted ascending)
+        const upcomingSessions = sessions
+          .filter((s) => s.date > todayStr)
+          .sort((a, b) => a.date.localeCompare(b.date));
+        if (upcomingSessions.length > 0) return upcomingSessions[0].sessionId;
+
+        return sessions[0].sessionId;
+      });
+    }
+  }, [sessions]);
 
   const { data: attendanceData, isLoading: isLoadingAttendance } = useSessionAttendance(selectedSessionId);
   const batchOverride = useBatchOverrideAttendance();

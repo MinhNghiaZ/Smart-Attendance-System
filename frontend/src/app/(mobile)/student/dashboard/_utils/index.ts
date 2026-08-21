@@ -51,32 +51,34 @@ export interface StatusConfig {
 
 export function getStatusConfig(
   status: TodaySession['attendanceStatus'],
+  lang: 'vi' | 'en' = 'vi',
 ): StatusConfig {
+  const isVi = lang === 'vi';
   switch (status) {
     case 'present':
       return {
-        label: 'Có mặt',
+        label: isVi ? 'Có mặt' : 'Present',
         color: '#10b981',
         bgColor: '#ecfdf5',
         icon: 'LuCheckCircle',
       };
     case 'late':
       return {
-        label: 'Đi trễ',
+        label: isVi ? 'Đi trễ' : 'Late',
         color: '#f59e0b',
         bgColor: '#fffbeb',
         icon: 'LuClock',
       };
     case 'absent':
       return {
-        label: 'Vắng mặt',
+        label: isVi ? 'Vắng mặt' : 'Absent',
         color: '#ef4444',
         bgColor: '#fef2f2',
         icon: 'LuXCircle',
       };
     case 'excused':
       return {
-        label: 'Có phép',
+        label: isVi ? 'Có phép' : 'Excused',
         color: '#3b82f6',
         bgColor: '#eff6ff',
         icon: 'LuInfo',
@@ -84,7 +86,7 @@ export function getStatusConfig(
     case 'pending':
     default:
       return {
-        label: 'Chưa điểm danh',
+        label: isVi ? 'Chưa điểm danh' : 'Not Checked In',
         color: '#6b7280',
         bgColor: '#f3f4f6',
         icon: 'LuCircleDot',

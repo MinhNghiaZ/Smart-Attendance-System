@@ -9,14 +9,17 @@ import { useCurrentUser } from '@/lib/api/hooks/auth';
 import { useTodaySessions } from './_hooks';
 import { useStudentStats } from '@/lib/api/hooks/dashboard';
 
+import { useTranslations } from 'next-intl';
+
 export default function StudentDashboardPage() {
+  const t = useTranslations('Common');
   const { data: user } = useCurrentUser();
   const { data: sessions = [] } = useTodaySessions();
   const { data: stats } = useStudentStats();
 
   const studentUser = {
-    full_name: user?.fullName || 'Sinh viên',
-    student_code: user?.studentId || 'Chưa cập nhật',
+    full_name: user?.fullName || t('student'),
+    student_code: user?.studentId || t('notUpdated'),
     email: user?.email || '',
     avatar_initial: user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'S',
     avatarUrl: user?.avatarUrl,

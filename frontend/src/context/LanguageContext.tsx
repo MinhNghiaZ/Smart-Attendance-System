@@ -32,7 +32,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     setLanguageState(lang);
     localStorage.setItem('app_lang', lang);
     document.cookie = `NEXT_LOCALE=${lang}; path=/; max-age=31536000; SameSite=Lax`;
-    router.refresh();
+    if (typeof window !== 'undefined') {
+      window.location.reload();
+    } else {
+      router.refresh();
+    }
   };
 
   return (

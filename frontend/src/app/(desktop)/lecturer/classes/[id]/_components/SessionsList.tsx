@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import { PiCalendarCheckDuotone, PiCheckCircleDuotone, PiClockDuotone } from 'react-icons/pi';
 import type { ClassSessionItem } from '@/lib/api/hooks/classes';
@@ -12,39 +13,66 @@ interface Props {
 
 export default function SessionsList({ sessions, selectedSessionId, onSelectSession }: Props) {
   const t = useTranslations('Lecturer.SessionsList');
+  const tAdmin = useTranslations('Admin.SessionsList');
+  const selectedRef = useRef<HTMLButtonElement | null>(null);
+
+  const vnMs = Date.now() + 7 * 60 * 60 * 1000;
+  const todayStr = new Date(vnMs).toISOString().slice(0, 10);
+
+  useEffect(() => {
+    if (selectedRef.current) {
+      selectedRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [selectedSessionId]);
+
   return (
     <div className="bg-surface-card rounded-2xl border-2 border-surface-border shadow-sm p-4 animate-fade-in-up stagger-1">
-      <h2 className="font-heading text-lg font-extrabold text-text-primary mb-4 flex items-center gap-2 px-1">
-        <PiCalendarCheckDuotone className="text-amber-500" size={22} />
-        {t('title')}
+      <h2 className="font-heading text-lg font-extrabold text-text-primary mb-4 flex items-center justify-between px-1">
+        <span className="flex items-center gap-2">
+          <PiCalendarCheckDuotone className="text-amber-500" size={22} />
+          {t('title')}
+        </span>
+        <span className="text-xs font-bold text-text-muted bg-surface-input px-2 py-0.5 rounded-md">
+          {sessions.length}
+        </span>
       </h2>
       <div className="flex flex-col gap-2">
         {sessions.map((session, idx) => {
           const isSelected = selectedSessionId === session.sessionId;
+          const isToday = session.date === todayStr;
+
           return (
             <button
               key={session.sessionId}
+              ref={isSelected ? selectedRef : null}
               onClick={() => onSelectSession(session.sessionId)}
               className={clsx(
-                "w-full flex items-center justify-between p-3 rounded-xl border-2 trans-all text-left",
+                "w-full flex items-center justify-between p-3 rounded-xl border-2 trans-all text-left cursor-pointer",
                 isSelected
                   ? "bg-amber-50 dark:bg-amber-500/10 border-amber-500 shadow-sm"
                   : "bg-surface-input border-transparent hover:border-surface-border hover:bg-surface-card-hover"
               )}
             >
               <div>
-                <p className={clsx(
-                  "font-bold text-sm",
-                  isSelected ? "text-amber-700 dark:text-amber-500" : "text-text-primary"
-                )}>
-                  {t('session')} {idx + 1}
-                </p>
+                <div className="flex items-center gap-2">
+                  <p className={clsx(
+                    "font-bold text-sm",
+                    isSelected ? "text-amber-700 dark:text-amber-500" : "text-text-primary"
+                  )}>
+                    {t('session')} {idx + 1}
+                  </p>
+                  {isToday && (
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-emerald-500 text-white uppercase tracking-tight shadow-xs">
+                      {tAdmin('todayBadge')}
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs font-medium text-text-muted">
+                  <span className="text-xs font-medium text-text-muted font-mono">
                     {session.date}
                   </span>
                   <span className="w-1 h-1 rounded-full bg-surface-border"></span>
-                  <span className="text-xs font-semibold text-text-secondary">
+                  <span className="text-xs font-semibold text-text-secondary font-mono">
                     {session.startTime}
                   </span>
                 </div>
@@ -55,9 +83,10 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
                   "text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider",
                   session.sessionStatus === 'completed' ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400" :
                   session.sessionStatus === 'ongoing' ? "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400 animate-pulse" :
+                  session.sessionStatus === 'cancelled' ? "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400" :
                   "bg-surface-border text-text-secondary"
                 )}>
-                  {session.sessionStatus === 'completed' ? t('completed') : session.sessionStatus === 'ongoing' ? t('ongoing') : t('scheduled')}
+                  {session.sessionStatus === 'completed' ? t('completed') : session.sessionStatus === 'ongoing' ? t('ongoing') : session.sessionStatus === 'cancelled' ? 'Cancelled' : t('scheduled')}
                 </span>
                 
                 {session.summary && (
@@ -81,3 +110,4 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
     </div>
   );
 }
+

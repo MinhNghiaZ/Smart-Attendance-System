@@ -3,8 +3,11 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { PiShieldSlash, PiArrowLeft, PiSignIn } from 'react-icons/pi';
+import { useTranslations } from 'next-intl';
 
 export default function UnauthorizedPage() {
+  const t = useTranslations('Unauthorized');
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#f0f6ff] to-[#e8f0fe] flex items-center justify-center p-6">
       <motion.div
@@ -45,7 +48,7 @@ export default function UnauthorizedPage() {
           transition={{ delay: 0.4 }}
           className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3"
         >
-          Không có quyền truy cập
+          {t('title')}
         </motion.h1>
 
         {/* Description */}
@@ -55,8 +58,7 @@ export default function UnauthorizedPage() {
           transition={{ delay: 0.5 }}
           className="text-gray-500 text-sm leading-relaxed mb-8 max-w-sm mx-auto"
         >
-          Bạn không có quyền truy cập vào trang này.
-          Vui lòng đăng nhập bằng tài khoản có quyền phù hợp hoặc quay lại trang trước.
+          {t('description')}
         </motion.p>
 
         {/* Action Buttons */}
@@ -71,15 +73,15 @@ export default function UnauthorizedPage() {
             className="flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white font-semibold rounded-2xl shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/35 active:scale-[0.98] transition-all duration-200 text-sm"
           >
             <PiSignIn className="w-4 h-4" />
-            Đăng nhập lại
+            {t('relogin')}
           </Link>
 
           <button
             onClick={() => history.back()}
-            className="flex items-center justify-center gap-2 w-full py-3.5 bg-white border border-gray-200 text-gray-700 font-medium rounded-2xl hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] transition-all duration-200 text-sm shadow-sm"
+            className="flex items-center justify-center gap-2 w-full py-3.5 bg-white border border-gray-200 text-gray-700 font-medium rounded-2xl hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] transition-all duration-200 text-sm shadow-sm cursor-pointer"
           >
             <PiArrowLeft className="w-4 h-4" />
-            Quay lại trang trước
+            {t('goBack')}
           </button>
         </motion.div>
 
@@ -90,7 +92,7 @@ export default function UnauthorizedPage() {
           transition={{ delay: 0.8 }}
           className="mt-8 text-xs text-gray-400"
         >
-          Nếu bạn cho rằng đây là lỗi, vui lòng liên hệ quản trị viên.
+          {t('help')}
         </motion.p>
       </motion.div>
     </div>
