@@ -69,6 +69,15 @@ export class ClassSectionQueryDto {
   lecturerId?: string;
 
   @ApiPropertyOptional({
+    example: '018f1234-0000-7000-8000-000000000004',
+    description:
+      'Filter by student UUID (Admin only — ignored for lecturer/student roles)',
+  })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+
+  @ApiPropertyOptional({
     example: 'CS101',
     description: 'Search by subject code or name (case-insensitive)',
   })

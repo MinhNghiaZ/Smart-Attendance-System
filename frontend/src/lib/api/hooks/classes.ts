@@ -100,13 +100,14 @@ export interface PaginatedClassSessionResponse {
 // HOOKS
 // ----------------------------------------------------------------------
 
-export function useClasses(page = 1, limit = 10, filters?: { semesterId?: string, lecturerId?: string }) {
+export function useClasses(page = 1, limit = 10, filters?: { semesterId?: string, lecturerId?: string, studentId?: string }) {
   return useQuery({
     queryKey: ['class-sections', { page, limit, ...filters }],
     queryFn: async () => {
       const params = new URLSearchParams({ page: String(page), limit: String(limit) });
       if (filters?.semesterId) params.append('semesterId', filters.semesterId);
       if (filters?.lecturerId) params.append('lecturerId', filters.lecturerId);
+      if (filters?.studentId) params.append('studentId', filters.studentId);
       const response = await apiClient.get<PaginatedClassSectionResponse>(`/class-sections?${params.toString()}`);
       return response.data;
     },

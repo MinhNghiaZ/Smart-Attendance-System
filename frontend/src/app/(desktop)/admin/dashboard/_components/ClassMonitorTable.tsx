@@ -1,7 +1,7 @@
-﻿"use client";
+"use client";
 import Link from 'next/link';
 import { PiArrowRight, PiChalkboardTeacher } from 'react-icons/pi';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import clsx from 'clsx';
 import type { ActiveClassItem } from '@/lib/api/hooks/dashboard';
 
@@ -11,19 +11,6 @@ interface Props {
 
 export default function ClassMonitorTable({ classes }: Props) {
   const t = useTranslations('Admin');
-  const language = useLocale();
-
-  const getClassNameText = (name: string) => {
-    if (language === 'en') return name;
-    const dict: Record<string, string> = {
-      'Web Programming': 'Lập trình Web',
-      'Database Systems': 'Cơ sở Dữ liệu',
-      'Computer Networks': 'Mạng Máy tính',
-      'Artificial Intelligence': 'Trí tuệ Nhân tạo',
-      'Introduction to Software Engineering': 'Nhập môn Kỹ thuật Phần mềm',
-    };
-    return dict[name] || name;
-  };
 
   return (
     <div className="bg-surface-card rounded-3xl overflow-hidden trans-all animate-fade-in-up stagger-4 border border-surface-border shadow-sm">
@@ -61,7 +48,7 @@ export default function ClassMonitorTable({ classes }: Props) {
                   <span className="font-extrabold text-blue-600 dark:text-blue-400 font-heading text-[15px]">{cls.courseCode}</span>
                 </td>
                 <td className="py-3 px-5">
-                  <p className="text-text-primary font-bold text-[15px]">{getClassNameText(cls.courseName)}</p>
+                  <p className="text-text-primary font-bold text-[15px]">{cls.courseName}</p>
                 </td>
                 <td className="py-3 px-5 text-text-secondary font-semibold text-[15px]">{cls.building} - {cls.roomCode}</td>
                 <td className="py-3 px-5 text-text-muted font-medium text-[15px]">{cls.lecturerName}</td>

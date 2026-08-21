@@ -12,6 +12,7 @@ import clsx from 'clsx';
 import type { ActivityLog } from '../_types';
 import type { User } from '@/lib/types/api';
 import { useSubjects } from '@/lib/api/hooks/academic';
+import { useClasses } from '@/lib/api/hooks/classes';
 import { useTranslations } from 'next-intl';
 import ConfirmModal from '../../_components/ConfirmModal';
 import { useUpdateUser, useUpdateUserStatus, useResetPassword, useDeleteUser } from '@/lib/api/hooks/users';
@@ -285,23 +286,55 @@ function TabSubjects({
 }: {
   user: User; editSubjects: string[]; addSubject: (c: string) => void; removeSubject: (c: string) => void;
 }) {
+  const tAdmin = useTranslations('Admin');
   const t = useTranslations('Admin.UserDetailPanel');
-  if (user.role === "student") {
+
+  const filters: { lecturerId?: string, studentId?: string } = {};
+  if (user.role === 'lecturer') {
+    filters.lecturerId = user.userId;
+  } else if (user.role === 'student') {
+    filters.studentId = user.userId;
+  }
+
+  const { data, isLoading, isError } = useClasses(1, 100, filters);
+  const classes = data?.data || [];
+
+  if (isLoading) {
     return (
       <div className="space-y-4">
         <div className="text-center py-8 text-text-muted text-sm border border-dashed border-surface-border rounded-2xl">
-          {t('noSubjectDataStudent')}
+          {tAdmin('loading') || 'Đang tải...'}
         </div>
       </div>
     );
   }
 
-  // Lecturer
+  if (isError || classes.length === 0) {
+    return (
+      <div className="space-y-4">
+        <div className="text-center py-8 text-text-muted text-sm border border-dashed border-surface-border rounded-2xl">
+          {user.role === 'student' ? t('noSubjectDataStudent') : t('noSubjectDataLecturer')}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      <div className="text-center py-8 text-text-muted text-sm border border-dashed border-surface-border rounded-2xl">
-        {t('noSubjectDataLecturer')}
-      </div>
+      {classes.map((cls) => (
+        <div key={cls.sectionId} className="p-4 border border-surface-border rounded-2xl flex items-center justify-between">
+          <div>
+            <p className="font-bold text-text-primary text-[15px]">{cls.subject.name}</p>
+            <p className="text-sm text-text-secondary mt-1">{cls.subject.code} - {cls.semester.semesterName}</p>
+          </div>
+          {user.role === 'student' && (
+            <div className="text-right">
+              <p className="text-sm font-medium text-text-secondary">{tAdmin('lecturer')}</p>
+              <p className="text-[13px] text-text-muted mt-1">{cls.lecturer.fullName}</p>
+            </div>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
