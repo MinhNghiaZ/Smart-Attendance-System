@@ -82,7 +82,9 @@
       "VALIDATION_ERROR": "Invalid input data.",
       "SERVER_ERROR": "Server error. Please try again later.",
       "NETWORK_ERROR": "Network connection error.",
-      "TIMEOUT": "Connection timed out. Please check your network and try again."
+      "TIMEOUT": "Connection timed out. Please check your network and try again.",
+      "NOT_FOUND": "Requested resource not found.",
+      "UNKNOWN": "An unknown error occurred."
     }
   },
   "Admin": {

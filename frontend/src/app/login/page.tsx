@@ -85,9 +85,8 @@ function LoginForm() {
           if (err?.code) {
              const key = `errors.${err.code}` as any;
              try {
-               const translation = t(key);
-               if (translation && !translation.startsWith("Login.errors")) {
-                  translatedError = translation;
+               if (t.has(key)) {
+                  translatedError = t(key);
                }
              } catch {
                // Fallback to error message or default loginError
@@ -125,9 +124,12 @@ function LoginForm() {
             let translatedError = err?.message || t("loginError");
             if (err?.code) {
                const key = `errors.${err.code}` as any;
-               const translation = t(key);
-               if (translation && !translation.startsWith("Login.errors")) {
-                  translatedError = translation;
+               try {
+                 if (t.has(key)) {
+                    translatedError = t(key);
+                 }
+               } catch {
+                 // Fallback
                }
             }
             toast.error(translatedError);

@@ -24,7 +24,7 @@ export function createEventSource(
   if (typeof window === 'undefined' || typeof EventSource === 'undefined') {
     return () => {};
   }
-  const base = process.env.NEXT_PUBLIC_API_URL || '';
+  const base = process.env.NEXT_PUBLIC_API_URL || '/api';
   const es = new EventSource(`${base}${path}`, {
     withCredentials: options.withCredentials ?? true,
   });

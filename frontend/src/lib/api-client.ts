@@ -28,7 +28,7 @@ export interface RequestConfig extends AxiosRequestConfig {
 
 // ── Constants ──────────────────────────────────────────────
 const DEFAULT_TIMEOUT = 15000;
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
 // ── Axios Instance ─────────────────────────────────────────
 const axiosInstance: AxiosInstance = axios.create({

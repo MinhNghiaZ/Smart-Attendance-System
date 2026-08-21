@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { PiXCircleFill } from 'react-icons/pi';
 
@@ -8,7 +8,7 @@ interface Props {
 }
 
 export default function ImageViewer({ attendanceId, onClose }: Props) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || '/api';
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={onClose}>
