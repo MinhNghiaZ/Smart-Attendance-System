@@ -1,13 +1,4 @@
-import type { TodaySession, StudentUser } from '../_types';
-
-// ── Mock Data ──────────────────────────────────────────────
-export const MOCK_USER: StudentUser = {
-  id: '1',
-  full_name: 'John Doe',
-  student_code: '21110001',
-  email: 'johndoe.student@university.edu',
-  avatar_initial: 'J',
-};
+import type { TodaySession } from '../_types';
 
 // ── Helpers ────────────────────────────────────────────────
 const DAYS = {

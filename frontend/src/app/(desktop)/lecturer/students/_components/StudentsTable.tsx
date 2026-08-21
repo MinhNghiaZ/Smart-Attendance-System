@@ -34,7 +34,14 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
             </tr>
           </thead>
           <tbody>
-            {students.map((student, idx) => (
+            {students.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="text-center py-12 text-text-muted text-sm font-medium">
+                  {t('noStudentsFound')}
+                </td>
+              </tr>
+            ) : (
+              students.map((student, idx) => (
               <tr key={student.id} className={clsx(
                 "trans-color hover:bg-surface-card-hover",
                 idx < students.length - 1 && "border-b border-surface-border/50"
@@ -114,7 +121,7 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
                   </button>
                 </td>
               </tr>
-            ))}
+            )))}
           </tbody>
         </table>
       </div>

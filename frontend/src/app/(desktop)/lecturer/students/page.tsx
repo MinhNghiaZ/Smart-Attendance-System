@@ -1,12 +1,12 @@
 "use client";
 import { useState } from 'react';
-import { PiMagnifyingGlass, PiPlus, PiCaretDown } from 'react-icons/pi';
+import { PiMagnifyingGlass, PiPlus, PiCaretDown, PiSpinnerGap } from 'react-icons/pi';
 import StudentsTable from './_components/StudentsTable';
 import StudentDetailPanel from './_components/StudentDetailPanel';
 import CreateStudentModal from './_components/CreateStudentModal';
-import { LECTURER_STUDENTS, CLASS_OPTIONS } from './_utils';
 import { useStudentPanel, useCreateModal } from './_hooks';
 import { useTranslations, useLocale } from 'next-intl';
+import { useClasses, useLecturerStudents } from '@/lib/api/hooks/classes';
 
 export default function LecturerStudentsPage() {
   const language = useLocale();
@@ -16,12 +16,25 @@ export default function LecturerStudentsPage() {
   const [selectedClass, setSelectedClass] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredStudents = LECTURER_STUDENTS.filter((s) => {
-    const matchesClass = selectedClass === 'all' || s.classId === selectedClass;
+  // 1. Fetch real class sections of the lecturer
+  const { data: classesData, isLoading: isLoadingClasses } = useClasses(1, 100);
+  const sections = (classesData?.data || []).map((s) => ({
+    sectionId: s.sectionId,
+    label: `${s.subject?.code || ''} - ${s.subject?.name || ''}`.trim(),
+  }));
+
+  // 2. Fetch real students for selected class or all classes
+  const { data: students = [], isLoading: isLoadingStudents } = useLecturerStudents(
+    sections,
+    selectedClass,
+  );
+
+  const filteredStudents = students.filter((s) => {
     const q = searchQuery.toLowerCase();
-    const matchesSearch = !q || s.name.toLowerCase().includes(q) || s.mssv.toLowerCase().includes(q) || s.email.toLowerCase().includes(q);
-    return matchesClass && matchesSearch;
+    return !q || s.name.toLowerCase().includes(q) || s.mssv.toLowerCase().includes(q) || s.email.toLowerCase().includes(q);
   });
+
+  const isLoading = isLoadingClasses || isLoadingStudents;
 
   return (
     <div className="h-full flex flex-col gap-6 relative">
@@ -37,7 +50,8 @@ export default function LecturerStudentsPage() {
         </div>
         <button
           onClick={openModal}
-          className="flex items-center gap-2 text-white px-5 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg"
+          disabled={sections.length === 0}
+          className="flex items-center gap-2 text-white px-5 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
           style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}
         >
           <PiPlus size={16} />
@@ -52,11 +66,15 @@ export default function LecturerStudentsPage() {
           <select
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
-            className="appearance-none bg-surface-card border border-surface-border rounded-2xl px-4 py-2.5 pr-10 text-sm font-medium text-text-primary cursor-pointer focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent/20 trans-all min-w-[220px] shadow-sm"
+            disabled={isLoadingClasses}
+            className="appearance-none bg-surface-card border border-surface-border rounded-2xl px-4 py-2.5 pr-10 text-sm font-medium text-text-primary cursor-pointer focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent/20 trans-all min-w-[240px] shadow-sm disabled:opacity-50"
           >
-            {CLASS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {language === 'vi' ? opt.label : opt.labelEn}
+            <option value="all">
+              {t('allAssignedClasses')}
+            </option>
+            {sections.map((sec) => (
+              <option key={sec.sectionId} value={sec.sectionId}>
+                {sec.label}
               </option>
             ))}
           </select>
@@ -78,7 +96,14 @@ export default function LecturerStudentsPage() {
         {/* Count */}
         <div className="flex items-center px-4 py-2.5 rounded-2xl bg-accent/10 border border-accent/20">
           <span className="text-sm font-semibold text-accent">
-            {filteredStudents.length} {t('studentsCount')}
+            {isLoading ? (
+              <span className="flex items-center gap-1.5">
+                <PiSpinnerGap className="animate-spin" size={14} />
+                {t('loading')}
+              </span>
+            ) : (
+              `${filteredStudents.length} ${t('studentsCount')}`
+            )}
           </span>
         </div>
       </div>
@@ -90,7 +115,12 @@ export default function LecturerStudentsPage() {
       <StudentDetailPanel student={selectedStudent} isOpen={isPanelOpen} onClose={closePanel} />
 
       {/* Create Modal */}
-      <CreateStudentModal isOpen={isModalOpen} onClose={closeModal} />
+      <CreateStudentModal
+        isOpen={isModalOpen}
+        onClose={closeModal}
+        classes={sections}
+        defaultSectionId={selectedClass !== 'all' ? selectedClass : sections[0]?.sectionId}
+      />
     </div>
   );
 }

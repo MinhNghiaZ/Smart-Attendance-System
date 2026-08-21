@@ -223,10 +223,11 @@ describe('DashboardService', () => {
 
   describe('getAdminActiveClasses', () => {
     it('should return mapped active classes for admin', async () => {
+      const todayStr = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
       mockPrisma.classSession.findMany.mockResolvedValue([
         {
           sessionId: 'sess-1',
-          sessionDate: new Date('2026-08-21T00:00:00.000Z'),
+          sessionDate: new Date(todayStr),
           sessionStatus: 'ongoing',
           schedule: {
             sectionId: 'sec-1',

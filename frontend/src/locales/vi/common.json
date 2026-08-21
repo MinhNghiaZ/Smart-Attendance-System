@@ -816,6 +816,7 @@
       "studentIdPlaceholder": "VD: 21110001",
       "fullName": "Họ và tên",
       "fullNamePlaceholder": "VD: Nguyễn Văn An",
+      "email": "Email",
       "emailPlaceholder": "VD: an.nv@eiu.edu.vn",
       "classSection": "Lớp học phần",
       "importExcel": "Hoặc nhập từ Excel",
@@ -867,14 +868,17 @@
       "notRegistered": "Chưa đăng ký",
       "active": "Hoạt động",
       "locked": "Khóa",
-      "edit": "Chỉnh sửa"
+      "edit": "Chỉnh sửa",
+      "noStudentsFound": "Chưa có sinh viên nào trong danh sách"
     },
     "StudentsPage": {
       "title": "Quản lý Sinh viên",
       "subtitle": "Xem và quản lý sinh viên trong các lớp phụ trách",
       "createStudentBtn": "Tạo tài khoản SV",
       "searchPlaceholder": "Tìm MSSV, tên, email...",
-      "studentsCount": "sinh viên"
+      "studentsCount": "sinh viên",
+      "allAssignedClasses": "Tất cả lớp phụ trách",
+      "loading": "Đang tải..."
     },
     "lecturerHeaderLogoutTitle": "Đăng xuất tài khoản",
     "AssignedClassesTable": {
@@ -1122,7 +1126,10 @@
       "failure_FACE_IMAGE_MISSING": "Thiếu ảnh khuôn mặt",
       "failure_AI_ERROR": "Lỗi xử lý AI nhận diện khuôn mặt",
       "failure_TIMEOUT": "Hệ thống xử lý quá thời gian",
-      "failure_UNKNOWN_ERROR": "Lỗi không xác định"
+      "failure_UNKNOWN_ERROR": "Lỗi không xác định",
+      "subtitleFailed": "Đã xảy ra lỗi hệ thống, vui lòng thử lại sau.",
+      "wifiTitle": "Bạn đang dùng mạng ngoài trường",
+      "wifiDesc": "Vui lòng tắt 4G/5G và kết nối vào Wi-Fi nội bộ của trường để điểm danh. Các mạng được chấp nhận:"
     },
     "sessionNotFound": "Không tìm thấy buổi học",
     "submitError": "Lỗi khi gửi điểm danh",

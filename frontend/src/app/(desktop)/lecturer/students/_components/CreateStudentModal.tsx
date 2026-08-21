@@ -2,23 +2,23 @@
 import { useState } from 'react';
 import { PiX, PiUploadSimple } from 'react-icons/pi';
 import clsx from 'clsx';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useCreateStudentAccount } from '@/lib/api/hooks/studentAccounts';
 import toast from 'react-hot-toast';
-import { CLASS_OPTIONS } from '../_utils';
-
 interface Props {
   isOpen: boolean;
   onClose: () => void;
+  classes: { sectionId: string; label: string }[];
+  defaultSectionId?: string;
 }
 
-export default function CreateStudentModal({ isOpen, onClose }: Props) {
-  const language = useLocale();
+export default function CreateStudentModal({ isOpen, onClose, classes, defaultSectionId }: Props) {
   const t = useTranslations('Lecturer.CreateStudentModal');
   const [username, setUsername] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
-  const [sectionId, setSectionId] = useState(CLASS_OPTIONS[1].value);
+  const [sectionId, setSectionId] = useState(defaultSectionId || classes[0]?.sectionId || "");
+
 
   const { mutateAsync: createStudent, isPending } = useCreateStudentAccount();
 
@@ -98,7 +98,7 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-text-primary mb-1.5">Email</label>
+              <label className="block text-sm font-semibold text-text-primary mb-1.5">{t('email')}</label>
               <input
                 type="email"
                 value={email}
@@ -114,8 +114,8 @@ export default function CreateStudentModal({ isOpen, onClose }: Props) {
                 onChange={e => setSectionId(e.target.value)}
                 className="w-full px-4 py-3 rounded-2xl border border-surface-border bg-surface-input text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/20 trans-all cursor-pointer"
               >
-                {CLASS_OPTIONS.filter(opt => opt.value !== 'all').map(opt => (
-                   <option key={opt.value} value={opt.value}>{language === 'vi' ? opt.label : opt.labelEn}</option>
+                {classes.map(c => (
+                   <option key={c.sectionId} value={c.sectionId}>{c.label}</option>
                 ))}
               </select>
             </div>

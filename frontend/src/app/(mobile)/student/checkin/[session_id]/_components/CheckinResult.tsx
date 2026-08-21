@@ -131,7 +131,7 @@ export default function CheckinResult({ result, onRetry }: Props) {
           {isPresent
             ? t('CheckinResult.subtitlePresent')
             : isFailed
-            ? t('CheckinResult.failure_UNKNOWN_ERROR')
+            ? t('CheckinResult.subtitleFailed')
             : t('CheckinResult.subtitleAbsent')}
         </p>
       </motion.div>
@@ -221,6 +221,41 @@ export default function CheckinResult({ result, onRetry }: Props) {
           )}
         </div>
       </motion.div>
+
+      {/* ── Wi-Fi Campus Banner: hiển thị khi IP không được phép ── */}
+      {result.failureReason === 'IP_NOT_ALLOWED' && (
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.55 }}
+          className="w-full rounded-3xl border border-orange-200 bg-gradient-to-br from-orange-50 to-amber-50 px-5 py-4 mb-4 shadow-sm"
+        >
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center shrink-0 mt-0.5">
+              <PiWifiHigh size={20} className="text-orange-600" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-orange-900 mb-1">
+                {t('CheckinResult.wifiTitle')}
+              </p>
+              <p className="text-xs text-orange-700 leading-relaxed">
+                {t('CheckinResult.wifiDesc')}
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {['EIU-Student', 'EIU-Staff', 'EIU-WiFi'].map((ssid) => (
+                  <span
+                    key={ssid}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-100 border border-orange-200 text-[11px] font-bold text-orange-800"
+                  >
+                    <PiWifiHigh size={11} />
+                    {ssid}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      )}
 
       {/* Action buttons */}
       <motion.div

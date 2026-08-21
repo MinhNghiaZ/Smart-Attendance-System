@@ -816,6 +816,7 @@
       "studentIdPlaceholder": "e.g. 21110001",
       "fullName": "Full Name",
       "fullNamePlaceholder": "e.g. John Doe",
+      "email": "Email",
       "emailPlaceholder": "e.g. an.nv@eiu.edu.vn",
       "classSection": "Class Section",
       "importExcel": "Or import from Excel",
@@ -867,14 +868,17 @@
       "notRegistered": "Not registered",
       "active": "Active",
       "locked": "Locked",
-      "edit": "Edit"
+      "edit": "Edit",
+      "noStudentsFound": "No students found in the list"
     },
     "StudentsPage": {
       "title": "Student Management",
       "subtitle": "View and manage students in your assigned classes",
       "createStudentBtn": "Create Student",
       "searchPlaceholder": "Search ID, name, email...",
-      "studentsCount": "students"
+      "studentsCount": "students",
+      "allAssignedClasses": "All Assigned Classes",
+      "loading": "Loading..."
     },
     "lecturerHeaderLogoutTitle": "Log Out of Account",
     "AssignedClassesTable": {
@@ -1122,7 +1126,10 @@
       "failure_FACE_IMAGE_MISSING": "Face image is missing",
       "failure_AI_ERROR": "AI Face Recognition service error",
       "failure_TIMEOUT": "System processing timed out",
-      "failure_UNKNOWN_ERROR": "Unknown error occurred"
+      "failure_UNKNOWN_ERROR": "Unknown error occurred",
+      "subtitleFailed": "A system error occurred. Please try again later.",
+      "wifiTitle": "You are on an off-campus network",
+      "wifiDesc": "Please turn off 4G/5G and connect to the campus Wi-Fi to check in. Accepted networks:"
     },
     "sessionNotFound": "Session not found",
     "submitError": "Error submitting check-in",

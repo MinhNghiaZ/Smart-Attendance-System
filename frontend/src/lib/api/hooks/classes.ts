@@ -136,12 +136,28 @@ export function useClassSessions(sectionId: string, page = 1, limit = 100) {
   });
 }
 
-export interface EnrolledStudentItem {
-  studentId: string;
-  username: string;
-  fullName: string;
-  email: string;
+export interface StudentAttendanceStats {
+  totalSessions: number;
+  presentCount: number;
+  lateCount: number;
+  absentCount: number;
+  excusedCount: number;
   attendanceRate: number;
+}
+
+export interface EnrolledStudentItem {
+  enrollmentId?: string;
+  studentId: string;
+  mssv?: string;
+  username?: string;
+  name?: string;
+  fullName?: string;
+  email: string;
+  avatarUrl?: string | null;
+  faceRegistered?: boolean;
+  enrolledAt?: string;
+  attendanceStats?: StudentAttendanceStats;
+  attendanceRate?: number;
 }
 
 export interface PaginatedEnrolledStudentResponse {
@@ -162,7 +178,65 @@ export function useClassStudents(sectionId: string, page = 1, limit = 100) {
       const response = await apiClient.get<PaginatedEnrolledStudentResponse>(`/class-sections/${sectionId}/students?${params.toString()}`);
       return response.data;
     },
-    enabled: !!sectionId,
+    enabled: !!sectionId && sectionId !== 'all',
+  });
+}
+
+export function useLecturerStudents(sections: { sectionId: string; label: string }[], selectedSectionId: string) {
+  return useQuery({
+    queryKey: ['lecturer-students', selectedSectionId, sections.map(s => s.sectionId)],
+    queryFn: async () => {
+      if (!sections || sections.length === 0) return [];
+
+      if (selectedSectionId && selectedSectionId !== 'all') {
+        const res = await apiClient.get<PaginatedEnrolledStudentResponse>(`/class-sections/${selectedSectionId}/students?limit=200`);
+        const targetSection = sections.find(s => s.sectionId === selectedSectionId);
+        return (res.data.data || []).map(stu => {
+          const name = stu.name || stu.fullName || '';
+          return {
+            id: stu.studentId,
+            mssv: stu.mssv || stu.username || '',
+            name,
+            email: stu.email || '',
+            avatar: name ? name.substring(0, 2).toUpperCase() : 'SV',
+            className: targetSection?.label || '',
+            classId: targetSection?.label.split(' - ')[0] || '',
+            faceRegistered: !!stu.faceRegistered,
+            attendanceRate: stu.attendanceStats?.attendanceRate ?? stu.attendanceRate ?? 0,
+            isActive: true,
+          };
+        });
+      }
+
+      // Fetch all sections
+      const results = await Promise.all(
+        sections.map(async (sec) => {
+          try {
+            const res = await apiClient.get<PaginatedEnrolledStudentResponse>(`/class-sections/${sec.sectionId}/students?limit=200`);
+            return (res.data.data || []).map(stu => {
+              const name = stu.name || stu.fullName || '';
+              return {
+                id: stu.studentId,
+                mssv: stu.mssv || stu.username || '',
+                name,
+                email: stu.email || '',
+                avatar: name ? name.substring(0, 2).toUpperCase() : 'SV',
+                className: sec.label,
+                classId: sec.label.split(' - ')[0] || '',
+                faceRegistered: !!stu.faceRegistered,
+                attendanceRate: stu.attendanceStats?.attendanceRate ?? stu.attendanceRate ?? 0,
+                isActive: true,
+              };
+            });
+          } catch {
+            return [];
+          }
+        })
+      );
+
+      return results.flat();
+    },
+    enabled: sections.length > 0,
   });
 }
 
