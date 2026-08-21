@@ -50,4 +50,33 @@ export default () => ({
      */
     storagePath: process.env.ATTENDANCE_STORAGE_PATH ?? 'storage/attendance',
   },
+  cron: {
+    /**
+     * Cron expression for the automatic class session generation job.
+     * Runs daily at 02:00 AM Vietnam time (Asia/Ho_Chi_Minh).
+     */
+    sessionGenerationSchedule:
+      process.env.CRON_SESSION_GENERATION_SCHEDULE ?? '0 2 * * *',
+    /**
+     * Cron expression for the attendance image cleanup job.
+     * Runs weekly on Sunday at 03:00 AM Vietnam time.
+     */
+    imageCleanupSchedule:
+      process.env.CRON_IMAGE_CLEANUP_SCHEDULE ?? '0 3 * * 0',
+    /**
+     * Cron expression for the session status synchronization job.
+     * Runs every 5 minutes.
+     */
+    statusUpdateSchedule:
+      process.env.CRON_STATUS_UPDATE_SCHEDULE ?? '*/5 * * * *',
+    /**
+     * Number of days after a semester ends before attendance photos are deleted.
+     * Default 0 = purge immediately when semesterEndDate < today and isActive = false.
+     */
+    imageRetentionGraceDays: parseInt(
+      process.env.CRON_IMAGE_RETENTION_GRACE_DAYS ?? '0',
+      10,
+    ),
+  },
+
 });

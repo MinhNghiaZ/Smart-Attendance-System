@@ -84,6 +84,15 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Expose the raw ioredis client for advanced operations such as distributed
+   * lock acquisition (SET NX PX) and Lua eval scripts.
+   * Only use this for operations that are not covered by the typed helpers above.
+   */
+  getClient(): Redis {
+    return this.client;
+  }
+
+  /**
    * Returns true if the key exists in Redis.
    * Used by JwtAuthGuard to check the access-token blacklist.
    *

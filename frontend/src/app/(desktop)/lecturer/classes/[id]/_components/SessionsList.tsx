@@ -23,11 +23,11 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
     if (selectedRef.current) {
       selectedRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-  }, [selectedSessionId]);
+  }, [selectedSessionId, sessions]);
 
   return (
-    <div className="bg-surface-card rounded-2xl border-2 border-surface-border shadow-sm p-4 animate-fade-in-up stagger-1">
-      <h2 className="font-heading text-lg font-extrabold text-text-primary mb-4 flex items-center justify-between px-1">
+    <div className="bg-surface-card rounded-2xl border-2 border-surface-border shadow-sm p-4 flex flex-col h-[300px] shrink-0 animate-fade-in-up stagger-1">
+      <h2 className="font-heading text-lg font-extrabold text-text-primary mb-3 flex items-center justify-between px-1 shrink-0">
         <span className="flex items-center gap-2">
           <PiCalendarCheckDuotone className="text-amber-500" size={22} />
           {t('title')}
@@ -36,7 +36,7 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
           {sessions.length}
         </span>
       </h2>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 overflow-y-auto custom-scrollbar flex-1 min-h-0 pr-1 pb-1">
         {sessions.map((session, idx) => {
           const isSelected = selectedSessionId === session.sessionId;
           const isToday = session.date === todayStr;
@@ -47,7 +47,7 @@ export default function SessionsList({ sessions, selectedSessionId, onSelectSess
               ref={isSelected ? selectedRef : null}
               onClick={() => onSelectSession(session.sessionId)}
               className={clsx(
-                "w-full flex items-center justify-between p-3 rounded-xl border-2 trans-all text-left cursor-pointer",
+                "w-full flex items-center justify-between p-3 rounded-xl border-2 trans-all text-left cursor-pointer shrink-0",
                 isSelected
                   ? "bg-amber-50 dark:bg-amber-500/10 border-amber-500 shadow-sm"
                   : "bg-surface-input border-transparent hover:border-surface-border hover:bg-surface-card-hover"

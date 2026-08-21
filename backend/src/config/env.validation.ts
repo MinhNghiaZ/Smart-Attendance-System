@@ -93,6 +93,25 @@ class EnvironmentVariables {
   @IsString()
   @IsOptional()
   ATTENDANCE_STORAGE_PATH?: string;
+
+  // Scheduled Jobs (Cron)
+  @IsString()
+  @IsOptional()
+  CRON_SESSION_GENERATION_SCHEDULE?: string;
+
+  @IsString()
+  @IsOptional()
+  CRON_IMAGE_CLEANUP_SCHEDULE?: string;
+
+  @IsString()
+  @IsOptional()
+  CRON_STATUS_UPDATE_SCHEDULE?: string;
+
+  @IsNumber()
+  @Min(0)
+  @Max(365)
+  @IsOptional()
+  CRON_IMAGE_RETENTION_GRACE_DAYS?: number;
 }
 
 export function validateEnv(

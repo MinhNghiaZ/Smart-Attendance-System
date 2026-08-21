@@ -110,7 +110,7 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
       </div>
 
       <div className="flex gap-6 flex-1 min-h-0">
-        <div className="w-80 flex flex-col gap-6 shrink-0 h-full overflow-y-auto custom-scrollbar pr-2 pb-6">
+        <div className="w-80 flex flex-col gap-4 shrink-0 h-full overflow-y-auto custom-scrollbar pr-1 pb-4">
           <SessionsList
             sessions={sessions}
             selectedSessionId={selectedSessionId}

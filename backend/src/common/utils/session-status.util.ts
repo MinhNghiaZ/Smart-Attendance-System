@@ -1,3 +1,43 @@
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000; // UTC+7
+
+// ── Shared Vietnam timezone helpers ─────────────────────────────────────────
+
+/**
+ * Returns a Date whose UTC fields represent the current Vietnam local time.
+ * For example, at 09:15 VN time this returns a Date where getUTCHours() === 9.
+ */
+export function getVietnamNow(): Date {
+  return new Date(Date.now() + VN_OFFSET_MS);
+}
+
+/**
+ * Returns today's date string in 'YYYY-MM-DD' format using Vietnam local time.
+ */
+export function getVietnamTodayStr(): string {
+  return getVietnamNow().toISOString().slice(0, 10);
+}
+
+/**
+ * Combines a calendar date (from a Prisma \@db.Date column) with a time object
+ * (from a Prisma \@db.Time column, which is stored as 1970-01-01THH:mm:ss.000Z)
+ * to produce a full UTC timestamp.
+ *
+ * Uses getUTCHours() / getUTCMinutes() because Prisma stores @db.Time values
+ * with meaningful hours/minutes in the UTC fields of the epoch date.
+ */
+export function combineDateAndTime(sessionDate: Date, timeObj: Date): Date {
+  const result = new Date(sessionDate);
+  result.setUTCHours(
+    timeObj.getUTCHours(),
+    timeObj.getUTCMinutes(),
+    0,
+    0,
+  );
+  return result;
+}
+
+// ── Session status resolution ────────────────────────────────────────────────
+
 /**
  * Resolves the effective status of a class session based on its stored status,
  * scheduled date, start time, and end time relative to Vietnam local time (UTC+7).
@@ -12,10 +52,8 @@ export function resolveEffectiveSessionStatus(
     return (storedStatus || 'scheduled') as 'scheduled' | 'ongoing' | 'completed' | 'cancelled';
   }
 
-  const now = new Date();
-  const vnMs = now.getTime() + 7 * 60 * 60 * 1000;
-  const vnDate = new Date(vnMs);
-  const todayStr = vnDate.toISOString().slice(0, 10);
+  const vnDate = getVietnamNow();
+  const todayStr = getVietnamTodayStr();
   const sessionDateStr = sessionDate.toISOString().slice(0, 10);
 
   if (sessionDateStr < todayStr) {
