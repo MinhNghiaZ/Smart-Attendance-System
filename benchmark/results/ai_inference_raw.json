@@ -1,0 +1,317 @@
+{
+  "baseline": {
+    "stats": {
+      "min": 819.0755,
+      "p50": 1072.8359,
+      "avg": 1062.76189,
+      "p95": 1279.9406,
+      "p99": 1570.1296,
+      "max": 1570.1296,
+      "stdDev": 154.70312299070835
+    },
+    "rawRequests": [
+      {
+        "index": 1,
+        "startTime": "2026-08-21T08:39:36.505Z",
+        "endTime": "2026-08-21T08:39:37.578Z",
+        "latencyMs": 1072.8359,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 2,
+        "startTime": "2026-08-21T08:39:37.578Z",
+        "endTime": "2026-08-21T08:39:38.468Z",
+        "latencyMs": 889.7135,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 3,
+        "startTime": "2026-08-21T08:39:38.468Z",
+        "endTime": "2026-08-21T08:39:39.493Z",
+        "latencyMs": 1025.3042,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 4,
+        "startTime": "2026-08-21T08:39:39.494Z",
+        "endTime": "2026-08-21T08:39:40.432Z",
+        "latencyMs": 938.1747,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 5,
+        "startTime": "2026-08-21T08:39:40.432Z",
+        "endTime": "2026-08-21T08:39:41.491Z",
+        "latencyMs": 1058.7029,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 6,
+        "startTime": "2026-08-21T08:39:41.491Z",
+        "endTime": "2026-08-21T08:39:42.317Z",
+        "latencyMs": 826.062,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 7,
+        "startTime": "2026-08-21T08:39:42.317Z",
+        "endTime": "2026-08-21T08:39:43.349Z",
+        "latencyMs": 1032.2295,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 8,
+        "startTime": "2026-08-21T08:39:43.349Z",
+        "endTime": "2026-08-21T08:39:44.333Z",
+        "latencyMs": 983.8694,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 9,
+        "startTime": "2026-08-21T08:39:44.333Z",
+        "endTime": "2026-08-21T08:39:45.417Z",
+        "latencyMs": 1083.6184,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 10,
+        "startTime": "2026-08-21T08:39:45.417Z",
+        "endTime": "2026-08-21T08:39:46.674Z",
+        "latencyMs": 1257.1614,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 11,
+        "startTime": "2026-08-21T08:39:46.674Z",
+        "endTime": "2026-08-21T08:39:47.771Z",
+        "latencyMs": 1096.3181,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 12,
+        "startTime": "2026-08-21T08:39:47.771Z",
+        "endTime": "2026-08-21T08:39:48.731Z",
+        "latencyMs": 960.1935,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 13,
+        "startTime": "2026-08-21T08:39:48.731Z",
+        "endTime": "2026-08-21T08:39:49.840Z",
+        "latencyMs": 1109.5487,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 14,
+        "startTime": "2026-08-21T08:39:49.841Z",
+        "endTime": "2026-08-21T08:39:50.679Z",
+        "latencyMs": 838.645,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 15,
+        "startTime": "2026-08-21T08:39:50.679Z",
+        "endTime": "2026-08-21T08:39:51.650Z",
+        "latencyMs": 970.3019,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 16,
+        "startTime": "2026-08-21T08:39:51.650Z",
+        "endTime": "2026-08-21T08:39:52.469Z",
+        "latencyMs": 819.0755,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 17,
+        "startTime": "2026-08-21T08:39:52.469Z",
+        "endTime": "2026-08-21T08:39:53.577Z",
+        "latencyMs": 1108.3846,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 18,
+        "startTime": "2026-08-21T08:39:53.577Z",
+        "endTime": "2026-08-21T08:39:54.688Z",
+        "latencyMs": 1110.1823,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 19,
+        "startTime": "2026-08-21T08:39:54.688Z",
+        "endTime": "2026-08-21T08:39:55.968Z",
+        "latencyMs": 1279.9406,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 20,
+        "startTime": "2026-08-21T08:39:55.968Z",
+        "endTime": "2026-08-21T08:39:57.538Z",
+        "latencyMs": 1570.1296,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 21,
+        "startTime": "2026-08-21T08:39:57.538Z",
+        "endTime": "2026-08-21T08:39:58.766Z",
+        "latencyMs": 1228.2054,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 22,
+        "startTime": "2026-08-21T08:39:58.766Z",
+        "endTime": "2026-08-21T08:39:59.933Z",
+        "latencyMs": 1167.2613,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 23,
+        "startTime": "2026-08-21T08:39:59.934Z",
+        "endTime": "2026-08-21T08:40:01.178Z",
+        "latencyMs": 1244.9413,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 24,
+        "startTime": "2026-08-21T08:40:01.179Z",
+        "endTime": "2026-08-21T08:40:02.095Z",
+        "latencyMs": 916.2661,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 25,
+        "startTime": "2026-08-21T08:40:02.095Z",
+        "endTime": "2026-08-21T08:40:03.201Z",
+        "latencyMs": 1106.4579,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 26,
+        "startTime": "2026-08-21T08:40:03.201Z",
+        "endTime": "2026-08-21T08:40:04.292Z",
+        "latencyMs": 1090.9495,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 27,
+        "startTime": "2026-08-21T08:40:04.292Z",
+        "endTime": "2026-08-21T08:40:05.244Z",
+        "latencyMs": 951.5889,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 28,
+        "startTime": "2026-08-21T08:40:05.244Z",
+        "endTime": "2026-08-21T08:40:06.301Z",
+        "latencyMs": 1056.9621,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 29,
+        "startTime": "2026-08-21T08:40:06.301Z",
+        "endTime": "2026-08-21T08:40:07.446Z",
+        "latencyMs": 1144.9249,
+        "httpStatus": 200,
+        "success": true
+      },
+      {
+        "index": 30,
+        "startTime": "2026-08-21T08:40:07.446Z",
+        "endTime": "2026-08-21T08:40:08.391Z",
+        "latencyMs": 944.9076,
+        "httpStatus": 200,
+        "success": true
+      }
+    ]
+  },
+  "concurrency": [
+    {
+      "concurrency": 1,
+      "totalRequests": 12,
+      "success": 12,
+      "failed": 0,
+      "wallClockDurationSec": 11.675,
+      "min": 849,
+      "p50": 960,
+      "avg": 972.9166666666666,
+      "p95": 1231,
+      "p99": 1231,
+      "max": 1231,
+      "stdDev": 96.95141251621293,
+      "measuredThroughput": 1.028
+    },
+    {
+      "concurrency": 2,
+      "totalRequests": 12,
+      "success": 12,
+      "failed": 0,
+      "wallClockDurationSec": 12.314,
+      "min": 926,
+      "p50": 2007,
+      "avg": 1806.5,
+      "p95": 2253,
+      "p99": 2253,
+      "max": 2253,
+      "stdDev": 421.1317094053435,
+      "measuredThroughput": 0.975
+    },
+    {
+      "concurrency": 4,
+      "totalRequests": 12,
+      "success": 12,
+      "failed": 0,
+      "wallClockDurationSec": 11.827,
+      "min": 971,
+      "p50": 3739,
+      "avg": 3283.25,
+      "p95": 4169,
+      "p99": 4169,
+      "max": 4169,
+      "stdDev": 798.0360398085624,
+      "measuredThroughput": 1.015
+    },
+    {
+      "concurrency": 8,
+      "totalRequests": 12,
+      "success": 12,
+      "failed": 0,
+      "wallClockDurationSec": 12.574,
+      "min": 921,
+      "p50": 4060,
+      "avg": 4191.583333333333,
+      "p95": 8512,
+      "p99": 8512,
+      "max": 8512,
+      "stdDev": 2249.4800309676507,
+      "measuredThroughput": 0.954
+    }
+  ]
+}

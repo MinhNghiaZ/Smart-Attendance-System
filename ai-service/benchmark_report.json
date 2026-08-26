@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "timestamp": "2026-08-21 22:14:42",
+    "host": "http://localhost:8000",
+    "model": "buffalo_l",
+    "fas_enabled": true,
+    "concurrency": 1,
+    "rounds": 50,
+    "warmup": 5,
+    "image_info": "`HoaiLinh 3.jpg` (44 KB, real face)"
+  },
+  "results": [
+    {
+      "endpoint": "/api/faces/verify",
+      "method": "POST",
+      "total_requests": 50,
+      "successful": 0,
+      "failed": 50,
+      "error_rate_pct": 100.0,
+      "throughput_rps": 0.765,
+      "latency_ms": {
+        "mean": 1307.38,
+        "min": 842.86,
+        "max": 1897.09,
+        "p50": 1302.53,
+        "p90": 1586.39,
+        "p95": 1610.51,
+        "p99": 1897.09,
+        "stddev": 214.61
+      },
+      "avg_response_bytes": 132,
+      "status_distribution": {
+        "403": 50
+      }
+    }
+  ]
+}

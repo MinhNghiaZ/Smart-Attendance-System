@@ -59,6 +59,8 @@
   "Login": {
     "loginTitle": "ĐIỂM DANH",
     "loginSubtitle": "Xác thực bằng khuôn mặt & vị trí",
+    "desktopWelcome": "Chào mừng trở lại",
+    "desktopInstruction": "Đăng nhập vào hệ thống để tiếp tục",
     "username": "Tên đăng nhập",
     "usernamePlaceholder": "Nhập tên đăng nhập",
     "password": "Mật khẩu",

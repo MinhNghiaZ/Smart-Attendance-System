@@ -1,0 +1,23 @@
+{
+  "benchmarkSuite": "Clean Controlled Performance Benchmark Suite",
+  "timestampStart": "2026-08-21T08:39:31.933Z",
+  "hostHardware": {
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+    "physicalCores": 8,
+    "logicalProcessors": 12,
+    "totalRamGb": 23.71,
+    "freeRamGb": 13.7,
+    "os": "Microsoft Windows 11 Home Single Language"
+  },
+  "dockerContainers": {
+    "aiService": "smart-attendance-ai (FastAPI + InsightFace buffalo_l + MiniFASNetV2)",
+    "redis": "attendance-redis (Redis 7-alpine, BullMQ queue store)",
+    "postgres": "vector-geo-db (PostgreSQL 18.0 + PostGIS 3.6 + pgvector 0.8.3)"
+  },
+  "gitCommitHash": "d44b06a00dfbe54f76a0e6bb2deaabda1ceacc64",
+  "endpointsUnderEvaluation": {
+    "aiVerify": "POST http://localhost:8000/api/faces/verify",
+    "attendanceCheckIn": "POST http://localhost:3001/attendance/check-in",
+    "jobStatusPolling": "GET http://localhost:3001/attendance/jobs/:jobId/status"
+  }
+}

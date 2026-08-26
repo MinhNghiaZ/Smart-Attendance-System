@@ -20,7 +20,9 @@ const nextConfig: NextConfig = {
     '*.ngrok.io',
     '*.lhr.life',
     '*.pinggy.link',
-    '*.pinggy.io'
+    '*.pinggy.io',
+    '*.pinggy-free.link',
+    '*.run.pinggy-free.link',
   ],
   async rewrites() {
     return [

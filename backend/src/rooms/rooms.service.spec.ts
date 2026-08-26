@@ -11,6 +11,7 @@ const mockPrisma = {
     findFirst: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
+    count: jest.fn(),
   },
   sectionSchedule: {
     count: jest.fn(),

@@ -1,0 +1,74 @@
+[
+  {
+    "concurrency": 1,
+    "totalRequests": 1,
+    "success": 1,
+    "failed": 0,
+    "statusCodes": {
+      "202": 1
+    },
+    "wallClockDurationSec": 0.034,
+    "min": 34,
+    "p50": 34,
+    "avg": 34,
+    "p95": 34,
+    "p99": 34,
+    "max": 34,
+    "stdDev": 0,
+    "measuredThroughput": 29.41
+  },
+  {
+    "concurrency": 10,
+    "totalRequests": 10,
+    "success": 10,
+    "failed": 0,
+    "statusCodes": {
+      "202": 10
+    },
+    "wallClockDurationSec": 0.116,
+    "min": 62,
+    "p50": 64,
+    "avg": 68.3,
+    "p95": 111,
+    "p99": 111,
+    "max": 111,
+    "stdDev": 14.290206436577463,
+    "measuredThroughput": 86.21
+  },
+  {
+    "concurrency": 25,
+    "totalRequests": 25,
+    "success": 25,
+    "failed": 0,
+    "statusCodes": {
+      "202": 25
+    },
+    "wallClockDurationSec": 0.198,
+    "min": 164,
+    "p50": 167,
+    "avg": 174.52,
+    "p95": 187,
+    "p99": 188,
+    "max": 188,
+    "stdDev": 9.679338820394708,
+    "measuredThroughput": 126.26
+  },
+  {
+    "concurrency": 50,
+    "totalRequests": 50,
+    "success": 50,
+    "failed": 0,
+    "statusCodes": {
+      "202": 50
+    },
+    "wallClockDurationSec": 0.278,
+    "min": 180,
+    "p50": 251,
+    "avg": 220.18,
+    "p95": 259,
+    "p99": 259,
+    "max": 259,
+    "stdDev": 36.07696772180278,
+    "measuredThroughput": 179.86
+  }
+]

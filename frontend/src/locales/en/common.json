@@ -59,6 +59,8 @@
   "Login": {
     "loginTitle": "ATTENDANCE",
     "loginSubtitle": "Verify by face & location",
+    "desktopWelcome": "Welcome back",
+    "desktopInstruction": "Sign in to continue to the system",
     "username": "Username",
     "usernamePlaceholder": "Enter username",
     "password": "Password",
