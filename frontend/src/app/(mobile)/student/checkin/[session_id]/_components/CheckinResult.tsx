@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import {
   PiCheckCircle, PiXCircle, PiWarning, PiBookOpen,
   PiClock, PiClockCounterClockwise, PiArrowCounterClockwise,
-  PiWifiHigh, PiNavigationArrow, PiScanSmiley,
+  PiWifiHigh, PiNavigationArrow, PiScanSmiley, PiLockKey,
 } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import { useTranslations, useLocale } from 'next-intl';
@@ -44,6 +44,7 @@ export default function CheckinResult({ result, onRetry }: Props) {
 
   const isPresent = result.status === 'present';
   const isFailed  = result.status === 'failed';
+  const isLocked  = result.status === 'locked';
 
   const timestamp = useMemo(() => {
     const now = result.checkedInAt ? new Date(result.checkedInAt) : new Date();
@@ -98,6 +99,15 @@ export default function CheckinResult({ result, onRetry }: Props) {
               <PiCheckCircle className="w-12 h-12 text-white" />
             </motion.div>
           </>
+        ) : isLocked ? (
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 0.1, type: 'spring', stiffness: 220, damping: 18 }}
+            className="w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-xl shadow-amber-200"
+          >
+            <PiLockKey className="w-12 h-12 text-white" />
+          </motion.div>
         ) : isFailed ? (
           <div className="w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-xl shadow-amber-200">
             <PiWarning className="w-12 h-12 text-white" />
@@ -117,19 +127,23 @@ export default function CheckinResult({ result, onRetry }: Props) {
         className="text-center mb-8"
       >
         <h2 className={`text-2xl font-black mb-2 tracking-tight ${
-          isPresent ? 'text-emerald-950' : isFailed ? 'text-amber-950' : 'text-red-950'
+          isPresent ? 'text-emerald-950' : isLocked ? 'text-amber-900' : isFailed ? 'text-amber-950' : 'text-red-950'
         }`}>
           {isPresent
             ? t('CheckinResult.titlePresent')
+            : isLocked
+            ? t('CheckinResult.titleLocked')
             : isFailed
             ? t('CheckinResult.titleFailed')
             : t('CheckinResult.titleAbsent')}
         </h2>
         <p className={`text-sm font-medium ${
-          isPresent ? 'text-emerald-700/80' : isFailed ? 'text-amber-700/80' : 'text-red-700/80'
+          isPresent ? 'text-emerald-700/80' : isLocked ? 'text-amber-700/80' : isFailed ? 'text-amber-700/80' : 'text-red-700/80'
         }`}>
           {isPresent
             ? t('CheckinResult.subtitlePresent')
+            : isLocked
+            ? t('CheckinResult.subtitleLocked')
             : isFailed
             ? t('CheckinResult.subtitleFailed')
             : t('CheckinResult.subtitleAbsent')}
@@ -264,7 +278,8 @@ export default function CheckinResult({ result, onRetry }: Props) {
         transition={{ delay: 0.7 }}
         className="w-full space-y-3"
       >
-        {!isPresent && (
+        {/* Khi bị giảng viên lock: ẩn nút Retry, chỉ hiển thị nút về lịch sử */}
+        {!isPresent && !isLocked && (
           <button
             onClick={onRetry}
             className="flex items-center justify-center gap-2 w-full h-[52px] rounded-2xl bg-blue-600 text-white font-bold text-[15px] transition-all duration-300 hover:bg-blue-700 active:scale-[0.98] shadow-lg shadow-blue-200"

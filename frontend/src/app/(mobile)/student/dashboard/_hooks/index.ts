@@ -9,7 +9,7 @@ export function useTodaySessions() {
       const response = await apiClient.get<TodaySession[]>('/attendance/sessions/today');
       return response.data;
     },
-    staleTime: 60 * 1000, // 1 phút
+    staleTime: 0, // Luôn refetch để phản ánh ngay khi giảng viên override thủ công
     refetchOnWindowFocus: true, // Auto refetch khi user quay lại app
   });
 }

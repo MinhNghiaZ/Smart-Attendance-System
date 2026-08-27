@@ -56,6 +56,11 @@ export interface TodaySessionDto {
   endTime: string;
   attendanceStatus: 'pending' | 'present' | 'absent' | 'late' | 'excused';
   checkedInAt: string | null;
+  /**
+   * True khi bản ghi điểm danh đã được giảng viên/admin can thiệp thủ công
+   * (checkInMethod === 'MANUAL'). Khi true, sinh viên KHÔNG được phép tự điểm danh lại.
+   */
+  isLockedByManual: boolean;
   validations: {
     networkEnabled: boolean;
     gpsEnabled: boolean;

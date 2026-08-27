@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -18,6 +19,7 @@ const mockPrisma = {
   },
   attendance: {
     findUnique: jest.fn(),
+    findFirst: jest.fn(),
     update: jest.fn(),
     upsert: jest.fn(),
     findMany: jest.fn(),
@@ -70,6 +72,42 @@ describe('AttendanceService', () => {
 
     service = module.get<AttendanceService>(AttendanceService);
     jest.clearAllMocks();
+  });
+
+  // ── enqueueCheckIn ─────────────────────────────────────────────────────────
+
+  describe('enqueueCheckIn', () => {
+    const dto = { sessionId: SESSION_ID } as any;
+    const ipAddress = '127.0.0.1';
+
+    it('should throw ConflictException when attendance is MANUAL-locked', async () => {
+      mockPrisma.attendance.findFirst.mockResolvedValue({ checkInMethod: 'MANUAL' });
+
+      await expect(
+        service.enqueueCheckIn(STUDENT_ID, dto, ipAddress),
+      ).rejects.toThrow(ConflictException);
+      expect(mockQueue.add).not.toHaveBeenCalled();
+    });
+
+    it('should enqueue successfully when no prior attendance record exists', async () => {
+      mockPrisma.attendance.findFirst.mockResolvedValue(null);
+      mockQueue.add.mockResolvedValue({ id: 'job-1' });
+
+      const result = await service.enqueueCheckIn(STUDENT_ID, dto, ipAddress);
+
+      expect(mockQueue.add).toHaveBeenCalled();
+      expect(result.status).toBe('queued');
+    });
+
+    it('should enqueue successfully when prior record is not MANUAL (system absent)', async () => {
+      mockPrisma.attendance.findFirst.mockResolvedValue({ checkInMethod: 'SELF_CHECKIN' });
+      mockQueue.add.mockResolvedValue({ id: 'job-2' });
+
+      const result = await service.enqueueCheckIn(STUDENT_ID, dto, ipAddress);
+
+      expect(mockQueue.add).toHaveBeenCalled();
+      expect(result.status).toBe('queued');
+    });
   });
 
   // ── getSessionAttendance ───────────────────────────────────────────────────

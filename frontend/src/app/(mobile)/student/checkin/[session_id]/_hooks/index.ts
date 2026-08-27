@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import type { CheckinStep, CheckinResult, GpsData } from '../_types';
 import { apiClient } from '@/lib/api-client';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
 import { useCheckinResult } from './useCheckinResult';
+import type { TodaySession } from '@/app/(mobile)/student/dashboard/_types';
 
 /**
  * Hook quản lý luồng điểm danh gộp 1 lần:
@@ -32,6 +33,30 @@ export function useCheckin() {
   // GPS được thu thập song song trong khi camera mở
   const gpsRef = useRef<GpsData | null>(null);
   const gpsRequestedRef = useRef(false);
+
+  // ── Guard: Kiểm tra MANUAL-lock ngay khi trang load, trước khi mở camera ──
+  useEffect(() => {
+    if (!sessionId) return;
+    apiClient
+      .get<TodaySession[]>('/attendance/sessions/today')
+      .then((res) => {
+        const session = res.data.find((s) => s.sessionId === sessionId);
+        if (session?.isLockedByManual) {
+          console.warn('[Checkin] 🔒 Page-load guard: session is MANUAL-locked. Showing locked screen.');
+          setCheckinResult({
+            status: 'locked',
+            failureReason: 'LOCKED_BY_MANUAL',
+            subjectName: session.subjectName,
+            checkedInAt: new Date().toISOString(),
+          });
+          setCurrentStep('result');
+        }
+      })
+      .catch(() => {
+        // Nếu fetch thất bại, để luồng bình thường — backend sẽ chặn ở POST
+      });
+  }, [sessionId]);
+  // ─────────────────────────────────────────────────────────────────────────
 
   // Lắng nghe kết quả Job qua SSE realtime + Polling fallback
   useCheckinResult({
@@ -135,11 +160,28 @@ export function useCheckin() {
         setJobId(newJobId);
       } catch (err: any) {
         console.error('[Checkin] ❌ Submission failed:', err);
+
+        // 409 = Giảng viên đã khóa bản ghi → hiển thị màn hình "Kết quả bị từ chối"
+        const status = err?.response?.status ?? err?.status;
+        if (status === 409) {
+          console.warn('[Checkin] 🔒 Attendance MANUAL-locked by lecturer/admin.');
+          setCheckinResult({
+            status: 'locked',
+            failureReason: 'LOCKED_BY_MANUAL',
+            subjectName: capturedSubjectName,
+            checkedInAt: new Date().toISOString(),
+          });
+          setCurrentStep('result');
+          setIsProcessing(false);
+          return;
+        }
+
         const msg = err?.message ?? t('submitError');
         toast.error(msg);
         setCurrentStep('face');
         setIsProcessing(false);
       }
+
     },
     [sessionId, t],
   );

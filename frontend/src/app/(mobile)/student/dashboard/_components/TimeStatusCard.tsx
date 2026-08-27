@@ -17,8 +17,16 @@ interface SessionStatus {
 function getSessionStatus(sessions: TodaySession[], now: Date): SessionStatus | null {
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
-  const actionRequiredSessions = sessions.filter((s) => s.attendanceStatus === 'pending' || s.attendanceStatus === 'absent');
+  // Chỉ hiển thị nút điểm danh cho session:
+  // 1. Chưa có kết quả (pending), HOẶC
+  // 2. Vắng (absent) nhưng KHÔNG bị giảng viên chốt thủ công
+  const actionRequiredSessions = sessions.filter(
+    (s) =>
+      s.attendanceStatus === 'pending' ||
+      (s.attendanceStatus === 'absent' && !s.isLockedByManual),
+  );
   if (actionRequiredSessions.length === 0) return null;
+
 
   // First: find a session currently in progress
   const inProgress = actionRequiredSessions.find((s) => {

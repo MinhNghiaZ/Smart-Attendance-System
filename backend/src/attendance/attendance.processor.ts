@@ -157,10 +157,36 @@ export class AttendanceProcessor extends WorkerHost {
       };
     }
 
+    // ── Guard: Race-condition protection against MANUAL-locked records ────────
+    // A job may have been enqueued before the lecturer manually overrode the
+    // attendance. We must not overwrite the MANUAL result here.
+    const existingAttendance = await this.prisma.attendance.findUnique({
+      where: {
+        enrollmentId_sessionId: {
+          enrollmentId: enrollment.enrollmentId,
+          sessionId,
+        },
+      },
+      select: { attendanceId: true, checkInMethod: true },
+    });
+
+    if (existingAttendance?.checkInMethod === 'MANUAL') {
+      this.logger.warn(
+        `[Job ${job.id}] ❌ Check-in BLOCKED: Attendance ${existingAttendance.attendanceId} is MANUAL-locked by a lecturer/admin. Skipping.`,
+      );
+      return {
+        attendanceId: existingAttendance.attendanceId,
+        status: 'absent',
+        failureReason: 'LOCKED_BY_MANUAL',
+      };
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
     // Create/update the attendance record at pending status first.
     // This gives the student a record even if validation fails.
     let attendance = await this.prisma.attendance.upsert({
       where: {
+
         enrollmentId_sessionId: {
           enrollmentId: enrollment.enrollmentId,
           sessionId,

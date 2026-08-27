@@ -15,8 +15,9 @@ export interface SessionInfo {
  * Frontend nhận qua polling GET /attendance/jobs/:jobId/status
  */
 export interface CheckinResult {
-  /** present = điểm danh thành công, absent = thất bại 1 trong 3 lớp, failed = lỗi hệ thống */
-  status: 'present' | 'absent' | 'failed';
+  /** present = điểm danh thành công, absent = thất bại 1 trong 3 lớp,
+   *  locked = giảng viên đã khóa, failed = lỗi hệ thống */
+  status: 'present' | 'absent' | 'locked' | 'failed';
   failureReason?: string;
   attendanceId?: string;
   subjectName?: string;

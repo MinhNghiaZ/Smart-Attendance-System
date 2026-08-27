@@ -78,24 +78,36 @@ export default function TodaySchedule({ sessions }: TodayScheduleProps) {
 
               {/* Status badge */}
               <div className="mt-2">
-                <span
-                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                  style={{
-                    backgroundColor: config.bgColor,
-                    color: config.color,
-                  }}
-                >
+                {session.isLockedByManual && session.attendanceStatus === 'absent' ? (
+                  /* Badge đặc biệt khi giảng viên chốt thủ công */
                   <span
-                    className="inline-block h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: config.color }}
-                  />
-                  {t(`status_${session.attendanceStatus}` as any)}
-                </span>
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                    style={{ backgroundColor: '#fef3c7', color: '#92400e' }}
+                  >
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-600" />
+                    {t('status_locked_manual')}
+                  </span>
+                ) : (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                    style={{
+                      backgroundColor: config.bgColor,
+                      color: config.color,
+                    }}
+                  >
+                    <span
+                      className="inline-block h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: config.color }}
+                    />
+                    {t(`status_${session.attendanceStatus}` as any)}
+                  </span>
+                )}
 
               </div>
             </motion.div>
           );
         })}
+
       </motion.div>
     </div>
   );

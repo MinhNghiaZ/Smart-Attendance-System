@@ -7,6 +7,11 @@ export interface TodaySession {
   endTime: string;   // HH:mm
   attendanceStatus: 'pending' | 'present' | 'late' | 'absent' | 'excused';
   checkedInAt: string | null;
+  /**
+   * True khi giảng viên/admin đã chốt kết quả thủ công (checkInMethod = 'MANUAL').
+   * Khi true, ẩn nút Điểm danh — sinh viên không được tự điểm danh lại.
+   */
+  isLockedByManual: boolean;
   validations: {
     networkEnabled: boolean;
     gpsEnabled: boolean;

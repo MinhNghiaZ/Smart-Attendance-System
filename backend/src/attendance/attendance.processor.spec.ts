@@ -13,19 +13,19 @@ import { AttendanceStatus } from '../generated/prisma/enums';
 
 describe('AttendanceProcessor', () => {
   let processor: AttendanceProcessor;
-  let prismaService: jest.Mocked<PrismaService>;
-  let networkService: jest.Mocked<NetworkService>;
-  let geofencingService: jest.Mocked<GeofencingService>;
-  let aiClient: jest.Mocked<AiServiceClient>;
-  let faceRecognition: jest.Mocked<FaceRecognitionService>;
-  let attendanceStorage: jest.Mocked<AttendanceStorageService>;
+  let prismaService: any;
+  let networkService: any;
+  let geofencingService: any;
+  let aiClient: any;
+  let faceRecognition: any;
+  let attendanceStorage: any;
 
   beforeEach(async () => {
     // Mock the dependencies
     prismaService = {
       classSession: { findUnique: jest.fn() },
       enrollment: { findFirst: jest.fn() },
-      attendance: { upsert: jest.fn(), update: jest.fn() },
+      attendance: { upsert: jest.fn(), update: jest.fn(), findUnique: jest.fn() },
       $executeRaw: jest.fn().mockResolvedValue(1),
     } as any;
 
@@ -119,6 +119,8 @@ describe('AttendanceProcessor', () => {
         enrollmentId: 'enroll-1',
         student: { username: 'SV2021001' },
       } as any);
+      // Default: no existing attendance record (fresh check-in)
+      prismaService.attendance.findUnique.mockResolvedValue(null);
       prismaService.attendance.upsert.mockResolvedValue({
         attendanceId: 'att-1',
         status: AttendanceStatus.pending,
@@ -127,6 +129,20 @@ describe('AttendanceProcessor', () => {
         attendanceId: 'att-1',
         status: AttendanceStatus.absent,
       } as any);
+    });
+
+    it('should return LOCKED_BY_MANUAL when existing record has checkInMethod === MANUAL', async () => {
+      prismaService.attendance.findUnique.mockResolvedValue({
+        attendanceId: 'att-1',
+        checkInMethod: 'MANUAL',
+      } as any);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.failureReason).toBe('LOCKED_BY_MANUAL');
+      expect(result.attendanceId).toBe('att-1');
+      // upsert must NOT have been called — record must remain unchanged
+      expect(prismaService.attendance.upsert).not.toHaveBeenCalled();
     });
 
     it('should fail Layer 1 if IP is not allowed', async () => {

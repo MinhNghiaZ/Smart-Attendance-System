@@ -1,6 +1,7 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -63,6 +64,26 @@ export class AttendanceService {
     dto: SubmitAttendanceDto,
     ipAddress: string,
   ): Promise<AttendanceQueuedResponse> {
+    // ── Guard: Block if attendance was manually locked by lecturer/admin ─────
+    // Query attendance record directly for this student & session
+    const existingAttendance = await this.prisma.attendance.findFirst({
+      where: {
+        sessionId: dto.sessionId,
+        enrollment: { studentId },
+      },
+      select: { checkInMethod: true },
+    });
+
+    if (existingAttendance?.checkInMethod === 'MANUAL') {
+      this.logger.warn(
+        `Student ${studentId} attempted to override MANUAL-locked attendance for session ${dto.sessionId}`,
+      );
+      throw new ConflictException(
+        'LOCKED_BY_MANUAL: Kết quả điểm danh đã được giảng viên ghi nhận thủ công. Vui lòng liên hệ giảng viên nếu có khiếu nại.',
+      );
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
     // Unique Job ID per submission attempt to prevent stale cache lockouts
     const timestamp = Date.now();
     const jobId = `${studentId}-${dto.sessionId}-${timestamp}`;
@@ -208,7 +229,7 @@ export class AttendanceService {
         sessionId: { in: sessionIds },
         enrollment: { studentId },
       },
-      select: { sessionId: true, status: true, checkedInAt: true },
+      select: { sessionId: true, status: true, checkedInAt: true, checkInMethod: true },
     });
     const attendanceMap = new Map(attendances.map((a) => [a.sessionId, a]));
 
@@ -231,6 +252,8 @@ export class AttendanceService {
         endTime: fmt(session.schedule.endTime),
         attendanceStatus: attendance?.status ?? 'pending',
         checkedInAt: attendance?.checkedInAt?.toISOString() ?? null,
+        // True when lecturer/admin manually locked this record — student cannot re-check-in
+        isLockedByManual: attendance?.checkInMethod === 'MANUAL',
         validations: {
           // DB columns are Boolean? (nullable) — default true per schema
           networkEnabled: session.networkValidationEnabled ?? true,
