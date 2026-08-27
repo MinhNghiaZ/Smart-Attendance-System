@@ -42,7 +42,7 @@ export default function StudentsTable({ students, onEditStudent }: Props) {
               </tr>
             ) : (
               students.map((student, idx) => (
-              <tr key={student.id} className={clsx(
+              <tr key={student.enrollmentId || `${student.id}-${student.sectionId || idx}`} className={clsx(
                 "trans-color hover:bg-surface-card-hover",
                 idx < students.length - 1 && "border-b border-surface-border/50"
               )}>

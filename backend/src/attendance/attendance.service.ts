@@ -570,8 +570,7 @@ export class AttendanceService {
           note: dto.reason,
           updatedBy: actorId,
           updatedAt: now,
-          checkedInAt:
-            dto.status === 'present' || dto.status === 'late' ? now : undefined,
+          checkedInAt: now,
         },
         select: { attendanceId: true, status: true, updatedAt: true },
       });
@@ -698,10 +697,7 @@ export class AttendanceService {
             note: item.reason,
             updatedBy: actorId,
             updatedAt: now,
-            checkedInAt:
-              item.status === 'present' || item.status === 'late'
-                ? now
-                : undefined,
+            checkedInAt: now,
           },
           update: {
             status: item.status,
@@ -709,10 +705,7 @@ export class AttendanceService {
             note: item.reason,
             updatedBy: actorId,
             updatedAt: now,
-            checkedInAt:
-              item.status === 'present' || item.status === 'late'
-                ? now
-                : undefined,
+            checkedInAt: now,
           },
           select: { attendanceId: true, status: true },
         });

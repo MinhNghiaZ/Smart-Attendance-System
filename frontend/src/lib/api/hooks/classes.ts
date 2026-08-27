@@ -190,11 +190,13 @@ export function useLecturerStudents(sections: { sectionId: string; label: string
       if (!sections || sections.length === 0) return [];
 
       if (selectedSectionId && selectedSectionId !== 'all') {
-        const res = await apiClient.get<PaginatedEnrolledStudentResponse>(`/class-sections/${selectedSectionId}/students?limit=200`);
+        const res = await apiClient.get<PaginatedEnrolledStudentResponse>(`/class-sections/${selectedSectionId}/students?limit=100`);
         const targetSection = sections.find(s => s.sectionId === selectedSectionId);
         return (res.data.data || []).map(stu => {
           const name = stu.name || stu.fullName || '';
           return {
+            enrollmentId: stu.enrollmentId,
+            sectionId: selectedSectionId,
             id: stu.studentId,
             mssv: stu.mssv || stu.username || '',
             name,
@@ -213,10 +215,12 @@ export function useLecturerStudents(sections: { sectionId: string; label: string
       const results = await Promise.all(
         sections.map(async (sec) => {
           try {
-            const res = await apiClient.get<PaginatedEnrolledStudentResponse>(`/class-sections/${sec.sectionId}/students?limit=200`);
+            const res = await apiClient.get<PaginatedEnrolledStudentResponse>(`/class-sections/${sec.sectionId}/students?limit=100`);
             return (res.data.data || []).map(stu => {
               const name = stu.name || stu.fullName || '';
               return {
+                enrollmentId: stu.enrollmentId,
+                sectionId: sec.sectionId,
                 id: stu.studentId,
                 mssv: stu.mssv || stu.username || '',
                 name,

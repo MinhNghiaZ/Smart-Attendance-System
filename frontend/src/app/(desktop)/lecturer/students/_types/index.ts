@@ -1,4 +1,6 @@
 export interface LecturerStudent {
+  enrollmentId?: string;
+  sectionId?: string;
   id: string;
   mssv: string;
   name: string;
