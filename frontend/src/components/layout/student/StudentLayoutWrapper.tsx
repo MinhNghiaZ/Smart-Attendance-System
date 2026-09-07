@@ -28,20 +28,18 @@ export default function StudentLayoutWrapper({ children }: StudentLayoutWrapperP
     }
   }, [isError, error, user, router]);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-surface-bg">
-        <PiSpinner className="animate-spin text-4xl text-primary" />
-      </div>
-    );
-  }
-
   if (isError || (user && user.role !== 'student')) return null;
 
   return (
     <div className="min-h-dvh bg-surface-bg w-full overflow-x-hidden">
       <div className={`max-w-[480px] w-full mx-auto min-h-dvh bg-surface-bg relative overflow-x-hidden ${isImmersivePage ? '' : 'pb-20'}`}>
-        {children}
+        {isLoading ? (
+          <div className="flex min-h-[60vh] items-center justify-center">
+            <PiSpinner className="animate-spin text-4xl text-primary" />
+          </div>
+        ) : (
+          children
+        )}
       </div>
       {!isImmersivePage && <BottomTabBar />}
     </div>

@@ -2,12 +2,22 @@
 
 import { useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
+import dynamic from 'next/dynamic';
 import MobileHeader from '@/components/layout/student/MobileHeader';
-import FaceVerifyStep from './_components/FaceVerifyStep';
+import { PiSpinner } from 'react-icons/pi';
 import SubmittingStep from './_components/SubmittingStep';
 import CheckinResult from './_components/CheckinResult';
 import { useCheckin } from './_hooks';
 import { useTranslations } from 'next-intl';
+
+const FaceVerifyStep = dynamic(() => import('./_components/FaceVerifyStep'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[360px] w-full items-center justify-center rounded-2xl bg-black/5">
+      <PiSpinner className="animate-spin text-3xl text-blue-600" />
+    </div>
+  ),
+});
 
 export default function CheckinPage() {
   const t = useTranslations('Common');

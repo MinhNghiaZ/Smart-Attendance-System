@@ -22,7 +22,7 @@ Backend (`backend/`):
 - E2E: `npm run test:e2e` — REQUIRES live Postgres + Redis with seeded data (see Infra). Seeded login: `admin` / `SeedPass@2025`. Throttle limits are auto-raised by `test/jest-e2e-setup.ts`.
 - Prisma: `npx prisma migrate dev`, `npx prisma db seed`, `npx prisma generate` — config lives in `prisma.config.ts` (Prisma 7, `dotenv` loaded there). The generated client is committed at `src/generated/prisma`; run `prisma generate` after any schema change.
 
-Frontend (`frontend/`): `npm run dev` (note: deliberately uses `--webpack`, not Turbopack), `npm run lint`, `npm run build`. No test framework.
+Frontend (`frontend/`): `npm run dev` (uses Turbopack with dev file-system cache), `npm run lint`, `npm run build`. No test framework.
 
 AI service (`ai-service/`): `uvicorn main:app --reload --host 0.0.0.0 --port 8000` from a venv (`.venv/`, see `ai_service_commands.md`; requires a C++ compiler for InsightFace, Python 3.10 recommended). Swagger at `/docs`, health at `/health`. No tests. `models/MiniFASNetV2.onnx` must exist (it is not auto-downloaded).
 

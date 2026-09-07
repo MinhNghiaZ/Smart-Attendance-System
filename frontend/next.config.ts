@@ -1,13 +1,23 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import path from 'path';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
   /* config options here */
   reactStrictMode: true,
+  outputFileTracingRoot: path.resolve(__dirname),
+  turbopack: {
+    root: path.resolve(__dirname),
+  },
   experimental: {
-    turbopackFileSystemCacheForDev: false
+    turbopackFileSystemCacheForDev: true,
+    optimizePackageImports: [
+      'react-icons',
+      '@lottiefiles/dotlottie-react',
+      'framer-motion',
+    ],
   },
   allowedDevOrigins: [
     '192.168.1.40',

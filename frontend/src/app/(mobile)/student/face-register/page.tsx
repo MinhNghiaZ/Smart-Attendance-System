@@ -1,13 +1,22 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { PiCaretLeft, PiWarning, PiShieldCheck } from 'react-icons/pi';
+import dynamic from 'next/dynamic';
+import { PiWarning, PiShieldCheck, PiSpinner } from 'react-icons/pi';
 import { useRouter } from 'next/navigation';
 import { useFaceRegister } from './_hooks';
-import CameraFrame from './_components/CameraFrame';
 import SuccessState from './_components/SuccessState';
 import { useTranslations } from 'next-intl';
 import MobileHeader from '@/components/layout/student/MobileHeader';
+
+const CameraFrame = dynamic(() => import('./_components/CameraFrame'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[320px] w-full items-center justify-center rounded-2xl bg-black/5">
+      <PiSpinner className="animate-spin text-3xl text-blue-600" />
+    </div>
+  ),
+});
 
 import { useCurrentUser } from '@/lib/api/hooks/auth';
 

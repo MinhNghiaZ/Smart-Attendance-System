@@ -50,14 +50,6 @@ export default function LecturerLayoutWrapper({ children }: { children: React.Re
 
   const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-surface-bg">
-        <PiSpinner className="animate-spin text-4xl text-primary" />
-      </div>
-    );
-  }
-
   if (isError || (user && user.role !== 'lecturer')) return null;
 
   return (
@@ -68,7 +60,13 @@ export default function LecturerLayoutWrapper({ children }: { children: React.Re
           <LecturerHeader toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
           <main className="flex-1 overflow-y-auto bg-surface-bg p-8 trans-color">
             <div className="w-full h-full">
-              {children}
+              {isLoading ? (
+                <div className="flex h-full min-h-[400px] items-center justify-center">
+                  <PiSpinner className="animate-spin text-4xl text-primary" />
+                </div>
+              ) : (
+                children
+              )}
             </div>
           </main>
         </div>

@@ -9,7 +9,7 @@ import type { NextRequest } from 'next/server';
  *   (Nếu access_token hết hạn, client-side api-client sẽ tự động silent refresh).
  * - Nếu thiếu cả hai: chuyển hướng về /login?redirect=...
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const protectedRoutes = ['/admin', '/lecturer', '/student'];
@@ -39,4 +39,6 @@ export const config = {
     '/student/:path*'
   ],
 };
+
+export { proxy as middleware };
 
