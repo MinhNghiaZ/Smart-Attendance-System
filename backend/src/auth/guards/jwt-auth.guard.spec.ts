@@ -80,9 +80,11 @@ describe('JwtAuthGuard', () => {
 
   // ── Context type checks ────────────────────────────────────────────────────
 
-  it('WS context: returns true without touching Redis', async () => {
+  it('WS context: rejects with UnauthorizedException (fail closed)', async () => {
     const ctx = buildCtx('ws');
-    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+    await expect(guard.canActivate(ctx)).rejects.toThrow(
+      new UnauthorizedException('WebSocket authentication is not implemented'),
+    );
     expect(redisService.exists).not.toHaveBeenCalled();
   });
 

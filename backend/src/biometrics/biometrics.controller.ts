@@ -24,6 +24,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { memoryStorage } from 'multer';
 import type { Request, Response } from 'express';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -111,6 +112,7 @@ export class BiometricsController {
     status: 500,
     description: 'AI processing service unavailable or database error',
   })
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Roles('student', 'admin')
   @Post('register')
   @HttpCode(HttpStatus.OK)

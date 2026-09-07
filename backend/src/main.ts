@@ -1,5 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { json, urlencoded } from 'express';
+import type { Express } from 'express';
+import helmet from 'helmet';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const cookieParser = require('cookie-parser') as typeof import('cookie-parser');
 import { AppModule } from './app.module';
@@ -12,6 +14,17 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bodyParser: false,
   });
+
+  const expressApp = app.getHttpAdapter().getInstance() as Express;
+
+  // Security Headers: Helmet protects against common web vulnerabilities
+  // CSP is set to false to avoid breaking Swagger UI assets and inline scripts
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
 
   // Enable body parsers with 10MB limit for JSON (e.g. face check-in base64) and urlencoded
   app.use(json({ limit: '10mb' }));
@@ -30,6 +43,14 @@ async function bootstrap() {
 
   // CORS origin is read from ALLOWED_ORIGIN env var (validated at startup).
   const configService = app.get(ConfigService);
+  const isProduction =
+    configService.get<string>('NODE_ENV') === 'production';
+
+  // Trust reverse proxy for accurate client IP resolution via req.ip
+  // In production, trust the first reverse proxy hop (e.g. Nginx, Caddy, Traefik).
+  // In development, trust loopback connections.
+  expressApp.set('trust proxy', isProduction ? 1 : 'loopback');
+
   const allowedOriginStr = configService.get<string>(
     'cors.allowedOrigin',
     'http://localhost:3000',

@@ -26,12 +26,11 @@ export class JwtAuthGuard implements CanActivate {
 
     // Step 1 — Context type check (allowlist approach — fail closed for unknowns).
     if (contextType === 'ws') {
-      // TODO (SECURITY): This is a deliberate placeholder for future WebSocket gateway support.
-      // The project currently has no WebSocket gateways, so this branch is never reached in
-      // production. When gateways are added, this `return true` MUST be replaced with real
-      // per-message authentication and `handleConnection()` connection-level auth.
-      // Leaving `return true` in place once real gateways exist is a fail-open security defect.
-      return true;
+      // Fail closed: WebSockets are not used (SSE is used for realtime events).
+      // If a WebSocket gateway is added in the future, explicit connection auth must be implemented.
+      throw new UnauthorizedException(
+        'WebSocket authentication is not implemented',
+      );
     }
 
     if (contextType !== 'http') {

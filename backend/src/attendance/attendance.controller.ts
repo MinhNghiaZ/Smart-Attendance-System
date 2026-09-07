@@ -22,6 +22,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { Observable } from 'rxjs';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -50,18 +51,14 @@ export class AttendanceController {
 
   @ApiOperation({ summary: '[Student] Submit a face check-in' })
   @ApiResponse({ status: 202, description: 'Check-in queued' })
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Roles('student')
   @Post('check-in')
   @HttpCode(HttpStatus.ACCEPTED)
   async checkIn(@Req() req: Request, @Body() dto: SubmitAttendanceDto) {
     const studentId = req.user!.sub;
-    // Extract real client IP (trust X-Forwarded-For from reverse proxy in production)
-    const ipAddress =
-      (req.headers['x-forwarded-for'] as string | undefined)
-        ?.split(',')[0]
-        ?.trim() ??
-      req.ip ??
-      '0.0.0.0';
+    // Extract real client IP validated by Express trust proxy (prevents X-Forwarded-For spoofing)
+    const ipAddress = req.ip ?? req.socket.remoteAddress ?? '0.0.0.0';
     return this.attendanceService.enqueueCheckIn(studentId, dto, ipAddress);
   }
 

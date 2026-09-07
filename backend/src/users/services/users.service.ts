@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { PasswordService } from './password.service';
@@ -207,12 +208,9 @@ export class UsersService {
       .map((u) => u.userId);
     const faceStatusMap: Record<string, boolean> = {};
     if (studentIds.length > 0) {
-      const placeholders = studentIds.map((id) => `'${id}'::uuid`).join(',');
-      const faceStatuses = await this.prisma.$queryRawUnsafe<
+      const faceStatuses = await this.prisma.$queryRaw<
         { student_id: string; has_face: boolean }[]
-      >(
-        `SELECT student_id, (face_embedding IS NOT NULL) AS has_face FROM student_profile WHERE student_id IN (${placeholders})`,
-      );
+      >`SELECT student_id, (face_embedding IS NOT NULL) AS has_face FROM student_profile WHERE student_id IN (${Prisma.join(studentIds.map((id) => Prisma.sql`${id}::uuid`))})`;
       if (Array.isArray(faceStatuses)) {
         faceStatuses.forEach((r) => (faceStatusMap[r.student_id] = r.has_face));
       }
