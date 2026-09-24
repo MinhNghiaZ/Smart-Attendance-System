@@ -81,7 +81,9 @@ describe('AttendanceService', () => {
     const ipAddress = '127.0.0.1';
 
     it('should throw ConflictException when attendance is MANUAL-locked', async () => {
-      mockPrisma.attendance.findFirst.mockResolvedValue({ checkInMethod: 'MANUAL' });
+      mockPrisma.attendance.findFirst.mockResolvedValue({
+        checkInMethod: 'MANUAL',
+      });
 
       await expect(
         service.enqueueCheckIn(STUDENT_ID, dto, ipAddress),
@@ -100,7 +102,9 @@ describe('AttendanceService', () => {
     });
 
     it('should enqueue successfully when prior record is not MANUAL (system absent)', async () => {
-      mockPrisma.attendance.findFirst.mockResolvedValue({ checkInMethod: 'SELF_CHECKIN' });
+      mockPrisma.attendance.findFirst.mockResolvedValue({
+        checkInMethod: 'SELF_CHECKIN',
+      });
       mockQueue.add.mockResolvedValue({ id: 'job-2' });
 
       const result = await service.enqueueCheckIn(STUDENT_ID, dto, ipAddress);

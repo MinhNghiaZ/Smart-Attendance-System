@@ -27,12 +27,7 @@ export function getVietnamTodayStr(): string {
  */
 export function combineDateAndTime(sessionDate: Date, timeObj: Date): Date {
   const result = new Date(sessionDate);
-  result.setUTCHours(
-    timeObj.getUTCHours(),
-    timeObj.getUTCMinutes(),
-    0,
-    0,
-  );
+  result.setUTCHours(timeObj.getUTCHours(), timeObj.getUTCMinutes(), 0, 0);
   return result;
 }
 
@@ -48,8 +43,16 @@ export function resolveEffectiveSessionStatus(
   startTime: Date | null | undefined,
   endTime: Date | null | undefined,
 ): 'scheduled' | 'ongoing' | 'completed' | 'cancelled' {
-  if (storedStatus === 'cancelled' || storedStatus === 'completed' || !sessionDate) {
-    return (storedStatus || 'scheduled') as 'scheduled' | 'ongoing' | 'completed' | 'cancelled';
+  if (
+    storedStatus === 'cancelled' ||
+    storedStatus === 'completed' ||
+    !sessionDate
+  ) {
+    return (storedStatus || 'scheduled') as
+      | 'scheduled'
+      | 'ongoing'
+      | 'completed'
+      | 'cancelled';
   }
 
   const vnDate = getVietnamNow();

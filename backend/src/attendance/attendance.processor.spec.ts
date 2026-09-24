@@ -25,7 +25,11 @@ describe('AttendanceProcessor', () => {
     prismaService = {
       classSession: { findUnique: jest.fn() },
       enrollment: { findFirst: jest.fn() },
-      attendance: { upsert: jest.fn(), update: jest.fn(), findUnique: jest.fn() },
+      attendance: {
+        upsert: jest.fn(),
+        update: jest.fn(),
+        findUnique: jest.fn(),
+      },
       $executeRaw: jest.fn().mockResolvedValue(1),
     } as any;
 

@@ -56,23 +56,21 @@ export class SessionGenerationJob {
     private readonly configService: ConfigService,
   ) {}
 
-  @Cron(
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-    '0 2 * * *',
-    {
-      name: 'job:session-generation',
-      timeZone: 'Asia/Ho_Chi_Minh',
-    },
-  )
+  @Cron('0 2 * * *', {
+    name: 'job:session-generation',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  })
   async handleGeneration(): Promise<void> {
     const startMs = Date.now();
-    let totalCreated = 0;
+    const totalCreated = 0;
     let totalSchedules = 0;
     let totalFailed = 0;
 
     const lock = await this.redisLock.acquireLock(LOCK_KEY, LOCK_TTL_MS);
     if (!lock) {
-      this.logger.log('Session generation skipped: lock already held by another instance.');
+      this.logger.log(
+        'Session generation skipped: lock already held by another instance.',
+      );
       return;
     }
 
@@ -84,22 +82,25 @@ export class SessionGenerationJob {
       //   - currently active semesters (isActive=true)
       //   - upcoming semesters (not yet started but not yet ended)
       // This is robust against cases where isActive was not updated correctly.
-      const schedules: ScheduleWithRelations[] = await this.prisma.sectionSchedule.findMany({
-        where: {
-          section: {
-            semester: {
-              semesterEndDate: { gte: new Date(todayStr) },
+      const schedules: ScheduleWithRelations[] =
+        await this.prisma.sectionSchedule.findMany({
+          where: {
+            section: {
+              semester: {
+                semesterEndDate: { gte: new Date(todayStr) },
+              },
             },
           },
-        },
-        include: {
-          section: {
-            include: { semester: true },
+          include: {
+            section: {
+              include: { semester: true },
+            },
           },
-        },
-      });
+        });
 
-      this.logger.log(`Session generation: found ${schedules.length} schedule(s) to process.`);
+      this.logger.log(
+        `Session generation: found ${schedules.length} schedule(s) to process.`,
+      );
 
       for (const schedule of schedules) {
         totalSchedules++;
@@ -152,7 +153,9 @@ export class SessionGenerationJob {
           },
         })
         .catch((auditErr) =>
-          this.logger.error(`Failed to write failure audit log: ${(auditErr as Error).message}`),
+          this.logger.error(
+            `Failed to write failure audit log: ${(auditErr as Error).message}`,
+          ),
         );
     } finally {
       await lock.release();
@@ -161,7 +164,9 @@ export class SessionGenerationJob {
 
   // ── Private helpers ─────────────────────────────────────────────────────────
 
-  private async processSchedule(schedule: ScheduleWithRelations): Promise<void> {
+  private async processSchedule(
+    schedule: ScheduleWithRelations,
+  ): Promise<void> {
     const { semester } = schedule.section;
     const targetDayIndex = DAY_OF_WEEK_MAP[schedule.dayOfWeek];
     if (targetDayIndex === undefined) {
@@ -173,7 +178,10 @@ export class SessionGenerationJob {
 
     // Effective date window bounded by both schedule and semester dates
     const effectiveStart = new Date(
-      Math.max(schedule.startDate.getTime(), semester.semesterStartDate.getTime()),
+      Math.max(
+        schedule.startDate.getTime(),
+        semester.semesterStartDate.getTime(),
+      ),
     );
     const effectiveEnd = new Date(
       Math.min(schedule.endDate.getTime(), semester.semesterEndDate.getTime()),

@@ -53,7 +53,11 @@ describe('resolveEffectiveSessionStatus', () => {
     const vnMs = now.getTime() + 7 * 60 * 60 * 1000;
     const vnDate = new Date(vnMs);
     const todayDate = new Date(
-      Date.UTC(vnDate.getUTCFullYear(), vnDate.getUTCMonth(), vnDate.getUTCDate()),
+      Date.UTC(
+        vnDate.getUTCFullYear(),
+        vnDate.getUTCMonth(),
+        vnDate.getUTCDate(),
+      ),
     );
 
     const res = resolveEffectiveSessionStatus(

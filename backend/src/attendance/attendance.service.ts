@@ -229,7 +229,12 @@ export class AttendanceService {
         sessionId: { in: sessionIds },
         enrollment: { studentId },
       },
-      select: { sessionId: true, status: true, checkedInAt: true, checkInMethod: true },
+      select: {
+        sessionId: true,
+        status: true,
+        checkedInAt: true,
+        checkInMethod: true,
+      },
     });
     const attendanceMap = new Map(attendances.map((a) => [a.sessionId, a]));
 

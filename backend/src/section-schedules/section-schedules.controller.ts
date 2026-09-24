@@ -128,7 +128,6 @@ export class SectionSchedulesController {
     );
   }
 
-
   // ── POST /section-schedules/:id/generate-sessions ───────────────────────────
 
   @ApiOperation({

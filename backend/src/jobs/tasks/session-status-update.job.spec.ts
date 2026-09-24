@@ -111,7 +111,10 @@ describe('SessionStatusUpdateJob', () => {
 
     expect(prisma.classSession.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ sessionStatus: 'completed', endedAt: expect.any(Date) }),
+        data: expect.objectContaining({
+          sessionStatus: 'completed',
+          endedAt: expect.any(Date),
+        }),
       }),
     );
   });
@@ -167,8 +170,7 @@ describe('SessionStatusUpdateJob', () => {
     const allUpdateCalls = prisma.classSession.update.mock.calls;
     const allUpdateManyCalls = prisma.classSession.updateMany.mock.calls;
     const cancelledUpdates = [...allUpdateCalls, ...allUpdateManyCalls].filter(
-      (call) =>
-        JSON.stringify(call).includes('cancelled'),
+      (call) => JSON.stringify(call).includes('cancelled'),
     );
     expect(cancelledUpdates).toHaveLength(0);
   });

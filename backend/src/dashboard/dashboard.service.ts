@@ -186,7 +186,10 @@ export class DashboardService {
         s.schedule.startTime,
         s.schedule.endTime,
       );
-      const status = (eff === 'scheduled' ? 'upcoming' : eff) as 'upcoming' | 'ongoing' | 'completed';
+      const status = (eff === 'scheduled' ? 'upcoming' : eff) as
+        | 'upcoming'
+        | 'ongoing'
+        | 'completed';
 
       return {
         sessionId: s.sessionId,
@@ -356,11 +359,7 @@ export class DashboardService {
         s.schedule.startTime,
         s.schedule.endTime,
       );
-      const status = (eff === 'scheduled' ? 'upcoming' : eff) as
-        | 'upcoming'
-        | 'ongoing'
-        | 'completed'
-        | 'cancelled';
+      const status = eff === 'scheduled' ? 'upcoming' : eff;
 
       return {
         sessionId: s.sessionId,

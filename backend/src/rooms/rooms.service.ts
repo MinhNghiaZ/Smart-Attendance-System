@@ -384,7 +384,8 @@ export class RoomsService {
       isActive: Boolean(row.is_active),
       latitude: Number(row.latitude),
       longitude: Number(row.longitude),
-      schedulesCount: row.schedules_count !== undefined ? Number(row.schedules_count) : 0,
+      schedulesCount:
+        row.schedules_count !== undefined ? Number(row.schedules_count) : 0,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     });

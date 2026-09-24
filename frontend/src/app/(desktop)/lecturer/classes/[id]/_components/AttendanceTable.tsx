@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 import { useState, useEffect } from 'react';
 import clsx from 'clsx';
-import { PiUsers, PiMagnifyingGlass, PiImageDuotone } from 'react-icons/pi';
-import type { StudentAttendanceRecord } from '@/lib/api/hooks/attendance';
+import { PiUsers, PiMagnifyingGlass, PiImageDuotone, PiBroadcast } from 'react-icons/pi';
+import type { StudentAttendanceRecord, SessionAttendanceDetailResponse } from '@/lib/api/hooks/attendance';
 import { useTranslations } from 'next-intl';
 import ImageViewer from '@/components/ImageViewer';
 import { createEventSource } from '@/lib/realtime/event-source';
@@ -27,18 +27,79 @@ const STATUS_OPTIONS: { value: 'present' | 'late' | 'absent' | 'excused'; labelV
 export default function AttendanceTable({ sessionId, students, onStatusChange, searchQuery, onSearchChange, totalStudents }: Props) {
   const t = useTranslations('Admin.AttendanceTable');
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'idle'>('idle');
+  const [recentlyUpdatedIds, setRecentlyUpdatedIds] = useState<string[]>([]);
   const queryClient = useQueryClient();
 
   // SSE Real-time Updates for check-ins
   useEffect(() => {
     if (!sessionId) return;
-    
+
     // Connect to Lecturer SSE stream
     const closeSse = createEventSource(`/attendance/sessions/${encodeURIComponent(sessionId)}/live`, {
-      types: ['attendance-update'],
+      types: ['attendance-update', 'ping'],
+      onOpen: () => {
+        setConnectionStatus('connected');
+      },
+      onClose: () => {
+        setConnectionStatus('idle');
+      },
       onEvent: (message) => {
         if (message.type === 'attendance-update') {
-          // Invalidate the query to fetch fresh data when a student checks in
+          const update = message.data as {
+            studentId: string;
+            fullName?: string;
+            username?: string;
+            status: 'present' | 'late' | 'absent' | 'excused';
+            checkedInAt?: string;
+            checkInMethod?: 'SELF_CHECKIN' | 'MANUAL';
+            attendanceId?: string;
+          };
+
+          if (update && update.studentId) {
+            // 1. Highlight student row for 3.5s
+            setRecentlyUpdatedIds((prev) => [...prev, update.studentId]);
+            setTimeout(() => {
+              setRecentlyUpdatedIds((prev) => prev.filter((id) => id !== update.studentId));
+            }, 3500);
+
+            // 2. Optimistic cache update in React Query for instant UI reaction
+            queryClient.setQueryData<SessionAttendanceDetailResponse>(
+              ['session-attendance', sessionId],
+              (old) => {
+                if (!old) return old;
+                const studentExists = old.students.some((s) => s.studentId === update.studentId);
+                if (!studentExists) return old;
+
+                const prevStudent = old.students.find((s) => s.studentId === update.studentId);
+                const wasPresent = prevStudent?.status === 'present';
+                const isNowPresent = update.status === 'present';
+
+                return {
+                  ...old,
+                  summary: {
+                    ...old.summary,
+                    presentCount: !wasPresent && isNowPresent ? old.summary.presentCount + 1 : old.summary.presentCount,
+                    pendingCount: Math.max(0, old.summary.pendingCount - (prevStudent?.status === 'pending' ? 1 : 0)),
+                    absentCount: prevStudent?.status === 'absent' && isNowPresent ? Math.max(0, old.summary.absentCount - 1) : old.summary.absentCount,
+                  },
+                  students: old.students.map((st) =>
+                    st.studentId === update.studentId
+                      ? {
+                          ...st,
+                          status: update.status,
+                          checkedInAt: update.checkedInAt || new Date().toISOString(),
+                          checkInMethod: update.checkInMethod || 'SELF_CHECKIN',
+                          attendanceId: update.attendanceId || st.attendanceId,
+                        }
+                      : st
+                  ),
+                };
+              }
+            );
+          }
+
+          // 4. Invalidate query to guarantee perfect sync with database
           queryClient.invalidateQueries({ queryKey: ['session-attendance', sessionId] });
         }
       }
@@ -46,6 +107,7 @@ export default function AttendanceTable({ sessionId, students, onStatusChange, s
 
     return () => {
       closeSse();
+      setConnectionStatus('idle');
     };
   }, [sessionId, queryClient]);
 
@@ -87,6 +149,24 @@ export default function AttendanceTable({ sessionId, students, onStatusChange, s
               <span className="px-2.5 py-1 rounded-full text-[12px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
                 {totalStudents} {t('students') || 'Students'}
               </span>
+
+              {/* Realtime Live Pulse Indicator */}
+              {connectionStatus === 'connected' && (
+                <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[11px] font-extrabold">
+                  <PiBroadcast className="animate-pulse text-emerald-500" size={14} />
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  </span>
+                  <span>LIVE</span>
+                </div>
+              )}
+              {connectionStatus === 'connecting' && (
+                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 border border-amber-200 text-amber-600 text-[11px] font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                  <span>Connecting...</span>
+                </div>
+              )}
             </div>
           </div>
           <div className="flex items-center bg-surface-bg rounded-xl px-3 py-2 border border-surface-border trans-all focus-within:border-amber-400 focus-within:shadow-[0_0_0_3px_rgba(245,158,11,0.1)]">
@@ -118,12 +198,15 @@ export default function AttendanceTable({ sessionId, students, onStatusChange, s
               {filteredStudents.map((student, idx) => {
                 const currentStatus = student.status;
                 const showPhotoBtn = student.checkInMethod === 'SELF_CHECKIN' && student.attendanceId;
+                const isRecentlyUpdated = recentlyUpdatedIds.includes(student.studentId);
                 
                 return (
                   <tr key={student.studentId} className={clsx(
-                    "trans-color hover:bg-amber-50/50 dark:hover:bg-amber-500/5",
-                    idx < filteredStudents.length - 1 && "border-b border-surface-border/40",
-                    idx % 2 === 1 && "bg-surface-input/40"
+                    "trans-color transition-all duration-500",
+                    isRecentlyUpdated
+                      ? "bg-emerald-100/70 dark:bg-emerald-500/20 ring-2 ring-emerald-500/80 shadow-md"
+                      : (idx % 2 === 1 ? "bg-surface-input/40 hover:bg-amber-50/50 dark:hover:bg-amber-500/5" : "hover:bg-amber-50/50 dark:hover:bg-amber-500/5"),
+                    idx < filteredStudents.length - 1 && "border-b border-surface-border/40"
                   )}>
                     <td className="text-center px-3 py-4">
                       <span className="text-[12px] font-bold text-text-muted/60">{idx + 1}</span>
@@ -138,7 +221,14 @@ export default function AttendanceTable({ sessionId, students, onStatusChange, s
                           {student.name.charAt(0)}
                         </div>
                         <div>
-                          <p className="text-[14px] font-bold text-text-primary">{student.name}</p>
+                          <p className="text-[14px] font-bold text-text-primary flex items-center gap-1.5">
+                            {student.name}
+                            {isRecentlyUpdated && (
+                              <span className="px-1.5 py-0.2 rounded text-[10px] font-extrabold bg-emerald-500 text-white animate-pulse">
+                                Vừa check-in
+                              </span>
+                            )}
+                          </p>
                           <p className="text-[12px] font-medium text-text-muted truncate max-w-[180px]">{student.email}</p>
                         </div>
                       </div>

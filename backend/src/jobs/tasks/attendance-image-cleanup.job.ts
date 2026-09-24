@@ -70,7 +70,9 @@ export class AttendanceImageCleanupJob {
       heartbeatIntervalMs: HEARTBEAT_INTERVAL_MS,
     });
     if (!lock) {
-      this.logger.log('Image cleanup skipped: lock already held by another instance.');
+      this.logger.log(
+        'Image cleanup skipped: lock already held by another instance.',
+      );
       return;
     }
 
@@ -78,8 +80,13 @@ export class AttendanceImageCleanupJob {
     // semesterEndDate is @db.Date — using UTC midnight prevents sub-day comparisons.
     const todayStr = getVietnamTodayStr();
     const [yyyy, mm, dd] = todayStr.split('-').map(Number);
-    const graceDays = this.configService.get<number>('cron.imageRetentionGraceDays', 0);
-    const cutoffDate = new Date(Date.UTC(yyyy, mm - 1, dd - graceDays, 0, 0, 0, 0));
+    const graceDays = this.configService.get<number>(
+      'cron.imageRetentionGraceDays',
+      0,
+    );
+    const cutoffDate = new Date(
+      Date.UTC(yyyy, mm - 1, dd - graceDays, 0, 0, 0, 0),
+    );
 
     try {
       this.logger.log(
@@ -140,7 +147,9 @@ export class AttendanceImageCleanupJob {
       }
 
       if (lock.isAborted()) {
-        this.logger.warn('Image cleanup aborted: Redis lock was lost mid-execution.');
+        this.logger.warn(
+          'Image cleanup aborted: Redis lock was lost mid-execution.',
+        );
       }
 
       await this.prisma.auditLog.create({
@@ -187,7 +196,9 @@ export class AttendanceImageCleanupJob {
           },
         })
         .catch((auditErr) =>
-          this.logger.error(`Failed to write failure audit log: ${(auditErr as Error).message}`),
+          this.logger.error(
+            `Failed to write failure audit log: ${(auditErr as Error).message}`,
+          ),
         );
     } finally {
       await lock.release();

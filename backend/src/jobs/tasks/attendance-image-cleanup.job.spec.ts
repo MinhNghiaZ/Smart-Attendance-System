@@ -29,7 +29,9 @@ describe('AttendanceImageCleanupJob', () => {
       auditLog: { create: jest.fn().mockResolvedValue(undefined) },
     };
     redisLock = { acquireLock: jest.fn() };
-    attendanceStorage = { deleteAttendancePhoto: jest.fn().mockResolvedValue(undefined) };
+    attendanceStorage = {
+      deleteAttendancePhoto: jest.fn().mockResolvedValue(undefined),
+    };
     configService = { get: jest.fn().mockReturnValue(0) };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -83,7 +85,10 @@ describe('AttendanceImageCleanupJob', () => {
     redisLock.acquireLock.mockResolvedValue(lockHandle);
 
     prisma.attendanceDetail.findMany.mockResolvedValueOnce([
-      { detailId: 'det-1', imagePath: 'storage/attendance/CS101/2026-01-01/s1.enc' },
+      {
+        detailId: 'det-1',
+        imagePath: 'storage/attendance/CS101/2026-01-01/s1.enc',
+      },
     ]);
 
     await job.handleCleanup();
@@ -124,12 +129,16 @@ describe('AttendanceImageCleanupJob', () => {
     redisLock.acquireLock.mockResolvedValue(lockHandle);
 
     prisma.attendanceDetail.findMany.mockResolvedValueOnce([
-      { detailId: 'det-1', imagePath: 'storage/attendance/CS101/2026-01-01/s1.enc' },
+      {
+        detailId: 'det-1',
+        imagePath: 'storage/attendance/CS101/2026-01-01/s1.enc',
+      },
     ]);
 
     await job.handleCleanup();
 
-    const allDeleteCalls = attendanceStorage.deleteAttendancePhoto.mock.calls.flat();
+    const allDeleteCalls =
+      attendanceStorage.deleteAttendancePhoto.mock.calls.flat();
     const biometricCalls = allDeleteCalls.filter((p: string) =>
       p.includes('storage/biometrics'),
     );
@@ -182,7 +191,9 @@ describe('AttendanceImageCleanupJob', () => {
               schedule: {
                 section: {
                   semester: {
-                    semesterEndDate: expect.objectContaining({ lt: expect.any(Date) }),
+                    semesterEndDate: expect.objectContaining({
+                      lt: expect.any(Date),
+                    }),
                     isActive: false,
                   },
                 },

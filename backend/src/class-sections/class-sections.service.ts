@@ -170,7 +170,8 @@ export class ClassSectionsService {
     } else {
       // Admin: respect optional client filters
       if (query.lecturerId) where.lecturerId = query.lecturerId;
-      if (query.studentId) where.enrollments = { some: { studentId: query.studentId } };
+      if (query.studentId)
+        where.enrollments = { some: { studentId: query.studentId } };
     }
 
     // Shared optional filters (applied for all roles)

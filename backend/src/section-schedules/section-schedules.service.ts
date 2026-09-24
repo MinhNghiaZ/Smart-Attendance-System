@@ -510,7 +510,7 @@ export class SectionSchedulesService {
       const existingCount = await tx.classSession.count({
         where: { scheduleId },
       });
-      
+
       if (existingCount > 0) {
         throw new ConflictException(
           `Sessions have already been generated for this schedule.`,
@@ -519,31 +519,35 @@ export class SectionSchedulesService {
 
       const { semester } = schedule.section;
       if (!semester.semesterStartDate || !semester.semesterEndDate) {
-        throw new BadRequestException('Semester dates are not properly configured.');
+        throw new BadRequestException(
+          'Semester dates are not properly configured.',
+        );
       }
 
       // 3. Map dayOfWeek string to JS Date getDay() index (0 = Sunday, 1 = Monday, etc.)
       const dayMap: Record<string, number> = {
-        'Sunday': 0,
-        'Monday': 1,
-        'Tuesday': 2,
-        'Wednesday': 3,
-        'Thursday': 4,
-        'Friday': 5,
-        'Saturday': 6,
+        Sunday: 0,
+        Monday: 1,
+        Tuesday: 2,
+        Wednesday: 3,
+        Thursday: 4,
+        Friday: 5,
+        Saturday: 6,
       };
-      
+
       const targetDay = dayMap[schedule.dayOfWeek];
       if (targetDay === undefined) {
-        throw new BadRequestException(`Invalid dayOfWeek: ${schedule.dayOfWeek}`);
+        throw new BadRequestException(
+          `Invalid dayOfWeek: ${schedule.dayOfWeek}`,
+        );
       }
 
       // 4. Calculate all matching dates in range
       const startDate = new Date(semester.semesterStartDate);
       const endDate = new Date(semester.semesterEndDate);
-      
+
       const sessionsToCreate: any[] = [];
-      let currentDate = new Date(startDate);
+      const currentDate = new Date(startDate);
 
       // Advance currentDate to the first matching day of week
       while (currentDate.getDay() !== targetDay) {
@@ -564,7 +568,9 @@ export class SectionSchedulesService {
       }
 
       if (sessionsToCreate.length === 0) {
-        throw new BadRequestException('No matching dates found in the semester range for this schedule.');
+        throw new BadRequestException(
+          'No matching dates found in the semester range for this schedule.',
+        );
       }
 
       // 5. Bulk insert
@@ -586,8 +592,10 @@ export class SectionSchedulesService {
         },
       });
 
-      this.logger.log(`Actor ${actorId} generated ${result.count} sessions for schedule ${scheduleId}`);
-      
+      this.logger.log(
+        `Actor ${actorId} generated ${result.count} sessions for schedule ${scheduleId}`,
+      );
+
       return { generatedCount: result.count };
     });
   }

@@ -43,8 +43,7 @@ async function bootstrap() {
 
   // CORS origin is read from ALLOWED_ORIGIN env var (validated at startup).
   const configService = app.get(ConfigService);
-  const isProduction =
-    configService.get<string>('NODE_ENV') === 'production';
+  const isProduction = configService.get<string>('NODE_ENV') === 'production';
 
   // Trust reverse proxy for accurate client IP resolution via req.ip
   // In production, trust the first reverse proxy hop (e.g. Nginx, Caddy, Traefik).

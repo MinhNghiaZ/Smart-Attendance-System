@@ -200,7 +200,11 @@ describe('DashboardService', () => {
         { sectionId: 'sec-1', _count: { enrollmentId: 20 } },
       ]);
       mockPrisma.attendance.groupBy.mockResolvedValue([
-        { sessionId: 'sess-1', status: 'present', _count: { attendanceId: 15 } },
+        {
+          sessionId: 'sess-1',
+          status: 'present',
+          _count: { attendanceId: 15 },
+        },
       ]);
 
       const result = await service.getLecturerTodaySessions('lec-1');
@@ -223,7 +227,9 @@ describe('DashboardService', () => {
 
   describe('getAdminActiveClasses', () => {
     it('should return mapped active classes for admin', async () => {
-      const todayStr = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const todayStr = new Date(Date.now() + 7 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10);
       mockPrisma.classSession.findMany.mockResolvedValue([
         {
           sessionId: 'sess-1',
@@ -245,7 +251,11 @@ describe('DashboardService', () => {
         { sectionId: 'sec-1', _count: { enrollmentId: 20 } },
       ]);
       mockPrisma.attendance.groupBy.mockResolvedValue([
-        { sessionId: 'sess-1', status: 'present', _count: { attendanceId: 10 } },
+        {
+          sessionId: 'sess-1',
+          status: 'present',
+          _count: { attendanceId: 10 },
+        },
       ]);
 
       const result = await service.getAdminActiveClasses();

@@ -186,7 +186,6 @@ export class AttendanceProcessor extends WorkerHost {
     // This gives the student a record even if validation fails.
     let attendance = await this.prisma.attendance.upsert({
       where: {
-
         enrollmentId_sessionId: {
           enrollmentId: enrollment.enrollmentId,
           sessionId,

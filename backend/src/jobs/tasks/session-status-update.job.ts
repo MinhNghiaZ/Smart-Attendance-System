@@ -89,20 +89,27 @@ export class SessionStatusUpdateJob {
       const toMarkOngoing = todaySessions
         .filter((s) => {
           const startMins =
-            s.schedule.startTime.getUTCHours() * 60 + s.schedule.startTime.getUTCMinutes();
+            s.schedule.startTime.getUTCHours() * 60 +
+            s.schedule.startTime.getUTCMinutes();
           const endMins =
-            s.schedule.endTime.getUTCHours() * 60 + s.schedule.endTime.getUTCMinutes();
+            s.schedule.endTime.getUTCHours() * 60 +
+            s.schedule.endTime.getUTCMinutes();
           return currentMinutes >= startMins && currentMinutes <= endMins;
         })
         .map((s) => s.sessionId);
 
       if (toMarkOngoing.length > 0) {
         const res = await this.prisma.classSession.updateMany({
-          where: { sessionId: { in: toMarkOngoing }, sessionStatus: 'scheduled' },
+          where: {
+            sessionId: { in: toMarkOngoing },
+            sessionStatus: 'scheduled',
+          },
           data: { sessionStatus: 'ongoing', startedAt: new Date() },
         });
         startedCount = res.count;
-        this.logger.log(`Status sync: ${startedCount} session(s) marked ongoing.`);
+        this.logger.log(
+          `Status sync: ${startedCount} session(s) marked ongoing.`,
+        );
       }
 
       // ── Step 2: ongoing → completed ──────────────────────────────────────────
@@ -110,10 +117,7 @@ export class SessionStatusUpdateJob {
       const ongoingSessions = await this.prisma.classSession.findMany({
         where: {
           sessionStatus: 'ongoing',
-          OR: [
-            { sessionDate: { lt: todayDate } },
-            { sessionDate: todayDate },
-          ],
+          OR: [{ sessionDate: { lt: todayDate } }, { sessionDate: todayDate }],
         },
         include: {
           schedule: { select: { endTime: true } },
@@ -125,18 +129,24 @@ export class SessionStatusUpdateJob {
           const sDateStr = s.sessionDate.toISOString().slice(0, 10);
           if (sDateStr < todayStr) return true; // past date
           const endMins =
-            s.schedule.endTime.getUTCHours() * 60 + s.schedule.endTime.getUTCMinutes();
+            s.schedule.endTime.getUTCHours() * 60 +
+            s.schedule.endTime.getUTCMinutes();
           return currentMinutes > endMins;
         })
         .map((s) => s.sessionId);
 
       if (toMarkCompleted.length > 0) {
         const res = await this.prisma.classSession.updateMany({
-          where: { sessionId: { in: toMarkCompleted }, sessionStatus: 'ongoing' },
+          where: {
+            sessionId: { in: toMarkCompleted },
+            sessionStatus: 'ongoing',
+          },
           data: { sessionStatus: 'completed', endedAt: new Date() },
         });
         completedCount = res.count;
-        this.logger.log(`Status sync: ${completedCount} session(s) marked completed.`);
+        this.logger.log(
+          `Status sync: ${completedCount} session(s) marked completed.`,
+        );
       }
 
       // ── Step 3: scheduled → completed (Recovery) ─────────────────────────────
@@ -162,13 +172,20 @@ export class SessionStatusUpdateJob {
         if (sDateStr < todayStr) return true;
         // Same day: only if current time has passed endTime
         const endMins =
-          s.schedule.endTime.getUTCHours() * 60 + s.schedule.endTime.getUTCMinutes();
+          s.schedule.endTime.getUTCHours() * 60 +
+          s.schedule.endTime.getUTCMinutes();
         return currentMinutes > endMins;
       });
 
       for (const session of missedSessions) {
-        const scheduledStart = combineDateAndTime(session.sessionDate, session.schedule.startTime);
-        const scheduledEnd = combineDateAndTime(session.sessionDate, session.schedule.endTime);
+        const scheduledStart = combineDateAndTime(
+          session.sessionDate,
+          session.schedule.startTime,
+        );
+        const scheduledEnd = combineDateAndTime(
+          session.sessionDate,
+          session.schedule.endTime,
+        );
         await this.prisma.classSession.update({
           where: { sessionId: session.sessionId },
           data: {
@@ -220,7 +237,9 @@ export class SessionStatusUpdateJob {
           },
         })
         .catch((auditErr) =>
-          this.logger.error(`Failed to write failure audit log: ${(auditErr as Error).message}`),
+          this.logger.error(
+            `Failed to write failure audit log: ${(auditErr as Error).message}`,
+          ),
         );
     } finally {
       await lock.release();

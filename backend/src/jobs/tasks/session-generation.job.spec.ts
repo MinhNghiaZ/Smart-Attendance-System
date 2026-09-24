@@ -62,7 +62,9 @@ describe('SessionGenerationJob', () => {
         dayOfWeek: 'Monday',
         startDate: semStart,
         endDate: semEnd,
-        section: { semester: { semesterStartDate: semStart, semesterEndDate: semEnd } },
+        section: {
+          semester: { semesterStartDate: semStart, semesterEndDate: semEnd },
+        },
       },
     ]);
 
@@ -86,7 +88,7 @@ describe('SessionGenerationJob', () => {
     redisLock.acquireLock.mockResolvedValue(lockHandle);
 
     const semStart = new Date('2026-09-07T00:00:00.000Z'); // Monday
-    const semEnd = new Date('2026-09-14T00:00:00.000Z');   // Monday + 7
+    const semEnd = new Date('2026-09-14T00:00:00.000Z'); // Monday + 7
 
     prisma.sectionSchedule.findMany.mockResolvedValue([
       {
@@ -94,7 +96,9 @@ describe('SessionGenerationJob', () => {
         dayOfWeek: 'Monday',
         startDate: semStart,
         endDate: semEnd,
-        section: { semester: { semesterStartDate: semStart, semesterEndDate: semEnd } },
+        section: {
+          semester: { semesterStartDate: semStart, semesterEndDate: semEnd },
+        },
       },
     ]);
 
@@ -104,7 +108,9 @@ describe('SessionGenerationJob', () => {
     prisma.$transaction.mockImplementation(async (fn: any) => {
       await fn({
         classSession: {
-          findMany: jest.fn().mockResolvedValue([{ sessionDate: existingDate }]),
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ sessionDate: existingDate }]),
           createMany: jest.fn().mockImplementation(async ({ data }: any) => {
             // Verify only non-duplicate dates are passed
             const dateStrings = data.map((d: any) =>
@@ -146,14 +152,18 @@ describe('SessionGenerationJob', () => {
         dayOfWeek: 'Monday',
         startDate: semDate,
         endDate: semDate,
-        section: { semester: { semesterStartDate: semDate, semesterEndDate: semDate } },
+        section: {
+          semester: { semesterStartDate: semDate, semesterEndDate: semDate },
+        },
       },
       {
         scheduleId: 'sch-ok',
         dayOfWeek: 'Tuesday',
         startDate: semDate,
         endDate: semDate,
-        section: { semester: { semesterStartDate: semDate, semesterEndDate: semDate } },
+        section: {
+          semester: { semesterStartDate: semDate, semesterEndDate: semDate },
+        },
       },
     ]);
 
