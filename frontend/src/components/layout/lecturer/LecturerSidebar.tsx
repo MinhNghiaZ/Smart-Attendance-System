@@ -6,6 +6,7 @@ import {
   PiGraduationCap,
   PiUsers,
   PiScales,
+  PiCalendarBlank,
   PiGear,
 } from 'react-icons/pi';
 import clsx from 'clsx';
@@ -18,6 +19,7 @@ interface SidebarProps {
 const navItems = [
   { nameKey: 'lecturerSidebarDashboard', href: '/lecturer/dashboard', icon: PiLayout },
   { nameKey: 'lecturerSidebarClasses', href: '/lecturer/classes', icon: PiGraduationCap },
+  { nameKey: 'lecturerSidebarTimetable', href: '/lecturer/timetable', icon: PiCalendarBlank },
   { nameKey: 'lecturerSidebarStudents', href: '/lecturer/students', icon: PiUsers },
   { nameKey: 'lecturerSidebarDisputes', href: '/lecturer/disputes', icon: PiScales },
   { nameKey: 'lecturerSidebarSettings', href: '/lecturer/settings', icon: PiGear },

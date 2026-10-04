@@ -56,7 +56,7 @@ export default function LecturerLayoutWrapper({ children }: { children: React.Re
     <ThemeContext.Provider value={{ theme, toggleTheme }}>
       <div data-theme={theme} className="flex h-screen overflow-hidden bg-surface-bg trans-color">
         <LecturerSidebar isOpen={isSidebarOpen} />
-        <div className="flex-1 flex flex-col h-screen overflow-hidden trans-all">
+        <div className="flex-1 flex flex-col h-screen overflow-hidden">
           <LecturerHeader toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
           <main className="flex-1 overflow-y-auto bg-surface-bg p-8 trans-color">
             <div className="w-full h-full">

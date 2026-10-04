@@ -29,6 +29,7 @@ import {
   PaginatedRoomResponseDto,
   RoomResponseDto,
 } from './dto/room-response.dto';
+import { RoomOptionDto } from './dto/room-option-response.dto';
 import { RoomsService } from './rooms.service';
 
 /**
@@ -68,6 +69,30 @@ export class RoomsController {
     @Req() req: Request,
   ): Promise<RoomResponseDto> {
     return this.roomsService.createRoom(dto, req.user!.sub);
+  }
+
+  // ── GET /rooms/options ───────────────────────────────────────────────────────
+
+  /**
+   * [Lecturer + Admin] Returns a lightweight list of active rooms.
+   * Safe for lecturers: coordinates and radius are excluded.
+   * Route is declared BEFORE ":id" to prevent route shadowing.
+   */
+  @ApiOperation({
+    summary: '[Lecturer/Admin] List active rooms (no coordinates)',
+    description:
+      'Lightweight room list for schedule selection dropdowns. ' +
+      'Coordinates and radius are intentionally excluded.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Active room options',
+    type: [RoomOptionDto],
+  })
+  @Get('options')
+  @Roles('admin', 'lecturer')
+  async listRoomOptions(): Promise<RoomOptionDto[]> {
+    return this.roomsService.listActiveRoomsForLecturer();
   }
 
   // ── GET /rooms ──────────────────────────────────────────────────────────────

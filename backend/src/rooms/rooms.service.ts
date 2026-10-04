@@ -16,6 +16,7 @@ import {
   PaginationMetaDto,
   RoomResponseDto,
 } from './dto/room-response.dto';
+import { RoomOptionDto } from './dto/room-option-response.dto';
 
 /**
  * Raw DB row returned by PostGIS $queryRaw for room reads.
@@ -389,5 +390,25 @@ export class RoomsService {
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     });
+  }
+
+  // ── List Active Rooms for Lecturer (no coordinates) ────────────────────────
+
+  /**
+   * Returns a lightweight list of active rooms for the lecturer schedule UI.
+   * Coordinates and radius are NOT included — they are server-side secrets.
+   */
+  async listActiveRoomsForLecturer(): Promise<RoomOptionDto[]> {
+    const rooms = await this.prisma.room.findMany({
+      where: { isActive: true },
+      select: { roomId: true, room: true, building: true, floor: true },
+      orderBy: [{ building: 'asc' }, { room: 'asc' }],
+    });
+    return rooms.map((r) => ({
+      roomId: r.roomId,
+      room: r.room,
+      building: r.building,
+      floor: r.floor,
+    }));
   }
 }
