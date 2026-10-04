@@ -12,7 +12,7 @@ const MOCK_MODE = process.env.NEXT_PUBLIC_REALTIME_MODE === 'mock';
 
 interface CheckinResultEventData {
   jobId: string;
-  status: 'processing' | 'present' | 'absent' | 'failed';
+  status: 'processing' | 'present' | 'late' | 'absent' | 'failed';
   attendanceStatus?: string;
   failureReason?: string;
   attendanceId?: string;
@@ -45,7 +45,7 @@ export function useCheckinResult({
 
     let done = false;
     type TerminalCheckinResult = Omit<CheckinResultEventData, 'status'> & {
-      status: 'present' | 'absent' | 'failed';
+      status: 'present' | 'late' | 'absent' | 'failed';
     };
     const resolve = (data: TerminalCheckinResult) => {
       if (done) return;

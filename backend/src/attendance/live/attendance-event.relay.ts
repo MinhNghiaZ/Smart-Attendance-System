@@ -57,7 +57,10 @@ export class AttendanceEventRelay extends QueueEventsHost {
       studentId: job.data.studentId,
       sessionId: job.data.sessionId,
       attendanceId: result.attendanceId,
-      status: result.status === 'present' ? 'present' : 'pending',
+      status:
+        result.status === 'present' || result.status === 'late'
+          ? result.status
+          : 'pending',
       failureReason: result.failureReason,
       checkInMethod: job.data.checkInMethod,
       checkedInAt: new Date().toISOString(),

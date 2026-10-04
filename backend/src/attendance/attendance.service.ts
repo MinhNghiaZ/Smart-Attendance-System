@@ -15,6 +15,8 @@ import {
   ATTENDANCE_QUEUE_RETRY_ATTEMPTS,
   ATTENDANCE_QUEUE_RETRY_DELAY_MS,
   ATTENDANCE_SUBMIT_JOB_NAME,
+  CHECKIN_EARLY_BUFFER_MINUTES,
+  CHECKIN_MAX_LATE_MINUTES,
 } from './constants/attendance-queue.constants';
 import { SubmitAttendanceDto } from './dto/submit-attendance.dto';
 import {
@@ -69,6 +71,7 @@ export class AttendanceService {
       select: {
         sessionId: true,
         sessionStatus: true,
+        schedule: { select: { startTime: true } },
       },
     });
 
@@ -82,6 +85,29 @@ export class AttendanceService {
         throw new BadRequestException(
           'SESSION_COMPLETED: Buổi học này đã kết thúc, không thể điểm danh.',
         );
+      }
+
+      // ── Time-window enforcement ──────────────────────────────────────────
+      // Open gate = [startTime - EARLY_BUFFER, startTime + MAX_LATE_MINUTES]
+      if (session.schedule?.startTime) {
+        // startTime is a Prisma @db.Time() — stored as DateTime with epoch date.
+        const startDate = new Date(session.schedule.startTime);
+        const scheduledStartMinutes =
+          startDate.getUTCHours() * 60 + startDate.getUTCMinutes();
+        const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+        const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+        const diff = currentMinutes - scheduledStartMinutes;
+
+        if (diff < -CHECKIN_EARLY_BUFFER_MINUTES) {
+          throw new BadRequestException(
+            `SESSION_NOT_STARTED: Buổi học chưa mở điểm danh. Cổng điểm danh chỉ mở từ ${CHECKIN_EARLY_BUFFER_MINUTES} phút trước giờ bắt đầu.`,
+          );
+        }
+        if (diff > CHECKIN_MAX_LATE_MINUTES) {
+          throw new BadRequestException(
+            'CHECKIN_EXPIRED: Đã hết giờ điểm danh tự động của buổi học. Vui lòng liên hệ giảng viên nếu có lý do chính đáng.',
+          );
+        }
       }
     }
 
@@ -115,7 +141,6 @@ export class AttendanceService {
         'ALREADY_CHECKED_IN: Bạn đã được ghi nhận có mặt trong buổi học này.',
       );
     }
-    // ─────────────────────────────────────────────────────────────────────────
 
     // Unique Job ID per submission attempt to prevent stale cache lockouts
     const timestamp = Date.now();
@@ -183,7 +208,10 @@ export class AttendanceService {
       const result = job.returnvalue;
       return {
         jobId,
-        status: result.status === 'present' ? 'present' : 'absent',
+        status:
+          result.status === 'present' || result.status === 'late'
+            ? result.status
+            : 'absent',
         attendanceStatus: result.status,
         failureReason: result.failureReason,
         attendanceId: result.attendanceId,

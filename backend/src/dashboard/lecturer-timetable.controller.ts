@@ -41,9 +41,7 @@ import {
 @Controller('lecturer/timetable')
 @Roles('lecturer')
 export class LecturerTimetableController {
-  constructor(
-    private readonly timetableService: LecturerTimetableService,
-  ) {}
+  constructor(private readonly timetableService: LecturerTimetableService) {}
 
   // ── GET /lecturer/timetable/schedules ─────────────────────────────────────
 
@@ -84,14 +82,18 @@ export class LecturerTimetableController {
     @Query() query: TimetableQueryDto,
     @Req() req: Request,
   ): Promise<TimetableSessionDto[]> {
-    return this.timetableService.getLecturerWeeklySessions(req.user!.sub, query);
+    return this.timetableService.getLecturerWeeklySessions(
+      req.user!.sub,
+      query,
+    );
   }
 
   // ── GET /lecturer/timetable/schedules/:id ─────────────────────────────────
 
   @ApiOperation({
     summary: '[Lecturer] Get a single recurring schedule detail',
-    description: 'Returns full detail for one section_schedule. IDOR-protected.',
+    description:
+      'Returns full detail for one section_schedule. IDOR-protected.',
   })
   @ApiParam({ name: 'id', description: 'Schedule UUID', type: String })
   @ApiResponse({ status: 200, type: TimetableScheduleDto })
@@ -116,7 +118,10 @@ export class LecturerTimetableController {
   })
   @ApiParam({ name: 'id', description: 'Session UUID', type: String })
   @ApiResponse({ status: 200, type: TimetableSessionDto })
-  @ApiResponse({ status: 400, description: 'Session already completed/ongoing, or bad dates' })
+  @ApiResponse({
+    status: 400,
+    description: 'Session already completed/ongoing, or bad dates',
+  })
   @ApiResponse({ status: 403, description: 'Not your session' })
   @ApiResponse({ status: 404, description: 'Session not found' })
   @ApiResponse({ status: 409, description: 'Date conflict' })
@@ -139,7 +144,10 @@ export class LecturerTimetableController {
   })
   @ApiParam({ name: 'id', description: 'Session UUID', type: String })
   @ApiResponse({ status: 200, description: 'Session cancelled' })
-  @ApiResponse({ status: 400, description: 'Already completed / already cancelled' })
+  @ApiResponse({
+    status: 400,
+    description: 'Already completed / already cancelled',
+  })
   @ApiResponse({ status: 403, description: 'Not your session' })
   @ApiResponse({ status: 404, description: 'Session not found' })
   @ApiResponse({ status: 409, description: 'Attendance records exist' })
@@ -169,7 +177,10 @@ export class LecturerTimetableController {
   })
   @ApiResponse({ status: 400, description: 'Date out of bounds or bad times' })
   @ApiResponse({ status: 403, description: 'Not your section' })
-  @ApiResponse({ status: 409, description: 'Session already exists on that date' })
+  @ApiResponse({
+    status: 409,
+    description: 'Session already exists on that date',
+  })
   @Post('sessions/makeup')
   @HttpCode(HttpStatus.CREATED)
   async createMakeUpSession(

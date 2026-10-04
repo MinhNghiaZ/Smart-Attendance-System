@@ -1,14 +1,7 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Job } from 'bullmq';
-import {
-  AttendanceStatus,
-  RecognitionResult,
-} from '../generated/prisma/enums';
+import { AttendanceStatus, RecognitionResult } from '../generated/prisma/enums';
 import { PrismaService } from '../database/prisma.service';
 import { NetworkService } from '../network/network.service';
 import { GeofencingService } from '../geofencing/geofencing.service';
@@ -25,6 +18,8 @@ import {
   ATTENDANCE_QUEUE_NAME,
   ATTENDANCE_SUBMIT_JOB_NAME,
   ATTENDANCE_QUEUE_CONCURRENCY,
+  CHECKIN_GRACE_PERIOD_MINUTES,
+  CHECKIN_MAX_LATE_MINUTES,
 } from './constants/attendance-queue.constants';
 import type {
   AttendanceSubmissionJobData,
@@ -105,6 +100,7 @@ export class AttendanceProcessor extends WorkerHost {
           select: {
             sectionId: true,
             roomId: true,
+            startTime: true,
             section: {
               select: {
                 subject: {
@@ -517,15 +513,46 @@ export class AttendanceProcessor extends WorkerHost {
       );
     }
 
-    // ── All layers passed → mark PRESENT ─────────────────────────────────────
+    // ── All layers passed → classify as PRESENT or LATE based on check-in time ─
+
+    let finalStatus: AttendanceStatus = AttendanceStatus.present;
+    let timeNote: string | undefined;
+
+    if (session.schedule.startTime) {
+      // startTime is a Prisma @db.Time() — stored as DateTime with epoch date.
+      // Extract hours/minutes from UTC values (time columns have no TZ offset).
+      const startDate = new Date(session.schedule.startTime);
+      const scheduledStartMinutes =
+        startDate.getUTCHours() * 60 + startDate.getUTCMinutes();
+      // Use UTC+7 (Vietnam/EIU campus) for time comparison
+      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+      const diff = currentMinutes - scheduledStartMinutes;
+
+      if (diff <= CHECKIN_GRACE_PERIOD_MINUTES) {
+        finalStatus = AttendanceStatus.present;
+      } else if (diff <= CHECKIN_MAX_LATE_MINUTES) {
+        finalStatus = AttendanceStatus.late;
+        timeNote = `[AUTO] LATE (+${diff}m)`;
+      } else {
+        // Race-condition failsafe: service-layer guard should have caught this
+        // but handle gracefully if job was enqueued just before expiry.
+        finalStatus = AttendanceStatus.absent;
+        timeNote = `[AUTO] LATE_EXCEEDED (+${diff}m > ${CHECKIN_MAX_LATE_MINUTES}m)`;
+      }
+    }
+
     attendance = await this.prisma.attendance.update({
       where: { attendanceId: attendance.attendanceId },
-      data: { status: AttendanceStatus.present },
+      data: {
+        status: finalStatus,
+        ...(timeNote ? { note: timeNote } : {}),
+      },
       select: { attendanceId: true, status: true },
     });
 
     this.logger.log(
-      `[Job ${job.id}] 🎉 Check-in FULLY APPROVED: student=${studentId} session=${sessionId} -> Status: PRESENT`,
+      `[Job ${job.id}] 🎉 Check-in FULLY APPROVED: student=${studentId} session=${sessionId} -> Status: ${finalStatus.toUpperCase()}`,
     );
 
     return {

@@ -28,11 +28,14 @@ function getSessionStatus(sessions: TodaySession[], now: Date): SessionStatus | 
   if (actionRequiredSessions.length === 0) return null;
 
 
-  // First: find a session currently in progress
+  // First: find a session currently in its open window (from -10m to +30m after start)
   const inProgress = actionRequiredSessions.find((s) => {
     const [sh, sm] = s.startTime.split(':').map(Number);
     const [eh, em] = s.endTime.split(':').map(Number);
-    return currentMinutes >= sh * 60 + sm && currentMinutes <= eh * 60 + em;
+    const startMinutes = sh * 60 + sm;
+    const endMinutes   = eh * 60 + em;
+    // Gate: open from 10 min before start until end of class (backend will block >30m)
+    return currentMinutes >= startMinutes - 10 && currentMinutes <= endMinutes;
   });
 
   if (inProgress) {
@@ -151,28 +154,56 @@ export default function TimeStatusCard({ sessions }: TimeStatusCardProps) {
           </div>
 
           {/* Right side: Check-in button for active session */}
-          {activeStatus ? (
-            <Link
-              href={`/student/checkin/${activeStatus.session.sessionId}`}
-              className="group flex flex-col items-center gap-1.5 shrink-0 ml-3"
-            >
-              <motion.div
-                whileHover={{ scale: 1.08 }}
-                whileTap={{ scale: 0.95 }}
-                className="flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-200"
-                style={{
-                  background:
-                    'linear-gradient(135deg, #3b82f6 0%, #1e40af 100%)',
-                  boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)',
-                }}
+          {activeStatus ? (() => {
+            const [sh, sm] = activeStatus.session.startTime.split(':').map(Number);
+            const startMinutes = sh * 60 + sm;
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            const diff = currentMinutes - startMinutes;
+            // diff > 30 → gate closed (CHECKIN_EXPIRED)
+            const isExpired = activeStatus.type === 'in-progress' && diff > 30;
+            // 16 ≤ diff ≤ 30 → late window
+            const isLateWindow = activeStatus.type === 'in-progress' && diff > 15 && diff <= 30;
+
+            if (isExpired) {
+              return (
+                <div className="flex flex-col items-center gap-1.5 shrink-0 ml-3">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 border border-slate-200 shrink-0">
+                    <PiScanSmiley className="h-7 w-7 text-slate-400" />
+                  </div>
+                  <span className="text-[10px] font-semibold text-slate-400 leading-tight text-center max-w-[64px] truncate">
+                    {tStudent('expiredCheckin')}
+                  </span>
+                </div>
+              );
+            }
+
+            return (
+              <Link
+                href={`/student/checkin/${activeStatus.session.sessionId}`}
+                className="group flex flex-col items-center gap-1.5 shrink-0 ml-3"
               >
-                <PiScanSmiley className="h-7 w-7 text-white" />
-              </motion.div>
-              <span className="text-[10px] font-semibold text-blue-600 leading-tight text-center max-w-[64px] truncate">
-                {tCommon('checkin')}
-              </span>
-            </Link>
-          ) : (
+                <motion.div
+                  whileHover={{ scale: 1.08 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-200"
+                  style={isLateWindow ? {
+                    background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+                    boxShadow: '0 4px 14px rgba(217, 119, 6, 0.35)',
+                  } : {
+                    background: 'linear-gradient(135deg, #3b82f6 0%, #1e40af 100%)',
+                    boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)',
+                  }}
+                >
+                  <PiScanSmiley className="h-7 w-7 text-white" />
+                </motion.div>
+                <span className={`text-[10px] font-semibold leading-tight text-center max-w-[64px] truncate ${
+                  isLateWindow ? 'text-amber-600' : 'text-blue-600'
+                }`}>
+                  {isLateWindow ? tStudent('lateCheckin') : tCommon('checkin')}
+                </span>
+              </Link>
+            );
+          })() : (
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-input border border-surface-border shrink-0 ml-3">
               <PiScanSmiley className="h-7 w-7 text-text-muted" />
             </div>

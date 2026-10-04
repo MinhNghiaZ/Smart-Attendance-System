@@ -321,5 +321,137 @@ describe('AttendanceProcessor', () => {
         }),
       );
     });
+
+    it('should mark as present when within grace period (+15m)', async () => {
+      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+      const pastMinutes = (currentMinutes - 5 + 24 * 60) % (24 * 60);
+      const startTime = new Date(
+        Date.UTC(1970, 0, 1, Math.floor(pastMinutes / 60), pastMinutes % 60),
+      );
+
+      prismaService.classSession.findUnique.mockResolvedValue({
+        ...defaultSessionData,
+        schedule: { ...defaultSessionData.schedule, startTime },
+      } as any);
+
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({
+        isWithinRange: true,
+        distanceMetres: 10,
+      } as any);
+      aiClient.verifyFace.mockResolvedValue({
+        embedding: [0.1],
+        realScore: 0.99,
+        isReal: true,
+      } as any);
+      faceRecognition.verifyStudentFace.mockResolvedValue({
+        isMatch: true,
+        similarity: 0.99,
+      });
+      prismaService.attendance.update.mockResolvedValue({
+        attendanceId: 'att-1',
+        status: AttendanceStatus.present,
+      } as any);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.status).toBe(AttendanceStatus.present);
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { status: AttendanceStatus.present },
+        }),
+      );
+    });
+
+    it('should mark as late when between +16m and +30m', async () => {
+      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+      const pastMinutes = (currentMinutes - 20 + 24 * 60) % (24 * 60);
+      const startTime = new Date(
+        Date.UTC(1970, 0, 1, Math.floor(pastMinutes / 60), pastMinutes % 60),
+      );
+
+      prismaService.classSession.findUnique.mockResolvedValue({
+        ...defaultSessionData,
+        schedule: { ...defaultSessionData.schedule, startTime },
+      } as any);
+
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({
+        isWithinRange: true,
+        distanceMetres: 10,
+      } as any);
+      aiClient.verifyFace.mockResolvedValue({
+        embedding: [0.1],
+        realScore: 0.99,
+        isReal: true,
+      } as any);
+      faceRecognition.verifyStudentFace.mockResolvedValue({
+        isMatch: true,
+        similarity: 0.99,
+      });
+      prismaService.attendance.update.mockResolvedValue({
+        attendanceId: 'att-1',
+        status: AttendanceStatus.late,
+      } as any);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.status).toBe(AttendanceStatus.late);
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: AttendanceStatus.late,
+            note: expect.stringContaining('[AUTO] LATE (+20m)'),
+          }),
+        }),
+      );
+    });
+
+    it('should mark as absent when diff exceeds max late minutes (+30m)', async () => {
+      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+      const pastMinutes = (currentMinutes - 35 + 24 * 60) % (24 * 60);
+      const startTime = new Date(
+        Date.UTC(1970, 0, 1, Math.floor(pastMinutes / 60), pastMinutes % 60),
+      );
+
+      prismaService.classSession.findUnique.mockResolvedValue({
+        ...defaultSessionData,
+        schedule: { ...defaultSessionData.schedule, startTime },
+      } as any);
+
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({
+        isWithinRange: true,
+        distanceMetres: 10,
+      } as any);
+      aiClient.verifyFace.mockResolvedValue({
+        embedding: [0.1],
+        realScore: 0.99,
+        isReal: true,
+      } as any);
+      faceRecognition.verifyStudentFace.mockResolvedValue({
+        isMatch: true,
+        similarity: 0.99,
+      });
+      prismaService.attendance.update.mockResolvedValue({
+        attendanceId: 'att-1',
+        status: AttendanceStatus.absent,
+      } as any);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.status).toBe(AttendanceStatus.absent);
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: AttendanceStatus.absent,
+            note: expect.stringContaining('[AUTO] LATE_EXCEEDED'),
+          }),
+        }),
+      );
+    });
   });
 });

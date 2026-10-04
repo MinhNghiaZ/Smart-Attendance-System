@@ -14,7 +14,11 @@ import { LecturerTimetableService } from './lecturer-timetable.service';
  * - No other modules needed; all joins are done in service layer via Prisma
  */
 @Module({
-  controllers: [DashboardController, LecturerController, LecturerTimetableController],
+  controllers: [
+    DashboardController,
+    LecturerController,
+    LecturerTimetableController,
+  ],
   providers: [DashboardService, LecturerTimetableService],
 })
 export class DashboardModule {}

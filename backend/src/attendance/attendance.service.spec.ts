@@ -127,6 +127,74 @@ describe('AttendanceService', () => {
       expect(mockQueue.add).not.toHaveBeenCalled();
     });
 
+    it('should throw BadRequestException (SESSION_NOT_STARTED) when checking in before early buffer (-10m)', async () => {
+      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+      const futureMinutes = (currentMinutes + 30) % (24 * 60);
+      const startTime = new Date(
+        Date.UTC(
+          1970,
+          0,
+          1,
+          Math.floor(futureMinutes / 60),
+          futureMinutes % 60,
+        ),
+      );
+
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        sessionId: SESSION_ID,
+        sessionStatus: 'scheduled',
+        schedule: { startTime },
+      });
+
+      await expect(
+        service.enqueueCheckIn(STUDENT_ID, dto, ipAddress),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockQueue.add).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException (CHECKIN_EXPIRED) when checking in after max late minutes (+30m)', async () => {
+      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+      const pastMinutes = (currentMinutes - 45 + 24 * 60) % (24 * 60);
+      const startTime = new Date(
+        Date.UTC(1970, 0, 1, Math.floor(pastMinutes / 60), pastMinutes % 60),
+      );
+
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        sessionId: SESSION_ID,
+        sessionStatus: 'scheduled',
+        schedule: { startTime },
+      });
+
+      await expect(
+        service.enqueueCheckIn(STUDENT_ID, dto, ipAddress),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockQueue.add).not.toHaveBeenCalled();
+    });
+
+    it('should enqueue successfully when checking in within valid window', async () => {
+      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+      const pastMinutes = (currentMinutes - 10 + 24 * 60) % (24 * 60);
+      const startTime = new Date(
+        Date.UTC(1970, 0, 1, Math.floor(pastMinutes / 60), pastMinutes % 60),
+      );
+
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        sessionId: SESSION_ID,
+        sessionStatus: 'scheduled',
+        schedule: { startTime },
+      });
+      mockPrisma.attendance.findFirst.mockResolvedValue(null);
+      mockQueue.add.mockResolvedValue({ id: 'job-valid' });
+
+      const result = await service.enqueueCheckIn(STUDENT_ID, dto, ipAddress);
+
+      expect(mockQueue.add).toHaveBeenCalled();
+      expect(result.status).toBe('queued');
+    });
+
     it('should enqueue successfully when no prior attendance record exists', async () => {
       mockPrisma.classSession.findUnique.mockResolvedValue(null);
       mockPrisma.attendance.findFirst.mockResolvedValue(null);
@@ -149,6 +217,73 @@ describe('AttendanceService', () => {
 
       expect(mockQueue.add).toHaveBeenCalled();
       expect(result.status).toBe('queued');
+    });
+  });
+
+  // ── getJobStatus ───────────────────────────────────────────────────────────
+
+  describe('getJobStatus', () => {
+    it('should return present status when job succeeds with present', async () => {
+      mockQueue.getJob.mockResolvedValue({
+        getState: jest.fn().mockResolvedValue('completed'),
+        returnvalue: { status: 'present', attendanceId: ATTENDANCE_ID },
+      });
+
+      const res = await service.getJobStatus('job-present');
+      expect(res.status).toBe('present');
+      expect(res.attendanceStatus).toBe('present');
+      expect(res.attendanceId).toBe(ATTENDANCE_ID);
+    });
+
+    it('should return late status when job succeeds with late', async () => {
+      mockQueue.getJob.mockResolvedValue({
+        getState: jest.fn().mockResolvedValue('completed'),
+        returnvalue: { status: 'late', attendanceId: ATTENDANCE_ID },
+      });
+
+      const res = await service.getJobStatus('job-late');
+      expect(res.status).toBe('late');
+      expect(res.attendanceStatus).toBe('late');
+      expect(res.attendanceId).toBe(ATTENDANCE_ID);
+    });
+
+    it('should return absent status when job fails or rejects', async () => {
+      mockQueue.getJob.mockResolvedValue({
+        getState: jest.fn().mockResolvedValue('completed'),
+        returnvalue: { status: 'absent', failureReason: 'OUT_OF_RANGE' },
+      });
+
+      const res = await service.getJobStatus('job-absent');
+      expect(res.status).toBe('absent');
+      expect(res.failureReason).toBe('OUT_OF_RANGE');
+    });
+
+    it('should return failed status when job execution failed in worker', async () => {
+      mockQueue.getJob.mockResolvedValue({
+        getState: jest.fn().mockResolvedValue('failed'),
+        failedReason: 'AI_SERVICE_DOWN',
+      });
+
+      const res = await service.getJobStatus('job-failed');
+      expect(res.status).toBe('failed');
+      expect(res.failureReason).toBe('AI_SERVICE_DOWN');
+    });
+
+    it('should return processing status when job is waiting/active', async () => {
+      mockQueue.getJob.mockResolvedValue({
+        getState: jest.fn().mockResolvedValue('active'),
+      });
+
+      const res = await service.getJobStatus('job-active');
+      expect(res.status).toBe('processing');
+    });
+
+    it('should throw NotFoundException when job does not exist', async () => {
+      mockQueue.getJob.mockResolvedValue(null);
+
+      await expect(service.getJobStatus('job-not-found')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 

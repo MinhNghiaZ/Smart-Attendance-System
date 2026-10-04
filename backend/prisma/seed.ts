@@ -718,10 +718,22 @@ async function main(): Promise<void> {
         'Default geofence radius in metres applied when a room has no custom radius override.',
     },
     {
-      configId: 'session.max_late_minutes',
+      configId: 'session.early_buffer_minutes',
+      configValue: '10',
+      description:
+        'Minutes before session start that check-in gate opens for students.',
+    },
+    {
+      configId: 'session.grace_period_minutes',
       configValue: '15',
       description:
-        'Number of minutes after session start within which a check-in is recorded as "late" rather than "absent".',
+        'Number of minutes after session start within which a check-in is recorded as "present".',
+    },
+    {
+      configId: 'session.max_late_minutes',
+      configValue: '30',
+      description:
+        'Number of minutes after session start within which a check-in is recorded as "late". After this time, automatic check-in window closes.',
     },
     {
       configId: 'network.enforcement_enabled',

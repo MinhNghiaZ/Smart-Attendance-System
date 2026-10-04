@@ -200,7 +200,10 @@ export class AttendanceRealtimeService
         studentId: envelope.studentId,
         fullName: identity.student.fullName,
         username: identity.student.username,
-        status: envelope.status === 'present' ? 'present' : 'absent',
+        status:
+          envelope.status === 'present' || envelope.status === 'late'
+            ? envelope.status
+            : 'absent',
         failureReason: envelope.failureReason,
         checkedInAt: envelope.checkedInAt,
         checkInMethod: envelope.checkInMethod,
@@ -217,9 +220,11 @@ export class AttendanceRealtimeService
     const status =
       envelope.status === 'present'
         ? 'present'
-        : envelope.status === 'failed'
-          ? 'failed'
-          : 'absent';
+        : envelope.status === 'late'
+          ? 'late'
+          : envelope.status === 'failed'
+            ? 'failed'
+            : 'absent';
     return {
       jobId: envelope.jobId,
       status,

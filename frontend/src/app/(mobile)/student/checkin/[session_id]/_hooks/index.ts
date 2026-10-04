@@ -65,12 +65,43 @@ export function useCheckin() {
         if (session?.attendanceStatus === 'present' || session?.attendanceStatus === 'late') {
           console.log('[Checkin] ✅ Page-load guard: student is already checked in. Showing success result.');
           setCheckinResult({
-            status: 'present',
+            status: session.attendanceStatus === 'late' ? 'late' : 'present',
             subjectName: session.subjectName,
             checkedInAt: session.checkedInAt || new Date().toISOString(),
           });
           setCurrentStep('result');
           return;
+        }
+        if (session?.startTime) {
+          const [sh, sm] = session.startTime.split(':').map(Number);
+          const startMinutes = sh * 60 + sm;
+          const now = new Date();
+          const currentMinutes = now.getHours() * 60 + now.getMinutes();
+          const diff = currentMinutes - startMinutes;
+
+          if (diff > 30) {
+            console.warn('[Checkin] ⏱️ Page-load guard: session check-in expired (+30m). Showing expired screen.');
+            setCheckinResult({
+              status: 'failed',
+              failureReason: 'CHECKIN_EXPIRED',
+              subjectName: session.subjectName,
+              checkedInAt: new Date().toISOString(),
+            });
+            setCurrentStep('result');
+            return;
+          }
+
+          if (diff < -10) {
+            console.warn('[Checkin] ⏱️ Page-load guard: session check-in not started (-10m). Showing not started screen.');
+            setCheckinResult({
+              status: 'failed',
+              failureReason: 'SESSION_NOT_STARTED',
+              subjectName: session.subjectName,
+              checkedInAt: new Date().toISOString(),
+            });
+            setCurrentStep('result');
+            return;
+          }
         }
       })
       .catch(() => {
@@ -304,6 +335,28 @@ export function useCheckin() {
         }
 
         if (status === 400) {
+          if (rawMessage.includes('CHECKIN_EXPIRED')) {
+            setCheckinResult({
+              status: 'failed',
+              failureReason: 'CHECKIN_EXPIRED',
+              subjectName: capturedSubjectName,
+              checkedInAt: new Date().toISOString(),
+            });
+            setCurrentStep('result');
+            setIsProcessing(false);
+            return;
+          }
+          if (rawMessage.includes('SESSION_NOT_STARTED')) {
+            setCheckinResult({
+              status: 'failed',
+              failureReason: 'SESSION_NOT_STARTED',
+              subjectName: capturedSubjectName,
+              checkedInAt: new Date().toISOString(),
+            });
+            setCurrentStep('result');
+            setIsProcessing(false);
+            return;
+          }
           if (rawMessage.includes('SESSION_CANCELLED')) {
             setCheckinResult({
               status: 'failed',

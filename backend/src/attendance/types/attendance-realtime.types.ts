@@ -1,7 +1,11 @@
 export const ATTENDANCE_EVENTS_CHANNEL = 'smart-attendance:attendance:events';
 export const ATTENDANCE_EVENTS_VERSION = 1;
 
-export type AttendanceRealtimeStatus = 'present' | 'pending' | 'failed';
+export type AttendanceRealtimeStatus =
+  | 'present'
+  | 'late'
+  | 'pending'
+  | 'failed';
 
 /** Wire contract between AttendanceEventRelay (publisher) and the hub. */
 export interface AttendanceRealtimeEnvelope {
@@ -21,6 +25,7 @@ export interface AttendanceRealtimeEnvelope {
 export type CheckinResultStatus =
   | 'processing'
   | 'present'
+  | 'late'
   | 'absent'
   | 'failed';
 

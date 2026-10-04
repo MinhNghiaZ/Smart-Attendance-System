@@ -36,8 +36,8 @@ export interface AttendanceQueuedResponse {
 
 export interface JobStatusResponse {
   jobId: string;
-  /** processing: worker chưa xong | present/absent: xong | failed: hệ thống lỗi */
-  status: 'processing' | 'present' | 'absent' | 'failed';
+  /** processing: worker chưa xong | present/late/absent: xong | failed: hệ thống lỗi */
+  status: 'processing' | 'present' | 'late' | 'absent' | 'failed';
   attendanceStatus?: 'pending' | 'present' | 'absent' | 'late' | 'excused';
   failureReason?: string;
   attendanceId?: string;

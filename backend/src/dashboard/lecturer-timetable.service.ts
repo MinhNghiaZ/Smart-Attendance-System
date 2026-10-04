@@ -43,7 +43,9 @@ export class LecturerTimetableService {
   }
 
   private fmtTime(dt: Date | null | undefined): string {
-    return dt ? `${String(dt.getUTCHours()).padStart(2, '0')}:${String(dt.getUTCMinutes()).padStart(2, '0')}` : '--:--';
+    return dt
+      ? `${String(dt.getUTCHours()).padStart(2, '0')}:${String(dt.getUTCMinutes()).padStart(2, '0')}`
+      : '--:--';
   }
 
   private fmtDate(d: Date): string {
@@ -318,7 +320,8 @@ export class LecturerTimetableService {
           },
         },
       });
-      if (!session) throw new NotFoundException(`Session ${sessionId} not found.`);
+      if (!session)
+        throw new NotFoundException(`Session ${sessionId} not found.`);
 
       // 2. IDOR check
       if (session.schedule.section.lecturerId !== lecturerId) {
@@ -360,7 +363,8 @@ export class LecturerTimetableService {
           where: { roomId: dto.newRoomId },
           select: { roomId: true, room: true, building: true, isActive: true },
         });
-        if (!room) throw new NotFoundException(`Room ${dto.newRoomId} not found.`);
+        if (!room)
+          throw new NotFoundException(`Room ${dto.newRoomId} not found.`);
         if (!room.isActive)
           throw new BadRequestException(`Room "${room.room}" is not active.`);
         effectiveRoomId = room.roomId;
@@ -491,7 +495,8 @@ export class LecturerTimetableService {
           },
         },
       });
-      if (!session) throw new NotFoundException(`Session ${sessionId} not found.`);
+      if (!session)
+        throw new NotFoundException(`Session ${sessionId} not found.`);
 
       if (session.schedule.section.lecturerId !== lecturerId) {
         throw new ForbiddenException(
@@ -507,7 +512,9 @@ export class LecturerTimetableService {
         session.schedule.endTime,
       );
       if (eff === 'completed') {
-        throw new BadRequestException('Cannot cancel an already completed session.');
+        throw new BadRequestException(
+          'Cannot cancel an already completed session.',
+        );
       }
       if (session.sessionStatus === 'cancelled') {
         throw new BadRequestException('This session is already cancelled.');

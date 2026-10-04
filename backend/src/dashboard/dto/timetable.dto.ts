@@ -44,7 +44,9 @@ export class TimetableSessionDto {
   })
   effectiveStatus!: 'scheduled' | 'ongoing' | 'completed' | 'cancelled';
   @ApiProperty() isOverride!: boolean; // true if this session has custom room/time
-  @ApiPropertyOptional({ description: 'Custom room for this session (if override)' })
+  @ApiPropertyOptional({
+    description: 'Custom room for this session (if override)',
+  })
   overrideRoomCode?: string;
   @ApiPropertyOptional({ description: 'Custom room building (if override)' })
   overrideBuilding?: string;
@@ -131,7 +133,8 @@ export class TimetableQueryDto {
   semesterId?: string;
 
   @ApiPropertyOptional({
-    description: 'ISO week start date (Monday) for session view, e.g. 2025-09-01',
+    description:
+      'ISO week start date (Monday) for session view, e.g. 2025-09-01',
   })
   @IsDateString()
   @IsOptional()
