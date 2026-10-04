@@ -18,6 +18,10 @@
     "NOT_IN_TIME": "Not in attendance time",
     "INVALID_LOCATION": "Invalid location",
     "FACE_MISMATCH": "Face does not match",
-    "SUCCESS": "Attendance successful"
+    "SUCCESS": "Attendance successful",
+    "SESSION_CANCELLED": "This class session has been cancelled",
+    "SESSION_COMPLETED": "This class session has ended",
+    "ALREADY_CHECKED_IN": "You have already checked in for this class session",
+    "LOCKED_BY_MANUAL": "Attendance has been manually recorded by lecturer"
   }
 }

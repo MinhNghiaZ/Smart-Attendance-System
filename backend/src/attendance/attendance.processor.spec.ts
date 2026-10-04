@@ -149,6 +149,43 @@ describe('AttendanceProcessor', () => {
       expect(prismaService.attendance.upsert).not.toHaveBeenCalled();
     });
 
+    it('should skip overwrite and preserve status when existing record is already present', async () => {
+      prismaService.attendance.findUnique.mockResolvedValue({
+        attendanceId: 'att-1',
+        status: AttendanceStatus.present,
+      } as any);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.status).toBe(AttendanceStatus.present);
+      expect(result.attendanceId).toBe('att-1');
+      expect(prismaService.attendance.upsert).not.toHaveBeenCalled();
+    });
+
+    it('should return SESSION_CANCELLED when session is cancelled', async () => {
+      prismaService.classSession.findUnique.mockResolvedValue({
+        ...defaultSessionData,
+        sessionStatus: 'cancelled',
+      } as any);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.failureReason).toBe('SESSION_CANCELLED');
+      expect(prismaService.attendance.upsert).not.toHaveBeenCalled();
+    });
+
+    it('should return SESSION_COMPLETED when session is completed', async () => {
+      prismaService.classSession.findUnique.mockResolvedValue({
+        ...defaultSessionData,
+        sessionStatus: 'completed',
+      } as any);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.failureReason).toBe('SESSION_COMPLETED');
+      expect(prismaService.attendance.upsert).not.toHaveBeenCalled();
+    });
+
     it('should fail Layer 1 if IP is not allowed', async () => {
       networkService.isIpAllowed.mockResolvedValue(false);
 

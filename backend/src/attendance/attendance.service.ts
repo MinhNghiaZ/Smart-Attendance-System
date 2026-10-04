@@ -18,7 +18,6 @@ import {
 } from './constants/attendance-queue.constants';
 import { SubmitAttendanceDto } from './dto/submit-attendance.dto';
 import {
-  AttendanceCheckInMethod,
   AttendanceHistoryDto,
   AttendanceQueuedResponse,
   AttendanceSubmissionJobData,
@@ -64,14 +63,36 @@ export class AttendanceService {
     dto: SubmitAttendanceDto,
     ipAddress: string,
   ): Promise<AttendanceQueuedResponse> {
-    // ── Guard: Block if attendance was manually locked by lecturer/admin ─────
+    // ── Guard 1: Verify Session status (cancelled / completed) ───────────────
+    const session = await this.prisma.classSession.findUnique({
+      where: { sessionId: dto.sessionId },
+      select: {
+        sessionId: true,
+        sessionStatus: true,
+      },
+    });
+
+    if (session) {
+      if (session.sessionStatus === 'cancelled') {
+        throw new BadRequestException(
+          'SESSION_CANCELLED: Buổi học này đã bị hủy, không thể điểm danh.',
+        );
+      }
+      if (session.sessionStatus === 'completed') {
+        throw new BadRequestException(
+          'SESSION_COMPLETED: Buổi học này đã kết thúc, không thể điểm danh.',
+        );
+      }
+    }
+
+    // ── Guard 2: Block if attendance was manually locked or already PRESENT ───
     // Query attendance record directly for this student & session
     const existingAttendance = await this.prisma.attendance.findFirst({
       where: {
         sessionId: dto.sessionId,
         enrollment: { studentId },
       },
-      select: { checkInMethod: true },
+      select: { checkInMethod: true, status: true },
     });
 
     if (existingAttendance?.checkInMethod === 'MANUAL') {
@@ -80,6 +101,18 @@ export class AttendanceService {
       );
       throw new ConflictException(
         'LOCKED_BY_MANUAL: Kết quả điểm danh đã được giảng viên ghi nhận thủ công. Vui lòng liên hệ giảng viên nếu có khiếu nại.',
+      );
+    }
+
+    if (
+      existingAttendance?.status === 'present' ||
+      existingAttendance?.status === 'late'
+    ) {
+      this.logger.warn(
+        `Student ${studentId} attempted to re-checkin for session ${dto.sessionId} while already marked ${existingAttendance.status}`,
+      );
+      throw new ConflictException(
+        'ALREADY_CHECKED_IN: Bạn đã được ghi nhận có mặt trong buổi học này.',
       );
     }
     // ─────────────────────────────────────────────────────────────────────────

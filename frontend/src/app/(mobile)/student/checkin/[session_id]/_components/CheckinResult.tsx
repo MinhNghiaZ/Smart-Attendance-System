@@ -34,6 +34,10 @@ const FAILURE_ICONS: Record<string, { icon: React.ElementType; color: string; bg
   AI_ERROR:          { icon: PiWarning,         color: 'text-red-600',    bg: 'bg-red-100' },
   TIMEOUT:           { icon: PiWarning,         color: 'text-amber-600',  bg: 'bg-amber-100' },
   UNKNOWN_ERROR:     { icon: PiWarning,         color: 'text-amber-600',  bg: 'bg-amber-100' },
+  LOCKED_BY_MANUAL:  { icon: PiLockKey,         color: 'text-amber-600',  bg: 'bg-amber-100' },
+  SESSION_CANCELLED: { icon: PiWarning,         color: 'text-red-600',    bg: 'bg-red-100' },
+  SESSION_COMPLETED: { icon: PiClock,           color: 'text-slate-600',  bg: 'bg-slate-100' },
+  ALREADY_CHECKED_IN:{ icon: PiCheckCircle,     color: 'text-emerald-600', bg: 'bg-emerald-100' },
 };
 
 

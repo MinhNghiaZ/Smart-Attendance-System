@@ -379,12 +379,12 @@ async function main(): Promise<void> {
   const SEM_END   = toDate(2026, 6, 15);
 
   const scheduleDefs = [
-    { sectionId: secCS101.sectionId,   roomId: roomB4101.roomId,  dayOfWeek: DayOfWeek.Monday,    startTime: toTime(0, 30), endTime: toTime(2, 30) },
-    { sectionId: secCS201.sectionId,   roomId: roomB4201.roomId,  dayOfWeek: DayOfWeek.Tuesday,   startTime: toTime(2, 30), endTime: toTime(4, 30) },
-    { sectionId: secCS301.sectionId,   roomId: roomA3101.roomId,  dayOfWeek: DayOfWeek.Wednesday, startTime: toTime(6, 0),  endTime: toTime(8, 0)  },
-    { sectionId: secCS401.sectionId,   roomId: roomB4101.roomId,  dayOfWeek: DayOfWeek.Thursday,  startTime: toTime(0, 30), endTime: toTime(2, 30) },
-    { sectionId: secCS501.sectionId,   roomId: roomLabCS1.roomId, dayOfWeek: DayOfWeek.Friday,    startTime: toTime(2, 30), endTime: toTime(4, 30) },
-    { sectionId: secMATH101.sectionId, roomId: roomA3101.roomId,  dayOfWeek: DayOfWeek.Monday,    startTime: toTime(6, 0),  endTime: toTime(8, 0)  },
+    { sectionId: secCS101.sectionId,   roomId: roomB4101.roomId,  dayOfWeek: DayOfWeek.Monday,    startTime: toTime(7, 30),  endTime: toTime(9, 30) },
+    { sectionId: secCS201.sectionId,   roomId: roomB4201.roomId,  dayOfWeek: DayOfWeek.Tuesday,   startTime: toTime(9, 30),  endTime: toTime(11, 30) },
+    { sectionId: secCS301.sectionId,   roomId: roomA3101.roomId,  dayOfWeek: DayOfWeek.Wednesday, startTime: toTime(13, 0),  endTime: toTime(15, 0) },
+    { sectionId: secCS401.sectionId,   roomId: roomB4101.roomId,  dayOfWeek: DayOfWeek.Thursday,  startTime: toTime(7, 30),  endTime: toTime(9, 30) },
+    { sectionId: secCS501.sectionId,   roomId: roomLabCS1.roomId, dayOfWeek: DayOfWeek.Friday,    startTime: toTime(9, 30),  endTime: toTime(11, 30) },
+    { sectionId: secMATH101.sectionId, roomId: roomA3101.roomId,  dayOfWeek: DayOfWeek.Monday,    startTime: toTime(13, 0),  endTime: toTime(15, 0) },
   ];
 
   const [schedCS101, schedCS201, schedCS301, schedCS401, schedCS501, schedMATH101] =

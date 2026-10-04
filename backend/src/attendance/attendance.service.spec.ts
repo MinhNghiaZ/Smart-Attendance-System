@@ -91,7 +91,44 @@ describe('AttendanceService', () => {
       expect(mockQueue.add).not.toHaveBeenCalled();
     });
 
+    it('should throw ConflictException when student is already marked present or late', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue(null);
+      mockPrisma.attendance.findFirst.mockResolvedValue({
+        status: 'present',
+      });
+
+      await expect(
+        service.enqueueCheckIn(STUDENT_ID, dto, ipAddress),
+      ).rejects.toThrow(ConflictException);
+      expect(mockQueue.add).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException when session is cancelled', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        sessionId: SESSION_ID,
+        sessionStatus: 'cancelled',
+      });
+
+      await expect(
+        service.enqueueCheckIn(STUDENT_ID, dto, ipAddress),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockQueue.add).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException when session is completed', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        sessionId: SESSION_ID,
+        sessionStatus: 'completed',
+      });
+
+      await expect(
+        service.enqueueCheckIn(STUDENT_ID, dto, ipAddress),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockQueue.add).not.toHaveBeenCalled();
+    });
+
     it('should enqueue successfully when no prior attendance record exists', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue(null);
       mockPrisma.attendance.findFirst.mockResolvedValue(null);
       mockQueue.add.mockResolvedValue({ id: 'job-1' });
 
@@ -102,6 +139,7 @@ describe('AttendanceService', () => {
     });
 
     it('should enqueue successfully when prior record is not MANUAL (system absent)', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue(null);
       mockPrisma.attendance.findFirst.mockResolvedValue({
         checkInMethod: 'SELF_CHECKIN',
       });

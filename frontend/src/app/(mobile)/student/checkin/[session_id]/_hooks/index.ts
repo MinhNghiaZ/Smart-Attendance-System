@@ -30,17 +30,27 @@ export function useCheckin() {
   const [subjectName, setSubjectName] = useState<string | undefined>(undefined);
   const [jobId, setJobId] = useState<string | null>(null);
 
-  // GPS được thu thập song song trong khi camera mở
-  const gpsRef = useRef<GpsData | null>(null);
-  const gpsRequestedRef = useRef(false);
+  // Lưu thông tin cấu hình session để biết validation nào được bật (GPS, Network, Face)
+  const sessionConfigRef = useRef<TodaySession | null>(null);
 
-  // ── Guard: Kiểm tra MANUAL-lock ngay khi trang load, trước khi mở camera ──
+  // GPS được thu thập ngầm và đồng bộ hóa qua Promise để tránh race condition
+  const gpsRef = useRef<GpsData | null>(null);
+  const gpsPromiseRef = useRef<Promise<GpsData | null> | null>(null);
+  const gpsWatchIdRef = useRef<number | null>(null);
+
+  // ── Guard: Kiểm tra MANUAL-lock & cache session config ngay khi trang load ──
   useEffect(() => {
     if (!sessionId) return;
     apiClient
       .get<TodaySession[]>('/attendance/sessions/today')
       .then((res) => {
         const session = res.data.find((s) => s.sessionId === sessionId);
+        if (session) {
+          sessionConfigRef.current = session;
+          if (session.subjectName && !subjectName) {
+            setSubjectName(session.subjectName);
+          }
+        }
         if (session?.isLockedByManual) {
           console.warn('[Checkin] 🔒 Page-load guard: session is MANUAL-locked. Showing locked screen.');
           setCheckinResult({
@@ -50,12 +60,23 @@ export function useCheckin() {
             checkedInAt: new Date().toISOString(),
           });
           setCurrentStep('result');
+          return;
+        }
+        if (session?.attendanceStatus === 'present' || session?.attendanceStatus === 'late') {
+          console.log('[Checkin] ✅ Page-load guard: student is already checked in. Showing success result.');
+          setCheckinResult({
+            status: 'present',
+            subjectName: session.subjectName,
+            checkedInAt: session.checkedInAt || new Date().toISOString(),
+          });
+          setCurrentStep('result');
+          return;
         }
       })
       .catch(() => {
         // Nếu fetch thất bại, để luồng bình thường — backend sẽ chặn ở POST
       });
-  }, [sessionId]);
+  }, [sessionId, subjectName]);
   // ─────────────────────────────────────────────────────────────────────────
 
   // Lắng nghe kết quả Job qua SSE realtime + Polling fallback
@@ -83,39 +104,97 @@ export function useCheckin() {
   });
 
   /**
-   * Bắt đầu thu thập GPS ngầm — gọi ngay khi camera mở.
-   * Kết quả lưu vào gpsRef, không hiển thị ra UI.
+   * Bắt đầu thu thập GPS ngầm — gọi ngay khi camera mở / trang load.
+   * Kết hợp watchPosition và getCurrentPosition để:
+   * 1. Nhận toạ độ nhanh nhất có thể (tận dụng cache nếu có trong 10s).
+   * 2. Liên tục tinh chỉnh độ chính xác (accuracy).
+   * 3. Trả về Promise để luồng FaceCapture có thể `await` nếu khuôn mặt quét quá nhanh.
    */
   const startSilentGps = useCallback(() => {
-    if (gpsRequestedRef.current) return;
-    gpsRequestedRef.current = true;
+    if (gpsPromiseRef.current) return gpsPromiseRef.current;
 
-    if (!('geolocation' in navigator)) {
+    if (typeof window === 'undefined' || !('geolocation' in navigator)) {
       console.warn('[Checkin GPS] Geolocation is not supported by this browser.');
-      return;
+      gpsPromiseRef.current = Promise.resolve(null);
+      return gpsPromiseRef.current;
     }
 
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        gpsRef.current = {
+    gpsPromiseRef.current = new Promise<GpsData | null>((resolve) => {
+      let isResolved = false;
+
+      const handleSuccess = (pos: GeolocationPosition) => {
+        const data: GpsData = {
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
           accuracy: pos.coords.accuracy,
         };
-        console.log('[Checkin GPS] 📍 GPS acquired:', gpsRef.current);
-      },
-      (err) => {
-        console.warn('[Checkin GPS] ⚠️ GPS acquisition failed:', err.message);
-        // GPS thất bại → để null, server sẽ xử lý nếu gpsValidationEnabled = false
-        gpsRef.current = null;
-      },
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
-    );
+        // Ưu tiên lưu vị trí có độ chính xác cao hơn (số mét nhỏ hơn)
+        if (!gpsRef.current || pos.coords.accuracy <= gpsRef.current.accuracy) {
+          gpsRef.current = data;
+        }
+        console.log('[Checkin GPS] 📍 GPS acquired / refined:', data);
+        if (!isResolved) {
+          isResolved = true;
+          resolve(data);
+        }
+      };
+
+      const handleError = (err: GeolocationPositionError) => {
+        console.warn('[Checkin GPS] ⚠️ GPS acquisition error/timeout:', err.message);
+        if (!isResolved) {
+          isResolved = true;
+          resolve(null);
+        }
+      };
+
+      // 1. Chạy watchPosition để giữ GPS receiver hoạt động và cải thiện accuracy
+      try {
+        if (gpsWatchIdRef.current === null) {
+          gpsWatchIdRef.current = navigator.geolocation.watchPosition(
+            handleSuccess,
+            (err) => console.warn('[Checkin GPS] watchPosition warning:', err.message),
+            { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 },
+          );
+        }
+      } catch (e) {
+        console.warn('[Checkin GPS] Failed to start watchPosition:', e);
+      }
+
+      // 2. Chạy song song getCurrentPosition để lấy kết quả tức thời
+      navigator.geolocation.getCurrentPosition(
+        handleSuccess,
+        () => {
+          // Fallback nếu high accuracy bị timeout trong nhà: thử với accuracy thông thường
+          navigator.geolocation.getCurrentPosition(
+            handleSuccess,
+            handleError,
+            { enableHighAccuracy: false, maximumAge: 30_000, timeout: 5_000 },
+          );
+        },
+        { enableHighAccuracy: true, maximumAge: 10_000, timeout: 8_000 },
+      );
+    });
+
+    return gpsPromiseRef.current;
+  }, []);
+
+  // Dọn dẹp GPS watcher khi hook unmount
+  useEffect(() => {
+    return () => {
+      if (gpsWatchIdRef.current !== null && typeof window !== 'undefined' && 'geolocation' in navigator) {
+        navigator.geolocation.clearWatch(gpsWatchIdRef.current);
+        gpsWatchIdRef.current = null;
+      }
+    };
   }, []);
 
   /**
    * Callback từ FaceVerifyStep sau khi capture xong.
-   * Nhận imageBase64, gộp với GPS đã thu thập, submit lên server.
+   * Cơ chế chờ đủ cả 3 nguồn dữ liệu (Face, Network/IP, GPS) trước khi gửi API
+   * để loại bỏ hoàn toàn race condition:
+   *   1. Face: imageBase64 từ camera
+   *   2. Network/IP: xác nhận kết nối mạng online
+   *   3. GPS: nếu chưa có, chờ tối đa 8s cho GPS kịp fix tọa độ
    *
    * @param imageBase64 - base64 chuỗi ảnh khuôn mặt đã crop 1:1
    * @param capturedSubjectName - tên môn học (lấy từ session info để hiển thị kết quả)
@@ -129,13 +208,45 @@ export function useCheckin() {
 
       setIsProcessing(true);
       setSubjectName(capturedSubjectName);
+      // Chuyển sang bước submitting ngay lập tức để người dùng thấy giao diện đang kiểm tra
       setCurrentStep('submitting');
 
-      // Strip data URL prefix nếu có (backend nhận raw base64)
+      // ── Dữ liệu 1: Khuôn mặt (Face) ──
       const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-      const gps = gpsRef.current;
 
-      console.log('[Checkin] 🚀 Submitting check-in payload:', {
+      // ── Dữ liệu 2: Trạng thái Mạng / IP ──
+      // Nếu thiết bị đang mất mạng hoặc đổi Wi-Fi, chờ tối đa 5s
+      if (typeof navigator !== 'undefined' && !navigator.onLine && typeof window !== 'undefined') {
+        console.warn('[Checkin] ⚠️ Network offline, waiting up to 5s for reconnection...');
+        await new Promise<void>((resolve) => {
+          const timeout = setTimeout(resolve, 5000);
+          const onOnline = () => {
+            clearTimeout(timeout);
+            window.removeEventListener('online', onOnline);
+            resolve();
+          };
+          window.addEventListener('online', onOnline);
+        });
+      }
+
+      // ── Dữ liệu 3: Vị trí GPS (Chống race condition quét mặt quá nhanh) ──
+      let gps = gpsRef.current;
+      const isGpsRequired = sessionConfigRef.current?.validations?.gpsEnabled ?? true;
+
+      if (!gps && isGpsRequired) {
+        console.log('[Checkin] ⏳ Face captured before GPS fix. Awaiting GPS coordinates (up to 8s)...');
+        const gpsPromise = gpsPromiseRef.current || startSilentGps();
+        try {
+          gps = await Promise.race([
+            gpsPromise,
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000)),
+          ]);
+        } catch {
+          gps = null;
+        }
+      }
+
+      console.log('[Checkin] 🚀 Submitting check-in payload with all 3 validated signals:', {
         sessionId,
         subject: capturedSubjectName,
         imageBase64Length: cleanBase64.length,
@@ -143,6 +254,8 @@ export function useCheckin() {
         gps: gps
           ? { lat: gps.latitude, lng: gps.longitude, accuracy: gps.accuracy }
           : 'NOT_AVAILABLE',
+        isGpsRequired,
+        networkOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
       });
 
       try {
@@ -158,12 +271,26 @@ export function useCheckin() {
         const { jobId: newJobId } = res.data;
         console.log(`[Checkin] 📨 Job queued successfully! JobId=${newJobId}. Listening for result...`);
         setJobId(newJobId);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('[Checkin] ❌ Submission failed:', err);
 
-        // 409 = Giảng viên đã khóa bản ghi → hiển thị màn hình "Kết quả bị từ chối"
-        const status = err?.response?.status ?? err?.status;
+        // 409 = Giảng viên đã khóa bản ghi hoặc đã điểm danh trước đó
+        const errorObj = err as { response?: { status?: number; data?: { message?: string } }; status?: number; message?: string };
+        const status = errorObj?.response?.status ?? errorObj?.status;
+        const rawMessage = errorObj?.response?.data?.message ?? errorObj?.message ?? '';
+
         if (status === 409) {
+          if (rawMessage.includes('ALREADY_CHECKED_IN')) {
+            console.log('[Checkin] ✅ Already checked in, transitioning to success result.');
+            setCheckinResult({
+              status: 'present',
+              subjectName: capturedSubjectName,
+              checkedInAt: new Date().toISOString(),
+            });
+            setCurrentStep('result');
+            setIsProcessing(false);
+            return;
+          }
           console.warn('[Checkin] 🔒 Attendance MANUAL-locked by lecturer/admin.');
           setCheckinResult({
             status: 'locked',
@@ -176,19 +303,47 @@ export function useCheckin() {
           return;
         }
 
-        const msg = err?.message ?? t('submitError');
+        if (status === 400) {
+          if (rawMessage.includes('SESSION_CANCELLED')) {
+            setCheckinResult({
+              status: 'failed',
+              failureReason: 'SESSION_CANCELLED',
+              subjectName: capturedSubjectName,
+              checkedInAt: new Date().toISOString(),
+            });
+            setCurrentStep('result');
+            setIsProcessing(false);
+            return;
+          }
+          if (rawMessage.includes('SESSION_COMPLETED')) {
+            setCheckinResult({
+              status: 'failed',
+              failureReason: 'SESSION_COMPLETED',
+              subjectName: capturedSubjectName,
+              checkedInAt: new Date().toISOString(),
+            });
+            setCurrentStep('result');
+            setIsProcessing(false);
+            return;
+          }
+        }
+
+        const msg = errorObj?.message ?? t('submitError');
         toast.error(msg);
         setCurrentStep('face');
         setIsProcessing(false);
       }
-
     },
-    [sessionId, t],
+    [sessionId, startSilentGps, t],
   );
 
   const handleRetry = useCallback(() => {
+    if (gpsWatchIdRef.current !== null && typeof window !== 'undefined' && 'geolocation' in navigator) {
+      navigator.geolocation.clearWatch(gpsWatchIdRef.current);
+      gpsWatchIdRef.current = null;
+    }
     gpsRef.current = null;
-    gpsRequestedRef.current = false;
+    gpsPromiseRef.current = null;
     setJobId(null);
     setCheckinResult(null);
     setIsProcessing(false);

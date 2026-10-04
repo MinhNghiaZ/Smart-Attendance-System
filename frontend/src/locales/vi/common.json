@@ -1141,6 +1141,9 @@
       "failure_TIMEOUT": "Hệ thống xử lý quá thời gian",
       "failure_UNKNOWN_ERROR": "Lỗi không xác định",
       "failure_LOCKED_BY_MANUAL": "Giảng viên đã ghi nhận kết quả điểm danh thủ công",
+      "failure_SESSION_CANCELLED": "Buổi học này đã bị hủy, không thể điểm danh",
+      "failure_SESSION_COMPLETED": "Buổi học này đã kết thúc, không thể điểm danh",
+      "failure_ALREADY_CHECKED_IN": "Bạn đã được ghi nhận có mặt trong buổi học này",
       "subtitleFailed": "Đã xảy ra lỗi hệ thống, vui lòng thử lại sau.",
       "wifiTitle": "Bạn đang dùng mạng ngoài trường",
       "wifiDesc": "Vui lòng tắt 4G/5G và kết nối vào Wi-Fi nội bộ của trường để điểm danh. Các mạng được chấp nhận:"

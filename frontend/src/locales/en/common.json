@@ -1141,6 +1141,9 @@
       "failure_TIMEOUT": "System processing timed out",
       "failure_UNKNOWN_ERROR": "Unknown error occurred",
       "failure_LOCKED_BY_MANUAL": "Attendance has been manually recorded by the lecturer",
+      "failure_SESSION_CANCELLED": "This class session has been cancelled",
+      "failure_SESSION_COMPLETED": "This class session has ended",
+      "failure_ALREADY_CHECKED_IN": "You have already been marked present for this session",
       "subtitleFailed": "A system error occurred. Please try again later.",
       "wifiTitle": "You are on an off-campus network",
       "wifiDesc": "Please turn off 4G/5G and connect to the campus Wi-Fi to check in. Accepted networks:"

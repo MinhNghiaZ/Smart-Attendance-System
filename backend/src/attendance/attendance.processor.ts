@@ -3,12 +3,10 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Job } from 'bullmq';
 import {
   AttendanceStatus,
-  CheckInMethod,
   RecognitionResult,
 } from '../generated/prisma/enums';
 import { PrismaService } from '../database/prisma.service';
@@ -99,6 +97,7 @@ export class AttendanceProcessor extends WorkerHost {
       select: {
         sessionId: true,
         sessionDate: true,
+        sessionStatus: true,
         networkValidationEnabled: true,
         gpsValidationEnabled: true,
         faceValidationEnabled: true,
@@ -131,6 +130,28 @@ export class AttendanceProcessor extends WorkerHost {
       };
     }
 
+    if (session.sessionStatus === 'cancelled') {
+      this.logger.warn(
+        `[Job ${job.id}] ❌ Class session ${sessionId} is cancelled`,
+      );
+      return {
+        attendanceId: '',
+        status: 'absent',
+        failureReason: 'SESSION_CANCELLED',
+      };
+    }
+
+    if (session.sessionStatus === 'completed') {
+      this.logger.warn(
+        `[Job ${job.id}] ❌ Class session ${sessionId} is completed`,
+      );
+      return {
+        attendanceId: '',
+        status: 'absent',
+        failureReason: 'SESSION_COMPLETED',
+      };
+    }
+
     const enrollment = await this.prisma.enrollment.findFirst({
       where: {
         studentId,
@@ -157,9 +178,9 @@ export class AttendanceProcessor extends WorkerHost {
       };
     }
 
-    // ── Guard: Race-condition protection against MANUAL-locked records ────────
+    // ── Guard: Race-condition protection against MANUAL-locked or PRESENT records ──
     // A job may have been enqueued before the lecturer manually overrode the
-    // attendance. We must not overwrite the MANUAL result here.
+    // attendance, or a re-attempt should not demote a student already marked PRESENT/LATE.
     const existingAttendance = await this.prisma.attendance.findUnique({
       where: {
         enrollmentId_sessionId: {
@@ -167,7 +188,7 @@ export class AttendanceProcessor extends WorkerHost {
           sessionId,
         },
       },
-      select: { attendanceId: true, checkInMethod: true },
+      select: { attendanceId: true, checkInMethod: true, status: true },
     });
 
     if (existingAttendance?.checkInMethod === 'MANUAL') {
@@ -176,8 +197,21 @@ export class AttendanceProcessor extends WorkerHost {
       );
       return {
         attendanceId: existingAttendance.attendanceId,
-        status: 'absent',
+        status: existingAttendance.status ?? 'absent',
         failureReason: 'LOCKED_BY_MANUAL',
+      };
+    }
+
+    if (
+      existingAttendance?.status === AttendanceStatus.present ||
+      existingAttendance?.status === AttendanceStatus.late
+    ) {
+      this.logger.log(
+        `[Job ${job.id}] ℹ️ Check-in SKIPPED: Student ${studentId} is already marked ${existingAttendance.status}. Preserving record.`,
+      );
+      return {
+        attendanceId: existingAttendance.attendanceId,
+        status: existingAttendance.status,
       };
     }
     // ─────────────────────────────────────────────────────────────────────────
@@ -400,6 +434,7 @@ export class AttendanceProcessor extends WorkerHost {
             ipAddress,
             gpsLat,
             gpsLng,
+            session.schedule.roomId,
           );
         }
 
@@ -440,6 +475,7 @@ export class AttendanceProcessor extends WorkerHost {
             ipAddress,
             gpsLat,
             gpsLng,
+            session.schedule.roomId,
           );
         }
 
@@ -472,6 +508,7 @@ export class AttendanceProcessor extends WorkerHost {
           ipAddress,
           gpsLat,
           gpsLng,
+          session.schedule.roomId,
         );
       }
     } else {
@@ -509,38 +546,99 @@ export class AttendanceProcessor extends WorkerHost {
     ipAddress: string,
     gpsLat?: number,
     gpsLng?: number,
+    roomId?: string,
   ): Promise<void> {
     try {
+      const isGpsProvided = gpsLat !== undefined && gpsLng !== undefined;
       const lat = gpsLat ?? 0;
       const lng = gpsLng ?? 0;
+      const deviceInfo = isGpsProvided
+        ? 'Mobile / PWA Check-in'
+        : 'Mobile / PWA Check-in (GPS_NOT_REQUIRED)';
 
-      await this.prisma.$executeRaw`
-        INSERT INTO attendance_details (
-          detail_id,
-          attendance_id,
-          image_path,
-          confidence,
-          recognition_result,
-          ip_address,
-          student_location,
-          device_info,
-          captured_at
-        )
-        VALUES (
-          uuidv7(),
-          ${attendanceId}::uuid,
-          ${imagePath}::varchar,
-          ${confidence}::double precision,
-          ${recognitionResult}::"RecognitionResult",
-          ${ipAddress}::varchar,
-          ST_SetSRID(
-            ST_Point(${lng}::double precision, ${lat}::double precision),
-            4326
-          )::geography,
-          ${'Mobile / PWA Check-in'}::varchar,
-          NOW()
-        )
-      `;
+      if (isGpsProvided) {
+        await this.prisma.$executeRaw`
+          INSERT INTO attendance_details (
+            detail_id,
+            attendance_id,
+            image_path,
+            confidence,
+            recognition_result,
+            ip_address,
+            student_location,
+            device_info,
+            captured_at
+          )
+          VALUES (
+            uuidv7(),
+            ${attendanceId}::uuid,
+            ${imagePath}::varchar,
+            ${confidence}::double precision,
+            ${recognitionResult}::"RecognitionResult",
+            ${ipAddress}::varchar,
+            ST_SetSRID(
+              ST_Point(${lng}::double precision, ${lat}::double precision),
+              4326
+            )::geography,
+            ${deviceInfo}::varchar,
+            NOW()
+          )
+        `;
+      } else if (roomId) {
+        // Fall back to room.location to prevent (0,0) in the Atlantic Ocean ("Null Island")
+        await this.prisma.$executeRaw`
+          INSERT INTO attendance_details (
+            detail_id,
+            attendance_id,
+            image_path,
+            confidence,
+            recognition_result,
+            ip_address,
+            student_location,
+            device_info,
+            captured_at
+          )
+          VALUES (
+            uuidv7(),
+            ${attendanceId}::uuid,
+            ${imagePath}::varchar,
+            ${confidence}::double precision,
+            ${recognitionResult}::"RecognitionResult",
+            ${ipAddress}::varchar,
+            COALESCE(
+              (SELECT location FROM room WHERE room_id = ${roomId}::uuid),
+              ST_SetSRID(ST_Point(0, 0), 4326)::geography
+            ),
+            ${deviceInfo}::varchar,
+            NOW()
+          )
+        `;
+      } else {
+        await this.prisma.$executeRaw`
+          INSERT INTO attendance_details (
+            detail_id,
+            attendance_id,
+            image_path,
+            confidence,
+            recognition_result,
+            ip_address,
+            student_location,
+            device_info,
+            captured_at
+          )
+          VALUES (
+            uuidv7(),
+            ${attendanceId}::uuid,
+            ${imagePath}::varchar,
+            ${confidence}::double precision,
+            ${recognitionResult}::"RecognitionResult",
+            ${ipAddress}::varchar,
+            ST_SetSRID(ST_Point(0, 0), 4326)::geography,
+            ${deviceInfo}::varchar,
+            NOW()
+          )
+        `;
+      }
     } catch (err) {
       this.logger.error(
         `Failed to insert attendance_details for attendance ${attendanceId}: ${(err as Error).message}`,
