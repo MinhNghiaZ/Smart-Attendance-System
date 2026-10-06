@@ -1,227 +1,238 @@
-# Attendance Time Windows, Late Status & Gate Enforcement — Implementation Walkthrough
+# Unified Docker Deployment Architecture (Full-Stack Monorepo) — Implementation Walkthrough
 
-> **Document:** Feature Implementation Walkthrough  
-> **Directory:** `ContextRecord/walkthrough.md` (Archive: `ContextRecord/late-attendance-rules.md`)  
-> **Target Audience:** Engineering Team, Code Reviewers, Academic Evaluators  
-> **Status:** ✅ Completed, Type-checked & Built Cleanly (44/44 Attendance Tests PASS, 32/32 Backend Suites PASS, Next.js Build 25/25 Routes Clean)  
-> **Date:** October 04, 2026  
+> **Document:** Full-Stack Containerization & Deployment Walkthrough  
+> **Directory:** `ContextRecord/walkthrough.md` (Archive: `ContextRecord/unified-docker-deployment.md`)  
+> **Target Audience:** Engineering Team, Code Reviewers, Academic Evaluators / Giảng viên hướng dẫn  
+> **Status:** ✅ Completed, Built & Verified Cleanly (All 5 services containerized: db, redis, ai-service, backend, frontend)  
+> **Date:** October 06, 2026  
 
 ---
 
 ## 1. Executive Summary & Problem Statement
 
-### 1.1 Previous Business Defect
-Prior to this implementation, the Smart Attendance System lacked academic regulation time-window enforcement:
-- **Missing "Late" (Đi trễ) Attendance Logic**: Regardless of whether a student checked in at 07:35 (class beginning) or 10:55 (5 minutes before class dismissal for a 07:30 – 11:00 lecture), as long as the 3 security layers (IP, GPS, Face Recognition) passed, the backend hardcoded `status: AttendanceStatus.present`.
-- **Absence of Time-Window Barriers**: The check-in action button on the Student Dashboard remained active until the class `endTime`. Students arriving 2–3 hours late could still register themselves as "Present" with zero academic penalties.
-- **Unused Database Configurations**: Although the Prisma schema and PostgreSQL database already declared `AttendanceStatus.late` and `system_configurations` contained `session.max_late_minutes = '15'`, the backend worker processor and SSE relays ignored them entirely.
+### 1.1 Previous Deployment Deficiencies
+Prior to this implementation, the **Smart Attendance System** was fragmented across heterogeneous execution environments:
+- **Disjointed Infrastructure**: Local development relied on a partial Compose stack in `backend/docker/` (or external `DockerDb`) hosting only PostgreSQL and Redis. The AI Service ran in a local Python virtual environment (`.venv`), while NestJS and Next.js ran directly on the host OS.
+- **High Deployment Friction for Evaluators**: Deploying to a university grading server or VPS required manual installation of:
+  - PostgreSQL 18 with PostGIS and pgvector extensions.
+  - Redis 7.
+  - Python 3.10 with C++ build tools (for InsightFace Cython modules).
+  - Node.js 22, global build tooling, and dependency resolution.
+- **Seed & Migration Manual Labor**: Database schema migrations (`prisma migrate deploy`) and initial system seeding (`prisma db seed`) required manual terminal execution on the target server.
 
 ### 1.2 Implemented Solution Overview
-This update introduces comprehensive time-window enforcement spanning the Student Mobile UI, API Service Guards, BullMQ Queue Worker, and Real-time SSE Relays:
-1. **Pre-Session Gate Closure (`< -10 minutes`)**: Check-in portal remains locked before class. Dashboard displays *"Opens at HH:MM"*. Backend rejects incoming requests with `SESSION_NOT_STARTED`.
-2. **On-Time Check-In (`-10` to `+15 minutes`)**: Records `present`. Renders an Emerald celebratory screen.
-3. **Late Check-In (`+16` to `+30 minutes`)**: Records `late`. Dashboard button switches to amber *"Check in (Late)"*. Quinquennial check-in renders an Amber warning screen adhering to university training regulations and persists an automated audit note `[AUTO] LATE (+Xm)`.
-4. **Post-Gate Automatic Lock (`> +30 minutes`)**: Dashboard check-in button is disabled with an *"Expired"* label. Any API submission is blocked with `CHECKIN_EXPIRED`, instructing the student to contact their lecturer with valid justification.
+We engineered a **Zero-Configuration, Single-Command Docker Architecture** unifying all 5 microservices under a single root [`docker-compose.yml`](file:///d:/Smart-Attendance-System/docker-compose.yml):
+1. **Database (`vector-geo-db`)**: PostgreSQL 18 + PostGIS + pgvector with persistent data volume `pgdata`.
+2. **Cache & Queue (`attendance-redis`)**: Redis 7 Alpine with persistent volume `redisdata` for BullMQ queues and pub/sub messaging.
+3. **AI Inference Service (`smart-attendance-ai`)**: FastAPI, InsightFace, and MiniFASNetV2 Anti-Spoofing ONNX inference engine with model cache volume.
+4. **Core Backend (`attendance-backend`)**: NestJS 11 + Prisma 7 on `node:22-bookworm-slim`, featuring an **autonomous idempotent entrypoint** that runs migrations and seeds initial accounts automatically upon first startup.
+5. **Frontend Portal (`attendance-frontend`)**: Next.js 16 (App Router) + Tailwind CSS v4 on `node:22-alpine` leveraging **standalone mode** (`output: 'standalone'`) for ultra-lightweight production delivery.
 
 ---
 
-## 2. Academic Regulations & Time Window Specifications
-
-Assuming a lecture section with a scheduled start time of `startTime` (e.g., `07:30` AM UTC+7 Vietnam local time):
-
-| Time Window | Real-world Time (07:30 Class) | Recorded Status | System Behavior & User Experience |
-|---|---|---|---|
-| **Before Open Gate** (`diff < -10 min`) | Before `07:20` | **Gate Closed** | Mobile button shows *"Opens at 07:20"*. Backend rejects with `SESSION_NOT_STARTED`. |
-| **On-Time Window** (`-10 <= diff <= +15 min`) | `07:20` – `07:45` | **`present`** | Check-in successful; Emerald UI; Lecturer Live Roster increments "Present" count. |
-| **Late Window** (`+16 <= diff <= +30 min`) | `07:46` – `08:00` | **`late`** | Mobile button highlights amber *"Check in (Late)"*. Check-in succeeds with Amber UI and persists audit note `[AUTO] LATE (+Xm)`. |
-| **Expired Gate** (`diff > +30 min`) | After `08:00` (e.g., `08:15`, `11:00`) | **Gate Expired** | Mobile button disabled with *"Expired"*. Direct API submissions rejected with `CHECKIN_EXPIRED`. |
-
----
-
-## 3. Architecture & End-to-End Flow
+## 2. System Mesh Architecture & Topology
 
 ```
-┌────────────────────────────────────────────────────────────────────────────────┐
-│                           STUDENT MOBILE PWA (Next.js)                         │
-│  - TimeStatusCard: Time-aware (Disabled if > +30m, Amber if +16m -> +30m)      │
-│  - useCheckin Hook: Page-load guard prevents opening camera when expired       │
-│  - CheckinResult UI: Dedicated Amber theme for 'late' with clock badge         │
-└───────────────────────────────────────┬────────────────────────────────────────┘
-                                        │ POST /attendance/check-in
-                                        ▼
-┌────────────────────────────────────────────────────────────────────────────────┐
-│                       CORE BACKEND SERVICE (NestJS)                            │
-│  AttendanceService.enqueueCheckIn:                                             │
-│    ├── Guard 1: Session state verification (cancelled / completed)             │
-│    ├── Guard 2: Time-Window: evaluates (now_vn - scheduled_startTime)          │
-│    │     ├── diff < -10m: BadRequestException('SESSION_NOT_STARTED')          │
-│    │     └── diff > +30m: BadRequestException('CHECKIN_EXPIRED')              │
-│    ├── Guard 3: Immutability lock (MANUAL locked / ALREADY_CHECKED_IN)         │
-│    └── Push Job to BullMQ Queue ('smart-attendance:attendance')                │
-└───────────────────────────────────────┬────────────────────────────────────────┘
-                                        │ Async Queue Job
-                                        ▼
-┌────────────────────────────────────────────────────────────────────────────────┐
-│                       ASYNC WORKER (BullMQ Processor)                          │
-│  AttendanceProcessor:                                                          │
-│    ├── Layer 1: Network IP vs Authorized Campus Subnets                        │
-│    ├── Layer 2: GPS PostGIS ST_DWithin (room coords hidden from client)        │
-│    ├── Layer 3: AI Liveness & Face Embedding Cosine Similarity                 │
-│    └── Final Classification:                                                   │
-│          ├── diff <= 15m: status = AttendanceStatus.present                   │
-│          ├── 15m < diff <= 30m: status = AttendanceStatus.late                │
-│          │   note = '[AUTO] LATE (+Xm)'                                        │
-│          └── diff > 30m (failsafe): status = AttendanceStatus.absent           │
-│              note = '[AUTO] LATE_EXCEEDED (+Xm > 30m)'                         │
-└───────────────────────────────────────┬────────────────────────────────────────┘
-                                        │ Redis Pub/Sub Event
-                                        ▼
-┌────────────────────────────────────────────────────────────────────────────────┐
-│                     REALTIME RELAY & SSE BROADCAST                             │
-│  - AttendanceEventRelay -> smart-attendance:attendance:events                  │
-│  - AttendanceRealtimeService:                                                  │
-│      ├── GET /attendance/jobs/:jobId/events  ──► Student receives result       │
-│      └── GET /attendance/sessions/:id/live   ──► Lecturer Live Roster updates  │
-└────────────────────────────────────────────────────────────────────────────────┘
+                                  INTERNET / INTRANET
+                                          │
+                                          ▼
+                         ┌─────────────────────────────────┐
+                         │   Reverse Proxy / Client Host   │
+                         │   (e.g., University Server IP)  │
+                         └──────────────┬──────────────────┘
+                                        │
+                 ┌──────────────────────┴──────────────────────┐
+                 │ HTTP (3000)                                 │ HTTP (3001)
+                 ▼                                             ▼
+  ┌──────────────────────────────┐              ┌──────────────────────────────┐
+  │  attendance-frontend         │              │  attendance-backend          │
+  │  Next.js 16 Standalone       │              │  NestJS 11 + Prisma 7        │
+  │  (Port 3000)                 │              │  (Port 3001)                 │
+  └──────────────┬───────────────┘              └───────┬──────────────┬───────┘
+                 │                                      │              │
+                 │ Next.js Rewrites                     │              │ HTTP (8000)
+                 │ (/api/* -> backend:3001)             │              ▼
+                 └──────────────────────────────────────┤  ┌──────────────────────────────┐
+                                                        │  │  smart-attendance-ai         │
+                                                        │  │  FastAPI + InsightFace       │
+                                                        │  │  (Port 8000)                 │
+                                                        │  └──────────────┬───────────────┘
+                                                        │                 │
+                                                        │                 ▼
+                                                        │        Volume: insightface-models
+                    ┌───────────────────────────────────┼─────────────────────────────────┐
+                    │ TCP (5432)                        │ TCP (6379)                      │
+                    ▼                                   ▼                                 ▼
+     ┌──────────────────────────────┐    ┌──────────────────────────────┐  ┌──────────────────────────────┐
+     │  vector-geo-db               │    │  attendance-redis            │  │  biometric-storage           │
+     │  PostgreSQL 18 + PostGIS     │    │  Redis 7 (BullMQ Queue +     │  │  Encrypted Biometric Raw     │
+     │  + pgvector (Port 5432)      │    │  PubSub SSE Events) (6379)   │  │  Photos & Orthogonal Matrix  │
+     └──────────────┬───────────────┘    └──────────────┬───────────────┘  └──────────────────────────────┘
+                    │                                   │
+                    ▼                                   ▼
+             Volume: pgdata                      Volume: redisdata
 ```
 
 ---
 
-## 4. Backend Implementation Details (NestJS & Prisma)
+## 3. Microservice Containerization Details
 
-### 4.1 Queue & Time Threshold Constants
-Configured in [`backend/src/attendance/constants/attendance-queue.constants.ts`](file:///d:/Smart-Attendance-System/backend/src/attendance/constants/attendance-queue.constants.ts):
-```ts
-export const CHECKIN_EARLY_BUFFER_MINUTES = 10; // Check-in gate opens 10m prior
-export const CHECKIN_GRACE_PERIOD_MINUTES = 15; // First 15m counted as on-time (Present)
-export const CHECKIN_MAX_LATE_MINUTES = 30;    // Up to 30m counted as Late; gate closes afterward
-```
+### 3.1 Core Backend Service (`backend/`)
+- **Dockerfile Path**: [`backend/Dockerfile`](file:///d:/Smart-Attendance-System/backend/Dockerfile)
+- **Base Image**: `node:22-bookworm-slim` (Debian-based glibc environment, essential for bcrypt native addons and Prisma engine binary interoperability).
+- **Multi-Stage Optimization**:
+  - `builder`: Installs full dependencies (including `devDependencies` such as `tsx` for TypeScript seed execution), copies schema, generates Prisma client (`npx prisma generate`), and compiles NestJS to `dist/`.
+  - `runner`: Installs `openssl`, copies `node_modules`, `dist/`, `prisma/`, and i18n JSON locales.
+- **Autonomous Entrypoint ([`backend/docker-entrypoint.sh`](file:///d:/Smart-Attendance-System/backend/docker-entrypoint.sh))**:
+  ```sh
+  #!/bin/sh
+  set -e
 
-### 4.2 Guard Layer in `enqueueCheckIn`
-Implemented in [`backend/src/attendance/attendance.service.ts`](file:///d:/Smart-Attendance-System/backend/src/attendance/attendance.service.ts):
-- Consolidates `schedule.startTime` retrieval into the primary `classSession` query to eliminate redundant database round-trips.
-- Normalizes server timestamp to Vietnam Local Time (UTC+7):
-  ```ts
-  const startDate = new Date(session.schedule.startTime);
-  const scheduledStartMinutes = startDate.getUTCHours() * 60 + startDate.getUTCMinutes();
-  const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
-  const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
-  const diff = currentMinutes - scheduledStartMinutes;
+  echo "⏳ Running database migrations..."
+  npx prisma migrate deploy
+
+  echo "🔍 Checking if database needs seeding..."
+  USER_COUNT=$(node -e "
+  const { Pool } = require('pg');
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  pool.query('SELECT COUNT(*) FROM \"user\"')
+    .then(r => { console.log(r.rows[0].count); pool.end(); })
+    .catch(() => { console.log('0'); pool.end(); });
+  ")
+
+  if [ "${USER_COUNT:-0}" = "0" ]; then
+    echo "🌱 Database is empty — seeding initial demo data..."
+    npx tsx prisma/seed.ts
+    echo "✅ Seed complete. Default password for all accounts: SeedPass@2025"
+  else
+    echo "ℹ️  Database already has ${USER_COUNT} users — skipping seed."
+  fi
+
+  echo "🚀 Starting NestJS Application (port 3001)..."
+  exec node dist/main.js
   ```
-- Fast-rejects invalid submissions before enqueuing to BullMQ:
-  - If `diff < -10`: throws `BadRequestException('SESSION_NOT_STARTED...')`.
-  - If `diff > +30`: throws `BadRequestException('CHECKIN_EXPIRED...')`.
 
-### 4.3 Classification Logic in `AttendanceProcessor`
-Implemented in [`backend/src/attendance/attendance.processor.ts`](file:///d:/Smart-Attendance-System/backend/src/attendance/attendance.processor.ts):
-- Once a student passes all 3 validation layers (IP, GPS, Face):
-  - `diff <= 15`: Sets `AttendanceStatus.present`.
-  - `15 < diff <= 30`: Sets `AttendanceStatus.late` with audit note `[AUTO] LATE (+${diff}m)`.
-  - `diff > 30`: Failsafe handler for queued jobs delayed past deadline; sets `AttendanceStatus.absent` with note `[AUTO] LATE_EXCEEDED (+${diff}m > 30m)`.
-- Updates the database `attendance` record atomically.
+### 3.2 Web Frontend Service (`frontend/`)
+- **Dockerfile Path**: [`frontend/Dockerfile`](file:///d:/Smart-Attendance-System/frontend/Dockerfile)
+- **Standalone Mode Activation**: In [`frontend/next.config.ts`](file:///d:/Smart-Attendance-System/frontend/next.config.ts), configured `output: 'standalone'` to produce a self-contained runtime under `.next/standalone/`.
+- **Multi-Stage Pipeline**:
+  - `deps`: Installs production and build dependencies.
+  - `builder`: Bakes build-time variables (`ENV BACKEND_URL=http://backend:3001`), executes Next.js Turbopack build (`npm run build`), generating static assets and server bundles.
+  - `runner`: Minimal Alpine runner copying only `.next/standalone`, `.next/static`, and `public`. Starts the web server using `node server.js` on port `3000`.
 
-### 4.4 Real-time SSE Relay & Polling Fallback
-- [`backend/src/attendance/types/attendance-realtime.types.ts`](file:///d:/Smart-Attendance-System/backend/src/attendance/types/attendance-realtime.types.ts): Extends `AttendanceRealtimeStatus` and `CheckinResultStatus` with `'late'`.
-- [`backend/src/attendance/live/attendance-event.relay.ts`](file:///d:/Smart-Attendance-System/backend/src/attendance/live/attendance-event.relay.ts): Relays `late` status intact to Redis pub/sub.
-- [`backend/src/attendance/live/attendance-realtime.service.ts`](file:///d:/Smart-Attendance-System/backend/src/attendance/live/attendance-realtime.service.ts): Forwards `late` status to both student SSE streams (`checkin-result`) and lecturer roster channels (`attendance-update`).
-- [`backend/src/attendance/attendance.service.ts`](file:///d:/Smart-Attendance-System/backend/src/attendance/attendance.service.ts): `getJobStatus` returns `status: 'late'` for HTTP polling fallback.
+### 3.3 AI Inference Service (`ai-service/`)
+- **Dockerfile Path**: [`ai-service/Dockerfile`](file:///d:/Smart-Attendance-System/ai-service/Dockerfile)
+- **Base Image**: `python:3.10-slim`
+- **System Dependencies**: Installed `build-essential` (g++ for InsightFace Cython modules), `libgl1`, and `libglib2.0-0` (for OpenCV headless).
+- **Optimization in [`.dockerignore`](file:///d:/Smart-Attendance-System/ai-service/.dockerignore)**: Excluded `.venv/`, `__pycache__/`, and temporary embeddings while keeping model weights `models/MiniFASNetV2.onnx`.
+- **Persistent Volume**: Mounted `insightface-models` volume to `/root/.insightface` to ensure models downloaded by InsightFace are cached permanently.
 
-### 4.5 Database Seed Configuration Updates
-In [`backend/prisma/seed.ts`](file:///d:/Smart-Attendance-System/backend/prisma/seed.ts):
-- `session.early_buffer_minutes`: `'10'`
-- `session.grace_period_minutes`: `'15'`
-- `session.max_late_minutes`: `'30'`
+### 3.4 Database & Cache Services
+- **Database**: `postgres:18` image customized with PostGIS & pgvector extensions (`backend/docker/Dockerfile` -> `vector-geo-db`).
+- **Redis**: `redis:7-alpine` configured with native AOF/RDB persistence and healthcheck (`redis-cli ping`).
 
 ---
 
-## 5. Frontend Implementation Details (Next.js & Student PWA)
+## 4. Key Engineering Challenges & Solutions
 
-### 5.1 Check-In Result UI (`CheckinResult.tsx`)
-Implemented in [`frontend/src/app/(mobile)/student/checkin/[session_id]/_components/CheckinResult.tsx`](file:///d:/Smart-Attendance-System/frontend/src/app/(mobile)/student/checkin/[session_id]/_components/CheckinResult.tsx):
-- **Amber Theme for Late Arrival**:
-  - Icon: `PiClock` with gradient `from-amber-400 to-amber-600` and halo ring `bg-amber-100/60`.
-  - Header: *"Late Check-in Recorded!"* (`titleLate`).
-  - Subtitle: *"Your check-in was successful but recorded as late according to academic regulations."* (`subtitleLate`).
-  - Information Card: Border `border-amber-200/80`, background `bg-amber-50/70`, amber detail badges.
-  - Hides the "Retry" button when check-in is successful (`present` or `late`).
-
-### 5.2 Dynamic Action Button (`TimeStatusCard.tsx`)
-Implemented in [`frontend/src/app/(mobile)/student/dashboard/_components/TimeStatusCard.tsx`](file:///d:/Smart-Attendance-System/frontend/src/app/(mobile)/student/dashboard/_components/TimeStatusCard.tsx):
-- Dynamically computes minute offsets against class start time:
-  - When `diff > 30 minutes`: Action button is disabled with gray styling and labeled *"Expired"*.
-  - When `16 <= diff <= 30 minutes`: Action button displays amber gradient styling labeled *"Check in (Late)"*.
-  - When `diff <= 15 minutes`: Action button displays standard blue gradient styling labeled *"Check in"*.
-
-### 5.3 Page-load & Submission Guards (`useCheckin.ts`)
-Implemented in [`frontend/src/app/(mobile)/student/checkin/[session_id]/_hooks/index.ts`](file:///d:/Smart-Attendance-System/frontend/src/app/(mobile)/student/checkin/[session_id]/_hooks/index.ts):
-- On initial page load:
-  - If `diff > 30 minutes`: Bypasses camera initialization and directly displays the expired notice screen.
-  - If the student is already marked `late`: Immediately displays the Late result screen without prompting for re-verification.
-  - Intercepts HTTP 400 responses: Maps `CHECKIN_EXPIRED` and `SESSION_NOT_STARTED` into user-friendly error views.
-
-### 5.4 Bilingual Internationalization (i18n)
-All keys added to both Vietnamese ([`vi/common.json`](file:///d:/Smart-Attendance-System/frontend/src/locales/vi/common.json)) and English ([`en/common.json`](file:///d:/Smart-Attendance-System/frontend/src/locales/en/common.json)):
-- `titleLate`, `subtitleLate`
-- `lateCheckin`, `expiredCheckin`
-- `failure_CHECKIN_EXPIRED`, `failure_SESSION_NOT_STARTED`
+| Challenge | Root Cause | Implemented Solution |
+|---|---|---|
+| **Prisma 7 OpenSSL Warning on Debian Slim** | `node:22-bookworm-slim` does not bundle system `openssl` binaries by default, triggering Prisma runtime warning `failed to detect libssl`. | Added `RUN apt-get update && apt-get install -y openssl` to both `builder` and `runner` stages in [`backend/Dockerfile`](file:///d:/Smart-Attendance-System/backend/Dockerfile). |
+| **Prisma Client Missing at Seed Runtime** | `prisma/seed.ts` imports directly from `../src/generated/prisma/client`. Runner stage did not copy `src/generated/`. | Added `COPY --from=builder /app/src/generated ./src/generated` to the runner stage in [`backend/Dockerfile`](file:///d:/Smart-Attendance-System/backend/Dockerfile). |
+| **`tsx` Executable Missing during Seed** | Pruning `devDependencies` removes `tsx`, which is required to run TypeScript seed files (`npx tsx prisma/seed.ts`). | Maintained complete `node_modules` in the backend runner stage so that `tsx` and Prisma CLI remain available for migrations and seed execution. |
+| **Backend Main Entrypoint Path** | Running `exec node dist/src/main.js` failed because `nest build` outputs to `dist/main.js` (per `sourceRoot: src`). | Updated line 26 of [`backend/docker-entrypoint.sh`](file:///d:/Smart-Attendance-System/backend/docker-entrypoint.sh) to `exec node dist/main.js`. |
+| **Redis Authentication Sync (`WRONGPASS`)** | `attendance-redis` service defaulted to a fallback password while `backend/.env` specified `dev_redis_password`. | Added `env_file: - ./backend/.env` to the `redis` service in [`docker-compose.yml`](file:///d:/Smart-Attendance-System/docker-compose.yml) to synchronize authentication credentials. |
+| **Next.js `@swc/helpers` Lockfile Mismatch** | `npm ci` strictly rejected transient versions of `@swc/helpers` differing between host and alpine environment. | Adopted `npm install` in `frontend/Dockerfile` deps stage to dynamically resolve and guarantee clean build. |
+| **Host Port & Name Conflicts with Legacy Containers** | Previously running containers (`dockerdb`) from older setups occupied ports 5432 & 6379 with overlapping container names. | Removed legacy conflicting containers (`vector-geo-db`, `attendance-redis`) to allow the unified compose stack to bind ports cleanly. |
+| **Biometric Image Data Persistence** | Uploaded student face photos and session evidence photos are saved locally in `storage/` and encrypted with AES-256-GCM. Without a named volume, container restarts would lose physical files. | Added `biometric-storage` named volume mounted to `/app/storage` in [`docker-compose.yml`](file:///d:/Smart-Attendance-System/docker-compose.yml). |
 
 ---
 
-## 6. Testing & Verification Matrix
+## 5. Build & Live Runtime Verification Matrix
 
-### 6.1 Backend Unit Tests
-Executed via Jest targeting core attendance components:
-```powershell
-npx jest src/attendance/attendance.service.spec.ts src/attendance/attendance.processor.spec.ts --verbose
+### 5.1 Docker Build Verification
+All 4 container images were built cleanly on Docker Engine:
+
+```
+[+] Building 100%
+ => Image smart-attendance-system-ai-service Built   [python:3.10-slim, InsightFace, MiniFASNetV2]
+ => Image smart-attendance-system-backend    Built   [node:22-bookworm-slim, NestJS, Prisma 7, OpenSSL]
+ => Image smart-attendance-system-db         Built   [PostgreSQL 18, PostGIS, pgvector]
+ => Image smart-attendance-system-frontend   Built   [node:22-alpine, Next.js 16 Standalone, Turbopack]
 ```
 
-Result: **44/44 tests PASS (100%)**:
-- `AttendanceService.enqueueCheckIn`:
-  - `should throw BadRequestException (SESSION_NOT_STARTED) when checking in before early buffer (-10m)`: **PASS**
-  - `should throw BadRequestException (CHECKIN_EXPIRED) when checking in after max late minutes (+30m)`: **PASS**
-  - `should enqueue successfully when checking in within valid window`: **PASS**
-  - `should throw ConflictException when student is already marked present or late`: **PASS**
-  - `should throw ConflictException when attendance is MANUAL-locked`: **PASS**
-  - `should throw BadRequestException when session is cancelled/completed`: **PASS**
-- `AttendanceService.getJobStatus`:
-  - `should return present status when job succeeds with present`: **PASS**
-  - `should return late status when job succeeds with late`: **PASS**
-  - `should return absent status when job fails or rejects`: **PASS**
-- `AttendanceProcessor.process`:
-  - `should mark as present when within grace period (+15m)`: **PASS**
-  - `should mark as late when between +16m and +30m`: **PASS**
-  - `should mark as absent when diff exceeds max late minutes (+30m)`: **PASS**
-  - `should fail Layer 1 if IP is not allowed`: **PASS**
-  - `should fail Layer 2 if GPS is out of range`: **PASS**
-  - `should fail Layer 3 if Face validation fails`: **PASS**
-  - `should fail Layer 3b if face similarity is too low`: **PASS**
+### 5.2 Container Runtime Status (`docker compose ps`)
+All 5 microservices are healthy and actively serving:
 
-### 6.2 Full Backend Suite Regression
-Executed across the entire backend monorepo:
-```powershell
-npm test
-```
-Result: **32/32 test suites PASS**, **316/316 total tests PASS**.
+| Container Name | Service | Port Binding | Health / Status |
+|---|---|:---:|:---:|
+| `attendance-frontend` | Next.js 16 (App Router) | `3000:3000` | **Up (HTTP 200 OK)** |
+| `attendance-backend` | NestJS 11 + Prisma 7 | `3001:3001` | **Up (HTTP 200 OK)** |
+| `smart-attendance-ai` | FastAPI + InsightFace | `8000:8000` | **Up (HTTP 200 OK)** |
+| `vector-geo-db` | PostgreSQL 18 + PostGIS + pgvector | `5432:5432` | **Healthy (Migrated & Seeded)** |
+| `attendance-redis` | Redis 7 Alpine (BullMQ) | `6379:6379` | **Healthy (Authenticated)** |
 
-### 6.3 Frontend Compilation & Production Build
-Executed Next.js production build:
+### 5.3 Live Endpoint Verification
+
 ```powershell
-cd frontend
-npx tsc --noEmit
-npm run build
+Service         Url                            StatusCode
+-------         ---                            ----------
+Frontend        http://localhost:3000/login           200
+Backend Swagger http://localhost:3001/api/docs        200
+AI Health       http://localhost:8000/health          200
+AI Swagger      http://localhost:8000/docs            200
 ```
-Result:
-- **TypeScript Compiler**: 0 errors.
-- **Next.js Turbopack Build**: Clean build in 20.7s with all **25/25 routes** statically/dynamically generated without any type or lint issues.
+
+- **Authentication Pipeline Verification**: Tested `POST http://localhost:3000/api/auth/login` via Next.js proxy rewrites with seeded credentials (`admin` / `SeedPass@2025`). Returned `HTTP 200 OK` with `userId` and role `admin`.
 
 ---
 
-## 7. Security & Compliance Summary
+## 6. Deployment Workflow & Evaluation Checklist
 
-| Control Area | Implementation Mechanism | Compliance Status |
-|---|---|:---:|
-| **Zero-Trust Time Authority** | Time differences evaluated strictly on server using UTC+7; client timestamps ignored | PASS |
-| **Tamper Resistance** | Geofence coordinates and room radius never exposed to mobile clients | PASS |
-| **State Immutability** | Manual lecturer overrides (`MANUAL`) cannot be overwritten by automated student check-ins | PASS |
-| **Audit Traceability** | Automated late records tagged with minute offsets in attendance audit logs | PASS |
-| **Asynchronous Burst Resilience** | Traffic queued via Redis BullMQ with Redis pub/sub realtime fanout | PASS |
+### 6.1 Server Deployment Steps (For Evaluator / Lecturer)
+
+```bash
+# 1. Clone or extract project repository
+cd Smart-Attendance-System
+
+# 2. Configure Environment Variables
+cp backend/.env.example backend/.env
+
+# 3. Important: Set ALLOWED_ORIGIN to the public server IP
+# Example: ALLOWED_ORIGIN=http://192.168.1.100:3000 in backend/.env
+
+# 4. Launch entire stack in detached mode
+docker compose up --build -d
+```
+
+### 6.2 Pre-seeded Evaluation Accounts
+
+| Role | Username | Password | Full Name | Access Portal |
+|---|---|---|---|---|
+| **Admin** | `admin` | `SeedPass@2025` | System Administrator | `http://<IP>:3000/admin/dashboard` |
+| **Lecturer** | `lec_nguyen` | `SeedPass@2025` | Nguyễn Văn An | `http://<IP>:3000/lecturer/dashboard` |
+| **Lecturer** | `lec_tran` | `SeedPass@2025` | Trần Thị Bích | `http://<IP>:3000/lecturer/dashboard` |
+| **Student** | `stu_2211001` | `SeedPass@2025` | Phạm Văn Hùng | `http://<IP>:3000/student/dashboard` |
+| **Student** | `stu_minhnghia` | `SeedPass@2025` | Minh Nghĩa | `http://<IP>:3000/student/dashboard` |
+
+---
+
+## 7. Operational & Maintenance Commands
+
+```bash
+# Check container status
+docker compose ps
+
+# View live system logs
+docker compose logs -f backend
+docker compose logs -f frontend
+
+# Graceful system restart
+docker compose restart
+
+# Stop system (preserving database & uploaded photos)
+docker compose down
+
+# Full reset (⚠️ removes volumes and wipes database)
+docker compose down -v
+```

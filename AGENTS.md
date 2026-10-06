@@ -28,10 +28,11 @@ AI service (`ai-service/`): `uvicorn main:app --reload --host 0.0.0.0 --port 800
 
 ## Infra / Docker
 
-- Root `docker-compose.yml`: AI service only (8000), persists embeddings under `ai-service/data` and caches InsightFace models.
-- `backend/docker/docker-compose.yml`: Postgres (PostGIS + pgvector, port 5432, user/pass/db `admin`/`123456`/`smart_attendance_db`) + Redis (port 6379, `requirepass 123456`). `backend/docker/init/` creates the extensions.
-- To run backend + tests locally: `docker compose up -d` from `backend/docker/`, then `npx prisma migrate dev` + `npx prisma db seed`.
-- `backend/.env` (gitignored) is required and validated at startup (class-validator). Copy `backend/.env.example`; JWT secrets must be ≥32 chars and differ; `REDIS_PASSWORD` must match the compose Redis password; `ALLOWED_ORIGIN` = frontend origin; `AI_SERVICE_URL` = `http://localhost:8000` locally, `http://ai-service:8000` in Docker.
+- Root `docker-compose.yml` (**unified — all 5 services**): db (PostgreSQL 18 + PostGIS + pgvector), redis, ai-service (port 8000), backend (NestJS, port 3001), frontend (Next.js, port 3000). On first boot the backend entrypoint auto-runs `prisma migrate deploy` and seeds the DB if empty.
+- `backend/docker/docker-compose.yml`: Kept for **local dev only** (infra-only stack: Postgres + Redis). Use when coding on the host machine with `npm run start:dev` / `npm run dev` for hot-reload.
+- To run backend + tests locally (dev workflow): `docker compose up -d db redis ai-service` from root (or `docker compose up -d` from `backend/docker/`), then `npx prisma migrate dev` + `npx prisma db seed`.
+- Full stack deploy (one command): `docker compose up --build -d` from root.
+- `backend/.env` (gitignored) is required and validated at startup (class-validator). Copy `backend/.env.example`; JWT secrets must be ≥32 chars and differ; `REDIS_PASSWORD` must match the compose Redis password; `ALLOWED_ORIGIN` = frontend origin (use server IP in Docker deploy); `AI_SERVICE_URL` = `http://localhost:8000` locally, `http://ai-service:8000` in Docker.
 
 ## Prisma gotchas (backend)
 

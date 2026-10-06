@@ -7,6 +7,9 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 const nextConfig: NextConfig = {
   /* config options here */
   reactStrictMode: true,
+  // Required for Docker deployment: packages the server runtime into .next/standalone/
+  // so the container doesn't need the full node_modules at runtime.
+  output: 'standalone',
   outputFileTracingRoot: path.resolve(__dirname),
   turbopack: {
     root: path.resolve(__dirname),

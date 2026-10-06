@@ -1,19 +1,150 @@
+name: smart-attendance-system
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Smart Attendance System — Unified Docker Compose
+#
+# All 5 services run on the same internal Docker bridge network (internal-net)
+# so they resolve each other by service name (e.g. "db", "redis", "backend").
+#
+# Usage:
+#   Full stack (deploy / demo):  docker compose up --build -d
+#   Infra only (local dev):      docker compose up -d db redis ai-service
+#   Rebuild one service:         docker compose up -d --build backend
+#   View logs:                   docker compose logs -f [service]
+#   Tear down:                   docker compose down
+#   Tear down + delete volumes:  docker compose down -v  ← DESTRUCTIVE
+# ─────────────────────────────────────────────────────────────────────────────
+
 services:
+
+  # ── 1. Database (PostgreSQL 18 + PostGIS 3.6 + pgvector 0.8.3) ──────────────
+  db:
+    build:
+      context: ./backend/docker
+      dockerfile: Dockerfile
+    container_name: vector-geo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123456}
+      POSTGRES_DB:       ${POSTGRES_DB:-smart_attendance_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # Init script: CREATE EXTENSION postgis; CREATE EXTENSION vector;
+      - ./backend/docker/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-admin} -d ${POSTGRES_DB:-smart_attendance_db}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - internal-net
+
+  # ── 2. Redis 7 (BullMQ queues + SSE pub/sub + JWT blacklist) ─────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: attendance-redis
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    command: /bin/sh -c "redis-server --requirepass $${REDIS_PASSWORD:-dev_redis_password}"
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $${REDIS_PASSWORD:-dev_redis_password} ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - internal-net
+
+  # ── 3. AI Service (FastAPI — Face Anti-Spoofing + InsightFace embeddings) ────
   ai-service:
     build: ./ai-service
     container_name: smart-attendance-ai
+    restart: unless-stopped
     ports:
       - "8000:8000"
     volumes:
-      # Persist face embeddings across container restarts
+      # Persist face embeddings (.npy files) across container restarts
       - ./ai-service/data:/app/data
-      # Cache InsightFace models so they don't re-download every build
+      # Cache InsightFace model weights so they don't re-download every build
       - insightface-models:/root/.insightface
     environment:
       - SIMILARITY_THRESHOLD=0.65
       - FAS_ENABLED=true
+    networks:
+      - internal-net
+
+  # ── 4. Backend (NestJS 11 + Prisma 7) ────────────────────────────────────────
+  # Entrypoint: runs `prisma migrate deploy` then auto-seeds if DB is empty,
+  # then starts the NestJS application.
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: attendance-backend
     restart: unless-stopped
+    env_file:
+      # Copy backend/.env.example → backend/.env and fill in the required values
+      - ./backend/.env
+    environment:
+      # Override connection strings to use Docker service names (not localhost)
+      DATABASE_URL:   postgresql://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-123456}@db:5432/${POSTGRES_DB:-smart_attendance_db}
+      REDIS_HOST:     redis
+      REDIS_PORT:     "6379"
+      AI_SERVICE_URL: http://ai-service:8000
+    ports:
+      - "3001:3001"
+    volumes:
+      # Persist AES-256 encrypted biometric images and the orthogonal matrix
+      - biometric-storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - internal-net
 
+  # ── 5. Frontend (Next.js 16 App Router + Tailwind v4) ────────────────────────
+  # Built with output: 'standalone' — the runner stage only needs node server.js
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: attendance-frontend
+    restart: unless-stopped
+    environment:
+      # BACKEND_URL is baked in at build time (see Dockerfile ENV BACKEND_URL).
+      # NEXT_PUBLIC_* vars are used client-side and must be set before build.
+      - NEXT_PUBLIC_API_URL=/api
+      - NEXT_PUBLIC_REALTIME_MODE=real
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - internal-net
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Named Volumes (managed by Docker, persist across container restarts)
+# ─────────────────────────────────────────────────────────────────────────────
 volumes:
-  insightface-models:
+  pgdata:            # PostgreSQL data directory
+  redisdata:         # Redis AOF / RDB persistence
+  insightface-models: # InsightFace model weights cache (~300 MB)
+  biometric-storage: # storage/biometrics/ + storage/attendance/ (encrypted images)
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Networks
+# ─────────────────────────────────────────────────────────────────────────────
+networks:
+  internal-net:
+    driver: bridge

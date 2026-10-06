@@ -1,6 +1,13 @@
+.venv
 __pycache__
 *.pyc
+*.pyo
+*.pyd
 .git
 .gitignore
-data/embeddings/*.npy
-data/embeddings/*.json
+data/embeddings
+*.log
+.env
+.env.*
+Dockerfile*
+.vscode
