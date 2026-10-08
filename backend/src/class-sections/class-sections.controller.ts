@@ -1,25 +1,37 @@
 import {
+  BadRequestException,
   Body,
   Controller,
+  DefaultValuePipe,
   Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
+  ParseBoolPipe,
   ParseUUIDPipe,
   Patch,
   Post,
   Query,
   Req,
+  Res,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
+import type { Request, Response } from 'express';
+import { Throttle } from '@nestjs/throttler';
 import {
   ApiBearerAuth,
+  ApiConsumes,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { Request } from 'express';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { ClassSectionsService } from './class-sections.service';
 import { CreateClassSectionDto } from './dto/create-class-section.dto';
@@ -42,6 +54,7 @@ import {
   UnenrollResultDto,
 } from './dto/enrolled-students-response.dto';
 import { BatchEnrollStudentsDto } from './dto/enroll-students.dto';
+import { ImportStudentsResponseDto } from './dto/import-students-excel.dto';
 
 /**
  * ClassSectionsController — CRUD for class_section.
@@ -120,6 +133,32 @@ export class ClassSectionsController {
       req.user!.sub,
       req.user!.role,
     );
+  }
+
+  // ── GET /class-sections/import-template (MUST BE DECLARED BEFORE :id) ──────
+
+  @ApiOperation({
+    summary: '[Admin|Lecturer] Download sample student Excel template',
+    description:
+      'Downloads the standard EIU student import template (.xlsx) with pre-filled headers and dummy sample data.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Excel template file stream',
+  })
+  @Get('import-template')
+  @Roles('admin', 'lecturer')
+  async downloadImportTemplate(
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const buffer = await this.classSectionsService.getImportTemplate();
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition':
+        'attachment; filename="Mau_Danh_Sach_Sinh_Vien_EIU.xlsx"',
+    });
+    return new StreamableFile(buffer);
   }
 
   // ── GET /class-sections/:id ────────────────────────────────────────────────
@@ -386,6 +425,63 @@ export class ClassSectionsController {
     return this.classSectionsService.unenrollStudent(
       id,
       studentId,
+      req.user!.sub,
+      req.user!.role,
+    );
+  }
+
+  // ── POST /class-sections/:id/import-students-excel ──────────────────────────
+
+  @ApiOperation({
+    summary: '[Admin|Lecturer] Import student list via Excel/CSV',
+    description:
+      'Uploads an Excel (.xlsx) or CSV file containing student roster. ' +
+      'Supports ?dryRun=true (default: true for safety) to preview counts without writing to DB. ' +
+      'Lecturer: must own the section. Admin: unrestricted.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiParam({ name: 'id', description: 'Class section UUID', type: String })
+  @ApiQuery({
+    name: 'dryRun',
+    required: false,
+    type: Boolean,
+    description:
+      'If true (default), simulates parsing and validation without DB mutations.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Import / preview simulation result',
+    type: ImportStudentsResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'File parsing or validation error' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Section not found' })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post(':id/import-students-excel')
+  @HttpCode(HttpStatus.OK)
+  @Roles('admin', 'lecturer')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+    }),
+  )
+  async importStudentsExcel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: Express.Multer.File,
+    @Query('dryRun', new DefaultValuePipe(true), ParseBoolPipe) dryRun: boolean,
+    @Req() req: Request,
+  ): Promise<ImportStudentsResponseDto> {
+    if (!file) {
+      throw new BadRequestException(
+        'Vui lòng tải lên file Excel (.xlsx) hoặc CSV.',
+      );
+    }
+    return this.classSectionsService.importStudentsFromExcel(
+      id,
+      file.buffer,
+      file.originalname,
+      dryRun,
       req.user!.sub,
       req.user!.role,
     );

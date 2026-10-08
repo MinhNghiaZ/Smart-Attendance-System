@@ -368,3 +368,71 @@ export function useDeleteClassSection() {
     },
   });
 }
+
+export interface ImportStudentDetail {
+  rowNumber: number;
+  mssv: string;
+  fullName: string;
+  email: string;
+  status: 'created' | 'enrolled' | 'skipped' | 'failed';
+  reason?: string;
+}
+
+export interface ImportStudentsSummary {
+  totalRows: number;
+  created: number;
+  enrolled: number;
+  skipped: number;
+  failed: number;
+  defaultPasswordNotice: string;
+}
+
+export interface ImportStudentsResponse {
+  summary: ImportStudentsSummary;
+  details: ImportStudentDetail[];
+  dryRun: boolean;
+}
+
+export function useImportStudentsExcel() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      sectionId,
+      file,
+      dryRun = true,
+    }: {
+      sectionId: string;
+      file: File;
+      dryRun?: boolean;
+    }) => {
+      const response = await apiClient.upload<ImportStudentsResponse>(
+        `/class-sections/${sectionId}/import-students-excel?dryRun=${dryRun}`,
+        { file },
+      );
+      return response.data;
+    },
+    onSuccess: (_, variables) => {
+      if (!variables.dryRun) {
+        queryClient.invalidateQueries({ queryKey: ['class-students', variables.sectionId] });
+        queryClient.invalidateQueries({ queryKey: ['class-section', variables.sectionId] });
+        queryClient.invalidateQueries({ queryKey: ['class-sections'] });
+        queryClient.invalidateQueries({ queryKey: ['lecturer-students'] });
+      }
+    },
+  });
+}
+
+export async function downloadImportTemplate() {
+  const response = await apiClient.get<Blob>('/class-sections/import-template', {
+    responseType: 'blob',
+  });
+  const url = window.URL.createObjectURL(new Blob([response.data]));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', 'eiu_danh_sach_sinh_vien_mau.xlsx');
+  document.body.appendChild(link);
+  link.click();
+  link.parentNode?.removeChild(link);
+  window.URL.revokeObjectURL(url);
+}
+

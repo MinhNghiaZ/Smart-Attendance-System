@@ -1,9 +1,10 @@
 "use client";
 import { useState } from 'react';
-import { PiMagnifyingGlass, PiPlus, PiCaretDown, PiSpinnerGap } from 'react-icons/pi';
+import { PiMagnifyingGlass, PiPlus, PiCaretDown, PiSpinnerGap, PiFileXls } from 'react-icons/pi';
 import StudentsTable from './_components/StudentsTable';
 import StudentDetailPanel from './_components/StudentDetailPanel';
 import CreateStudentModal from './_components/CreateStudentModal';
+import ImportStudentsModal from './_components/ImportStudentsModal';
 import { useStudentPanel, useCreateModal } from './_hooks';
 import { useTranslations, useLocale } from 'next-intl';
 import { useClasses, useLecturerStudents } from '@/lib/api/hooks/classes';
@@ -13,6 +14,7 @@ export default function LecturerStudentsPage() {
   const t = useTranslations('Lecturer.StudentsPage');
   const { selectedStudent, isPanelOpen, openPanel, closePanel } = useStudentPanel();
   const { isModalOpen, openModal, closeModal } = useCreateModal();
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [selectedClass, setSelectedClass] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -48,15 +50,25 @@ export default function LecturerStudentsPage() {
             {t('subtitle')}
           </p>
         </div>
-        <button
-          onClick={openModal}
-          disabled={sections.length === 0}
-          className="flex items-center gap-2 text-white px-5 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}
-        >
-          <PiPlus size={16} />
-          {t('createStudentBtn')}
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsImportModalOpen(true)}
+            disabled={sections.length === 0}
+            className="flex items-center gap-2 bg-surface-card border border-surface-border text-text-primary px-4 py-2.5 rounded-2xl text-sm font-semibold hover:bg-surface-card-hover hover:border-amber-500/30 hover:text-amber-600 trans-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <PiFileXls size={18} className="text-emerald-600" />
+            {t('importExcelBtn')}
+          </button>
+          <button
+            onClick={openModal}
+            disabled={sections.length === 0}
+            className="flex items-center gap-2 text-white px-5 py-2.5 rounded-2xl text-sm font-semibold trans-all hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ background: 'linear-gradient(135deg, #f59e0b, #d97706)', boxShadow: '0 4px 15px rgba(245, 158, 11, 0.3)' }}
+          >
+            <PiPlus size={16} />
+            {t('createStudentBtn')}
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -118,6 +130,15 @@ export default function LecturerStudentsPage() {
       <CreateStudentModal
         isOpen={isModalOpen}
         onClose={closeModal}
+        classes={sections}
+        defaultSectionId={selectedClass !== 'all' ? selectedClass : sections[0]?.sectionId}
+        onOpenImportExcel={() => setIsImportModalOpen(true)}
+      />
+
+      {/* Import Students Modal */}
+      <ImportStudentsModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
         classes={sections}
         defaultSectionId={selectedClass !== 'all' ? selectedClass : sections[0]?.sectionId}
       />

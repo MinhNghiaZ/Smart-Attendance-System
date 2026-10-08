@@ -33,6 +33,12 @@ import {
 } from './dto/enrolled-students-response.dto';
 import { BatchEnrollStudentsDto } from './dto/enroll-students.dto';
 import { resolveEffectiveSessionStatus } from '../common/utils/session-status.util';
+import { ExcelStudentParserService } from './services/excel-student-parser.service';
+import { PasswordService } from '../users/services/password.service';
+import {
+  ImportStudentDetailDto,
+  ImportStudentsResponseDto,
+} from './dto/import-students-excel.dto';
 
 /**
  * ClassSectionsService — CRUD for class_section.
@@ -49,7 +55,11 @@ import { resolveEffectiveSessionStatus } from '../common/utils/session-status.ut
 export class ClassSectionsService {
   private readonly logger = new Logger(ClassSectionsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly excelParser: ExcelStudentParserService,
+    private readonly passwordService: PasswordService,
+  ) {}
 
   // ── Create Section ─────────────────────────────────────────────────────────
 
@@ -1022,5 +1032,424 @@ export class ClassSectionsService {
       totalSessions,
       completedSessions,
     });
+  }
+
+  // ── Get Import Template ───────────────────────────────────────────────────
+
+  async getImportTemplate(): Promise<Buffer> {
+    return this.excelParser.generateSampleTemplate();
+  }
+
+  // ── Import Students From Excel / CSV ──────────────────────────────────────
+
+  async importStudentsFromExcel(
+    sectionId: string,
+    fileBuffer: Buffer,
+    originalName: string,
+    dryRun: boolean,
+    actorId: string,
+    actorRole: 'admin' | 'lecturer' | 'student',
+  ): Promise<ImportStudentsResponseDto> {
+    // 1. Verify section exists and ownership
+    const section = await this.prisma.classSection.findUnique({
+      where: { sectionId },
+      select: { sectionId: true, lecturerId: true },
+    });
+    if (!section) {
+      throw new NotFoundException(`Class section ${sectionId} not found.`);
+    }
+    if (actorRole === 'lecturer' && section.lecturerId !== actorId) {
+      throw new ForbiddenException(
+        'You do not have access to this class section.',
+      );
+    }
+
+    // 2. Parse file buffer using ExcelStudentParserService
+    const parseResult = await this.excelParser.parseStudentFile(fileBuffer);
+
+    // 3. Resolve student role in database
+    const studentRole = await this.prisma.role.findUnique({
+      where: { roleName: 'student' },
+    });
+    if (!studentRole) {
+      throw new NotFoundException("Role 'student' not found in database.");
+    }
+
+    // 4. Batch query existing users by username and email
+    const allMssv = parseResult.validStudents.map((s) => s.mssv);
+    const allEmails = parseResult.validStudents.map((s) => s.email);
+
+    const existingUsers =
+      allMssv.length > 0 || allEmails.length > 0
+        ? await this.prisma.user.findMany({
+            where: {
+              OR: [{ username: { in: allMssv } }, { email: { in: allEmails } }],
+            },
+            include: { role: { select: { roleName: true } } },
+          })
+        : [];
+
+    const userByUsername = new Map<string, any>(
+      existingUsers.map((u) => [u.username, u]),
+    );
+    const userByEmail = new Map<string, any>(
+      existingUsers.map((u) => [u.email.toLowerCase(), u]),
+    );
+
+    // 5. Batch query existing enrollments in this section
+    const existingUserIds = existingUsers.map((u) => u.userId);
+    const existingEnrollments =
+      existingUserIds.length > 0
+        ? await this.prisma.enrollment.findMany({
+            where: {
+              sectionId,
+              studentId: { in: existingUserIds },
+            },
+            select: { studentId: true },
+          })
+        : [];
+    const enrolledUserIds = new Set(
+      existingEnrollments.map((e) => e.studentId),
+    );
+
+    // 6. Classification stage according to matching matrix
+    const details: ImportStudentDetailDto[] = [];
+    const candidatesToCreate: Array<{
+      student: any;
+      detail: ImportStudentDetailDto;
+    }> = [];
+    const candidatesToEnroll: Array<{
+      user: any;
+      detail: ImportStudentDetailDto;
+    }> = [];
+
+    // Push invalid rows from parser first (format errors, missing fields, internal file dupes)
+    for (const inv of parseResult.invalidRows) {
+      details.push({
+        rowNumber: inv.rowNumber,
+        mssv: inv.mssv,
+        fullName: inv.fullName,
+        email: inv.email,
+        status: 'failed',
+        reason: inv.validationError || 'Dữ liệu không hợp lệ',
+      });
+    }
+
+    // Classify valid student rows
+    for (const s of parseResult.validStudents) {
+      const uByMssv = userByUsername.get(s.mssv);
+      const uByEmail = userByEmail.get(s.email);
+
+      // Case 4: Cross-conflict (MSSV matches User A, but Email matches User B)
+      if (uByMssv && uByEmail && uByMssv.userId !== uByEmail.userId) {
+        details.push({
+          rowNumber: s.rowNumber,
+          mssv: s.mssv,
+          fullName: s.fullName,
+          email: s.email,
+          status: 'failed',
+          reason: `Xung đột dữ liệu: Mã SV thuộc tài khoản '${uByMssv.username}' nhưng Email thuộc tài khoản '${uByEmail.username}' trong hệ thống.`,
+        });
+        continue;
+      }
+
+      // Case 5: Email-only mismatch (MSSV not found, but Email belongs to User B with different username)
+      if (!uByMssv && uByEmail) {
+        details.push({
+          rowNumber: s.rowNumber,
+          mssv: s.mssv,
+          fullName: s.fullName,
+          email: s.email,
+          status: 'failed',
+          reason: `Email đã thuộc về tài khoản khác trong hệ thống (username '${uByEmail.username}' khác Mã SV '${s.mssv}').`,
+        });
+        continue;
+      }
+
+      // Existing User found by MSSV
+      if (uByMssv) {
+        // Case 6: Role mismatch
+        if (uByMssv.role.roleName !== 'student') {
+          details.push({
+            rowNumber: s.rowNumber,
+            mssv: s.mssv,
+            fullName: s.fullName,
+            email: s.email,
+            status: 'failed',
+            reason: `Tài khoản đã tồn tại trong hệ thống với vai trò '${uByMssv.role.roleName}', không thể thêm vào lớp sinh viên.`,
+          });
+          continue;
+        }
+
+        // Case 7: Inactive user
+        if (!uByMssv.isActive) {
+          details.push({
+            rowNumber: s.rowNumber,
+            mssv: s.mssv,
+            fullName: s.fullName,
+            email: s.email,
+            status: 'failed',
+            reason:
+              'Tài khoản sinh viên đang bị vô hiệu hóa hoặc bị khóa. Vui lòng liên hệ quản trị viên.',
+          });
+          continue;
+        }
+
+        // Case 2: Already enrolled in section
+        if (enrolledUserIds.has(uByMssv.userId)) {
+          details.push({
+            rowNumber: s.rowNumber,
+            mssv: s.mssv,
+            fullName: s.fullName,
+            email: s.email,
+            status: 'skipped',
+            reason: 'Sinh viên đã có trong lớp học phần này.',
+          });
+          continue;
+        }
+
+        // Case 3: Existing user, newly enroll
+        const detailItem: ImportStudentDetailDto = {
+          rowNumber: s.rowNumber,
+          mssv: s.mssv,
+          fullName: s.fullName,
+          email: s.email,
+          status: 'enrolled',
+          reason: 'Tài khoản sinh viên đã tồn tại, đã ghi danh vào lớp.',
+        };
+        details.push(detailItem);
+        candidatesToEnroll.push({ user: uByMssv, detail: detailItem });
+        continue;
+      }
+
+      // Case 1: New user (neither MSSV nor Email found)
+      const detailItem: ImportStudentDetailDto = {
+        rowNumber: s.rowNumber,
+        mssv: s.mssv,
+        fullName: s.fullName,
+        email: s.email,
+        status: 'created',
+      };
+      details.push(detailItem);
+      candidatesToCreate.push({ student: s, detail: detailItem });
+    }
+
+    // Sort details back by rowNumber for consistent output
+    details.sort((a, b) => a.rowNumber - b.rowNumber);
+
+    // 7. Check if dry-run
+    if (dryRun) {
+      const summary = this.buildSummary(details);
+      return {
+        success: true,
+        isDryRun: true,
+        sectionId,
+        summary,
+        details,
+      };
+    }
+
+    // 8. Execution Stage: Commit to database
+    // Hash default password '12345678' only if there are new accounts to create
+    const defaultPasswordHash =
+      candidatesToCreate.length > 0
+        ? await this.passwordService.hashPassword('12345678')
+        : '';
+
+    // Process creations in concurrent chunks of 5
+    const CHUNK_SIZE = 5;
+    for (let i = 0; i < candidatesToCreate.length; i += CHUNK_SIZE) {
+      const chunk = candidatesToCreate.slice(i, i + CHUNK_SIZE);
+      await Promise.all(
+        chunk.map(async ({ student, detail }) => {
+          try {
+            await this.prisma.$transaction(async (tx) => {
+              const newUser = await tx.user.create({
+                data: {
+                  username: student.mssv,
+                  email: student.email,
+                  fullName: student.fullName,
+                  password: defaultPasswordHash,
+                  roleId: studentRole.roleId,
+                  mustChangePassword: true,
+                  createdBy: actorId,
+                  updatedBy: actorId,
+                },
+              });
+
+              await tx.studentProfile.create({
+                data: { studentId: newUser.userId },
+              });
+
+              await tx.enrollment.create({
+                data: { studentId: newUser.userId, sectionId },
+              });
+            });
+          } catch (err: any) {
+            if (err?.code === 'P2002') {
+              // Concurrency race: user created in another request; fallback
+              await this.handleP2002Fallback(student, sectionId, detail);
+            } else {
+              detail.status = 'failed';
+              detail.reason = err?.message || 'Lỗi khi tạo tài khoản sinh viên';
+            }
+          }
+        }),
+      );
+    }
+
+    // Process enrollments for existing users in chunks of 5
+    for (let i = 0; i < candidatesToEnroll.length; i += CHUNK_SIZE) {
+      const chunk = candidatesToEnroll.slice(i, i + CHUNK_SIZE);
+      await Promise.all(
+        chunk.map(async ({ user, detail }) => {
+          try {
+            await this.prisma.$transaction(async (tx) => {
+              // Ensure student profile exists
+              await tx.studentProfile.upsert({
+                where: { studentId: user.userId },
+                create: { studentId: user.userId },
+                update: {},
+              });
+
+              await tx.enrollment.create({
+                data: { studentId: user.userId, sectionId },
+              });
+            });
+          } catch (err: any) {
+            if (err?.code === 'P2002') {
+              detail.status = 'skipped';
+              detail.reason = 'Sinh viên đã có trong lớp học phần này.';
+            } else {
+              detail.status = 'failed';
+              detail.reason = err?.message || 'Lỗi khi ghi danh sinh viên';
+            }
+          }
+        }),
+      );
+    }
+
+    const finalSummary = this.buildSummary(details);
+
+    // 9. Write Audit Log (isolated try/catch so audit failure doesn't crash response)
+    try {
+      await this.prisma.auditLog.create({
+        data: {
+          actorId,
+          actionType: 'STUDENT_IMPORT_EXCEL',
+          status: 'success',
+          payloadDetails: {
+            sectionId,
+            fileName: originalName,
+            fileSizeBytes: fileBuffer.length,
+            isDryRun: false,
+            summary: finalSummary,
+          },
+        },
+      });
+    } catch (auditErr: any) {
+      this.logger.warn(
+        `Failed to write audit log for student import: ${auditErr.message}`,
+      );
+    }
+
+    this.logger.log(
+      `Actor ${actorId} imported ${finalSummary.total} students into section ${sectionId} (created: ${finalSummary.created}, enrolled: ${finalSummary.enrolled}, skipped: ${finalSummary.skipped}, failed: ${finalSummary.failed})`,
+    );
+
+    return {
+      success: true,
+      isDryRun: false,
+      sectionId,
+      summary: finalSummary,
+      details,
+    };
+  }
+
+  // ── Private helpers for import ─────────────────────────────────────────────
+
+  private buildSummary(details: ImportStudentDetailDto[]) {
+    const created = details.filter((d) => d.status === 'created').length;
+    const enrolled = details.filter((d) => d.status === 'enrolled').length;
+    const skipped = details.filter((d) => d.status === 'skipped').length;
+    const failed = details.filter((d) => d.status === 'failed').length;
+    return {
+      total: details.length,
+      created,
+      enrolled,
+      skipped,
+      failed,
+      defaultPassword: '12345678',
+    };
+  }
+
+  private async handleP2002Fallback(
+    student: any,
+    sectionId: string,
+    detail: ImportStudentDetailDto,
+  ): Promise<void> {
+    try {
+      // Re-fetch user created concurrently
+      const user = await this.prisma.user.findFirst({
+        where: {
+          OR: [{ username: student.mssv }, { email: student.email }],
+        },
+        include: { role: true },
+      });
+
+      if (!user) {
+        detail.status = 'failed';
+        detail.reason = 'Xung đột dữ liệu đồng thời khi tạo người dùng.';
+        return;
+      }
+
+      if (user.role.roleName !== 'student') {
+        detail.status = 'failed';
+        detail.reason = `Tài khoản đã tồn tại với vai trò '${user.role.roleName}', không thể thêm vào lớp sinh viên.`;
+        return;
+      }
+
+      if (!user.isActive) {
+        detail.status = 'failed';
+        detail.reason = 'Tài khoản sinh viên đang bị vô hiệu hóa hoặc bị khóa.';
+        return;
+      }
+
+      // Check existing enrollment
+      const existing = await this.prisma.enrollment.findUnique({
+        where: {
+          studentId_sectionId: { studentId: user.userId, sectionId },
+        },
+      });
+
+      if (existing) {
+        detail.status = 'skipped';
+        detail.reason = 'Sinh viên đã có trong lớp học phần này.';
+        return;
+      }
+
+      // Ensure profile and create enrollment
+      await this.prisma.$transaction(async (tx) => {
+        await tx.studentProfile.upsert({
+          where: { studentId: user.userId },
+          create: { studentId: user.userId },
+          update: {},
+        });
+        await tx.enrollment.create({
+          data: { studentId: user.userId, sectionId },
+        });
+      });
+
+      detail.status = 'enrolled';
+      detail.reason = 'Tài khoản sinh viên đã tồn tại, đã ghi danh vào lớp.';
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        detail.status = 'skipped';
+        detail.reason = 'Sinh viên đã có trong lớp học phần này.';
+      } else {
+        detail.status = 'failed';
+        detail.reason = err?.message || 'Lỗi khi xử lý ghi danh sinh viên';
+      }
+    }
   }
 }

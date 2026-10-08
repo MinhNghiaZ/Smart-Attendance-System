@@ -8,6 +8,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../database/prisma.service';
 import { ClassSectionsService } from './class-sections.service';
 import { CreateClassSectionDto } from './dto/create-class-section.dto';
+import { ExcelStudentParserService } from './services/excel-student-parser.service';
+import { PasswordService } from '../users/services/password.service';
 
 // ── Mock Prisma ────────────────────────────────────────────────────────────────
 
@@ -22,11 +24,20 @@ const mockPrisma = {
   },
   subject: { findUnique: jest.fn() },
   semester: { findUnique: jest.fn() },
-  user: { findUnique: jest.fn(), findMany: jest.fn() },
+  user: {
+    findUnique: jest.fn(),
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    create: jest.fn(),
+  },
+  role: { findUnique: jest.fn() },
+  studentProfile: { create: jest.fn(), upsert: jest.fn() },
   enrollment: {
     count: jest.fn(),
     findFirst: jest.fn(),
+    findUnique: jest.fn(),
     findMany: jest.fn(),
+    create: jest.fn(),
     createMany: jest.fn(),
     delete: jest.fn(),
   },
@@ -35,6 +46,15 @@ const mockPrisma = {
   sectionSchedule: { findMany: jest.fn() },
   auditLog: { create: jest.fn() },
   $transaction: jest.fn(),
+};
+
+const mockExcelParser = {
+  parseStudentFile: jest.fn(),
+  generateSampleTemplate: jest.fn(),
+};
+
+const mockPasswordService = {
+  hashPassword: jest.fn().mockResolvedValue('hashed-12345678'),
 };
 
 // ── Fixtures ───────────────────────────────────────────────────────────────────
@@ -92,6 +112,8 @@ describe('ClassSectionsService', () => {
       providers: [
         ClassSectionsService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: ExcelStudentParserService, useValue: mockExcelParser },
+        { provide: PasswordService, useValue: mockPasswordService },
       ],
     }).compile();
 
@@ -599,6 +621,244 @@ describe('ClassSectionsService', () => {
         'admin',
       );
       expect(result.deletedEnrollmentId).toBe('enr-1');
+    });
+  });
+
+  // ── importStudentsFromExcel ────────────────────────────────────────────────
+
+  describe('importStudentsFromExcel', () => {
+    const dummyBuffer = Buffer.from('dummy-excel-data');
+
+    beforeEach(() => {
+      mockPrisma.classSection.findUnique.mockResolvedValue({
+        sectionId: SECTION_ID,
+        lecturerId: LECTURER_ID,
+      });
+      mockPrisma.role.findUnique.mockResolvedValue({
+        roleId: 'role-student-uuid',
+        roleName: 'student',
+      });
+      mockExcelParser.generateSampleTemplate.mockResolvedValue(
+        Buffer.from('sample-template-buffer'),
+      );
+    });
+
+    it('should throw NotFoundException if section does not exist', async () => {
+      mockPrisma.classSection.findUnique.mockResolvedValue(null);
+      await expect(
+        service.importStudentsFromExcel(
+          'non-existent-id',
+          dummyBuffer,
+          'file.xlsx',
+          true,
+          LECTURER_ID,
+          'lecturer',
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw ForbiddenException if lecturer does not own the section', async () => {
+      await expect(
+        service.importStudentsFromExcel(
+          SECTION_ID,
+          dummyBuffer,
+          'file.xlsx',
+          true,
+          'other-lecturer-id',
+          'lecturer',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should return simulation preview without DB writes when dryRun is true', async () => {
+      mockExcelParser.parseStudentFile.mockResolvedValue({
+        totalRows: 1,
+        validStudents: [
+          {
+            rowNumber: 12,
+            mssv: '2200000001',
+            fullName: 'Nguyễn Minh Anh',
+            email: 'student01.demo@eiu.edu.vn',
+            isValid: true,
+          },
+        ],
+        invalidRows: [],
+      });
+      mockPrisma.user.findMany.mockResolvedValue([]);
+      mockPrisma.enrollment.findMany.mockResolvedValue([]);
+
+      const result = await service.importStudentsFromExcel(
+        SECTION_ID,
+        dummyBuffer,
+        'test.xlsx',
+        true, // dryRun
+        LECTURER_ID,
+        'lecturer',
+      );
+
+      expect(result.isDryRun).toBe(true);
+      expect(result.summary.total).toBe(1);
+      expect(result.summary.created).toBe(1);
+      expect(result.summary.enrolled).toBe(0);
+      expect(result.summary.skipped).toBe(0);
+      expect(result.summary.failed).toBe(0);
+      expect(result.summary.defaultPassword).toBe('12345678');
+      expect(result.details[0].status).toBe('created');
+      // In dryRun mode, no password hashing or DB transactions
+      expect(mockPasswordService.hashPassword).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('should handle all matching matrix cases and preserve the total invariant', async () => {
+      mockExcelParser.parseStudentFile.mockResolvedValue({
+        totalRows: 6,
+        validStudents: [
+          // 1. New user -> created
+          {
+            rowNumber: 12,
+            mssv: '2231200001',
+            fullName: 'New Student',
+            email: 'new.student@eiu.edu.vn',
+            isValid: true,
+          },
+          // 2. Existing user already in section -> skipped
+          {
+            rowNumber: 13,
+            mssv: '2231200002',
+            fullName: 'Enrolled Student',
+            email: 'enrolled@eiu.edu.vn',
+            isValid: true,
+          },
+          // 3. Existing user not in section -> enrolled
+          {
+            rowNumber: 14,
+            mssv: '2231200003',
+            fullName: 'Unenrolled Student',
+            email: 'unenrolled@eiu.edu.vn',
+            isValid: true,
+          },
+          // 4. Cross-conflict: MSSV matches userA, but email matches userB -> failed
+          {
+            rowNumber: 15,
+            mssv: '2200000004',
+            fullName: 'Conflict Student',
+            email: 'other.email@eiu.edu.vn',
+            isValid: true,
+          },
+          // 5. Email-only mismatch: MSSV not found, but email matches userB -> failed
+          {
+            rowNumber: 16,
+            mssv: '2231200005',
+            fullName: 'Mismatch Student',
+            email: 'existing.someone@eiu.edu.vn',
+            isValid: true,
+          },
+        ],
+        invalidRows: [
+          // 6. Pre-validation syntax error -> failed
+          {
+            rowNumber: 17,
+            mssv: 'bad_mssv',
+            fullName: 'Bad Format',
+            email: 'bad@gmail.com',
+            isValid: false,
+            validationError:
+              'Email sinh viên phải có đuôi trường học @eiu.edu.vn.',
+          },
+        ],
+      });
+
+      const userA = {
+        userId: 'user-a-uuid',
+        username: '2231200002',
+        email: 'enrolled@eiu.edu.vn',
+        isActive: true,
+        role: { roleName: 'student' },
+      };
+      const userB = {
+        userId: 'user-b-uuid',
+        username: '2231200003',
+        email: 'unenrolled@eiu.edu.vn',
+        isActive: true,
+        role: { roleName: 'student' },
+      };
+      const userC = {
+        userId: 'user-c-uuid',
+        username: '2200000004',
+        email: 'c.student@eiu.edu.vn',
+        isActive: true,
+        role: { roleName: 'student' },
+      };
+      const userD = {
+        userId: 'user-d-uuid',
+        username: 'other_username',
+        email: 'other.email@eiu.edu.vn',
+        isActive: true,
+        role: { roleName: 'student' },
+      };
+      const userE = {
+        userId: 'user-e-uuid',
+        username: 'someone_username',
+        email: 'existing.someone@eiu.edu.vn',
+        isActive: true,
+        role: { roleName: 'student' },
+      };
+
+      mockPrisma.user.findMany.mockResolvedValue([
+        userA,
+        userB,
+        userC,
+        userD,
+        userE,
+      ]);
+      // userA is already enrolled in section
+      mockPrisma.enrollment.findMany.mockResolvedValue([
+        { studentId: userA.userId },
+      ]);
+
+      mockPrisma.$transaction.mockImplementation((fn: any) =>
+        fn({
+          user: {
+            create: jest.fn().mockResolvedValue({ userId: 'new-user-uuid' }),
+          },
+          studentProfile: { create: jest.fn(), upsert: jest.fn() },
+          enrollment: { create: jest.fn() },
+        }),
+      );
+
+      const result = await service.importStudentsFromExcel(
+        SECTION_ID,
+        dummyBuffer,
+        'full_test.xlsx',
+        false, // Real execution
+        ADMIN_ID,
+        'admin',
+      );
+
+      expect(result.isDryRun).toBe(false);
+      expect(result.summary.total).toBe(6);
+      expect(result.summary.created).toBe(1);
+      expect(result.summary.enrolled).toBe(1);
+      expect(result.summary.skipped).toBe(1);
+      expect(result.summary.failed).toBe(3);
+
+      // Invariant assertion: total == created + enrolled + skipped + failed
+      expect(result.summary.total).toBe(
+        result.summary.created +
+          result.summary.enrolled +
+          result.summary.skipped +
+          result.summary.failed,
+      );
+
+      // Verify default password was hashed exactly once for the batch
+      expect(mockPasswordService.hashPassword).toHaveBeenCalledTimes(1);
+      expect(mockPasswordService.hashPassword).toHaveBeenCalledWith('12345678');
+    });
+
+    it('should return sample template stream buffer via getImportTemplate', async () => {
+      const buffer = await service.getImportTemplate();
+      expect(buffer).toBeDefined();
+      expect(mockExcelParser.generateSampleTemplate).toHaveBeenCalled();
     });
   });
 });

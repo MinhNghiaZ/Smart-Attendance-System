@@ -1,13 +1,14 @@
 "use client";
 import { useState, use, useEffect } from 'react';
 import Link from 'next/link';
-import { PiArrowLeft, PiExport } from 'react-icons/pi';
+import { PiArrowLeft, PiExport, PiFileXls } from 'react-icons/pi';
 import { useTranslations } from 'next-intl';
 
 import SessionsList from './_components/SessionsList';
 import AttendanceReport from './_components/AttendanceReport';
 import AttendanceTable from './_components/AttendanceTable';
 import SessionControlsPanel from './_components/SessionControlsPanel';
+import ImportStudentsModal from '../../students/_components/ImportStudentsModal';
 
 import { useClassDetails, useClassSessions } from '@/lib/api/hooks/classes';
 import { useSessionAttendance, useBatchOverrideAttendance } from '@/lib/api/hooks/attendance';
@@ -15,6 +16,7 @@ import { useSessionAttendance, useBatchOverrideAttendance } from '@/lib/api/hook
 export default function LecturerClassDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('Lecturer');
   const unwrappedParams = use(params);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   
   const { data: classDetail, isLoading: isLoadingClass } = useClassDetails(unwrappedParams.id);
   const { data: sessionsData, isLoading: isLoadingSessions } = useClassSessions(unwrappedParams.id);
@@ -103,10 +105,19 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
           </div>
         </div>
 
-        <button onClick={handleExport} className="flex items-center gap-2 px-4 py-2 bg-surface-card border border-surface-border rounded-xl text-sm font-semibold hover:bg-surface-card-hover text-text-secondary trans-all hover:text-amber-600 hover:border-amber-500/30">
-          <PiExport size={18} />
-          {t('lecturerDashboardExport')}
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsImportModalOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-surface-card border border-surface-border rounded-xl text-sm font-semibold hover:bg-surface-card-hover text-text-primary trans-all hover:text-amber-600 hover:border-amber-500/30"
+          >
+            <PiFileXls size={18} className="text-emerald-600" />
+            {t('ImportStudentsModal.title')}
+          </button>
+          <button onClick={handleExport} className="flex items-center gap-2 px-4 py-2 bg-surface-card border border-surface-border rounded-xl text-sm font-semibold hover:bg-surface-card-hover text-text-secondary trans-all hover:text-amber-600 hover:border-amber-500/30">
+            <PiExport size={18} />
+            {t('lecturerDashboardExport')}
+          </button>
+        </div>
       </div>
 
       <div className="flex gap-6 flex-1 min-h-0">
@@ -139,6 +150,18 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
           </div>
         )}
       </div>
+
+      <ImportStudentsModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        classes={[
+          {
+            sectionId: classDetail.sectionId,
+            label: `${classDetail.subject.code} - ${classDetail.subject.name}`,
+          },
+        ]}
+        defaultSectionId={classDetail.sectionId}
+      />
     </div>
   );
 }

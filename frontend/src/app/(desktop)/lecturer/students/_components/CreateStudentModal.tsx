@@ -10,9 +10,16 @@ interface Props {
   onClose: () => void;
   classes: { sectionId: string; label: string }[];
   defaultSectionId?: string;
+  onOpenImportExcel?: () => void;
 }
 
-export default function CreateStudentModal({ isOpen, onClose, classes, defaultSectionId }: Props) {
+export default function CreateStudentModal({
+  isOpen,
+  onClose,
+  classes,
+  defaultSectionId,
+  onOpenImportExcel,
+}: Props) {
   const t = useTranslations('Lecturer.CreateStudentModal');
   const [username, setUsername] = useState("");
   const [fullName, setFullName] = useState("");
@@ -120,22 +127,24 @@ export default function CreateStudentModal({ isOpen, onClose, classes, defaultSe
               </select>
             </div>
 
-            {/* Import Excel Placeholder */}
+            {/* Import Excel */}
             <div className="border-t border-surface-border pt-5">
               <p className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3">
                 {t('importExcel')}
               </p>
               <button
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border-2 border-dashed border-surface-border text-text-muted hover:text-amber-600 hover:border-amber-500/30 hover:bg-amber-500/5 trans-all"
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenImportExcel?.();
+                }}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border-2 border-dashed border-surface-border text-text-muted hover:text-amber-600 hover:border-amber-500/30 hover:bg-amber-500/5 trans-all cursor-pointer"
               >
                 <PiUploadSimple size={18} />
                 <span className="text-sm font-medium">
                   {t('uploadExcel')}
                 </span>
               </button>
-              <p className="text-[10px] text-text-muted mt-2 text-center">
-                {t('excelFeatureDisabled')}
-              </p>
             </div>
           </div>
 
