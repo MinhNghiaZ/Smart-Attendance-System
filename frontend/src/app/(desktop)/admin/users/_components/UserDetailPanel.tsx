@@ -1,18 +1,26 @@
 "use client";
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
+import Link from 'next/link';
 import {
   PiX, PiKey, PiShieldCheck, PiShieldSlash,
-  PiUserFocus, PiCalendarCheck, PiBookOpen,
-  PiPlus, PiTrash, PiFloppyDisk, PiMagnifyingGlass, PiCaretDown,
-  PiCheck, PiFileText, PiWarningCircle,
-  PiClockCounterClockwise, PiSignIn, PiClipboard, PiGear, PiGraduationCap, PiCamera,
+  PiUserFocus, PiBookOpen,
+  PiTrash, PiFloppyDisk,
   PiUser,
+  PiClockCounterClockwise,
+  PiCheckCircle,
+  PiWarningCircle,
+  PiCamera,
+  PiSignIn,
+  PiGear,
+  PiDeviceMobile,
+  PiDesktop,
+  PiGlobe,
+  PiArrowSquareOut,
 } from 'react-icons/pi';
 import clsx from 'clsx';
-import type { ActivityLog } from '../_types';
 import type { User } from '@/lib/types/api';
-import { useSubjects } from '@/lib/api/hooks/academic';
 import { useClasses } from '@/lib/api/hooks/classes';
+import { useAuditLogs, type ActivityCategory } from '@/lib/api/hooks/audit-logs';
 import { useTranslations } from 'next-intl';
 import ConfirmModal from '../../_components/ConfirmModal';
 import { useUpdateUser, useUpdateUserStatus, useResetPassword, useDeleteUser } from '@/lib/api/hooks/users';
@@ -24,108 +32,10 @@ interface Props {
   isOpen: boolean;
   editName: string;
   setEditName: (v: string) => void;
-  editSubjects: string[];
-  addSubject: (code: string) => void;
-  removeSubject: (code: string) => void;
   onClose: () => void;
 }
 
 type TabKey = 'info' | 'subjects' | 'history';
-
-/* ─── Activity type icon & color mapping ─── */
-function activityMeta(type: ActivityLog['type']) {
-  switch (type) {
-    case 'login':      return { icon: PiSignIn, color: 'text-blue-500', bg: 'bg-blue-500/10' };
-    case 'attendance':  return { icon: PiClipboard, color: 'text-sp-present', bg: 'bg-sp-present/10' };
-    case 'system':      return { icon: PiGear, color: 'text-amber-500', bg: 'bg-amber-500/10' };
-    case 'enrollment':  return { icon: PiGraduationCap, color: 'text-violet-500', bg: 'bg-violet-500/10' };
-    case 'face':        return { icon: PiCamera, color: 'text-cyan-500', bg: 'bg-cyan-500/10' };
-    default:            return { icon: PiClockCounterClockwise, color: 'text-text-muted', bg: 'bg-surface-input' };
-  }
-}
-
-function formatTimestamp(ts: string, locale: string) {
-  const d = new Date(ts);
-  const day = d.toLocaleDateString(locale === 'vi' ? 'vi-VN' : 'en-US', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const time = d.toLocaleTimeString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' });
-  return { day, time };
-}
-
-/* ─── Subject assignment dropdown with search ─── */
-function SubjectDropdown({
-  assigned,
-  onAdd,
-  label,
-}: {
-  assigned: string[];
-  onAdd: (code: string) => void;
-  label?: string;
-}) {
-  const t = useTranslations('Admin.UserDetailPanel');
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const { data: subjectsRes } = useSubjects(1, 100);
-  const subjects = subjectsRes?.data || [];
-
-  const available = useMemo(
-    () =>
-      subjects.filter(
-        (s) =>
-          !assigned.includes(s.code) &&
-          (s.code.toLowerCase().includes(query.toLowerCase()) ||
-            s.name.toLowerCase().includes(query.toLowerCase())),
-      ),
-    [assigned, query, subjects],
-  );
-
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((p) => !p)}
-        className="flex items-center gap-2 px-4 py-2.5 border border-dashed border-accent/40 text-accent text-sm font-semibold rounded-2xl hover:bg-accent/5 trans-all w-full justify-center"
-      >
-        <PiPlus size={16} /> {label ?? t('addSubject')} <PiCaretDown size={14} className={clsx("trans-all", open && "rotate-180")} />
-      </button>
-
-      {open && (
-        <div className="absolute left-0 right-0 bottom-full mb-2 bg-surface-card border border-surface-border rounded-2xl shadow-2xl z-50 overflow-hidden animate-fade-in-up">
-          <div className="p-3 border-b border-surface-border">
-            <div className="flex items-center gap-2 bg-surface-input rounded-xl px-3 py-2">
-              <PiMagnifyingGlass size={14} className="text-text-muted" />
-              <input
-                type="text"
-                placeholder={t('searchSubjectPlaceholder')}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="bg-transparent border-none outline-none text-sm text-text-primary flex-1"
-                autoFocus
-              />
-            </div>
-          </div>
-          <div className="max-h-48 overflow-y-auto custom-scrollbar">
-            {available.length === 0 ? (
-              <p className="px-4 py-3 text-xs text-text-muted text-center">{t('noMatchingSubjects')}</p>
-            ) : (
-              available.map((sub) => (
-                <button
-                  key={sub.code}
-                  onClick={() => { onAdd(sub.code); setQuery(""); }}
-                  className="flex items-center justify-between w-full px-4 py-2.5 text-left hover:bg-accent/5 trans-all group"
-                >
-                  <div>
-                    <span className="text-sm font-semibold text-text-primary">{sub.code}</span>
-                    <span className="text-xs text-text-muted ml-2">{sub.name}</span>
-                  </div>
-                  <PiPlus size={14} className="text-text-muted group-hover:text-accent trans-color" />
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 /* ─── Tab: Thông tin ─── */
 function TabInfo({ user, editName, setEditName, onAction }: { user: User, editName: string, setEditName: (v: string) => void, onAction: (type: 'lock' | 'reset' | 'delete-face' | 'delete-user', title: string, message: string) => void }) {
@@ -281,11 +191,7 @@ function TabInfo({ user, editName, setEditName, onAction }: { user: User, editNa
 }
 
 /* ─── Tab: Môn học ─── */
-function TabSubjects({
-  user, editSubjects, addSubject, removeSubject,
-}: {
-  user: User; editSubjects: string[]; addSubject: (c: string) => void; removeSubject: (c: string) => void;
-}) {
+function TabSubjects({ user }: { user: User }) {
   const tAdmin = useTranslations('Admin');
   const t = useTranslations('Admin.UserDetailPanel');
 
@@ -339,39 +245,275 @@ function TabSubjects({
   );
 }
 
-/* ─── Tab: Lịch sử ─── */
-function TabHistory({ user }: { user: User }) {
+const KNOWN_ACTION_TYPES = new Set([
+  'AUTH_LOGIN',
+  'AUTH_LOGIN_FAILED',
+  'AUTH_LOGOUT',
+  'PASSWORD_CHANGE',
+  'PASSWORD_RESET',
+  'ATTENDANCE_CHECKIN',
+  'ATTENDANCE_CHECKIN_FAILED',
+  'ATTENDANCE_MANUAL',
+  'ATTENDANCE_OVERRIDE',
+  'ATTENDANCE_BATCH_OVERRIDE',
+  'SESSION_CONTROLS_UPDATE',
+  'SESSION_START',
+  'SESSION_RESCHEDULE',
+  'SESSION_CANCEL',
+  'SESSION_MAKEUP_CREATE',
+  'BIOMETRIC_REGISTER',
+  'BIOMETRIC_DELETE',
+  'USER_CREATE',
+  'STUDENT_ACCOUNT_CREATE',
+  'USER_UPDATE',
+  'USER_DEACTIVATE',
+  'USER_REACTIVATE',
+  'USER_DELETE',
+  'CLASS_SECTION_CREATE',
+  'CLASS_SECTION_UPDATE',
+  'CLASS_SECTION_DELETE',
+  'ENROLLMENT_BATCH_ADD',
+  'STUDENT_IMPORT_EXCEL',
+  'ENROLLMENT_REMOVE',
+  'STUDENT_ENROLLED',
+  'LECTURER_SECTION_ASSIGNED',
+  'ROOM_CREATE',
+  'ROOM_UPDATE',
+  'ROOM_DELETE',
+  'NETWORK_CREATE',
+  'NETWORK_UPDATE',
+  'NETWORK_DELETE',
+  'SUBJECT_CREATE',
+  'SUBJECT_UPDATE',
+  'SUBJECT_DELETE',
+  'SEMESTER_CREATE',
+  'SEMESTER_UPDATE',
+  'SEMESTER_DELETE',
+  'SECTION_SCHEDULE_CREATE',
+  'SECTION_SCHEDULE_UPDATE',
+  'SECTION_SCHEDULE_DELETE',
+  'CLASS_SESSION_GENERATE',
+  'CONFIG_UPDATE',
+  'ACCOUNT_INITIALIZED',
+]);
+
+/* ─── Tab: Lịch sử hoạt động của riêng người dùng ─── */
+function TabHistory({ user, onClose }: { user: User; onClose: () => void }) {
   const t = useTranslations('Admin.UserDetailPanel');
-  
+  const tLogs = useTranslations('Admin.LogsPage');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ActivityCategory>('all');
+
+  // Strict per-user query: passes actorId = user.userId
+  const { data, isLoading } = useAuditLogs(
+    {
+      actorId: user.userId,
+      category: categoryFilter,
+      limit: 50,
+    },
+    Boolean(user?.userId)
+  );
+
+  // Double-guard client-side: only display records belonging strictly to user.userId
+  const userLogs = useMemo(() => {
+    const raw = data?.data ?? [];
+    return raw.filter((item) => item.actor.userId === user.userId);
+  }, [data, user.userId]);
+
+  const formatTs = (iso: string) => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '—';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())} • ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  };
+
+  const getTranslatedAction = (actionType: string, status: string, fallback: string) => {
+    const rawKey =
+      status === 'failed' && actionType === 'AUTH_LOGIN'
+        ? 'AUTH_LOGIN_FAILED'
+        : status === 'failed' && actionType === 'ATTENDANCE_CHECKIN'
+          ? 'ATTENDANCE_CHECKIN_FAILED'
+          : actionType;
+    if (KNOWN_ACTION_TYPES.has(rawKey)) {
+      return tLogs(`actions.${rawKey}` as Parameters<typeof tLogs>[0]);
+    }
+    return fallback;
+  };
+
+  const getCategoryIcon = (cat: ActivityCategory) => {
+    switch (cat) {
+      case 'attendance':
+        return { icon: PiCheckCircle, cls: 'bg-emerald-500/10 text-emerald-600' };
+      case 'face':
+        return { icon: PiCamera, cls: 'bg-violet-500/10 text-violet-600' };
+      case 'login':
+        return { icon: PiSignIn, cls: 'bg-sky-500/10 text-sky-600' };
+      case 'enrollment':
+        return { icon: PiBookOpen, cls: 'bg-amber-500/10 text-amber-600' };
+      default:
+        return { icon: PiGear, cls: 'bg-slate-500/10 text-slate-600' };
+    }
+  };
+
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-text-muted border border-dashed border-surface-border rounded-2xl">
-      <PiClockCounterClockwise size={32} className="mb-3 opacity-40" />
-      <p className="text-sm">{t('noActivityLog')}</p>
+    <div className="space-y-4">
+      {/* Top Filter Bar & Link to Full Log Page */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-surface-border">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {(
+            [
+              { key: 'all', label: tLogs('catAll') },
+              { key: 'attendance', label: tLogs('catAttendance') },
+              { key: 'face', label: tLogs('catFace') },
+              { key: 'login', label: tLogs('catLogin') },
+              { key: 'enrollment', label: tLogs('catEnrollment') },
+              { key: 'system', label: tLogs('catSystem') },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => setCategoryFilter(f.key)}
+              className={clsx(
+                'px-3 py-1.5 rounded-xl text-xs font-semibold trans-all cursor-pointer',
+                categoryFilter === f.key
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-surface-input text-text-secondary hover:text-text-primary'
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        <Link
+          href={`/admin/logs?actorId=${encodeURIComponent(user.userId)}&actorName=${encodeURIComponent(user.fullName)}`}
+          onClick={onClose}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 hover:text-emerald-700 hover:underline"
+        >
+          {t('viewInLogsPage')}
+          <PiArrowSquareOut size={14} />
+        </Link>
+      </div>
+
+      {/* Activity List */}
+      {isLoading ? (
+        <div className="space-y-3 py-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-16 rounded-2xl bg-surface-input animate-pulse" />
+          ))}
+        </div>
+      ) : userLogs.length === 0 ? (
+        <div className="text-center py-10 text-text-muted text-sm border border-dashed border-surface-border rounded-2xl">
+          <PiClockCounterClockwise size={28} className="mx-auto mb-2 opacity-40" />
+          {t('noUserActivity', { name: user.fullName })}
+        </div>
+      ) : (
+        <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1 custom-scrollbar">
+          {userLogs.map((log) => {
+            const { icon: Icon, cls } = getCategoryIcon(log.category);
+            const isMobile =
+              log.deviceInfo.toLowerCase().includes('mobile') ||
+              log.deviceInfo.toLowerCase().includes('iphone') ||
+              log.deviceInfo.toLowerCase().includes('android');
+
+            return (
+              <div
+                key={log.id}
+                className="p-3.5 rounded-2xl bg-surface-input/70 border border-surface-border flex items-start justify-between gap-3 hover:border-emerald-500/30 trans-all"
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className={clsx('w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5', cls)}>
+                    <Icon size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-xs font-bold text-text-primary">
+                        {getTranslatedAction(log.actionType, log.status, log.actionLabel)}
+                      </p>
+                      {log.subjectCode && (
+                        <span className="px-2 py-0.5 rounded-md bg-surface-card border border-surface-border text-[10px] font-mono font-bold text-text-secondary">
+                          {log.subjectCode}
+                        </span>
+                      )}
+                      {log.roomName && (
+                        <span className="px-2 py-0.5 rounded-md bg-surface-card border border-surface-border text-[10px] font-semibold text-text-secondary">
+                          {tLogs('roomPrefix')} {log.roomName}
+                        </span>
+                      )}
+                      <span
+                        className={clsx(
+                          'px-2 py-0.5 rounded-md text-[10px] font-semibold',
+                          log.method === 'SELF_CHECKIN'
+                            ? 'bg-teal-500/10 text-teal-600'
+                            : log.method === 'MANUAL'
+                              ? 'bg-orange-500/10 text-orange-600'
+                              : 'bg-slate-500/10 text-slate-600'
+                        )}
+                      >
+                        {log.method === 'SELF_CHECKIN'
+                          ? tLogs('methodAuto')
+                          : log.method === 'MANUAL'
+                            ? tLogs('methodManual')
+                            : tLogs('methodSystem')}
+                      </span>
+                      {log.status === 'failed' && (
+                        <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 text-[10px] font-semibold">
+                          <PiWarningCircle size={11} /> {tLogs('statusFailed')}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 mt-1.5 text-[10px] text-text-muted flex-wrap">
+                      <span className="inline-flex items-center gap-1">
+                        {isMobile ? <PiDeviceMobile size={12} /> : <PiDesktop size={12} />}
+                        {log.deviceInfo}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-mono">
+                        <PiGlobe size={12} />
+                        {log.ipAddress.replace(/^::ffff:/i, '')}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <span className="text-[11px] font-medium text-text-secondary whitespace-nowrap">
+                    {formatTs(log.timestamp)}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
 
 /* ─── Main Modal ─── */
 export default function UserDetailPanel({
-  user, isOpen, editName, setEditName, editSubjects,
-  addSubject, removeSubject, onClose,
+  user, isOpen, editName, setEditName, onClose,
 }: Props) {
   const tAdmin = useTranslations('Admin');
   const t = useTranslations('Admin.UserDetailPanel');
   const [activeTab, setActiveTab] = useState<TabKey>('info');
   
   const { mutateAsync: updateUser, isPending: isUpdating } = useUpdateUser();
-  const { mutateAsync: updateStatus, isPending: isUpdatingStatus } = useUpdateUserStatus();
-  const { mutateAsync: resetPassword, isPending: isResetting } = useResetPassword();
-  const { mutateAsync: deleteBiometric, isPending: isDeletingFace } = useDeleteBiometricData();
-  const { mutateAsync: deleteUser, isPending: isDeletingUser } = useDeleteUser();
+  const { mutateAsync: updateStatus } = useUpdateUserStatus();
+  const { mutateAsync: resetPassword } = useResetPassword();
+  const { mutateAsync: deleteBiometric } = useDeleteBiometricData();
+  const { mutateAsync: deleteUser } = useDeleteUser();
 
   /* ─── Tab definitions ─── */
-  const TABS = useMemo(() => [
-    { key: 'info' as TabKey, label: t('tabInfo'), icon: PiUser },
-    { key: 'subjects' as TabKey, label: t('tabSubjects'), icon: PiBookOpen },
-    { key: 'history' as TabKey, label: tAdmin('history'), icon: PiClockCounterClockwise },
-  ], [t, tAdmin]);
+  const TABS = useMemo(() => {
+    const base: { key: TabKey; label: string; icon: typeof PiUser }[] = [
+      { key: 'info', label: t('tabInfo'), icon: PiUser },
+    ];
+    if (user?.role !== 'admin') {
+      base.push({ key: 'subjects', label: t('tabSubjects'), icon: PiBookOpen });
+    }
+    base.push({ key: 'history', label: t('tabHistory'), icon: PiClockCounterClockwise });
+    return base;
+  }, [t, user?.role]);
 
   // Reset tab when a new user is opened
   const handleClose = () => {
@@ -402,7 +544,7 @@ export default function UserDetailPanel({
         toast.success(t('deleteUserSuccess'));
       }
       setConfirmAction({ type: null, title: '', message: '' });
-      onClose(); // Đóng modal để UI cập nhật lại (hoặc có thể giữ modal và chỉ refetch)
+      onClose();
     } catch (err: any) {
       toast.error(err?.message || t("errorOccurred"));
     }
@@ -518,15 +660,10 @@ export default function UserDetailPanel({
                   <TabInfo user={user} editName={editName} setEditName={setEditName} onAction={(type, title, message) => setConfirmAction({ type, title, message })} />
                 )}
                 {activeTab === 'subjects' && (
-                  <TabSubjects
-                    user={user}
-                    editSubjects={editSubjects}
-                    addSubject={addSubject}
-                    removeSubject={removeSubject}
-                  />
+                  <TabSubjects user={user} />
                 )}
                 {activeTab === 'history' && (
-                  <TabHistory user={user} />
+                  <TabHistory user={user} onClose={handleClose} />
                 )}
               </div>
 

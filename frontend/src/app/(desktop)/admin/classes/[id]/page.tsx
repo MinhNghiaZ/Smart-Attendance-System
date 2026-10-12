@@ -40,22 +40,6 @@ export default function ClassDetailPage() {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
-  // Transform real students data into SessionStudent expected by AttendanceTable
-  const students = (studentsData?.data || []).map((stu) => {
-    const name = stu.fullName || stu.username || 'Unknown';
-    return {
-      enrollmentId: stu.studentId,
-      mssv: stu.username,
-      name: name,
-      email: stu.email || '',
-      avatar: name.substring(0, 2).toUpperCase(),
-      device: '—',
-      checkinTime: null,
-      method: null,
-      status: 'pending' as const,
-    };
-  });
-
   const { pendingChanges, handleStatusChange } = useAttendanceOverride(selectedSessionId);
   const { data: attendanceData, isLoading: isLoadingAttendance } = useSessionAttendance(selectedSessionId || '');
 
@@ -254,6 +238,14 @@ export default function ClassDetailPage() {
             sessions={mappedSessions}
             selectedSessionId={selectedSessionId}
             summary={attendanceData?.summary}
+            records={attendanceData?.students || []}
+            enrolledStudents={studentsData?.data || []}
+            classInfo={{
+              code: details?.subject?.code || classId,
+              name: details?.subject?.name || '',
+              semester: details?.semester?.semesterName || '',
+              lecturer: details?.lecturer?.fullName || '',
+            }}
           />
         </div>
       </div>

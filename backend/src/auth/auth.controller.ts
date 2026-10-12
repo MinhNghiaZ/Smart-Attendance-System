@@ -38,10 +38,13 @@ export class AuthController {
   @Post('google')
   @HttpCode(HttpStatus.OK)
   async googleLogin(
+    @Req() req: Request,
     @Body() dto: GoogleLoginDto,
     @Res({ passthrough: false }) res: Response,
   ): Promise<void> {
-    await this.authService.googleLogin(dto, res);
+    const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
+    const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
+    await this.authService.googleLogin(dto, res, ip, ua);
   }
 
   /**
@@ -74,10 +77,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() dto: LoginDto,
-
     @Res({ passthrough: false }) res: Response,
+    @Req() req?: Request,
   ): Promise<void> {
-    await this.authService.login(dto, res);
+    const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
+    const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
+    await this.authService.login(dto, res, ip, ua);
   }
 
   /**
@@ -94,7 +99,9 @@ export class AuthController {
   ): Promise<void> {
     // req.user is guaranteed non-null here — JwtAuthGuard populates it before RolesGuard runs.
     const user = req.user!;
-    await this.authService.logout(user.jti, user.exp, user.sub, res);
+    const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
+    const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
+    await this.authService.logout(user.jti, user.exp, user.sub, res, ip, ua);
   }
 
   /**
@@ -136,6 +143,8 @@ export class AuthController {
     @Req() req: Request,
     @Body() dto: ChangePasswordDto,
   ): Promise<{ message: string }> {
-    return this.authService.changePassword(req.user!.sub, dto);
+    const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
+    const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
+    return this.authService.changePassword(req.user!.sub, dto, ip, ua);
   }
 }

@@ -167,6 +167,9 @@ export class AuthService {
     user: any,
     res: Response,
     rememberMe: boolean = false,
+    ipAddress?: string,
+    userAgent?: string,
+    loginMethod: 'PASSWORD' | 'GOOGLE' = 'PASSWORD',
   ): Promise<void> {
     // 4. Generate tokens.
     const { accessToken, refreshToken } = await this.generateTokens(
@@ -207,6 +210,27 @@ export class AuthService {
       }
     }
 
+    // 7b. Write audit log for successful login
+    await this.prisma.auditLog
+      ?.create({
+        data: {
+          actorId: user.userId,
+          actionType: 'AUTH_LOGIN',
+          status: 'success',
+          payloadDetails: {
+            ip: ipAddress ?? '0.0.0.0',
+            userAgent: userAgent ?? 'Unknown Device',
+            loginMethod,
+            role: user.role.roleName,
+          },
+        },
+      })
+      ?.catch((e: unknown) => {
+        this.logger.warn(
+          `Failed to write AUTH_LOGIN audit log: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      });
+
     // 8. Respond — token strings are stored exclusively in HttpOnly, SameSite cookies (OD-1).
     res.json({
       message: 'Login successful',
@@ -218,7 +242,12 @@ export class AuthService {
 
   // ─── Public Methods ───────────────────────────────────────────────────────
 
-  async login(dto: LoginDto, res: Response): Promise<void> {
+  async login(
+    dto: LoginDto,
+    res: Response,
+    ipAddress?: string,
+    userAgent?: string,
+  ): Promise<void> {
     // 1. Fetch user — same generic error for not-found and wrong-password (enumeration prevention).
     const user = await this.prisma.user.findUnique({
       where: { username: dto.username },
@@ -233,19 +262,61 @@ export class AuthService {
     // Architectural decision (OD-3): distinct message to improve IT support UX on an
     // institutional intranet. Rate limiting provides an enumeration compensating control.
     if (!user.isActive) {
+      await this.prisma.auditLog
+        ?.create({
+          data: {
+            actorId: user.userId,
+            actionType: 'AUTH_LOGIN',
+            status: 'failed',
+            failureReason: 'ACCOUNT_INACTIVE',
+            payloadDetails: {
+              ip: ipAddress ?? '0.0.0.0',
+              userAgent: userAgent ?? 'Unknown Device',
+              loginMethod: 'PASSWORD',
+            },
+          },
+        })
+        ?.catch(() => {});
       throw new UnauthorizedException('Account is inactive');
     }
 
     // 3. Password comparison.
     const passwordValid = await bcrypt.compare(dto.password, user.password);
     if (!passwordValid) {
+      await this.prisma.auditLog
+        ?.create({
+          data: {
+            actorId: user.userId,
+            actionType: 'AUTH_LOGIN',
+            status: 'failed',
+            failureReason: 'INVALID_PASSWORD',
+            payloadDetails: {
+              ip: ipAddress ?? '0.0.0.0',
+              userAgent: userAgent ?? 'Unknown Device',
+              loginMethod: 'PASSWORD',
+            },
+          },
+        })
+        ?.catch(() => {});
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    await this.completeLogin(user, res, dto.rememberMe);
+    await this.completeLogin(
+      user,
+      res,
+      dto.rememberMe,
+      ipAddress,
+      userAgent,
+      'PASSWORD',
+    );
   }
 
-  async googleLogin(dto: GoogleLoginDto, res: Response): Promise<void> {
+  async googleLogin(
+    dto: GoogleLoginDto,
+    res: Response,
+    ipAddress?: string,
+    userAgent?: string,
+  ): Promise<void> {
     let email: string;
     let picture: string | undefined;
 
@@ -291,7 +362,7 @@ export class AuthService {
       });
     }
 
-    await this.completeLogin(user, res, true);
+    await this.completeLogin(user, res, true, ipAddress, userAgent, 'GOOGLE');
   }
 
   async logout(
@@ -299,6 +370,8 @@ export class AuthService {
     exp: number,
     userId: string,
     res: Response,
+    ipAddress?: string,
+    userAgent?: string,
   ): Promise<void> {
     // 1. Blacklist the AT by its jti for its remaining lifetime.
     const ttl = Math.max(0, exp - Math.floor(Date.now() / 1000));
@@ -309,13 +382,19 @@ export class AuthService {
     // 2. Delete RT fingerprint — invalidates the refresh token server-side.
     await this.redisService.del(`rt_fingerprint:${userId}`);
 
-    // TODO (T6.7 — Role-change RT invalidation):
-    // Any endpoint that changes a user's role (e.g., PATCH /users/:id/role) MUST also
-    // call `this.redisService.del('rt_fingerprint:' + userId)` to invalidate the current
-    // session. Without this, a user whose role is downgraded (e.g., lecturer → student)
-    // can refresh their token and receive a new AT with the old elevated role until their
-    // RT naturally expires (up to 7 days). The AT lifetime of 15 min provides partial
-    // protection, but RT rotation means the old role could persist for 7 days.
+    await this.prisma.auditLog
+      ?.create({
+        data: {
+          actorId: userId,
+          actionType: 'AUTH_LOGOUT',
+          status: 'success',
+          payloadDetails: {
+            ip: ipAddress ?? '0.0.0.0',
+            userAgent: userAgent ?? 'Unknown Device',
+          },
+        },
+      })
+      ?.catch(() => {});
 
     // 3. Clear both cookies.
     res.clearCookie('access_token', { path: '/' });
@@ -441,6 +520,8 @@ export class AuthService {
   async changePassword(
     userId: string,
     dto: ChangePasswordDto,
+    ipAddress?: string,
+    userAgent?: string,
   ): Promise<{ message: string }> {
     const user = await this.prisma.user.findUnique({
       where: { userId },
@@ -466,6 +547,20 @@ export class AuthService {
         mustChangePassword: false,
       },
     });
+
+    await this.prisma.auditLog
+      ?.create({
+        data: {
+          actorId: userId,
+          actionType: 'PASSWORD_CHANGE',
+          status: 'success',
+          payloadDetails: {
+            ip: ipAddress ?? '0.0.0.0',
+            userAgent: userAgent ?? 'Unknown Device',
+          },
+        },
+      })
+      ?.catch(() => {});
 
     return { message: 'Password changed successfully' };
   }

@@ -64,6 +64,7 @@ export class AttendanceService {
     studentId: string,
     dto: SubmitAttendanceDto,
     ipAddress: string,
+    deviceInfo?: string,
   ): Promise<AttendanceQueuedResponse> {
     // ── Guard 1: Verify Session status (cancelled / completed) ───────────────
     const session = await this.prisma.classSession.findUnique({
@@ -155,6 +156,7 @@ export class AttendanceService {
         checkInMethod: dto.checkInMethod ?? 'SELF_CHECKIN',
         note: dto.note,
         ipAddress,
+        ...(deviceInfo ? { deviceInfo } : {}),
         gpsLat: dto.gpsLat,
         gpsLng: dto.gpsLng,
         imageBase64: dto.imageBase64,

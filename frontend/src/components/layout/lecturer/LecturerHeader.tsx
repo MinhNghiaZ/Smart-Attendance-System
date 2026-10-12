@@ -6,7 +6,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useCurrentUser } from '@/lib/api/hooks/auth';
+import { useCurrentUser, useLogout } from '@/lib/api/hooks/auth';
 
 interface HeaderProps {
   toggleSidebar: () => void;
@@ -22,6 +22,7 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
   const language = useLocale();
   const router = useRouter();
   const { data: user } = useCurrentUser();
+  const logoutMutation = useLogout();
 
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
@@ -140,16 +141,17 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
               <div className="mt-6 flex w-full gap-3">
                 <button
                   onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 py-3 px-4 rounded-xl bg-surface-input hover:bg-surface-card-hover active:scale-[0.98] transition-all text-text-primary text-[14px] font-bold text-center cursor-pointer"
+                  disabled={logoutMutation.isPending}
+                  className="flex-1 py-3 px-4 rounded-xl bg-surface-input hover:bg-surface-card-hover active:scale-[0.98] transition-all text-text-primary text-[14px] font-bold text-center cursor-pointer disabled:opacity-50"
                 >
                   {tCommon('cancel')}
                 </button>
                 <button
+                  disabled={logoutMutation.isPending}
                   onClick={() => {
-                    setShowLogoutConfirm(false);
-                    router.push('/login');
+                    logoutMutation.mutate();
                   }}
-                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 active:scale-[0.98] transition-all text-white text-[14px] font-bold text-center shadow-lg shadow-red-500/20 cursor-pointer"
+                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 active:scale-[0.98] transition-all text-white text-[14px] font-bold text-center shadow-lg shadow-red-500/20 cursor-pointer disabled:opacity-50"
                 >
                   {tCommon('logout')}
                 </button>

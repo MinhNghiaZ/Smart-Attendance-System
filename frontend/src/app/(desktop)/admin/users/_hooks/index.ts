@@ -7,12 +7,10 @@ export function useUserPanel() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [editName, setEditName] = useState("");
-  const [editSubjects, setEditSubjects] = useState<string[]>([]);
 
   const openPanel = useCallback((user: User) => {
     setSelectedUser(user);
     setEditName(user.fullName);
-    setEditSubjects([]); // Mocks removed, subject assignment will be handled later
     setPanelOpen(true);
   }, []);
 
@@ -21,23 +19,15 @@ export function useUserPanel() {
     setTimeout(() => setSelectedUser(null), 300);
   }, []);
 
-  const addSubject = useCallback((code: string) => {
-    setEditSubjects(prev => prev.includes(code) ? prev : [...prev, code]);
-  }, []);
-
-  const removeSubject = useCallback((code: string) => {
-    setEditSubjects(prev => prev.filter(s => s !== code));
-  }, []);
-
   return {
-    selectedUser, panelOpen, editName, setEditName, editSubjects,
-    openPanel, closePanel, addSubject, removeSubject,
+    selectedUser, panelOpen, editName, setEditName,
+    openPanel, closePanel,
   };
 }
 
 export function useUserFilter() {
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'lecturer'>('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'lecturer' | 'admin'>('all');
   const [page, setPage] = useState(1);
   const limit = 10;
   

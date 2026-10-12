@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import { useLanguage } from '@/context/LanguageContext';
+import { useLogout } from '@/lib/api/hooks/auth';
 import type { StudentUser } from '../_types';
 
 interface DashboardHeaderProps {
@@ -19,6 +20,7 @@ export default function DashboardHeader({ user }: DashboardHeaderProps) {
   const tStudent = useTranslations('Student');
   const language = useLocale();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const logoutMutation = useLogout();
 
   const handleLogout = () => {
     setShowLogoutConfirm(true);
@@ -144,18 +146,19 @@ export default function DashboardHeader({ user }: DashboardHeaderProps) {
                 {/* Cancel button */}
                 <button
                   onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 py-3 px-4 rounded-xl bg-surface-input hover:bg-surface-card-hover active:scale-[0.98] transition-all text-text-primary text-[14px] font-bold text-center cursor-pointer"
+                  disabled={logoutMutation.isPending}
+                  className="flex-1 py-3 px-4 rounded-xl bg-surface-input hover:bg-surface-card-hover active:scale-[0.98] transition-all text-text-primary text-[14px] font-bold text-center cursor-pointer disabled:opacity-50"
                 >
                   {t('cancel')}
                 </button>
 
                 {/* Logout button */}
                 <button
+                  disabled={logoutMutation.isPending}
                   onClick={() => {
-                    setShowLogoutConfirm(false);
-                    router.push('/login');
+                    logoutMutation.mutate();
                   }}
-                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 active:scale-[0.98] transition-all text-white text-[14px] font-bold text-center shadow-lg shadow-red-500/20 cursor-pointer"
+                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 active:scale-[0.98] transition-all text-white text-[14px] font-bold text-center shadow-lg shadow-red-500/20 cursor-pointer disabled:opacity-50"
                 >
                   {t('logout')}
                 </button>

@@ -59,7 +59,14 @@ export class AttendanceController {
     const studentId = req.user!.sub;
     // Extract real client IP validated by Express trust proxy (prevents X-Forwarded-For spoofing)
     const ipAddress = req.ip ?? req.socket.remoteAddress ?? '0.0.0.0';
-    return this.attendanceService.enqueueCheckIn(studentId, dto, ipAddress);
+    const deviceInfo =
+      (req.headers?.['user-agent'] as string) ?? 'Mobile / PWA Check-in';
+    return this.attendanceService.enqueueCheckIn(
+      studentId,
+      dto,
+      ipAddress,
+      deviceInfo,
+    );
   }
 
   /**

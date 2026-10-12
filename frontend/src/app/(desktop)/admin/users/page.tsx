@@ -22,8 +22,8 @@ export default function UsersPage() {
   } = useUserFilter();
   
   const {
-    selectedUser, panelOpen, editName, setEditName, editSubjects,
-    openPanel, closePanel, addSubject, removeSubject,
+    selectedUser, panelOpen, editName, setEditName,
+    openPanel, closePanel,
   } = useUserPanel();
 
   return (
@@ -44,7 +44,7 @@ export default function UsersPage() {
           </div>
 
           <div className="flex items-center bg-surface-card rounded-2xl border border-surface-border overflow-hidden">
-            {([['all', t('all')], ['student', t('student')], ['lecturer', t('lecturer')]] as const).map(([val, label]) => (
+            {([['all', t('all')], ['student', t('student')], ['lecturer', t('lecturer')], ['admin', t('admin')]] as const).map(([val, label]) => (
               <button key={val} onClick={() => setRoleFilter(val)}
                 className={clsx(
                   "px-4 py-2 text-xs font-semibold trans-all",
@@ -100,9 +100,6 @@ export default function UsersPage() {
         isOpen={panelOpen}
         editName={editName}
         setEditName={setEditName}
-        editSubjects={editSubjects}
-        addSubject={addSubject}
-        removeSubject={removeSubject}
         onClose={closePanel}
       />
 

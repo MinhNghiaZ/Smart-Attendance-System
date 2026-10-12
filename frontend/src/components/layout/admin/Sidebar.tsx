@@ -9,6 +9,7 @@ import {
   PiMapPin,
   PiGear,
   PiWifiHigh,
+  PiClockCounterClockwise,
 } from 'react-icons/pi';
 import clsx from 'clsx';
 import { useTranslations } from 'next-intl';
@@ -24,6 +25,7 @@ const navItems = [
   { nameKey: 'adminSidebarSubjects', href: '/admin/subjects', icon: PiBookOpen },
   { nameKey: 'adminSidebarRooms', href: '/admin/rooms', icon: PiMapPin },
   { nameKey: 'adminSidebarNetwork', href: '/admin/network', icon: PiWifiHigh },
+  { nameKey: 'adminSidebarLogs', href: '/admin/logs', icon: PiClockCounterClockwise },
   { nameKey: 'adminSidebarSettings', href: '/admin/settings', icon: PiGear },
 ] as const;
 

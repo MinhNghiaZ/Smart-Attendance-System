@@ -500,22 +500,6 @@ function LoginForm() {
                 <span>{t("googleLogin")}</span>
               </button>
             </motion.div>
-
-            {/* Sign up link */}
-            <motion.p
-              initial={{ opacity: 1 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.45, duration: 0.3 }}
-              className="text-center text-sm text-gray-500 pt-1"
-            >
-              {t("noAccount")}{" "}
-              <button
-                type="button"
-                className="text-blue-600 hover:text-blue-700 font-semibold transition-colors duration-200 cursor-pointer"
-              >
-                {t("signUp")}
-              </button>
-            </motion.p>
           </form>
         </motion.div>
 

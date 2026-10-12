@@ -62,21 +62,3 @@ export function useAttendanceOverride(sessionId: string | null) {
 
   return { pendingChanges, handleStatusChange, resetChanges, isOverriding: batchOverride.isPending };
 }
-
-export function useAttendance(students: any[]) {
-  const [attendance, setAttendance] = useState<Record<string, AttendanceStatus>>(() => {
-    const initial: Record<string, AttendanceStatus> = {};
-    if (students) {
-      students.forEach((s) => {
-        initial[s.enrollmentId] = s.status;
-      });
-    }
-    return initial;
-  });
-
-  const handleStatusChange = (enrollmentId: string, status: AttendanceStatus) => {
-    setAttendance((prev) => ({ ...prev, [enrollmentId]: status }));
-  };
-
-  return { attendance, handleStatusChange };
-}

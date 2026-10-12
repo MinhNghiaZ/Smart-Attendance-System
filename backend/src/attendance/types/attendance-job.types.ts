@@ -8,6 +8,8 @@ export interface AttendanceSubmissionJobData {
   note?: string;
   /** Client IP forwarded from the controller (Layer 1 — IP check). */
   ipAddress: string;
+  /** Client User-Agent / Device info forwarded from the controller. */
+  deviceInfo?: string;
   /** Student GPS latitude — undefined if gpsValidationEnabled is false. */
   gpsLat?: number;
   /** Student GPS longitude — undefined if gpsValidationEnabled is false. */

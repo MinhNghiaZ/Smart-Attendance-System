@@ -77,10 +77,39 @@ export class AttendanceProcessor extends WorkerHost {
       note,
       checkInMethod,
       ipAddress,
+      deviceInfo: rawDeviceInfo,
       gpsLat,
       gpsLng,
       imageBase64,
     } = job.data;
+
+    const clientDeviceInfo = rawDeviceInfo || 'Mobile / PWA Check-in';
+
+    const logCheckInAudit = async (
+      status: 'success' | 'failed',
+      failureReason?: string,
+      extraDetails?: Record<string, unknown>,
+    ) => {
+      await this.prisma.auditLog
+        ?.create({
+          data: {
+            actorId: studentId,
+            sessionId,
+            actionType: 'ATTENDANCE_CHECKIN',
+            status,
+            failureReason: failureReason ?? null,
+            payloadDetails: {
+              method: checkInMethod ?? 'SELF_CHECKIN',
+              ip: ipAddress,
+              userAgent: clientDeviceInfo,
+              ...(gpsLat !== undefined ? { gpsLat } : {}),
+              ...(gpsLng !== undefined ? { gpsLng } : {}),
+              ...(extraDetails ?? {}),
+            },
+          },
+        })
+        ?.catch(() => {});
+    };
 
     this.logger.log(
       `[Job ${job.id}] Processing check-in: student=${studentId} session=${sessionId}`,
@@ -255,6 +284,9 @@ export class AttendanceProcessor extends WorkerHost {
           },
           select: { attendanceId: true, status: true },
         });
+        await logCheckInAudit('failed', 'IP_NOT_ALLOWED', {
+          attendanceId: attendance.attendanceId,
+        });
         return {
           attendanceId: attendance.attendanceId,
           status: attendance.status,
@@ -284,6 +316,9 @@ export class AttendanceProcessor extends WorkerHost {
           },
           select: { attendanceId: true, status: true },
         });
+        await logCheckInAudit('failed', 'GPS_MISSING', {
+          attendanceId: attendance.attendanceId,
+        });
         return {
           attendanceId: attendance.attendanceId,
           status: attendance.status,
@@ -310,6 +345,11 @@ export class AttendanceProcessor extends WorkerHost {
           },
           select: { attendanceId: true, status: true },
         });
+        await logCheckInAudit('failed', geoResult.failureReason, {
+          attendanceId: attendance.attendanceId,
+          distanceMetres: Number(geoResult.distanceMetres.toFixed(1)),
+          allowedRadiusMetres: geoResult.allowedRadiusMetres,
+        });
         return {
           attendanceId: attendance.attendanceId,
           status: attendance.status,
@@ -326,6 +366,7 @@ export class AttendanceProcessor extends WorkerHost {
     }
 
     // ── Layer 3: Face Recognition ─────────────────────────────────────────────
+    let matchedConfidence: number | undefined;
     if (session.faceValidationEnabled !== false) {
       if (!imageBase64) {
         this.logger.warn(
@@ -338,6 +379,9 @@ export class AttendanceProcessor extends WorkerHost {
             note: '[AUTO] FACE_IMAGE_MISSING: image not provided',
           },
           select: { attendanceId: true, status: true },
+        });
+        await logCheckInAudit('failed', 'FACE_IMAGE_MISSING', {
+          attendanceId: attendance.attendanceId,
         });
         return {
           attendanceId: attendance.attendanceId,
@@ -431,6 +475,7 @@ export class AttendanceProcessor extends WorkerHost {
             gpsLat,
             gpsLng,
             session.schedule.roomId,
+            rawDeviceInfo,
           );
         }
 
@@ -441,6 +486,9 @@ export class AttendanceProcessor extends WorkerHost {
             note: `[AUTO] ${reason}`,
           },
           select: { attendanceId: true, status: true },
+        });
+        await logCheckInAudit('failed', reason, {
+          attendanceId: attendance.attendanceId,
         });
         return {
           attendanceId: attendance.attendanceId,
@@ -472,6 +520,7 @@ export class AttendanceProcessor extends WorkerHost {
             gpsLat,
             gpsLng,
             session.schedule.roomId,
+            rawDeviceInfo,
           );
         }
 
@@ -483,12 +532,19 @@ export class AttendanceProcessor extends WorkerHost {
           },
           select: { attendanceId: true, status: true },
         });
+        await logCheckInAudit('failed', faceResult.failureReason, {
+          attendanceId: attendance.attendanceId,
+          confidence: faceResult.similarity,
+          threshold: faceResult.minConfidenceThreshold,
+        });
         return {
           attendanceId: attendance.attendanceId,
           status: attendance.status,
           failureReason: faceResult.failureReason,
         };
       }
+
+      matchedConfidence = faceResult.similarity ?? 1.0;
 
       this.logger.log(
         `[Job ${job.id}] ✅ Layer 3b (Face Recognition) MATCHED: similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% >= threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
@@ -499,12 +555,13 @@ export class AttendanceProcessor extends WorkerHost {
         await this.recordAttendanceDetail(
           attendance.attendanceId,
           savedImagePath,
-          faceResult.similarity ?? 1.0,
+          matchedConfidence,
           RecognitionResult.success,
           ipAddress,
           gpsLat,
           gpsLng,
           session.schedule.roomId,
+          rawDeviceInfo,
         );
       }
     } else {
@@ -551,6 +608,18 @@ export class AttendanceProcessor extends WorkerHost {
       select: { attendanceId: true, status: true },
     });
 
+    await logCheckInAudit(
+      finalStatus === AttendanceStatus.absent ? 'failed' : 'success',
+      finalStatus === AttendanceStatus.absent ? 'LATE_EXCEEDED' : undefined,
+      {
+        attendanceId: attendance.attendanceId,
+        attendanceStatus: finalStatus,
+        ...(matchedConfidence !== undefined
+          ? { confidence: matchedConfidence }
+          : {}),
+      },
+    );
+
     this.logger.log(
       `[Job ${job.id}] 🎉 Check-in FULLY APPROVED: student=${studentId} session=${sessionId} -> Status: ${finalStatus.toUpperCase()}`,
     );
@@ -574,14 +643,17 @@ export class AttendanceProcessor extends WorkerHost {
     gpsLat?: number,
     gpsLng?: number,
     roomId?: string,
+    rawDeviceInfo?: string,
   ): Promise<void> {
     try {
       const isGpsProvided = gpsLat !== undefined && gpsLng !== undefined;
       const lat = gpsLat ?? 0;
       const lng = gpsLng ?? 0;
-      const deviceInfo = isGpsProvided
-        ? 'Mobile / PWA Check-in'
-        : 'Mobile / PWA Check-in (GPS_NOT_REQUIRED)';
+      const deviceInfo =
+        rawDeviceInfo ||
+        (isGpsProvided
+          ? 'Mobile / PWA Check-in'
+          : 'Mobile / PWA Check-in (GPS_NOT_REQUIRED)');
 
       if (isGpsProvided) {
         await this.prisma.$executeRaw`

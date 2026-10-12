@@ -1,15 +1,25 @@
 "use client";
 import { useState } from 'react';
-import { PiCheckCircle, PiWarning, PiXCircle, PiChartBar, PiX, PiCalendarBlank, PiCalendar, PiCalendarDots } from 'react-icons/pi';
-import { useTranslations } from 'next-intl';
+import { PiCheckCircle, PiWarning, PiXCircle, PiX, PiCalendarBlank, PiCalendar, PiCalendarDots } from 'react-icons/pi';
+import { useTranslations, useLocale } from 'next-intl';
 import type { ClassSession } from '../_types';
-import type { AttendanceSummary } from '@/lib/api/hooks/attendance';
+import type { AttendanceSummary, StudentAttendanceRecord } from '@/lib/api/hooks/attendance';
+import type { EnrolledStudentItem } from '@/lib/api/hooks/classes';
 import clsx from 'clsx';
+import toast from 'react-hot-toast';
 
 interface Props {
   sessions: ClassSession[];
   selectedSessionId?: string | null;
   summary?: AttendanceSummary;
+  records?: StudentAttendanceRecord[];
+  enrolledStudents?: EnrolledStudentItem[];
+  classInfo?: {
+    code: string;
+    name: string;
+    semester: string;
+    lecturer: string;
+  };
 }
 
 type ExportRange = 'day' | 'week' | 'month' | 'semester';
@@ -110,8 +120,17 @@ function ExportModal({ type, onClose, onConfirm }: ExportModalProps) {
   );
 }
 
-export default function AttendanceReport({ sessions, selectedSessionId, summary }: Props) {
+export default function AttendanceReport({
+  sessions,
+  selectedSessionId,
+  summary,
+  records = [],
+  enrolledStudents = [],
+  classInfo,
+}: Props) {
   const t = useTranslations('Admin.AttendanceReport');
+  const tTable = useTranslations('Admin.AttendanceTable');
+  const locale = useLocale();
   const [exportModal, setExportModal] = useState<'excel' | 'pdf' | null>(null);
 
   const selectedSession =
@@ -150,9 +169,221 @@ export default function AttendanceReport({ sessions, selectedSessionId, summary 
     { label: t('absent'),  value: totalAbsent, percent: absentPercent,  color: '#ef4444', icon: PiXCircle },
   ];
 
-  const handleConfirmExport = (range: ExportRange) => {
-    // Placeholder – actual export logic goes here
-    console.log('Export', exportModal, 'range:', range);
+  const filterSessionsByRange = (range: ExportRange): ClassSession[] => {
+    if (!selectedSession) return sessions;
+    if (range === 'day') return [selectedSession];
+    const anchorDate = new Date(selectedSession.date);
+    if (range === 'week') {
+      const day = anchorDate.getDay() || 7;
+      const startOfWeek = new Date(anchorDate);
+      startOfWeek.setDate(anchorDate.getDate() - day + 1);
+      startOfWeek.setHours(0, 0, 0, 0);
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 6);
+      endOfWeek.setHours(23, 59, 59, 999);
+      return sessions.filter((s) => {
+        const d = new Date(s.date);
+        return d >= startOfWeek && d <= endOfWeek;
+      });
+    }
+    if (range === 'month') {
+      const monthPrefix = selectedSession.date.slice(0, 7);
+      return sessions.filter((s) => s.date.startsWith(monthPrefix));
+    }
+    return sessions;
+  };
+
+  const handleConfirmExport = async (range: ExportRange) => {
+    const mode = exportModal;
+    if (!mode) return;
+
+    const targetSessions = filterSessionsByRange(range);
+    const courseCode = classInfo?.code || 'Class';
+    const dateSuffix = selectedSession?.date || new Date().toISOString().slice(0, 10);
+
+    if (mode === 'excel') {
+      try {
+        const ExcelJS = (await import('exceljs')).default;
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = 'EIU Smart Attendance System';
+        workbook.created = new Date();
+
+        // Sheet 1: Active Session Student Attendance
+        const studentSheet = workbook.addWorksheet(
+          t('sheetSession', { date: dateSuffix })
+        );
+        studentSheet.columns = [
+          { header: '#', key: 'idx', width: 6 },
+          { header: tTable('mssv'), key: 'mssv', width: 18 },
+          { header: tTable('student'), key: 'name', width: 28 },
+          { header: 'Email', key: 'email', width: 30 },
+          { header: tTable('time'), key: 'time', width: 16 },
+          { header: tTable('method'), key: 'method', width: 16 },
+          { header: tTable('attendance'), key: 'status', width: 18 },
+        ];
+        studentSheet.getRow(1).font = { bold: true };
+
+        records.forEach((rec, idx) => {
+          studentSheet.addRow({
+            idx: idx + 1,
+            mssv: rec.mssv,
+            name: rec.name && rec.name !== 'Unknown' ? rec.name : rec.mssv,
+            email: rec.email,
+            time: rec.checkedInAt
+              ? new Date(rec.checkedInAt).toLocaleTimeString('vi-VN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                  hour12: false,
+                })
+              : '—',
+            method: rec.checkInMethod === 'SELF_CHECKIN' ? 'AI' : rec.checkInMethod === 'MANUAL' ? tTable('manual') : '—',
+            status: tTable(rec.status),
+          });
+        });
+
+        // Sheet 2: Sessions Summary for Range
+        const sessionsSheet = workbook.addWorksheet(t('sheetSessionsSummary'));
+        sessionsSheet.columns = [
+          { header: '#', key: 'idx', width: 6 },
+          { header: t('colDate'), key: 'date', width: 16 },
+          { header: t('colDay'), key: 'day', width: 14 },
+          { header: t('colTime'), key: 'time', width: 18 },
+          { header: t('colRoom'), key: 'room', width: 14 },
+          { header: t('present'), key: 'present', width: 12 },
+          { header: t('late'), key: 'late', width: 12 },
+          { header: t('absent'), key: 'absent', width: 12 },
+          { header: t('colTotal'), key: 'total', width: 12 },
+        ];
+        sessionsSheet.getRow(1).font = { bold: true };
+
+        targetSessions.forEach((s, idx) => {
+          sessionsSheet.addRow({
+            idx: idx + 1,
+            date: s.date,
+            day: s.dayOfWeek,
+            time: `${s.startTime?.slice(0, 5) || ''} - ${s.endTime?.slice(0, 5) || ''}`,
+            room: s.room || '—',
+            present: s.presentCount,
+            late: s.lateCount,
+            absent: s.absentCount,
+            total: s.totalStudents,
+          });
+        });
+
+        // Sheet 3: Semester Student Stats (if enrolledStudents provided)
+        if (enrolledStudents.length > 0 && range !== 'day') {
+          const statsSheet = workbook.addWorksheet(t('sheetSemesterStats'));
+          statsSheet.columns = [
+            { header: '#', key: 'idx', width: 6 },
+            { header: tTable('mssv'), key: 'mssv', width: 18 },
+            { header: tTable('student'), key: 'name', width: 28 },
+            { header: 'Email', key: 'email', width: 30 },
+            { header: t('present'), key: 'present', width: 12 },
+            { header: t('late'), key: 'late', width: 12 },
+            { header: t('absent'), key: 'absent', width: 12 },
+            { header: '%', key: 'rate', width: 12 },
+          ];
+          statsSheet.getRow(1).font = { bold: true };
+
+          enrolledStudents.forEach((stu, idx) => {
+            statsSheet.addRow({
+              idx: idx + 1,
+              mssv: stu.mssv || stu.username || '',
+              name: stu.fullName || stu.name || '',
+              email: stu.email,
+              present: stu.attendanceStats?.presentCount ?? 0,
+              late: stu.attendanceStats?.lateCount ?? 0,
+              absent: stu.attendanceStats?.absentCount ?? 0,
+              rate: `${stu.attendanceStats?.attendanceRate ?? stu.attendanceRate ?? 0}%`,
+            });
+          });
+        }
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `EIU_${courseCode}_${range}_${dateSuffix}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+      } catch (err: any) {
+        toast.error(err?.message || t('exportFailed'));
+      }
+      return;
+    }
+
+    // PDF Export via formatted printable report window
+    const printWin = window.open('', '_blank', 'width=960,height=720');
+    if (!printWin) return;
+
+    const studentRowsHtml = records
+      .map(
+        (rec, idx) => `
+        <tr>
+          <td style="text-align:center">${idx + 1}</td>
+          <td>${rec.mssv}</td>
+          <td>${rec.name && rec.name !== 'Unknown' ? rec.name : rec.mssv}</td>
+          <td>${rec.email}</td>
+          <td>${
+            rec.checkedInAt
+              ? new Date(rec.checkedInAt).toLocaleTimeString('vi-VN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                  hour12: false,
+                })
+              : '—'
+          }</td>
+          <td>${rec.checkInMethod === 'SELF_CHECKIN' ? 'AI' : rec.checkInMethod === 'MANUAL' ? tTable('manual') : '—'}</td>
+          <td><b>${tTable(rec.status)}</b></td>
+        </tr>`
+      )
+      .join('');
+
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <title>EIU Attendance Report - ${courseCode} (${dateSuffix})</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 24px; color: #1e293b; }
+            h1 { font-size: 20px; margin-bottom: 4px; }
+            p.meta { font-size: 13px; color: #475569; margin: 2px 0; }
+            table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12px; }
+            th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+            th { background: #f1f5f9; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          <h1>${classInfo?.code || ''} — ${classInfo?.name || ''}</h1>
+          <p class="meta">${classInfo?.semester || ''} | ${classInfo?.lecturer || ''}</p>
+          <p class="meta">${selectedSession?.date || ''} (${selectedSession?.startTime?.slice(0, 5) || ''} – ${selectedSession?.endTime?.slice(0, 5) || ''}) • ${t('present')}: ${totalPresent} | ${t('late')}: ${totalLate} | ${t('absent')}: ${totalAbsent}</p>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:40px;text-align:center">#</th>
+                <th>${tTable('mssv')}</th>
+                <th>${tTable('student')}</th>
+                <th>Email</th>
+                <th>${tTable('time')}</th>
+                <th>${tTable('method')}</th>
+                <th>${tTable('attendance')}</th>
+              </tr>
+            </thead>
+            <tbody>${studentRowsHtml}</tbody>
+          </table>
+          <script>window.onload = function() { window.print(); };</script>
+        </body>
+      </html>
+    `);
+    printWin.document.close();
   };
 
   return (
@@ -181,14 +412,14 @@ export default function AttendanceReport({ sessions, selectedSessionId, summary 
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setExportModal('excel')}
-              className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white trans-all hover:-translate-y-0.5 whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white trans-all hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
               style={{ background: 'linear-gradient(135deg, #0d9488, #0f766e)' }}>
               {t('excel')}
             </button>
             <button
               onClick={() => setExportModal('pdf')}
-              className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-surface-border text-text-secondary bg-surface-bg hover:bg-surface-card-hover trans-all hover:-translate-y-0.5 whitespace-nowrap">
-              PDF
+              className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-surface-border text-text-secondary bg-surface-bg hover:bg-surface-card-hover trans-all hover:-translate-y-0.5 whitespace-nowrap cursor-pointer">
+              {t('pdf')}
             </button>
           </div>
         </div>

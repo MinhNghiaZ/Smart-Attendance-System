@@ -29,6 +29,7 @@ export default function SetupClassPage() {
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
+  const [createdSectionId, setCreatedSectionId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     subjectId: '',
     isNewSubject: false,
@@ -46,7 +47,6 @@ export default function SetupClassPage() {
         endTime: '11:00',
       },
     ],
-    studentIds: [] as string[],
   });
 
   const STEPS = [
@@ -80,6 +80,7 @@ export default function SetupClassPage() {
         lecturerId: formData.lecturerId,
       });
       const sectionId = secRes.data.sectionId;
+      setCreatedSectionId(sectionId);
 
       const validSchedules = formData.schedules.filter(s => s.roomId);
       if (validSchedules.length === 0) {
@@ -250,7 +251,7 @@ export default function SetupClassPage() {
         title={t('qsSuccessModalTitle')}
         message={t('qsSuccessModalDesc')}
         buttonText={t('qsSuccessModalBtn')}
-        onConfirm={() => router.push('/admin/classes')}
+        onConfirm={() => router.push(createdSectionId ? `/admin/classes/${createdSectionId}` : '/admin/classes')}
       />
     </div>
   );
