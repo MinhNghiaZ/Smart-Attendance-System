@@ -125,19 +125,23 @@ export default function ClassDetailPage() {
     return <div className="p-8 flex items-center justify-center text-text-muted">{tClass('loading')}</div>;
   }
 
-  // Map API Session object to what SessionsList expects
-  const mappedSessions = sortedSessions.map((s) => ({
-    sessionId: s.sessionId,
-    date: s.date,
-    dayOfWeek: s.dayOfWeek,
-    startTime: s.startTime,
-    endTime: s.endTime,
-    room: s.room,
-    presentCount: s.summary.presentCount,
-    lateCount: s.summary.lateCount,
-    absentCount: s.summary.absentCount,
-    totalStudents: s.summary.totalStudents,
-  }));
+  // Map API Session object to what SessionsList expects, syncing active session with live attendanceData
+  const mappedSessions = sortedSessions.map((s) => {
+    const isActive = s.sessionId === selectedSessionId && attendanceData?.summary;
+    const summary = isActive ? attendanceData.summary : s.summary;
+    return {
+      sessionId: s.sessionId,
+      date: s.date,
+      dayOfWeek: s.dayOfWeek,
+      startTime: s.startTime,
+      endTime: s.endTime,
+      room: s.room,
+      presentCount: summary.presentCount,
+      lateCount: summary.lateCount,
+      absentCount: summary.absentCount,
+      totalStudents: summary.totalStudents,
+    };
+  });
 
   return (
     <div className="h-full flex flex-col gap-3">
@@ -246,7 +250,11 @@ export default function ClassDetailPage() {
           onSelectSession={setSelectedSessionId}
         />
         <div className="flex-1 min-w-0">
-          <AttendanceReport sessions={mappedSessions} />
+          <AttendanceReport
+            sessions={mappedSessions}
+            selectedSessionId={selectedSessionId}
+            summary={attendanceData?.summary}
+          />
         </div>
       </div>
 

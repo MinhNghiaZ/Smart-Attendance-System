@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { AttendanceStatus } from '../_types';
 import { useBatchOverrideAttendance } from '@/lib/api/hooks/attendance';
 import { useTranslations } from 'next-intl';
@@ -14,6 +14,11 @@ export function useAttendanceOverride(sessionId: string | null) {
   const [pendingChanges, setPendingChanges] = useState<Record<string, AttendanceStatus>>({});
   const batchOverride = useBatchOverrideAttendance();
 
+  // Clear optimistic overrides whenever the user switches to a different session date
+  useEffect(() => {
+    setPendingChanges({});
+  }, [sessionId]);
+
   const handleStatusChange = useCallback(
     async (studentId: string, status: AttendanceStatus, currentStatus: AttendanceStatus) => {
       if (!sessionId || status === currentStatus) return;
@@ -25,6 +30,13 @@ export function useAttendanceOverride(sessionId: string | null) {
         await batchOverride.mutateAsync({
           sessionId,
           records: [{ studentId, status: status as 'present' | 'late' | 'absent' | 'excused', reason: 'Admin manual override' }],
+        });
+        // Once the server data is refetched (awaited in onSuccess), remove the local override
+        // so rec.status from the API is the single source of truth
+        setPendingChanges((prev) => {
+          const next = { ...prev };
+          delete next[studentId];
+          return next;
         });
       } catch (err: any) {
         // Revert on failure

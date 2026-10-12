@@ -38,9 +38,9 @@ COPY --from=builder /app/src/i18n ./src/i18n
 # Copy generated Prisma Client (required by prisma/seed.ts at runtime)
 COPY --from=builder /app/src/generated ./src/generated
 
-# Copy entrypoint script
+# Copy entrypoint script (strip Windows CRLF if present)
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
-RUN chmod +x ./docker-entrypoint.sh
+RUN sed -i 's/\r$//' ./docker-entrypoint.sh && chmod +x ./docker-entrypoint.sh
 
 EXPOSE 3001
 ENTRYPOINT ["./docker-entrypoint.sh"]

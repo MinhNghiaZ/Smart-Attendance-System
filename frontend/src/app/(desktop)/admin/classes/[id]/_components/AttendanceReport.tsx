@@ -3,10 +3,13 @@ import { useState } from 'react';
 import { PiCheckCircle, PiWarning, PiXCircle, PiChartBar, PiX, PiCalendarBlank, PiCalendar, PiCalendarDots } from 'react-icons/pi';
 import { useTranslations } from 'next-intl';
 import type { ClassSession } from '../_types';
+import type { AttendanceSummary } from '@/lib/api/hooks/attendance';
 import clsx from 'clsx';
 
 interface Props {
   sessions: ClassSession[];
+  selectedSessionId?: string | null;
+  summary?: AttendanceSummary;
 }
 
 type ExportRange = 'day' | 'week' | 'month' | 'semester';
@@ -107,18 +110,39 @@ function ExportModal({ type, onClose, onConfirm }: ExportModalProps) {
   );
 }
 
-export default function AttendanceReport({ sessions }: Props) {
+export default function AttendanceReport({ sessions, selectedSessionId, summary }: Props) {
   const t = useTranslations('Admin.AttendanceReport');
   const [exportModal, setExportModal] = useState<'excel' | 'pdf' | null>(null);
 
-  const totalPresent = sessions.reduce((sum, s) => sum + s.presentCount, 0);
-  const totalLate = sessions.reduce((sum, s) => sum + s.lateCount, 0);
-  const totalAbsent = sessions.reduce((sum, s) => sum + s.absentCount, 0);
-  const totalRecords = totalPresent + totalLate + totalAbsent;
+  const selectedSession =
+    sessions.find((s) => s.sessionId === selectedSessionId) || sessions[0];
 
-  const presentPercent = totalRecords > 0 ? Math.round((totalPresent / totalRecords) * 100) : 0;
-  const latePercent = totalRecords > 0 ? Math.round((totalLate / totalRecords) * 100) : 0;
-  const absentPercent = totalRecords > 0 ? Math.round((totalAbsent / totalRecords) * 100) : 0;
+  const totalPresent = summary
+    ? summary.presentCount
+    : selectedSession
+    ? selectedSession.presentCount
+    : sessions.reduce((sum, s) => sum + s.presentCount, 0);
+  const totalLate = summary
+    ? summary.lateCount
+    : selectedSession
+    ? selectedSession.lateCount
+    : sessions.reduce((sum, s) => sum + s.lateCount, 0);
+  const totalAbsent = summary
+    ? summary.absentCount
+    : selectedSession
+    ? selectedSession.absentCount
+    : sessions.reduce((sum, s) => sum + s.absentCount, 0);
+  const totalStudents = summary
+    ? summary.totalStudents
+    : selectedSession
+    ? selectedSession.totalStudents
+    : totalPresent + totalLate + totalAbsent;
+
+  const denominator = totalStudents > 0 ? totalStudents : totalPresent + totalLate + totalAbsent;
+
+  const presentPercent = denominator > 0 ? Math.round((totalPresent / denominator) * 100) : 0;
+  const latePercent = denominator > 0 ? Math.round((totalLate / denominator) * 100) : 0;
+  const absentPercent = denominator > 0 ? Math.round((totalAbsent / denominator) * 100) : 0;
 
   const stats = [
     { label: t('present'), value: totalPresent, percent: presentPercent, color: '#10b981', icon: PiCheckCircle },

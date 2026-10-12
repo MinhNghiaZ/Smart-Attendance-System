@@ -1,5 +1,5 @@
-﻿"use client";
-import { useState } from 'react';
+"use client";
+import { useState, useEffect } from 'react';
 import { PiShieldCheckDuotone } from 'react-icons/pi';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
@@ -27,11 +27,16 @@ export default function SessionControlsPanel({ session }: SessionControlsPanelPr
   const [networkEnabled, setNetworkEnabled] = useState(session.validations.networkValidationEnabled);
 
   // Sync state if session changes
-  useState(() => {
+  useEffect(() => {
     setFaceEnabled(session.validations.faceValidationEnabled);
     setGpsEnabled(session.validations.gpsValidationEnabled);
     setNetworkEnabled(session.validations.networkValidationEnabled);
-  });
+  }, [
+    session.sessionId,
+    session.validations.faceValidationEnabled,
+    session.validations.gpsValidationEnabled,
+    session.validations.networkValidationEnabled,
+  ]);
 
   const isEditable = session.sessionStatus === 'scheduled' || session.sessionStatus === 'ongoing';
 

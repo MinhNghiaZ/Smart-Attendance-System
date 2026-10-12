@@ -180,8 +180,11 @@ export function useBatchOverrideAttendance() {
       );
       return response.data;
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['session-attendance', variables.sessionId] });
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['session-attendance', variables.sessionId] }),
+        queryClient.invalidateQueries({ queryKey: ['class-sessions'] }),
+      ]);
     },
   });
 }
