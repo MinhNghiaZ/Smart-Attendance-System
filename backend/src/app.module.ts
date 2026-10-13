@@ -27,6 +27,7 @@ import { SectionSchedulesModule } from './section-schedules/section-schedules.mo
 import { DashboardModule } from './dashboard/dashboard.module';
 import { JobsModule } from './jobs/jobs.module';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
+import { DisputesModule } from './disputes/disputes.module';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
 
 import * as path from 'path';
@@ -84,6 +85,7 @@ import * as path from 'path';
     DashboardModule,
     JobsModule,
     AuditLogsModule,
+    DisputesModule,
     I18nModule.forRoot({
       fallbackLanguage: 'vi',
       loaderOptions: {

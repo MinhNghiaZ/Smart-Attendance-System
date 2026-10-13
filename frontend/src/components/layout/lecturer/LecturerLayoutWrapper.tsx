@@ -58,7 +58,7 @@ export default function LecturerLayoutWrapper({ children }: { children: React.Re
         <LecturerSidebar isOpen={isSidebarOpen} />
         <div className="flex-1 flex flex-col h-screen overflow-hidden">
           <LecturerHeader toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
-          <main className="flex-1 overflow-y-auto bg-surface-bg p-8 trans-color">
+          <main className="flex-1 overflow-y-auto bg-surface-bg px-5 py-3 trans-color">
             <div className="w-full h-full">
               {isLoading ? (
                 <div className="flex h-full min-h-[400px] items-center justify-center">

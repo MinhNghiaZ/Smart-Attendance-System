@@ -1,14 +1,18 @@
 "use client";
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
+import Link from "next/link";
 import toast, { Toaster } from "react-hot-toast";
-import {
-  PiGear,
-  PiCalendarPlus,
-  PiClock,
-  PiArrowCounterClockwise,
-} from "react-icons/pi";
 import clsx from "clsx";
+import {
+  PiCalendarBlank,
+  PiCalendarPlus,
+  PiArrowCounterClockwise,
+  PiCaretLeft,
+  PiCaretRight,
+  PiMapPinDuotone,
+  PiClockDuotone,
+} from "react-icons/pi";
 import {
   useLecturerSchedules,
   useLecturerWeeklySessions,
@@ -18,7 +22,7 @@ import {
   useCreateMakeUpSession,
 } from "@/lib/api/hooks/timetable";
 import type { TimetableSession } from "@/lib/api/hooks/timetable";
-import { useCurrentUser } from "@/lib/api/hooks/auth";
+import { useSemesters } from "@/lib/api/hooks/academic";
 import { WeeklyGrid } from "./_components/WeeklyGrid";
 import {
   RescheduleModal,
@@ -27,6 +31,10 @@ import {
 } from "./_components/TimetableModals";
 
 // ── Week helpers ──────────────────────────────────────────────────────────────
+
+function getVietnamNow(): Date {
+  return new Date(Date.now() + 7 * 60 * 60 * 1000);
+}
 
 function getMondayOfWeek(d: Date): Date {
   const r = new Date(d);
@@ -41,6 +49,21 @@ function addDays(d: Date, n: number): Date {
   const r = new Date(d);
   r.setUTCDate(r.getUTCDate() + n);
   return r;
+}
+
+/**
+ * If a semester starts on a Sunday (e.g. 2026-02-01), the first teaching Monday
+ * is the following day (2026-02-02) rather than 6 days prior in the previous month.
+ */
+function getFirstTeachingMonday(startDateStr?: string): Date {
+  let start = startDateStr
+    ? new Date(startDateStr.slice(0, 10) + "T00:00:00Z")
+    : getVietnamNow();
+  if (isNaN(start.getTime())) start = getVietnamNow();
+  if (start.getUTCDay() === 0) {
+    return addDays(start, 1);
+  }
+  return getMondayOfWeek(start);
 }
 
 function fmtDateShort(d: Date): string {
@@ -58,25 +81,28 @@ interface SemesterWeekOption {
 
 function generateSemesterWeeks(
   startDateStr?: string,
-  endDateStr?: string
+  endDateStr?: string,
+  locale = "vi"
 ): SemesterWeekOption[] {
-  let start = startDateStr ? new Date(startDateStr + "T00:00:00Z") : new Date();
-  if (isNaN(start.getTime())) start = new Date();
+  let start = startDateStr
+    ? new Date(startDateStr.slice(0, 10) + "T00:00:00Z")
+    : getVietnamNow();
+  if (isNaN(start.getTime())) start = getVietnamNow();
 
   let end = endDateStr
-    ? new Date(endDateStr + "T00:00:00Z")
+    ? new Date(endDateStr.slice(0, 10) + "T00:00:00Z")
     : new Date(start.getTime() + 140 * 24 * 60 * 60 * 1000);
   if (isNaN(end.getTime())) {
     end = new Date(start.getTime() + 140 * 24 * 60 * 60 * 1000);
   }
 
-  const startMonday = getMondayOfWeek(start);
+  const startMonday = getFirstTeachingMonday(startDateStr);
   const weeks: SemesterWeekOption[] = [];
   const curr = new Date(startMonday);
   let weekNum = 1;
-  const todayMondayStr = getMondayOfWeek(new Date()).toISOString().slice(0, 10);
+  const todayMondayStr = getMondayOfWeek(getVietnamNow()).toISOString().slice(0, 10);
 
-  while (curr <= end && weekNum <= 25) {
+  while (curr <= end && weekNum <= 52) {
     const sunday = new Date(curr);
     sunday.setUTCDate(curr.getUTCDate() + 6);
     const currStr = curr.toISOString().slice(0, 10);
@@ -85,7 +111,14 @@ function generateSemesterWeeks(
     weeks.push({
       weekNumber: weekNum,
       mondayStr: currStr,
-      label: `Tuần ${weekNum} [từ ngày ${fmtDateShort(curr)} đến ngày ${fmtDateShort(sunday)}]${isThisWeek ? " — (Tuần hiện tại)" : ""}`,
+      label:
+        locale === "vi"
+          ? `Tuần ${weekNum} [${fmtDateShort(curr)} – ${fmtDateShort(sunday)}]${
+              isThisWeek ? " • Hiện tại" : ""
+            }`
+          : `Week ${weekNum} [${fmtDateShort(curr)} – ${fmtDateShort(sunday)}]${
+              isThisWeek ? " • Current" : ""
+            }`,
     });
 
     curr.setUTCDate(curr.getUTCDate() + 7);
@@ -99,22 +132,20 @@ function generateSemesterWeeks(
 
 export default function TimetablePage() {
   const t = useTranslations("Lecturer.Timetable");
-  const { data: user } = useCurrentUser();
+  const tClass = useTranslations("Admin.ClassDetails");
+  const locale = useLocale();
+  const { data: semestersData } = useSemesters();
+  const semesters = semestersData?.data || [];
 
   // View state
-  const [showEvening, setShowEvening] = useState(true);
   const [filterCourse, setFilterCourse] = useState("all");
+  const [selectedSemesterId, setSelectedSemesterId] = useState<string>("");
 
-  // Current Monday state - always auto-initialized to current week
+  // Always default to the current week containing Today (highlighted day)
   const [currentMonday, setCurrentMonday] = useState<Date>(() =>
-    getMondayOfWeek(new Date())
+    getMondayOfWeek(getVietnamNow())
   );
   const weekStartStr = currentMonday.toISOString().slice(0, 10);
-
-  // Auto-jump to current week on mount whenever entering this page
-  useEffect(() => {
-    setCurrentMonday(getMondayOfWeek(new Date()));
-  }, []);
 
   // Modal state
   const [rescheduleSession, setRescheduleSession] =
@@ -124,11 +155,66 @@ export default function TimetablePage() {
   );
   const [showMakeup, setShowMakeup] = useState(false);
 
-  // Data fetching
-  const { data: sessions = [], isLoading: sessionsLoading } =
-    useLecturerWeeklySessions(weekStartStr);
-  const { data: schedules = [], isLoading: schedulesLoading } =
+  // Fetch all recurring schedules of this lecturer
+  const { data: allSchedules = [], isLoading: schedulesLoading } =
     useLecturerSchedules();
+
+  // Smart Semester Initialization: prefer the semester where the lecturer actually has schedules
+  useEffect(() => {
+    if (!selectedSemesterId && semesters.length > 0 && !schedulesLoading) {
+      const activeSem = semesters.find((s) => s.isActive);
+      const hasSchedulesInActive =
+        activeSem &&
+        allSchedules.some((sch) => sch.semesterName === activeSem.semesterName);
+
+      if (hasSchedulesInActive && activeSem) {
+        setSelectedSemesterId(activeSem.semesterId);
+        return;
+      }
+
+      if (allSchedules.length > 0) {
+        const matchedSem = semesters.find(
+          (s) => s.semesterName === allSchedules[0].semesterName
+        );
+        if (matchedSem) {
+          setSelectedSemesterId(matchedSem.semesterId);
+          return;
+        }
+      }
+
+      setSelectedSemesterId((activeSem || semesters[0]).semesterId);
+    }
+  }, [semesters, allSchedules, schedulesLoading, selectedSemesterId]);
+
+  const selectedSemester = useMemo(
+    () =>
+      semesters.find((s) => s.semesterId === selectedSemesterId) || semesters[0],
+    [semesters, selectedSemesterId]
+  );
+
+  // Schedules scoped to the selected semester
+  const schedules = useMemo(() => {
+    if (!selectedSemester) return allSchedules;
+    const filtered = allSchedules.filter(
+      (s) => s.semesterName === selectedSemester.semesterName
+    );
+    return filtered.length > 0 ? filtered : allSchedules;
+  }, [allSchedules, selectedSemester]);
+
+  // Map sectionId -> enrollmentCount for session cards
+  const enrollmentBySection = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const sch of allSchedules) {
+      if (sch.sectionId && typeof sch.enrollmentCount === "number") {
+        map[sch.sectionId] = sch.enrollmentCount;
+      }
+    }
+    return map;
+  }, [allSchedules]);
+
+  // Fetch weekly sessions for the current week & semester
+  const { data: sessions = [], isLoading: sessionsLoading } =
+    useLecturerWeeklySessions(weekStartStr, selectedSemesterId || undefined);
   const { data: rooms = [] } = useRoomOptions();
 
   // Mutations
@@ -148,17 +234,15 @@ export default function TimetablePage() {
     return Array.from(set);
   }, [schedules, sessions]);
 
-  // Semester information and week list generator
-  const activeSemesterName =
-    schedules[0]?.semesterName || "Semester 1 - School year 2026 - 2027";
-
   const semesterWeeks = useMemo(() => {
     const list = generateSemesterWeeks(
-      schedules[0]?.startDate,
-      schedules[0]?.endDate
+      selectedSemester?.semesterStartDate || schedules[0]?.startDate,
+      selectedSemester?.semesterEndDate || schedules[0]?.endDate,
+      locale
     );
-    const todayMondayStr = getMondayOfWeek(new Date()).toISOString().slice(0, 10);
-    // If currentMonday is not in list, add it dynamically
+    const todayMondayStr = getMondayOfWeek(getVietnamNow())
+      .toISOString()
+      .slice(0, 10);
     const exists = list.some((w) => w.mondayStr === weekStartStr);
     if (!exists && weekStartStr) {
       const sunday = addDays(currentMonday, 6);
@@ -166,11 +250,18 @@ export default function TimetablePage() {
       list.unshift({
         weekNumber: 0,
         mondayStr: weekStartStr,
-        label: `Tuần [từ ${fmtDateShort(currentMonday)} đến ${fmtDateShort(sunday)}]${isThisWeek ? " — (Tuần hiện tại)" : ""}`,
+        label:
+          locale === "vi"
+            ? `Tuần [${fmtDateShort(currentMonday)} – ${fmtDateShort(sunday)}]${
+                isThisWeek ? " • Hiện tại" : ""
+              }`
+            : `Week [${fmtDateShort(currentMonday)} – ${fmtDateShort(sunday)}]${
+                isThisWeek ? " • Current" : ""
+              }`,
       });
     }
     return list;
-  }, [schedules, weekStartStr, currentMonday]);
+  }, [selectedSemester, schedules, weekStartStr, currentMonday, locale]);
 
   // Filtered sessions
   const filteredSessions = useMemo(() => {
@@ -180,24 +271,24 @@ export default function TimetablePage() {
 
   // Week navigation callbacks
   const prevWeek = useCallback(() => {
-    setCurrentMonday((m) => {
-      const r = new Date(m);
-      r.setUTCDate(r.getUTCDate() - 7);
-      return r;
-    });
+    setCurrentMonday((m) => addDays(m, -7));
   }, []);
 
   const nextWeek = useCallback(() => {
-    setCurrentMonday((m) => {
-      const r = new Date(m);
-      r.setUTCDate(r.getUTCDate() + 7);
-      return r;
-    });
+    setCurrentMonday((m) => addDays(m, 7));
   }, []);
 
   const goToday = useCallback(() => {
-    setCurrentMonday(getMondayOfWeek(new Date()));
+    setCurrentMonday(getMondayOfWeek(getVietnamNow()));
   }, []);
+
+  const goFirstSemesterWeek = useCallback(() => {
+    const startStr =
+      selectedSemester?.semesterStartDate || schedules[0]?.startDate;
+    if (startStr) {
+      setCurrentMonday(getFirstTeachingMonday(startStr));
+    }
+  }, [selectedSemester, schedules]);
 
   // Mutation Handlers
   const handleReschedule = useCallback(
@@ -256,148 +347,214 @@ export default function TimetablePage() {
   const isLoading = sessionsLoading || schedulesLoading;
 
   return (
-    <div className="space-y-5 max-w-[1500px] mx-auto w-full pb-10">
+    <div className="h-full max-w-[1600px] mx-auto w-full flex flex-col gap-2 overflow-hidden">
       <Toaster position="top-right" />
 
-      {/* ── Top Weekly Schedule Container Card (Matching Screenshot) ── */}
-      <div className="bg-surface-card border border-surface-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
-        {/* Title Bar */}
-        <div className="flex items-center justify-between gap-3 border-b border-surface-border pb-3">
-          <div className="flex items-center gap-2.5 text-text-primary font-bold text-sm sm:text-base uppercase tracking-wider">
-            <PiGear size={20} className="text-amber-500" />
-            <span>{t("weeklySchedule")}</span>
+      {/* ── Row 1: Single-Line Compact Header & Recurring Schedule Pills ── */}
+      <div className="flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          <h1 className="text-lg sm:text-xl font-heading font-extrabold text-text-primary tracking-tight whitespace-nowrap">
+            {t("title")}
+          </h1>
+          {selectedSemester && (
+            <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 whitespace-nowrap">
+              {selectedSemester.semesterName}
+            </span>
+          )}
+          <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 whitespace-nowrap">
+            {filteredSessions.length}{" "}
+            {locale === "vi" ? "buổi dạy trong tuần" : "sessions this week"}
+          </span>
+
+          {/* Recurring Schedule Pills Inline */}
+          {schedules.length > 0 && (
+            <div className="hidden lg:flex items-center gap-1.5 pl-1.5 border-l border-surface-border">
+              {schedules.map((sch) => {
+                const dayLabel =
+                  tClass(`day_${sch.dayOfWeek}` as any) || sch.dayOfWeek;
+                const shortRoom = sch.roomCode.split("(")[0].trim();
+                return (
+                  <Link
+                    key={sch.scheduleId}
+                    href={`/lecturer/classes/${sch.sectionId}`}
+                    title={`${sch.courseCode} • ${dayLabel} (${sch.startTime}–${sch.endTime}) • ${sch.roomCode}`}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-surface-card border border-surface-border hover:border-amber-500/40 hover:bg-surface-card-hover transition-all shadow-2xs whitespace-nowrap"
+                  >
+                    <span className="font-extrabold text-amber-600 dark:text-amber-400">
+                      {sch.courseCode}
+                    </span>
+                    <span className="opacity-40">•</span>
+                    <span className="text-text-secondary">{dayLabel}</span>
+                    <span className="font-mono text-text-muted">
+                      ({sch.startTime}–{sch.endTime})
+                    </span>
+                    <span className="opacity-40">•</span>
+                    <span className="inline-flex items-center gap-0.5 font-bold text-text-primary">
+                      <PiMapPinDuotone size={11} className="text-emerald-500 shrink-0" />
+                      {shortRoom}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Primary Action Buttons */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={goToday}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-card border border-surface-border hover:border-amber-500/40 text-text-secondary hover:text-amber-600 text-xs font-bold transition-all cursor-pointer h-8 whitespace-nowrap"
+            title={t("thisWeek")}
+          >
+            <PiArrowCounterClockwise size={15} />
+            <span>{t("thisWeek")}</span>
+          </button>
+
+          <button
+            onClick={() => setShowMakeup(true)}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 text-white font-bold text-xs shadow-2xs hover:shadow-sm transition-all cursor-pointer h-8 whitespace-nowrap"
+          >
+            <PiCalendarPlus size={16} />
+            <span>{t("createMakeup")}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ── Row 2: Compact Single-Line Calendar Toolbar ── */}
+      <div className="bg-surface-card border border-surface-border rounded-xl px-3 py-1.5 shadow-2xs flex flex-wrap items-center justify-between gap-2 shrink-0">
+        {/* Left: Semester + Course + Week Selector */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Semester Dropdown */}
+          <select
+            value={selectedSemesterId}
+            onChange={(e) => setSelectedSemesterId(e.target.value)}
+            className="px-2.5 py-1 bg-surface-bg border border-surface-border rounded-lg text-xs font-bold text-text-primary focus:outline-none focus:border-amber-500 cursor-pointer h-8"
+          >
+            {semesters.length > 0 ? (
+              semesters.map((sem) => (
+                <option key={sem.semesterId} value={sem.semesterId}>
+                  {sem.semesterName}
+                </option>
+              ))
+            ) : (
+              <option value="">{schedules[0]?.semesterName || "—"}</option>
+            )}
+          </select>
+
+          {/* Course Filter */}
+          <select
+            value={filterCourse}
+            onChange={(e) => setFilterCourse(e.target.value)}
+            className="px-2.5 py-1 bg-surface-bg border border-surface-border rounded-lg text-xs font-semibold text-text-primary focus:outline-none focus:border-amber-500 cursor-pointer h-8"
+          >
+            <option value="all">{t("allSections")}</option>
+            {uniqueCourses.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+
+          {/* Unified Week Stepper + Select */}
+          <div className="flex items-center bg-surface-bg border border-surface-border rounded-lg p-0.5 h-8">
+            <button
+              type="button"
+              onClick={prevWeek}
+              className="p-1 rounded-md text-text-muted hover:text-amber-600 hover:bg-surface-card transition-colors cursor-pointer"
+              title={t("prevWeek")}
+            >
+              <PiCaretLeft size={14} />
+            </button>
+            <select
+              value={weekStartStr}
+              onChange={(e) => setCurrentMonday(new Date(e.target.value))}
+              className="px-1.5 py-0.5 bg-transparent border-none text-xs font-semibold text-text-primary focus:outline-none cursor-pointer min-w-[215px] sm:min-w-[250px]"
+            >
+              {semesterWeeks.map((w) => (
+                <option
+                  key={w.mondayStr}
+                  value={w.mondayStr}
+                  className="bg-surface-card text-text-primary"
+                >
+                  {w.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={nextWeek}
+              className="p-1 rounded-md text-text-muted hover:text-amber-600 hover:bg-surface-card transition-colors cursor-pointer"
+              title={t("nextWeek")}
+            >
+              <PiCaretRight size={14} />
+            </button>
           </div>
         </div>
 
-        {/* Filter Controls Row 1: Selectors */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
-            {/* Semester Dropdown */}
-            <div className="min-w-[200px]">
-              <select
-                disabled
-                value={activeSemesterName}
-                className="w-full px-3 py-2 bg-surface-bg border border-surface-border rounded-xl text-xs sm:text-sm font-semibold text-text-primary focus:outline-none focus:border-amber-500 cursor-default"
-              >
-                <option value={activeSemesterName}>{activeSemesterName}</option>
-              </select>
-            </div>
-
-            {/* Schedule Type / Course Filter */}
-            <div className="min-w-[170px]">
-              <select
-                value={filterCourse}
-                onChange={(e) => setFilterCourse(e.target.value)}
-                className="w-full px-3 py-2 bg-surface-bg border border-surface-border rounded-xl text-xs sm:text-sm font-semibold text-text-primary focus:outline-none focus:border-amber-500 cursor-pointer"
-              >
-                <option value="all">{t("personalSchedule")}</option>
-                {uniqueCourses.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Week Selector Dropdown */}
-            <div className="min-w-[260px] sm:min-w-[320px]">
-              <select
-                value={weekStartStr}
-                onChange={(e) => setCurrentMonday(new Date(e.target.value))}
-                className="w-full px-3 py-2 bg-surface-bg border border-surface-border rounded-xl text-xs sm:text-sm font-semibold text-text-primary focus:outline-none focus:border-amber-500 cursor-pointer"
-              >
-                {semesterWeeks.map((w) => (
-                  <option key={w.mondayStr} value={w.mondayStr}>
-                    {w.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+        {/* Right: Color Legend */}
+        <div className="flex items-center gap-3 flex-wrap text-xs">
+          <div className="flex items-center gap-1.5 font-semibold text-text-secondary">
+            <span className="w-2.5 h-2.5 rounded-2xs bg-[#2b7fff] inline-block shrink-0" />
+            <span>{t("legendRegular")}</span>
           </div>
-
-          {/* Controls Right: Create Make-up, Evening Checkbox, Legends */}
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            {/* Create Make-up Button */}
-            <button
-              onClick={() => setShowMakeup(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-white font-bold text-xs sm:text-sm shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer"
-            >
-              <PiCalendarPlus size={16} />
-              <span>{t("createMakeup")}</span>
-            </button>
-
-            {/* Today Button */}
-            <button
-              onClick={goToday}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-500 text-xs font-bold hover:bg-amber-500/25 transition-colors cursor-pointer"
-              title={t("thisWeek")}
-            >
-              <PiArrowCounterClockwise size={14} />
-              <span className="hidden sm:inline">{t("thisWeek")}</span>
-            </button>
+          <div className="flex items-center gap-1.5 font-semibold text-text-secondary">
+            <span className="w-2.5 h-2.5 rounded-2xs bg-[#9333ea] inline-block shrink-0" />
+            <span>{t("legendMakeup")}</span>
           </div>
-        </div>
-
-        {/* Legend and Options Bar (Matching Screenshot) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-surface-border/50 text-xs">
-          {/* Evening schedule toggle */}
-          <label className="flex items-center gap-2 cursor-pointer select-none font-semibold text-text-secondary hover:text-text-primary transition-colors">
-            <input
-              type="checkbox"
-              checked={showEvening}
-              onChange={(e) => setShowEvening(e.target.checked)}
-              className="w-4 h-4 rounded border-surface-border text-amber-500 focus:ring-amber-400 cursor-pointer"
-            />
-            <span>{t("eveningSchedule")}</span>
-          </label>
-
-          {/* Color Legend (Purple = Dạy bù, Yellow = Trùng lịch, Blue = Chính khóa) */}
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-text-muted font-medium">Chú thích:</span>
-            <div className="flex items-center gap-1.5 font-semibold text-text-secondary">
-              <span
-                style={{ backgroundColor: "#9333ea", borderColor: "#7e22ce" }}
-                className="w-3.5 h-3.5 rounded-sm border inline-block shrink-0"
-              />
-              <span>{t("legendMakeup")}</span>
-            </div>
-            <div className="flex items-center gap-1.5 font-semibold text-text-secondary">
-              <span
-                style={{ backgroundColor: "#d97706", borderColor: "#b45309" }}
-                className="w-3.5 h-3.5 rounded-sm border inline-block shrink-0"
-              />
-              <span>{t("legendConflict")}</span>
-            </div>
-            <div className="flex items-center gap-1.5 font-semibold text-text-secondary">
-              <span
-                style={{ backgroundColor: "#2b7fff", borderColor: "#1a65d8" }}
-                className="w-3.5 h-3.5 rounded-sm border inline-block shrink-0"
-              />
-              <span>{t("legendRegular")}</span>
-            </div>
+          <div className="flex items-center gap-1.5 font-semibold text-text-secondary">
+            <span className="w-2.5 h-2.5 rounded-2xs bg-[#d97706] inline-block shrink-0" />
+            <span>{t("legendConflict")}</span>
           </div>
         </div>
       </div>
 
-      {/* ── Main Timetable Grid ── */}
-      {isLoading ? (
-        <div className="flex justify-center py-24 bg-surface-card border border-surface-border rounded-2xl">
-          <div className="animate-spin w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full" />
+      {/* ── Helpful Info Banner when current week has 0 concrete sessions ── */}
+      {!isLoading && filteredSessions.length === 0 && (
+        <div className="bg-amber-500/10 border border-amber-500/25 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 text-xs font-semibold text-text-primary">
+            <PiClockDuotone size={16} className="text-amber-500 shrink-0" />
+            <span>
+              {t("noSessions")} ({fmtDateShort(currentMonday)} –{" "}
+              {fmtDateShort(addDays(currentMonday, 6))})
+            </span>
+          </div>
+          {semesterWeeks.length > 0 &&
+            weekStartStr !== semesterWeeks[0].mondayStr && (
+              <button
+                type="button"
+                onClick={goFirstSemesterWeek}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs"
+              >
+                <PiCalendarBlank size={13} />
+                <span>
+                  {locale === "vi"
+                    ? "Chuyển đến Tuần 1 của học kỳ"
+                    : "Jump to Week 1 of semester"}
+                </span>
+              </button>
+            )}
         </div>
-      ) : (
-        <WeeklyGrid
-          sessions={filteredSessions}
-          weekStart={currentMonday}
-          showEvening={showEvening}
-          onPrevWeek={prevWeek}
-          onNextWeek={nextWeek}
-          onReschedule={setRescheduleSession}
-          onCancel={setCancelSession}
-          lecturerName={user?.fullName}
-        />
       )}
 
-
+      {/* ── Main Timetable Grid (Internal Scroll Only) ── */}
+      <div className="flex-1 min-h-0 flex flex-col">
+        {isLoading ? (
+          <div className="flex-1 flex items-center justify-center bg-surface-card border border-surface-border rounded-2xl">
+            <div className="animate-spin w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full" />
+          </div>
+        ) : (
+          <WeeklyGrid
+            sessions={filteredSessions}
+            weekStart={currentMonday}
+            onPrevWeek={prevWeek}
+            onNextWeek={nextWeek}
+            onReschedule={setRescheduleSession}
+            onCancel={setCancelSession}
+            enrollmentBySection={enrollmentBySection}
+          />
+        )}
+      </div>
 
       {/* ── Modals ── */}
       {rescheduleSession && (

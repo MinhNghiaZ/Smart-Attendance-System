@@ -25,6 +25,8 @@ export class EnrolledStudentItemDto {
     description: 'True if the student has a registered face embedding',
   })
   faceRegistered!: boolean;
+  @ApiPropertyOptional({ description: 'True if the student account is active' })
+  isActive?: boolean;
   @ApiProperty({ description: 'ISO 8601 enrollment timestamp' })
   enrolledAt!: string;
   @ApiProperty({ type: StudentAttendanceStatsDto })

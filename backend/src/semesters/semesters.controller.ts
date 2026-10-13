@@ -87,6 +87,7 @@ export class SemestersController {
     type: PaginatedSemesterResponseDto,
   })
   @Get()
+  @Roles('admin', 'lecturer', 'student')
   async listSemesters(
     @Query() query: SemesterQueryDto,
   ): Promise<PaginatedSemesterResponseDto> {
@@ -95,7 +96,7 @@ export class SemestersController {
 
   // ── GET /semesters/:id ───────────────────────────────────────────────────────
 
-  @ApiOperation({ summary: '[Admin] Get semester details by ID' })
+  @ApiOperation({ summary: '[Admin|Lecturer|Student] Get semester details by ID' })
   @ApiParam({ name: 'id', description: 'Semester UUID', type: String })
   @ApiResponse({
     status: 200,
@@ -104,6 +105,7 @@ export class SemestersController {
   })
   @ApiResponse({ status: 404, description: 'Semester not found' })
   @Get(':id')
+  @Roles('admin', 'lecturer', 'student')
   async getSemesterById(
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<SemesterResponseDto> {

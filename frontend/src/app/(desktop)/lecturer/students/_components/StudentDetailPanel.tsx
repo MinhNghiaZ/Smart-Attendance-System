@@ -178,7 +178,9 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                               ? t('registered')
                               : t('notRegistered')}
                           </p>
-                          <p className="text-[10px] text-text-muted uppercase font-semibold">Face Data</p>
+                          <p className="text-[10px] text-text-muted uppercase font-semibold">
+                            {language === 'vi' ? 'Khuôn mặt' : 'Face Data'}
+                          </p>
                         </div>
                       </div>
 
@@ -241,13 +243,14 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                     </h3>
 
                     {/* Reset Password */}
-                    <button 
+                    <button
                       onClick={() => setConfirmAction({
                         type: 'reset',
                         title: t('resetPassword'),
                         message: t('resetPasswordConfirmMessage', { name: student.name })
                       })}
-                      className="w-full flex items-center gap-3 px-4 py-3 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group"
+                      disabled={isResetting || isDeletingFace}
+                      className="w-full flex items-center gap-3 px-4 py-3.5 bg-surface-input hover:bg-amber-500/10 border border-surface-border rounded-2xl trans-all group cursor-pointer disabled:opacity-50"
                     >
                       <div className="w-9 h-9 rounded-xl bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 trans-all">
                         <PiKey size={18} className="text-amber-600" />
@@ -262,78 +265,40 @@ export default function StudentDetailPanel({ student, isOpen, onClose }: Props) 
                       </div>
                     </button>
 
-                    {/* Lock / Unlock */}
-                    <button 
+                    {/* Delete Face Data */}
+                    <button
+                      onClick={() => {
+                        if (student.faceRegistered) {
+                          setConfirmAction({
+                            type: 'delete-face',
+                            title: t('deleteFaceData'),
+                            message: t('deleteFaceDataConfirmMessage', { name: student.name })
+                          });
+                        }
+                      }}
+                      disabled={!student.faceRegistered || isResetting || isDeletingFace}
                       className={clsx(
-                        "w-full flex items-center gap-3 px-4 py-3 border rounded-2xl trans-all group",
-                        student.isActive
-                          ? "bg-surface-input hover:bg-sp-absent/10 border-surface-border"
-                          : "bg-surface-input hover:bg-sp-present/10 border-surface-border"
+                        "w-full flex items-center gap-3 px-4 py-3.5 border rounded-2xl trans-all group",
+                        !student.faceRegistered
+                          ? "bg-surface-input border-surface-border opacity-50 cursor-not-allowed"
+                          : "bg-surface-input hover:bg-red-500/10 border-surface-border cursor-pointer"
                       )}
-                      disabled // Not supported by API yet
                     >
                       <div className={clsx(
                         "w-9 h-9 rounded-xl flex items-center justify-center trans-all",
-                        student.isActive
-                          ? "bg-sp-absent/10 group-hover:bg-sp-absent/20"
-                          : "bg-sp-present/10 group-hover:bg-sp-present/20"
+                        student.faceRegistered ? "bg-red-500/10 group-hover:bg-red-500/20" : "bg-surface-border"
                       )}>
-                        {student.isActive
-                          ? <PiShieldSlash size={18} className="text-sp-absent" />
-                          : <PiShieldCheck size={18} className="text-sp-present" />}
+                        <PiTrash size={18} className={student.faceRegistered ? "text-red-500" : "text-text-muted"} />
                       </div>
                       <div className="text-left">
-                        <p className="text-sm font-semibold text-text-primary opacity-50">
-                          {student.isActive ? t('lockAccount') : t('unlockAccount')}
+                        <p className="text-sm font-semibold text-text-primary">
+                          {t('deleteFaceDataBtn')}
                         </p>
                         <p className="text-[11px] text-text-muted">
-                          {student.isActive ? t('lockAccountDesc') : t('unlockAccountDesc')}
+                          {t('deleteFaceData')}
                         </p>
                       </div>
                     </button>
-
-                    <div className="flex gap-2 w-full mt-4">
-                      {/* Reset Password Button */}
-                      <button
-                        className="flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl border border-surface-border bg-surface-card hover:bg-surface-card-hover hover:border-sp-primary/30 trans-all group text-sm font-semibold"
-                        onClick={() => setConfirmAction({
-                          type: 'reset',
-                          title: t('resetPassword'),
-                          message: t('resetPasswordConfirmMessage', { name: student.name })
-                        })}
-                        disabled={isResetting || isDeletingFace}
-                      >
-                        <PiKey size={18} className="text-text-secondary group-hover:text-sp-primary trans-all" />
-                        <span className="text-text-primary group-hover:text-sp-primary trans-all">
-                          {t('resetPassword')}
-                        </span>
-                      </button>
-
-                      {/* Delete Face Data Button */}
-                      <button
-                        className={clsx(
-                          "flex-1 flex items-center justify-center gap-2 p-3 rounded-2xl border trans-all group text-sm font-semibold",
-                          !student.faceRegistered
-                            ? "border-surface-border bg-surface-card opacity-50 cursor-not-allowed"
-                            : "border-amber-200 bg-amber-50 hover:bg-amber-100 hover:border-amber-300"
-                        )}
-                        onClick={() => {
-                          if (student.faceRegistered) {
-                            setConfirmAction({
-                              type: 'delete-face',
-                              title: t('deleteFaceData'),
-                              message: t('deleteFaceDataConfirmMessage', { name: student.name })
-                            });
-                          }
-                        }}
-                        disabled={!student.faceRegistered || isResetting || isDeletingFace}
-                      >
-                        <PiTrash size={18} className={!student.faceRegistered ? "text-text-muted" : "text-amber-600"} />
-                        <span className={!student.faceRegistered ? "text-text-muted" : "text-amber-700"}>
-                          {t('deleteFaceDataBtn')}
-                        </span>
-                      </button>
-                    </div>
                   </div>
                 )}
               </div>

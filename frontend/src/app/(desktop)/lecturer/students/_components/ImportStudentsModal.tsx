@@ -203,7 +203,10 @@ export default function ImportStudentsModal({
       worksheet.addRow(['Thêm vào lớp (đã có TK):', result.summary.enrolled]);
       worksheet.addRow(['Đã có trong lớp (Bỏ qua):', result.summary.skipped]);
       worksheet.addRow(['Lỗi / Không hợp lệ:', result.summary.failed]);
-      worksheet.addRow(['Mật khẩu mặc định tài khoản mới:', '12345678']);
+      worksheet.addRow([
+        'Mật khẩu mặc định tài khoản mới:',
+        (result.summary as any).defaultPassword || result.summary.defaultPasswordNotice || '12345678',
+      ]);
       worksheet.addRow([]);
 
       // Table Header
@@ -567,7 +570,7 @@ export default function ImportStudentsModal({
                     <span>{t('defaultPasswordNotice')}</span>
                   </div>
                   <span className="font-mono font-bold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-700 dark:text-amber-300 text-xs">
-                    12345678
+                    {(result?.summary as any)?.defaultPassword || result?.summary?.defaultPasswordNotice || '12345678'}
                   </span>
                 </div>
               )}

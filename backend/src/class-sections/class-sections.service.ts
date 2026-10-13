@@ -215,10 +215,16 @@ export class ClassSectionsService {
             },
           },
           lecturer: { select: { userId: true, fullName: true, email: true } },
+          _count: {
+            select: { enrollments: true },
+          },
           sectionSchedules: {
             select: {
+              startTime: true,
+              endTime: true,
+              room: { select: { room: true } },
               classSessions: {
-                select: { sessionStatus: true },
+                select: { sessionStatus: true, sessionDate: true },
               },
             },
           },
@@ -737,6 +743,7 @@ export class ClassSectionsService {
               fullName: true,
               email: true,
               avatarUrl: true,
+              isActive: true,
               studentProfile: { select: { registeredAt: true } },
             },
           },
@@ -799,6 +806,7 @@ export class ClassSectionsService {
         email: e.student.email,
         avatarUrl: e.student.avatarUrl ?? null,
         faceRegistered: e.student.studentProfile?.registeredAt != null,
+        isActive: e.student.isActive,
         enrolledAt: e.createdAt?.toISOString() ?? new Date(0).toISOString(),
         attendanceStats: {
           totalSessions,
@@ -988,11 +996,15 @@ export class ClassSectionsService {
   private mapSection(s: any): ClassSectionResponseDto {
     let totalSessions: number | undefined = undefined;
     let completedSessions: number | undefined = undefined;
+    let roomCode: string | null = null;
 
     if (s.sectionSchedules) {
       totalSessions = 0;
       completedSessions = 0;
       for (const sch of s.sectionSchedules) {
+        if (!roomCode && sch.room?.room) {
+          roomCode = sch.room.room;
+        }
         if (sch.classSessions) {
           totalSessions += sch.classSessions.length;
           completedSessions += sch.classSessions.filter((sess: any) => {
@@ -1007,6 +1019,13 @@ export class ClassSectionsService {
         }
       }
     }
+
+    const enrollmentCount =
+      typeof s._count?.enrollments === 'number'
+        ? s._count.enrollments
+        : typeof s.enrollmentCount === 'number'
+          ? s.enrollmentCount
+          : undefined;
 
     return new ClassSectionResponseDto({
       sectionId: s.sectionId,
@@ -1031,6 +1050,8 @@ export class ClassSectionsService {
       updatedAt: s.updatedAt ?? null,
       totalSessions,
       completedSessions,
+      enrollmentCount,
+      roomCode,
     });
   }
 

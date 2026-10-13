@@ -62,24 +62,22 @@ export class LecturerTimetableService {
     lecturerId: string,
     query: TimetableQueryDto,
   ): Promise<TimetableScheduleDto[]> {
-    let semesterId = query.semesterId;
+    const semesterId = query.semesterId;
 
-    // Default to active semester if none specified
-    if (!semesterId) {
-      const active = await this.prisma.semester.findFirst({
-        where: { isActive: true },
-        select: { semesterId: true },
-      });
-      semesterId = active?.semesterId;
-    }
-
-    const sections = await this.prisma.classSection.findMany({
+    let sections = await this.prisma.classSection.findMany({
       where: {
         lecturerId,
         ...(semesterId ? { semesterId } : {}),
       },
       select: { sectionId: true },
     });
+
+    if (sections.length === 0 && !semesterId) {
+      sections = await this.prisma.classSection.findMany({
+        where: { lecturerId },
+        select: { sectionId: true },
+      });
+    }
     if (sections.length === 0) return [];
 
     const sectionIds = sections.map((s) => s.sectionId);
@@ -144,14 +142,7 @@ export class LecturerTimetableService {
     const weekEndDate = new Date(weekStartDate);
     weekEndDate.setUTCDate(weekStartDate.getUTCDate() + 7);
 
-    let semesterId = query.semesterId;
-    if (!semesterId) {
-      const active = await this.prisma.semester.findFirst({
-        where: { isActive: true },
-        select: { semesterId: true },
-      });
-      semesterId = active?.semesterId;
-    }
+    const semesterId = query.semesterId;
 
     const sessions = await this.prisma.classSession.findMany({
       where: {

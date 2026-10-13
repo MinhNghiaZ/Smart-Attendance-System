@@ -1,8 +1,15 @@
 "use client";
 import { useState, useEffect } from 'react';
-import { PiShieldCheckDuotone } from 'react-icons/pi';
-import { useTranslations } from 'next-intl';
+import {
+  PiShieldCheckDuotone,
+  PiUserFocusDuotone,
+  PiMapPinDuotone,
+  PiWifiHighDuotone,
+  PiLockKeyDuotone,
+} from 'react-icons/pi';
+import { useTranslations, useLocale } from 'next-intl';
 import toast from 'react-hot-toast';
+import clsx from 'clsx';
 import { useUpdateSessionControls } from '@/lib/api/hooks/attendance';
 
 interface SessionControlsPanelProps {
@@ -19,14 +26,13 @@ interface SessionControlsPanelProps {
 
 export default function SessionControlsPanel({ session }: SessionControlsPanelProps) {
   const t = useTranslations('Lecturer.SessionControlsPanel');
+  const locale = useLocale();
   const updateControls = useUpdateSessionControls();
-  
-  // Local state for optimistic UI updates
+
   const [faceEnabled, setFaceEnabled] = useState(session.validations.faceValidationEnabled);
   const [gpsEnabled, setGpsEnabled] = useState(session.validations.gpsValidationEnabled);
   const [networkEnabled, setNetworkEnabled] = useState(session.validations.networkValidationEnabled);
 
-  // Sync state if session changes
   useEffect(() => {
     setFaceEnabled(session.validations.faceValidationEnabled);
     setGpsEnabled(session.validations.gpsValidationEnabled);
@@ -38,81 +44,123 @@ export default function SessionControlsPanel({ session }: SessionControlsPanelPr
     session.validations.networkValidationEnabled,
   ]);
 
-  const isEditable = session.sessionStatus === 'scheduled' || session.sessionStatus === 'ongoing';
+  const isEditable =
+    session.sessionStatus === 'scheduled' || session.sessionStatus === 'ongoing';
 
   const handleToggle = (
     key: 'faceValidationEnabled' | 'gpsValidationEnabled' | 'networkValidationEnabled',
     currentVal: boolean,
     setLocal: (val: boolean) => void
   ) => {
-    if (!isEditable) return;
-    
+    if (!isEditable || updateControls.isPending) return;
+
     const newVal = !currentVal;
-    setLocal(newVal); // Optimistic
+    setLocal(newVal);
 
     updateControls.mutate(
       { sessionId: session.sessionId, data: { [key]: newVal } },
       {
         onError: () => {
-          setLocal(currentVal); // Rollback
+          setLocal(currentVal);
           toast.error(t('updateError'));
-        }
+        },
       }
     );
   };
 
+  const controls = [
+    {
+      key: 'faceValidationEnabled' as const,
+      label: t('faceRecognition'),
+      desc: t('faceRecognitionDesc'),
+      enabled: faceEnabled,
+      setLocal: setFaceEnabled,
+      icon: PiUserFocusDuotone,
+      activeColor: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/35',
+      dotColor: 'bg-blue-500',
+    },
+    {
+      key: 'gpsValidationEnabled' as const,
+      label: t('gpsGeofencing'),
+      desc: t('gpsGeofencingDesc'),
+      enabled: gpsEnabled,
+      setLocal: setGpsEnabled,
+      icon: PiMapPinDuotone,
+      activeColor: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/35',
+      dotColor: 'bg-amber-500',
+    },
+    {
+      key: 'networkValidationEnabled' as const,
+      label: t('campusNetwork'),
+      desc: t('campusNetworkDesc'),
+      enabled: networkEnabled,
+      setLocal: setNetworkEnabled,
+      icon: PiWifiHighDuotone,
+      activeColor: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/35',
+      dotColor: 'bg-emerald-500',
+    },
+  ];
+
   return (
-    <div className={`bg-surface-card rounded-2xl border-2 border-surface-border shadow-sm p-4 animate-fade-in-up stagger-2 ${!isEditable ? 'opacity-70 grayscale-[20%]' : ''}`}>
-      <h2 className="font-heading text-lg font-extrabold text-text-primary mb-4 flex items-center gap-2 px-1">
-        <PiShieldCheckDuotone className={isEditable ? "text-blue-500" : "text-text-muted"} size={22} />
-        {t('title')}
-      </h2>
+    <div className="bg-surface-card rounded-xl border border-surface-border shadow-2xs px-2.5 py-1 flex items-center gap-1.5 shrink-0 h-9">
+      <div
+        className="flex items-center gap-1 pr-1"
+        title={
+          isEditable
+            ? t('title')
+            : locale === 'vi'
+            ? 'Buổi học đã kết thúc — không thể thay đổi điều kiện'
+            : 'Session finished — validation rules are locked'
+        }
+      >
+        {isEditable ? (
+          <PiShieldCheckDuotone className="text-blue-500 shrink-0" size={16} />
+        ) : (
+          <PiLockKeyDuotone className="text-text-muted shrink-0" size={15} />
+        )}
+        <span className="text-[11px] font-bold text-text-secondary whitespace-nowrap hidden 2xl:inline">
+          {t('title')}:
+        </span>
+      </div>
 
-      <div className="flex flex-col gap-3">
-        {/* Face Recognition */}
-        <div className="flex items-center justify-between p-3 rounded-xl border border-surface-border bg-surface-input/50">
-          <div>
-            <p className="text-sm font-bold text-text-primary">{t('faceRecognition')}</p>
-            <p className="text-[11px] text-text-muted font-medium">{t('faceRecognitionDesc')}</p>
-          </div>
-          <button
-            disabled={!isEditable || updateControls.isPending}
-            onClick={() => handleToggle('faceValidationEnabled', faceEnabled, setFaceEnabled)}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${faceEnabled ? 'bg-blue-500' : 'bg-surface-border'} ${(!isEditable || updateControls.isPending) ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-          >
-            <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${faceEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
-          </button>
-        </div>
-
-        {/* GPS */}
-        <div className="flex items-center justify-between p-3 rounded-xl border border-surface-border bg-surface-input/50">
-          <div>
-            <p className="text-sm font-bold text-text-primary">{t('gpsGeofencing')}</p>
-            <p className="text-[11px] text-text-muted font-medium">{t('gpsGeofencingDesc')}</p>
-          </div>
-          <button
-            disabled={!isEditable || updateControls.isPending}
-            onClick={() => handleToggle('gpsValidationEnabled', gpsEnabled, setGpsEnabled)}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${gpsEnabled ? 'bg-amber-500' : 'bg-surface-border'} ${(!isEditable || updateControls.isPending) ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-          >
-            <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${gpsEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
-          </button>
-        </div>
-
-        {/* Network */}
-        <div className="flex items-center justify-between p-3 rounded-xl border border-surface-border bg-surface-input/50">
-          <div>
-            <p className="text-sm font-bold text-text-primary">{t('campusNetwork')}</p>
-            <p className="text-[11px] text-text-muted font-medium">{t('campusNetworkDesc')}</p>
-          </div>
-          <button
-            disabled={!isEditable || updateControls.isPending}
-            onClick={() => handleToggle('networkValidationEnabled', networkEnabled, setNetworkEnabled)}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${networkEnabled ? 'bg-emerald-500' : 'bg-surface-border'} ${(!isEditable || updateControls.isPending) ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-          >
-            <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${networkEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
-          </button>
-        </div>
+      <div className="flex items-center gap-1">
+        {controls.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              disabled={!isEditable || updateControls.isPending}
+              onClick={() => handleToggle(item.key, item.enabled, item.setLocal)}
+              title={`${item.label} — ${item.desc}`}
+              className={clsx(
+                'inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold transition-all',
+                item.enabled
+                  ? item.activeColor
+                  : 'bg-surface-input/70 text-text-muted border-surface-border',
+                !isEditable || updateControls.isPending
+                  ? 'opacity-75 cursor-not-allowed'
+                  : 'cursor-pointer hover:scale-[1.02] active:scale-95'
+              )}
+            >
+              <Icon size={14} className="shrink-0" />
+              <span className="whitespace-nowrap">{item.label}</span>
+              <span
+                className={clsx(
+                  'w-6 h-3.5 rounded-full p-0.5 flex items-center transition-colors ml-0.5',
+                  item.enabled ? item.dotColor : 'bg-surface-border'
+                )}
+              >
+                <span
+                  className={clsx(
+                    'w-2.5 h-2.5 rounded-full bg-white shadow-2xs transition-transform',
+                    item.enabled ? 'translate-x-2.5' : 'translate-x-0'
+                  )}
+                />
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

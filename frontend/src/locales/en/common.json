@@ -850,7 +850,16 @@
       "classDetails": "Class details",
       "saveChanges": "Save changes",
       "notFound": "Class not found",
-      "selectSession": "Select a session to view attendance"
+      "selectSession": "Select a session to view attendance",
+      "filterAll": "All",
+      "pending": "Not checked in",
+      "attendanceRate": "Attendance",
+      "checkedIn": "{count}/{total} present",
+      "roster": "Class roster",
+      "photo": "Photo",
+      "justCheckedIn": "Just checked in",
+      "connecting": "Connecting...",
+      "controlsLocked": "Session has ended, requirements are locked"
     },
     "ClassesPage": {
       "searchClasses": "Search classes...",

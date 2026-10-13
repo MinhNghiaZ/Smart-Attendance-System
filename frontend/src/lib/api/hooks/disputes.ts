@@ -42,11 +42,22 @@ export function useResolveDispute() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: 'APPROVED' | 'REJECTED' }) => {
-      const response = await apiClient.patch<Dispute>(`/disputes/${id}`, { status });
+    mutationFn: async ({
+      id,
+      status,
+      lecturerNote,
+    }: {
+      id: string;
+      status: 'APPROVED' | 'REJECTED';
+      lecturerNote?: string;
+    }) => {
+      const response = await apiClient.patch<Dispute>(`/disputes/${id}`, {
+        status,
+        lecturerNote,
+      });
       return response.data;
     },
-    onSuccess: (_, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['disputes'] });
       queryClient.invalidateQueries({ queryKey: ['session-attendances'] });
     },

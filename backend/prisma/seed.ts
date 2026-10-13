@@ -236,8 +236,8 @@ async function main(): Promise<void> {
       prisma.semester.create({
         data: {
           semesterName: 'HK2-2025-2026',
-          semesterStartDate: toDate(2026, 2, 1),
-          semesterEndDate: toDate(2026, 6, 15),
+          semesterStartDate: toDate(2026, 10, 5),
+          semesterEndDate: toDate(2027, 1, 31),
           isActive: true,
         },
       }),
@@ -375,8 +375,8 @@ async function main(): Promise<void> {
   // ──────────────────────────────────────────────────────────────────────────
   console.log('🕐 [10/17] Section schedules...');
 
-  const SEM_START = toDate(2026, 2, 1);
-  const SEM_END   = toDate(2026, 6, 15);
+  const SEM_START = toDate(2026, 10, 5);
+  const SEM_END   = toDate(2027, 1, 31);
 
   const scheduleDefs = [
     { sectionId: secCS101.sectionId,   roomId: roomB4101.roomId,  dayOfWeek: DayOfWeek.Monday,    startTime: toTime(7, 30),  endTime: toTime(9, 30) },
@@ -436,30 +436,30 @@ async function main(): Promise<void> {
 
   // ──────────────────────────────────────────────────────────────────────────
   // 12. CLASS SESSIONS (upsert by @@unique [scheduleId, sessionDate])
-  //     2 completed sessions per section (first two Mondays/Tue/etc. of HK2)
+  //     2 sessions per section (Week 1: 2026-10-05..09, Week 2: 2026-10-12..16)
   //     startedAt / endedAt stored in UTC (Vietnam = UTC+7)
   // ──────────────────────────────────────────────────────────────────────────
   console.log('🎯 [12/17] Class sessions...');
 
   const sessionDefs = [
     // CS101 — Monday 07:30–09:30 ICT (00:30–02:30 UTC)
-    { scheduleId: schedCS101.scheduleId, sessionDate: toDate(2026, 2, 3),  startedAt: new Date('2026-02-03T00:35:00Z'), endedAt: new Date('2026-02-03T02:31:00Z') },
-    { scheduleId: schedCS101.scheduleId, sessionDate: toDate(2026, 2, 10), startedAt: new Date('2026-02-10T00:32:00Z'), endedAt: new Date('2026-02-10T02:33:00Z') },
+    { scheduleId: schedCS101.scheduleId, sessionDate: toDate(2026, 10, 5),  startedAt: new Date('2026-10-05T00:35:00Z'), endedAt: new Date('2026-10-05T02:31:00Z') },
+    { scheduleId: schedCS101.scheduleId, sessionDate: toDate(2026, 10, 12), startedAt: new Date('2026-10-12T00:32:00Z'), endedAt: new Date('2026-10-12T02:33:00Z') },
     // CS201 — Tuesday 09:30–11:30 ICT (02:30–04:30 UTC)
-    { scheduleId: schedCS201.scheduleId, sessionDate: toDate(2026, 2, 4),  startedAt: new Date('2026-02-04T02:31:00Z'), endedAt: new Date('2026-02-04T04:30:00Z') },
-    { scheduleId: schedCS201.scheduleId, sessionDate: toDate(2026, 2, 11), startedAt: new Date('2026-02-11T02:33:00Z'), endedAt: new Date('2026-02-11T04:32:00Z') },
+    { scheduleId: schedCS201.scheduleId, sessionDate: toDate(2026, 10, 6),  startedAt: new Date('2026-10-06T02:31:00Z'), endedAt: new Date('2026-10-06T04:30:00Z') },
+    { scheduleId: schedCS201.scheduleId, sessionDate: toDate(2026, 10, 13), startedAt: new Date('2026-10-13T02:33:00Z'), endedAt: new Date('2026-10-13T04:32:00Z') },
     // CS301 — Wednesday 13:00–15:00 ICT (06:00–08:00 UTC)
-    { scheduleId: schedCS301.scheduleId, sessionDate: toDate(2026, 2, 5),  startedAt: new Date('2026-02-05T06:01:00Z'), endedAt: new Date('2026-02-05T08:00:00Z') },
-    { scheduleId: schedCS301.scheduleId, sessionDate: toDate(2026, 2, 12), startedAt: new Date('2026-02-12T06:02:00Z'), endedAt: new Date('2026-02-12T08:01:00Z') },
+    { scheduleId: schedCS301.scheduleId, sessionDate: toDate(2026, 10, 7),  startedAt: new Date('2026-10-07T06:01:00Z'), endedAt: new Date('2026-10-07T08:00:00Z') },
+    { scheduleId: schedCS301.scheduleId, sessionDate: toDate(2026, 10, 14), startedAt: new Date('2026-10-14T06:02:00Z'), endedAt: new Date('2026-10-14T08:01:00Z') },
     // CS401 — Thursday 07:30–09:30 ICT (00:30–02:30 UTC)
-    { scheduleId: schedCS401.scheduleId, sessionDate: toDate(2026, 2, 6),  startedAt: new Date('2026-02-06T00:30:00Z'), endedAt: new Date('2026-02-06T02:31:00Z') },
-    { scheduleId: schedCS401.scheduleId, sessionDate: toDate(2026, 2, 13), startedAt: new Date('2026-02-13T00:31:00Z'), endedAt: new Date('2026-02-13T02:30:00Z') },
+    { scheduleId: schedCS401.scheduleId, sessionDate: toDate(2026, 10, 8),  startedAt: new Date('2026-10-08T00:30:00Z'), endedAt: new Date('2026-10-08T02:31:00Z') },
+    { scheduleId: schedCS401.scheduleId, sessionDate: toDate(2026, 10, 15), startedAt: new Date('2026-10-15T00:31:00Z'), endedAt: new Date('2026-10-15T02:30:00Z') },
     // CS501 — Friday 09:30–11:30 ICT (02:30–04:30 UTC)
-    { scheduleId: schedCS501.scheduleId, sessionDate: toDate(2026, 2, 7),  startedAt: new Date('2026-02-07T02:32:00Z'), endedAt: new Date('2026-02-07T04:30:00Z') },
-    { scheduleId: schedCS501.scheduleId, sessionDate: toDate(2026, 2, 14), startedAt: new Date('2026-02-14T02:30:00Z'), endedAt: new Date('2026-02-14T04:31:00Z') },
+    { scheduleId: schedCS501.scheduleId, sessionDate: toDate(2026, 10, 9),  startedAt: new Date('2026-10-09T02:32:00Z'), endedAt: new Date('2026-10-09T04:30:00Z') },
+    { scheduleId: schedCS501.scheduleId, sessionDate: toDate(2026, 10, 16), startedAt: new Date('2026-10-16T02:30:00Z'), endedAt: new Date('2026-10-16T04:31:00Z') },
     // MATH101 — Monday 13:00–15:00 ICT (06:00–08:00 UTC)
-    { scheduleId: schedMATH101.scheduleId, sessionDate: toDate(2026, 2, 3),  startedAt: new Date('2026-02-03T06:00:00Z'), endedAt: new Date('2026-02-03T07:59:00Z') },
-    { scheduleId: schedMATH101.scheduleId, sessionDate: toDate(2026, 2, 10), startedAt: new Date('2026-02-10T06:01:00Z'), endedAt: new Date('2026-02-10T08:00:00Z') },
+    { scheduleId: schedMATH101.scheduleId, sessionDate: toDate(2026, 10, 5),  startedAt: new Date('2026-10-05T06:00:00Z'), endedAt: new Date('2026-10-05T07:59:00Z') },
+    { scheduleId: schedMATH101.scheduleId, sessionDate: toDate(2026, 10, 12), startedAt: new Date('2026-10-12T06:01:00Z'), endedAt: new Date('2026-10-12T08:00:00Z') },
   ];
 
   const classSessions = await Promise.all(
@@ -656,27 +656,34 @@ async function main(): Promise<void> {
     .slice(0, 3);
 
   const disputeVariants: Array<{
+    reason: string;
     status: DisputeStatus;
     lecturerNote: string | null;
     resolvedAt: Date | null;
     resolvedBy: string | null;
   }> = [
     {
+      reason:
+        'Em có mặt tại lớp đúng giờ nhưng Wi-Fi phòng B4-101 bị chập chờn lúc điểm danh nên hệ thống chưa ghi nhận. Em gửi kèm ảnh chụp màn hình lúc thực hiện điểm danh ạ.',
       status: DisputeStatus.pending,
       lecturerNote: null,
       resolvedAt: null,
       resolvedBy: null,
     },
     {
+      reason:
+        'Em có báo trước qua email và xin phép giảng viên đầu giờ do đi khám sức khỏe định kỳ theo lịch của trường, mong thầy cập nhật trạng thái vắng có phép giúp em ạ.',
       status: DisputeStatus.approved,
-      lecturerNote: 'Verified against manual attendance sheet. Absence approved as excused.',
-      resolvedAt: new Date('2026-02-10T08:00:00Z'),
+      lecturerNote: 'Đã đối chiếu email xin phép và danh sách tại lớp, chấp thuận chuyển sang Có phép.',
+      resolvedAt: new Date('2026-10-05T07:20:00Z'),
       resolvedBy: lecNguyen.userId,
     },
     {
+      reason:
+        'Điện thoại em hết pin lúc đầu giờ nên không quét khuôn mặt trên ứng dụng được ạ.',
       status: DisputeStatus.rejected,
-      lecturerNote: 'Provided evidence does not sufficiently prove presence. Dispute rejected.',
-      resolvedAt: new Date('2026-02-10T09:15:00Z'),
+      lecturerNote: 'Sinh viên không báo trực tiếp với giảng viên tại lớp trong buổi học.',
+      resolvedAt: new Date('2026-10-06T09:00:00Z'),
       resolvedBy: lecTran.userId,
     },
   ];
@@ -691,8 +698,6 @@ async function main(): Promise<void> {
     await prisma.attendanceDispute.create({
       data: {
         attendanceId: att.attendanceId,
-        reason:
-          'Student claims presence was not registered due to a temporary network connectivity issue at the time of check-in.',
         evidenceImagePath: `/uploads/disputes/${att.attendanceId}_evidence.jpg`,
         ...disputeVariants[i],
       },

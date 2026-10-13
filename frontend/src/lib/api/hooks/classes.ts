@@ -39,6 +39,8 @@ export interface ClassSectionResponse {
   lecturer: LecturerSummary;
   totalSessions?: number;
   completedSessions?: number;
+  enrollmentCount?: number;
+  roomCode?: string | null;
   createdAt: string | null;
   updatedAt: string | null;
 }
@@ -156,6 +158,7 @@ export interface EnrolledStudentItem {
   email: string;
   avatarUrl?: string | null;
   faceRegistered?: boolean;
+  isActive?: boolean;
   enrolledAt?: string;
   attendanceStats?: StudentAttendanceStats;
   attendanceRate?: number;
@@ -206,7 +209,7 @@ export function useLecturerStudents(sections: { sectionId: string; label: string
             classId: targetSection?.label.split(' - ')[0] || '',
             faceRegistered: !!stu.faceRegistered,
             attendanceRate: stu.attendanceStats?.attendanceRate ?? stu.attendanceRate ?? 0,
-            isActive: true,
+            isActive: stu.isActive ?? true,
           };
         });
       }
@@ -230,7 +233,7 @@ export function useLecturerStudents(sections: { sectionId: string; label: string
                 classId: sec.label.split(' - ')[0] || '',
                 faceRegistered: !!stu.faceRegistered,
                 attendanceRate: stu.attendanceStats?.attendanceRate ?? stu.attendanceRate ?? 0,
-                isActive: true,
+                isActive: stu.isActive ?? true,
               };
             });
           } catch {

@@ -33,13 +33,13 @@ export default function LecturerHeader({ toggleSidebar }: HeaderProps) {
 
   return (
     <>
-    <header className="h-[76px] bg-surface-card/90 backdrop-blur-md border-b border-surface-border flex items-center justify-between px-5 lg:px-8 z-50 sticky top-0 transition-colors duration-300">
-      <div className="flex items-center gap-4 lg:gap-5">
+    <header className="h-[60px] bg-surface-card/90 backdrop-blur-md border-b border-surface-border flex items-center justify-between px-5 lg:px-6 z-50 sticky top-0 transition-colors duration-300">
+      <div className="flex items-center gap-3.5">
         <button
           onClick={toggleSidebar}
-          className="text-text-muted hover:text-amber-600 transition-colors p-2.5 rounded-[14px] hover:bg-amber-50 focus:outline-none cursor-pointer"
+          className="text-text-muted hover:text-amber-600 transition-colors p-2 rounded-xl hover:bg-amber-50 focus:outline-none cursor-pointer"
         >
-          <PiList size={24} />
+          <PiList size={22} />
         </button>
 
         {/* Project Branding */}

@@ -850,7 +850,16 @@
       "classDetails": "Chi tiết lớp",
       "saveChanges": "Lưu thay đổi",
       "notFound": "Không tìm thấy lớp học",
-      "selectSession": "Chọn một buổi học để xem điểm danh"
+      "selectSession": "Chọn một buổi học để xem điểm danh",
+      "filterAll": "Tất cả",
+      "pending": "Chưa điểm danh",
+      "attendanceRate": "Chuyên cần",
+      "checkedIn": "{count}/{total} có mặt",
+      "roster": "Danh sách lớp",
+      "photo": "Ảnh",
+      "justCheckedIn": "Vừa check-in",
+      "connecting": "Đang kết nối...",
+      "controlsLocked": "Buổi học đã kết thúc, không thể đổi điều kiện"
     },
     "ClassesPage": {
       "searchClasses": "Tìm lớp học...",
