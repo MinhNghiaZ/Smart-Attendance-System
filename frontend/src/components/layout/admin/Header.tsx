@@ -37,7 +37,8 @@ export default function Header({ toggleSidebar }: HeaderProps) {
       <div className="flex items-center gap-4 lg:gap-5">
         <button
           onClick={toggleSidebar}
-          className="text-text-muted hover:text-emerald-600 transition-colors p-2.5 rounded-[14px] hover:bg-emerald-50 focus:outline-none cursor-pointer"
+          aria-label={tAdmin("adminSidebarTitle")}
+          className="text-text-muted hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors p-2.5 rounded-[14px] hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer"
         >
           <PiList size={24} />
         </button>
@@ -57,7 +58,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
         {/* Language Toggle */}
         <button
           onClick={() => setLanguage(language === 'vi' ? 'en' : 'vi')}
-          className="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] bg-surface-input hover:bg-emerald-50 transition-colors overflow-hidden cursor-pointer"
+          className="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] bg-surface-input hover:bg-emerald-500/10 transition-colors overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
           title={language === 'vi' ? tHeader('switchToEnglish') : tHeader('switchToVietnamese')}
           aria-label={language === 'vi' ? tHeader('switchToEnglish') : tHeader('switchToVietnamese')}
         >
@@ -71,8 +72,9 @@ export default function Header({ toggleSidebar }: HeaderProps) {
         {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
-          className="p-2.5 rounded-[14px] transition-colors hover:bg-emerald-50 text-text-muted hover:text-emerald-600 focus:outline-none"
+          className="p-2.5 rounded-[14px] transition-colors hover:bg-emerald-500/10 text-text-muted hover:text-emerald-600 dark:hover:text-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer"
           title={theme === 'light' ? tAdmin("adminHeaderSwitchDark") : tAdmin("adminHeaderSwitchLight")}
+          aria-label={theme === 'light' ? tAdmin("adminHeaderSwitchDark") : tAdmin("adminHeaderSwitchLight")}
         >
           {theme === 'light' ? <PiMoon size={22} /> : <PiSun size={22} />}
         </button>
@@ -98,7 +100,7 @@ export default function Header({ toggleSidebar }: HeaderProps) {
         {/* Logout Button */}
         <button
           onClick={() => setShowLogoutConfirm(true)}
-          className="p-2.5 rounded-[14px] transition-all bg-rose-50 border border-rose-100 text-rose-500 hover:text-white hover:bg-rose-500 hover:shadow-[0_4px_12px_rgba(244,63,94,0.3)] focus:outline-none cursor-pointer"
+          className="p-2.5 rounded-[14px] transition-all bg-rose-500/10 border border-rose-500/20 text-rose-500 hover:text-white hover:bg-rose-500 hover:shadow-[0_4px_12px_rgba(244,63,94,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 cursor-pointer"
           title={tCommon("logout")}
           aria-label={tCommon("logout")}
         >

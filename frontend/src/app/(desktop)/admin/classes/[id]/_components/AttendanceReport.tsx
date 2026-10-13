@@ -353,7 +353,7 @@ export default function AttendanceReport({
           <meta charset="utf-8" />
           <title>EIU Attendance Report - ${courseCode} (${dateSuffix})</title>
           <style>
-            body { font-family: Arial, sans-serif; padding: 24px; color: #1e293b; }
+            body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 24px; color: #1e293b; }
             h1 { font-size: 20px; margin-bottom: 4px; }
             p.meta { font-size: 13px; color: #475569; margin: 2px 0; }
             table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12px; }

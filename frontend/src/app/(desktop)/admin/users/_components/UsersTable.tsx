@@ -64,10 +64,16 @@ export default function UsersTable({ users, onSelectUser, isLoading }: Props) {
                     </td>
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-2">
-                        <PiUserFocus size={16} className={faceRegistered ? "text-emerald-500" : "text-slate-400"} />
-                        <span className={clsx("text-xs font-semibold px-2 py-0.5 rounded-md", faceRegistered ? "bg-emerald-500/10 text-emerald-600" : "bg-slate-500/10 text-slate-500")}>
-                           {faceRegistered ? t('registered') : t('none')}
-                        </span>
+                        <PiUserFocus size={16} className={faceRegistered ? "text-emerald-500" : "text-text-muted"} />
+                        {faceRegistered ? (
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                            {t('registered')}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-surface-input text-text-muted border border-surface-border">
+                            {t('none')}
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="py-4 px-6 text-center">
@@ -82,8 +88,13 @@ export default function UsersTable({ users, onSelectUser, isLoading }: Props) {
                       </span>
                     </td>
                     <td className="py-4 px-6 text-right">
-                      <button className="inline-flex text-text-muted hover:text-accent trans-color p-2 rounded-xl hover:bg-accent/5"
-                              onClick={(e) => { e.stopPropagation(); onSelectUser(user); }}>
+                      <button
+                        type="button"
+                        aria-label={tAdmin("edit")}
+                        title={tAdmin("edit")}
+                        className="inline-flex text-text-muted hover:text-accent trans-color p-2.5 rounded-xl hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
+                        onClick={(e) => { e.stopPropagation(); onSelectUser(user); }}
+                      >
                         <PiPencilSimple size={16} />
                       </button>
                     </td>

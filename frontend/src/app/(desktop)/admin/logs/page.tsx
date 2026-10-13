@@ -108,6 +108,7 @@ export default function AdminActivityLogsPage() {
   const [toDate, setToDate] = useState('');
   const [page, setPage] = useState(1);
   const [isExporting, setIsExporting] = useState(false);
+  const [justRefreshed, setJustRefreshed] = useState(false);
 
   const limit = 15;
 
@@ -128,6 +129,21 @@ export default function AdminActivityLogsPage() {
   );
 
   const { data, isLoading, isFetching, refetch } = useAuditLogs(queryParams);
+
+  const handleRefresh = async () => {
+    try {
+      const result = await refetch();
+      if (result.isError) {
+        toast.error(t('refreshError'));
+        return;
+      }
+      toast.success(t('refreshSuccess'));
+      setJustRefreshed(true);
+      setTimeout(() => setJustRefreshed(false), 2500);
+    } catch {
+      toast.error(t('refreshError'));
+    }
+  };
 
   const logs = data?.data ?? [];
   const meta = data?.meta ?? {
@@ -354,14 +370,20 @@ export default function AdminActivityLogsPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {justRefreshed && !isFetching && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold animate-fade-in">
+              <PiCheckCircle size={13} className="shrink-0" />
+              {t('refreshedBadge')}
+            </span>
+          )}
           <button
             type="button"
-            onClick={() => refetch()}
+            onClick={handleRefresh}
             disabled={isFetching}
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-surface-border bg-surface-card text-xs font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-card-hover trans-all cursor-pointer disabled:opacity-50"
           >
             <PiArrowsClockwise size={16} className={clsx(isFetching && 'animate-spin')} />
-            {t('refresh')}
+            {isFetching ? t('refreshing') : t('refresh')}
           </button>
 
           <button
@@ -422,11 +444,12 @@ export default function AdminActivityLogsPage() {
             {search && (
               <button
                 type="button"
+                aria-label={t('resetFilters')}
                 onClick={() => {
                   setSearch('');
                   setPage(1);
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
               >
                 <PiX size={14} />
               </button>
@@ -793,9 +816,10 @@ export default function AdminActivityLogsPage() {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              aria-label="Previous page"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="p-1.5 rounded-lg border border-surface-border bg-surface-card hover:bg-surface-card-hover disabled:opacity-40 cursor-pointer"
+              className="p-2 rounded-lg border border-surface-border bg-surface-card hover:bg-surface-card-hover disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
             >
               <PiCaretLeft size={14} />
             </button>
@@ -804,9 +828,10 @@ export default function AdminActivityLogsPage() {
             </span>
             <button
               type="button"
+              aria-label="Next page"
               disabled={page >= meta.totalPages}
               onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
-              className="p-1.5 rounded-lg border border-surface-border bg-surface-card hover:bg-surface-card-hover disabled:opacity-40 cursor-pointer"
+              className="p-2 rounded-lg border border-surface-border bg-surface-card hover:bg-surface-card-hover disabled:opacity-40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
             >
               <PiCaretRight size={14} />
             </button>

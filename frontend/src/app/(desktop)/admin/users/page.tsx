@@ -76,16 +76,20 @@ export default function UsersPage() {
             </span>
             <div className="flex gap-2">
               <button 
+                type="button"
+                aria-label="Previous page"
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="p-2 rounded-xl border border-surface-border hover:bg-surface-card-hover disabled:opacity-50 disabled:cursor-not-allowed trans-all bg-surface-card"
+                className="p-2 rounded-xl border border-surface-border hover:bg-surface-card-hover disabled:opacity-50 disabled:cursor-not-allowed trans-all bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
               >
                 <PiCaretLeft />
               </button>
               <button 
+                type="button"
+                aria-label="Next page"
                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="p-2 rounded-xl border border-surface-border hover:bg-surface-card-hover disabled:opacity-50 disabled:cursor-not-allowed trans-all bg-surface-card"
+                className="p-2 rounded-xl border border-surface-border hover:bg-surface-card-hover disabled:opacity-50 disabled:cursor-not-allowed trans-all bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 cursor-pointer"
               >
                 <PiCaretRight />
               </button>
