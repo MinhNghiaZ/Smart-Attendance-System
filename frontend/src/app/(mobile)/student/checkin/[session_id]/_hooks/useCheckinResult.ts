@@ -8,7 +8,6 @@ import type { CheckinResult } from '../_types';
 const POLL_INTERVAL_MS = 1500;
 const POLL_TIMEOUT_MS = 45_000;
 const SSE_FALLBACK_DELAY_MS = 4000;
-const MOCK_MODE = process.env.NEXT_PUBLIC_REALTIME_MODE === 'mock';
 
 interface CheckinResultEventData {
   jobId: string;
@@ -27,8 +26,7 @@ export interface UseCheckinResultOptions {
 }
 
 /**
- * Delivers the check-in job result: SSE first, existing polling as fallback,
- * and a mock emitter when NEXT_PUBLIC_REALTIME_MODE=mock.
+ * Delivers the check-in job result: SSE first, with polling as fallback.
  */
 export function useCheckinResult({
   jobId,
@@ -58,13 +56,6 @@ export function useCheckinResult({
         checkedInAt: new Date().toISOString(),
       });
     };
-
-    if (MOCK_MODE) {
-      const timer = setTimeout(() => {
-        resolve({ jobId, status: 'present' });
-      }, 2000);
-      return () => clearTimeout(timer);
-    }
 
     let pollTimer: ReturnType<typeof setTimeout> | null = null;
     let closeSse: (() => void) | null = null;
