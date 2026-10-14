@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PiHouse, PiClock, PiGear } from "react-icons/pi";
+import { PiHouse, PiClock, PiChatTeardropDots, PiGear } from "react-icons/pi";
 import { useTranslations } from "next-intl";
 
 interface TabItem {
-  labelKey: 'homeTab' | 'historyTab' | 'settingsTab';
+  labelKey: 'homeTab' | 'historyTab' | 'disputesTab' | 'settingsTab';
   icon: React.ElementType;
   href: string;
 }
@@ -14,6 +14,7 @@ interface TabItem {
 const tabs: TabItem[] = [
   { labelKey: "homeTab", icon: PiHouse, href: "/student/dashboard" },
   { labelKey: "historyTab", icon: PiClock, href: "/student/history" },
+  { labelKey: "disputesTab", icon: PiChatTeardropDots, href: "/student/disputes" },
   { labelKey: "settingsTab", icon: PiGear, href: "/student/settings" },
 ];
 
@@ -34,7 +35,7 @@ export default function BottomTabBar() {
               href={tab.href}
               className={`flex flex-col items-center justify-center gap-0.5 flex-1 h-full transition-colors duration-200 ${
                 isActive
-                  ? "text-student-primary"
+                  ? "text-blue-600"
                   : "text-gray-400 hover:text-gray-600"
               }`}
             >

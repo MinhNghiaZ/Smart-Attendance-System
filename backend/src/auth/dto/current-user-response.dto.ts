@@ -14,4 +14,5 @@ export class CurrentUserResponseDto {
   readonly isActive: boolean;
   readonly createdAt: Date | null;
   readonly hasRegisteredFace?: boolean;
+  readonly hasFaceRegistered?: boolean;
 }

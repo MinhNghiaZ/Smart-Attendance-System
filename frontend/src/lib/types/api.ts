@@ -11,6 +11,7 @@ export interface User {
   temporaryPassword?: string;
   studentId?: string; // Tạm thời để dùng cho frontend nếu cần
   hasFaceRegistered?: boolean;
+  hasRegisteredFace?: boolean;
 }
 
 export interface Subject {
@@ -77,11 +78,20 @@ export interface AttendanceRecord {
 
 export interface Dispute {
   id: string;
+  disputeId?: string;
   attendanceId: string;
+  studentName?: string;
+  mssv?: string;
+  classId?: string;
+  className?: string;
+  sessionDate?: string;
   reason: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  evidenceUrl?: string;
+  status: 'pending' | 'approved' | 'rejected' | 'PENDING' | 'APPROVED' | 'REJECTED';
+  evidenceUrl?: string | null;
+  submittedAt?: string;
   createdAt: string;
+  originalStatus?: 'late' | 'absent';
+  lecturerNote?: string | null;
 }
 
 export interface PaginatedResponse<T> {

@@ -219,7 +219,7 @@ export default function StudentSettingsPage() {
               <button
                 type="submit"
                 disabled={changePasswordMutation.isPending}
-                className="w-full py-2.5 rounded-xl text-white text-xs font-semibold trans-all hover:opacity-95 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-student-primary shadow-sm"
+                className="w-full py-2.5 rounded-xl text-white text-xs font-bold trans-all hover:bg-blue-700 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed bg-blue-600 shadow-md shadow-blue-500/20"
               >
                 {changePasswordMutation.isPending && <PiSpinnerGap className="animate-spin" size={15} />}
                 {changePasswordMutation.isPending ? t('updating') : t('updatePassword')}

@@ -345,6 +345,7 @@ export default function DisputeDetailPanel({
               </div>
 
               <textarea
+                id="lecturer-note-input"
                 rows={2}
                 value={lecturerNote}
                 onChange={(e) => setLecturerNote(e.target.value)}
@@ -377,6 +378,7 @@ export default function DisputeDetailPanel({
         {normalizedStatus === 'pending' ? (
           <div className="flex items-center gap-2.5">
             <button
+              id="btn-reject-dispute"
               onClick={() => onReject(dispute.id, lecturerNote)}
               disabled={isSubmitting}
               className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-red-500/30 bg-red-500/5 hover:bg-red-500 hover:text-white text-red-600 dark:text-red-400 font-bold text-xs trans-all cursor-pointer disabled:opacity-50"
@@ -385,6 +387,7 @@ export default function DisputeDetailPanel({
               <span>{t('reject')}</span>
             </button>
             <button
+              id="btn-approve-dispute"
               onClick={() => onApprove(dispute.id, lecturerNote)}
               disabled={isSubmitting}
               className="flex-[1.3] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-white font-bold text-xs trans-all hover:brightness-105 shadow-xs cursor-pointer disabled:opacity-50"

@@ -159,11 +159,15 @@ export function useCheckin() {
           longitude: pos.coords.longitude,
           accuracy: pos.coords.accuracy,
         };
+        // Cảnh báo nếu độ lệch lớn (chứng tỏ thiết bị đang ở chế độ Approximate location)
+        if (pos.coords.accuracy > 80) {
+          console.warn(`[Checkin GPS] ⚠️ Coarse location detected (accuracy ±${Math.round(pos.coords.accuracy)}m). Ensure Precise Location is ON.`);
+        }
         // Ưu tiên lưu vị trí có độ chính xác cao hơn (số mét nhỏ hơn)
         if (!gpsRef.current || pos.coords.accuracy <= gpsRef.current.accuracy) {
           gpsRef.current = data;
         }
-        console.log('[Checkin GPS] 📍 GPS acquired / refined:', data);
+        console.log('[Checkin GPS] 📍 High Accuracy GPS acquired / refined:', data);
         if (!isResolved) {
           isResolved = true;
           resolve(data);
@@ -171,38 +175,31 @@ export function useCheckin() {
       };
 
       const handleError = (err: GeolocationPositionError) => {
-        console.warn('[Checkin GPS] ⚠️ GPS acquisition error/timeout:', err.message);
+        console.warn('[Checkin GPS] ⚠️ Precise GPS acquisition error/timeout:', err.message);
         if (!isResolved) {
           isResolved = true;
           resolve(null);
         }
       };
 
-      // 1. Chạy watchPosition để giữ GPS receiver hoạt động và cải thiện accuracy
+      // 1. Chạy watchPosition để giữ GPS receiver hoạt động và liên tục cải thiện accuracy
       try {
         if (gpsWatchIdRef.current === null) {
           gpsWatchIdRef.current = navigator.geolocation.watchPosition(
             handleSuccess,
             (err) => console.warn('[Checkin GPS] watchPosition warning:', err.message),
-            { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 },
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 },
           );
         }
       } catch (e) {
         console.warn('[Checkin GPS] Failed to start watchPosition:', e);
       }
 
-      // 2. Chạy song song getCurrentPosition để lấy kết quả tức thời
+      // 2. Chạy getCurrentPosition với Precise Location (enableHighAccuracy: true, không dùng cache cũ)
       navigator.geolocation.getCurrentPosition(
         handleSuccess,
-        () => {
-          // Fallback nếu high accuracy bị timeout trong nhà: thử với accuracy thông thường
-          navigator.geolocation.getCurrentPosition(
-            handleSuccess,
-            handleError,
-            { enableHighAccuracy: false, maximumAge: 30_000, timeout: 5_000 },
-          );
-        },
-        { enableHighAccuracy: true, maximumAge: 10_000, timeout: 8_000 },
+        handleError,
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 12_000 },
       );
     });
 

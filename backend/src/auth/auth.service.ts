@@ -511,6 +511,7 @@ export class AuthService {
       isActive: user.isActive,
       createdAt: user.createdAt ?? null,
       hasRegisteredFace,
+      hasFaceRegistered: hasRegisteredFace,
     };
   }
 

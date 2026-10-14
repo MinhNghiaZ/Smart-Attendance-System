@@ -5,6 +5,7 @@ import TimeStatusCard from './_components/TimeStatusCard';
 import LocationGuide from './_components/LocationGuide';
 import TodaySchedule from './_components/TodaySchedule';
 import AtRiskCourses from './_components/AtRiskCourses';
+import PreciseLocationModal from '@/components/layout/student/PreciseLocationModal';
 import { useCurrentUser } from '@/lib/api/hooks/auth';
 import { useTodaySessions } from './_hooks';
 import { useStudentStats } from '@/lib/api/hooks/dashboard';
@@ -41,6 +42,9 @@ export default function StudentDashboardPage() {
 
       {/* Today's schedule */}
       <TodaySchedule sessions={sessions} />
+
+      {/* Popup nhắc bật vị trí chính xác (Chỉ hiển thị tại trang chủ khi học sinh đã đăng ký khuôn mặt) */}
+      <PreciseLocationModal user={user} />
     </div>
   );
 }
