@@ -17,10 +17,13 @@ HTTP Status Code Contract (enforced for single-retry-layer policy):
   - 500 Internal        : Transient server/infrastructure fault — retryable by BullMQ.
 """
 
+import logging
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from app import antispoof_engine, config, face_engine
+from app import antispoof_engine, config, face_engine, mask_engine
 from app.schemas import BBox, VerifyResponse
+
+logger = logging.getLogger("ai_service")
 
 router = APIRouter(prefix="/api/faces", tags=["faces"])
 
@@ -29,19 +32,19 @@ router = APIRouter(prefix="/api/faces", tags=["faces"])
 async def verify_face(
     file: UploadFile = File(..., description="Cropped 1:1 face image (JPEG/PNG)"),
 ) -> VerifyResponse:
-    """Run liveness detection and extract a 512-dim ArcFace embedding.
+    """Run liveness detection, mask scoring, and extract a 512-dim ArcFace embedding.
 
-    Returns the embedding to NestJS for pgvector comparison.
+    Returns the embedding + liveness + mask_score to NestJS for verification.
     Never stores anything to disk.
     """
     image_bytes = await file.read()
-    print(f"\n[AI-Service:Verify] 📸 Received image: {len(image_bytes)} bytes | filename={file.filename}")
+    logger.info(f"[AI-Service:Verify] Received image: {len(image_bytes)} bytes | filename={file.filename}")
 
     # ── 1. Detect faces ───────────────────────────────────────────────────────
     img, faces = face_engine.detect_faces_with_image(image_bytes)
 
     if not faces:
-        print(f"[AI-Service:Verify] ❌ NO_FACE_DETECTED in image ({len(image_bytes)} bytes)")
+        logger.warning(f"[AI-Service:Verify] NO_FACE_DETECTED in image ({len(image_bytes)} bytes)")
         raise HTTPException(
             status_code=400,
             detail={
@@ -51,7 +54,7 @@ async def verify_face(
         )
 
     if len(faces) > 1:
-        print(f"[AI-Service:Verify] ❌ MULTIPLE_FACES_DETECTED: {len(faces)} faces found!")
+        logger.warning(f"[AI-Service:Verify] MULTIPLE_FACES_DETECTED: {len(faces)} faces found!")
         raise HTTPException(
             status_code=400,
             detail={
@@ -64,7 +67,7 @@ async def verify_face(
     b = best_face["bbox"]
     det_score = best_face.get("det_score", 0.0)
     bbox = BBox(x1=int(b[0]), y1=int(b[1]), x2=int(b[2]), y2=int(b[3]))
-    print(f"[AI-Service:Verify] 👤 Face detected: bbox=[{bbox.x1}, {bbox.y1}, {bbox.x2}, {bbox.y2}], det_score={det_score:.4f}")
+    logger.info(f"[AI-Service:Verify] Face detected: bbox=[{bbox.x1}, {bbox.y1}, {bbox.x2}, {bbox.y2}], det_score={det_score:.4f}")
 
     # ── 2. Anti-spoof liveness check ─────────────────────────────────────────
     is_real = True
@@ -76,10 +79,10 @@ async def verify_face(
         is_real = result["is_real"]
         real_score = result["real_score"]
         fake_score = result["fake_score"]
-        print(f"[AI-Service:Verify] 🛡️ Anti-Spoof: is_real={is_real} | real_score={real_score:.4f} (threshold={config.FAS_THRESHOLD}) | fake_score={fake_score:.4f}")
+        logger.info(f"[AI-Service:Verify] Anti-Spoof: is_real={is_real} | real_score={real_score:.4f} (threshold={config.FAS_THRESHOLD}) | fake_score={fake_score:.4f}")
 
         if not is_real:
-            print(f"[AI-Service:Verify] 🚫 SPOOF_DETECTED! real_score={real_score:.4f} < threshold={config.FAS_THRESHOLD}")
+            logger.warning(f"[AI-Service:Verify] SPOOF_DETECTED! real_score={real_score:.4f} < threshold={config.FAS_THRESHOLD}")
             raise HTTPException(
                 status_code=403,
                 detail={
@@ -90,14 +93,22 @@ async def verify_face(
                 },
             )
 
-    # ── 3. Extract embedding (512-dim float vector) ───────────────────────────
+    # ── 3. Mask detection scoring ─────────────────────────────────────────────
+    mask_score = 0.0
+    if config.MASK_DETECTION_ENABLED:
+        mask_res = mask_engine.predict(img, best_face["bbox"])
+        mask_score = mask_res["mask_score"]
+        logger.info(f"[AI-Service:Verify] Mask score: mask_score={mask_score:.4f} | no_mask_score={mask_res['no_mask_score']:.4f}")
+
+    # ── 4. Extract embedding (512-dim float vector) ───────────────────────────
     embedding: list[float] = [float(v) for v in best_face["embedding"]]
-    print(f"[AI-Service:Verify] ✅ Embedding extracted: 512-d vector ready -> returning to Backend\n")
+    logger.info("[AI-Service:Verify] Embedding extracted: 512-d vector ready -> returning to Backend")
 
     return VerifyResponse(
         is_real=is_real,
         real_score=round(real_score, 4),
         fake_score=round(fake_score, 4),
+        mask_score=round(mask_score, 4),
         embedding=embedding,
         bbox=bbox,
     )

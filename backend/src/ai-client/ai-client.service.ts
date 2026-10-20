@@ -1,5 +1,9 @@
 import { HttpService } from '@nestjs/axios';
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AxiosError } from 'axios';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -22,6 +26,7 @@ interface FastApiVerifyPayload {
   is_real: boolean;
   real_score: number;
   fake_score: number;
+  mask_score: number;
   embedding: number[];
   bbox: { x1: number; y1: number; x2: number; y2: number };
 }
@@ -100,18 +105,33 @@ export class AiServiceClient {
 
       const data = response.data;
 
+      // Fail-fast if mask_score is missing: do not silently default to 0
+      if (typeof data.mask_score !== 'number') {
+        this.logger.error(
+          "AI service response missing required 'mask_score' field. Ensure smart-attendance-ai is updated.",
+        );
+        throw new InternalServerErrorException(
+          "AI service response missing required 'mask_score' field",
+        );
+      }
+
       this.logger.debug(
-        `AI service response: is_real=${data.is_real}, real_score=${data.real_score}`,
+        `AI service response: is_real=${data.is_real}, real_score=${data.real_score}, mask_score=${data.mask_score}`,
       );
 
       return {
         isReal: data.is_real,
         realScore: data.real_score,
         fakeScore: data.fake_score,
+        maskScore: data.mask_score,
         embedding: data.embedding,
         bbox: data.bbox,
       };
     } catch (err) {
+      if (err instanceof InternalServerErrorException) {
+        throw err;
+      }
+
       // Narrow to AxiosError for structured HTTP error handling
       if (err instanceof AxiosError && err.response) {
         const status = err.response.status;

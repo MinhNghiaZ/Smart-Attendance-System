@@ -44,6 +44,26 @@ export class LivenessFailedException extends HttpException {
 }
 
 /**
+ * Thrown when mask detection identifies that the user is wearing a face mask
+ * during biometric face registration.
+ * Non-retryable — user must remove mask.
+ */
+export class MaskDetectedException extends HttpException {
+  constructor(readonly maskScore: number = 1.0) {
+    super(
+      {
+        code: 'MASK_DETECTED',
+        errorCode: 'MASK_DETECTED',
+        message:
+          'Phát hiện đeo khẩu trang. Vui lòng tháo khẩu trang trước khi thực hiện.',
+        details: { maskScore },
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
+/**
  * Thrown when the AI service is unreachable, returns HTTP 5xx, or the request
  * times out.  This is the only retryable AI-client exception.
  *

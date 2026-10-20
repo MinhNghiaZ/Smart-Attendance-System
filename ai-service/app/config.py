@@ -31,3 +31,12 @@ FAS_THRESHOLD: float = float(os.getenv("FAS_THRESHOLD", "0.6"))
 FAS_CROP_SCALE: float = 2.7
 FAS_INPUT_SIZE: tuple[int, int] = (80, 80)
 FAS_ENABLED: bool = os.getenv("FAS_ENABLED", "true").lower() == "true"
+
+# ──────────────────────────────────────────────
+# Mask Detection settings
+# ──────────────────────────────────────────────
+MASK_MODEL_PATH: Path = BASE_DIR / "models" / "mask_detector.onnx"
+MASK_MODEL_SHA256: str = "fcc9e8d5a19b8000e11fbae4e2cb40315c477c32c5dbf533d3a00f84fd258c00"
+MASK_INPUT_SIZE: tuple[int, int] = (224, 224)
+MASK_DETECTION_ENABLED: bool = os.getenv("MASK_DETECTION_ENABLED", "true").lower() == "true"
+

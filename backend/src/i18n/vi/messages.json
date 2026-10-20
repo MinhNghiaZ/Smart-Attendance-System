@@ -22,6 +22,7 @@
     "SESSION_CANCELLED": "Buổi học này đã bị hủy, không thể điểm danh",
     "SESSION_COMPLETED": "Buổi học này đã kết thúc, không thể điểm danh",
     "ALREADY_CHECKED_IN": "Bạn đã được ghi nhận có mặt trong buổi học này",
-    "LOCKED_BY_MANUAL": "Kết quả điểm danh đã được giảng viên ghi nhận thủ công"
+    "LOCKED_BY_MANUAL": "Kết quả điểm danh đã được giảng viên ghi nhận thủ công",
+    "MASK_DETECTED": "Phát hiện đeo khẩu trang. Vui lòng tháo khẩu trang và thử lại."
   }
 }

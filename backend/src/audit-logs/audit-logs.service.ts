@@ -157,15 +157,21 @@ export class AuditLogsService {
               : status === 'success'
                 ? 'Hợp lệ'
                 : 'Thất bại';
+        const failDesc =
+          failureReason === 'MASK_DETECTED'
+            ? 'Phát hiện đeo khẩu trang trong buổi học'
+            : failureReason || 'Không đạt điều kiện xác thực';
         return {
           actionLabel:
             status === 'success'
               ? `Điểm danh AI thành công (${statusText})`
-              : 'Điểm danh AI thất bại',
+              : failureReason === 'MASK_DETECTED'
+                ? 'Điểm danh thất bại (Đeo khẩu trang)'
+                : 'Điểm danh AI thất bại',
           detail:
             status === 'success'
               ? `Điểm danh tự động môn ${subjectStr || 'học phần'}${roomStr}${conf}`
-              : `Từ chối điểm danh${subjectStr ? ` môn ${subjectStr}` : ''}: ${failureReason || 'Không đạt điều kiện xác thực'}${conf}`,
+              : `Từ chối điểm danh${subjectStr ? ` môn ${subjectStr}` : ''}: ${failDesc}${conf}`,
         };
       }
       case 'ATTENDANCE_OVERRIDE': {

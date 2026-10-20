@@ -1,4 +1,5 @@
 import { HttpService } from '@nestjs/axios';
+import { InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AxiosError, AxiosHeaders, AxiosResponse } from 'axios';
@@ -44,6 +45,7 @@ const SUCCESSFUL_PAYLOAD = {
   is_real: true,
   real_score: 0.97,
   fake_score: 0.03,
+  mask_score: 0.02,
   embedding: MOCK_EMBEDDING,
   bbox: { x1: 10, y1: 20, x2: 110, y2: 120 },
 };
@@ -94,8 +96,22 @@ describe('AiServiceClient', () => {
     expect(result.isReal).toBe(true);
     expect(result.realScore).toBe(0.97);
     expect(result.fakeScore).toBe(0.03);
+    expect(result.maskScore).toBe(0.02);
     expect(result.embedding).toHaveLength(512);
     expect(result.bbox).toEqual({ x1: 10, y1: 20, x2: 110, y2: 120 });
+  });
+
+  it('throws InternalServerErrorException when mask_score is missing from response', async () => {
+    const payloadWithoutMask = { ...SUCCESSFUL_PAYLOAD };
+    delete (payloadWithoutMask as any).mask_score;
+
+    (httpService.post as jest.Mock).mockReturnValue(
+      of(mockResponse(payloadWithoutMask)),
+    );
+
+    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
+      InternalServerErrorException,
+    );
   });
 
   // ── 4xx non-retryable errors ────────────────────────────────────────────────

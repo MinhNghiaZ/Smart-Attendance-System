@@ -112,7 +112,7 @@ export class BiometricsController {
     status: 500,
     description: 'AI processing service unavailable or database error',
   })
-  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Roles('student', 'admin')
   @Post('register')
   @HttpCode(HttpStatus.OK)

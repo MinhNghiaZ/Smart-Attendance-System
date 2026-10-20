@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import config, face_engine, embedding_store, antispoof_engine
+from app import config, face_engine, embedding_store, antispoof_engine, mask_engine
 from app.routes.face import router as face_router
 from app.routes.verify import router as verify_router
 
@@ -26,6 +26,12 @@ async def lifespan(app: FastAPI):
         antispoof_engine.init()
     else:
         print("[Startup] Anti-Spoof DISABLED (FAS_ENABLED=false)")
+
+    if config.MASK_DETECTION_ENABLED:
+        print("[Startup] Loading Mask Detector model …")
+        mask_engine.init()
+    else:
+        print("[Startup] Mask Detector DISABLED (MASK_DETECTION_ENABLED=false)")
 
     embedding_store.load_all()
     print("[Startup] Ready!")
@@ -64,4 +70,5 @@ def health_check():
         "status": "ok",
         "model": "insightface",
         "antispoof": "MiniFASNetV2" if config.FAS_ENABLED else "disabled",
+        "mask_detector": "MobileNetV2" if config.MASK_DETECTION_ENABLED else "disabled",
     }

@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 
 
 
+import { PiWarning, PiArrowCounterClockwise } from 'react-icons/pi';
 import { motion } from 'framer-motion';
 import type { FaceRegisterStep } from '../_types';
 import { parseCameraError, CameraErrorDetail } from '../../_utils/cameraErrors';
@@ -22,6 +23,8 @@ interface CameraFrameProps {
   capturedCount: number;
   capturedPreviews: Record<number, string>;
   isCapturing: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onCapture: (imageSrc: string | null) => void;
 }
 
@@ -30,6 +33,8 @@ export default function CameraFrame({
   capturedCount,
   capturedPreviews,
   isCapturing,
+  error,
+  onRetry,
   onCapture,
 }: CameraFrameProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -61,7 +66,7 @@ export default function CameraFrame({
 
   const { detectFace, isModelLoaded, modelError, modelProgress } = useMediaPipeFace(
     handleAutoCapture,
-    isCameraReady && !isCapturing && !cameraError && !virtualCameraBlocked // Chỉ bật auto capture khi sắn sàng
+    isCameraReady && !isCapturing && !error && !cameraError && !virtualCameraBlocked // Chỉ bật auto capture khi sẵn sàng và không có lỗi
   );
 
   const startCamera = useCallback(async () => {
@@ -109,7 +114,7 @@ export default function CameraFrame({
 
   // Vòng lặp phát hiện khuôn mặt liên tục để update UI
   useEffect(() => {
-    if (!isCameraReady || isCapturing || cameraError || !isModelLoaded) return;
+    if (!isCameraReady || isCapturing || Boolean(error) || cameraError || !isModelLoaded) return;
 
     const interval = setInterval(() => {
       const video = videoRef.current;
@@ -121,7 +126,7 @@ export default function CameraFrame({
     }, 100);
 
     return () => clearInterval(interval);
-  }, [isCameraReady, isCapturing, cameraError, isModelLoaded, detectFace]);
+  }, [isCameraReady, isCapturing, error, cameraError, isModelLoaded, detectFace]);
 
   const handleRetryCamera = () => {
     startCamera();
@@ -213,6 +218,28 @@ export default function CameraFrame({
             </div>
           )}
 
+          {/* Error overlay with Retry Button */}
+          {error && !isCapturing && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/75 backdrop-blur-md z-30 text-white p-6 text-center">
+              <div className="w-16 h-16 rounded-full bg-amber-500/20 border-2 border-amber-500 flex items-center justify-center mb-3 shadow-lg shadow-amber-500/20">
+                <PiWarning className="w-8 h-8 text-amber-400" />
+              </div>
+              <p className="font-bold text-sm text-red-200 mb-4 max-w-[260px] leading-relaxed">
+                {error}
+              </p>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-xl shadow-blue-500/30 active:scale-95 transition-all cursor-pointer"
+                >
+                  <PiArrowCounterClockwise className="w-4 h-4" />
+                  <span>{t("retry")}</span>
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Processing overlay */}
           {(isCapturing || autoCapturing) && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm z-10 text-white">
@@ -235,37 +262,50 @@ export default function CameraFrame({
         </p>
       </motion.div>
 
-      {/* Capture Indicator (Replaces manual button) */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className={`w-full rounded-2xl py-4 text-base font-bold text-center shadow-lg transition-all duration-300 ${
-          isCapturing || autoCapturing
-            ? 'bg-blue-600 text-white'
-            : !isCameraReady || !isModelLoaded
-              ? 'bg-gray-200 text-gray-500'
-              : faceStatus !== 'good'
-                ? 'bg-red-100 text-red-600'
-                : 'bg-green-100 text-green-700 border border-green-300 shadow-green-300/40'
-        }`}
-      >
-        {isCapturing || autoCapturing
-          ? t("processing")
-          : !isModelLoaded
-            ? t("loadingModelProgress", { progress: modelProgress })
-            : !isCameraReady
-              ? t("preparingCamera")
-              : faceStatus === 'none'
-                ? t("faceGuideFrame")
-                : faceStatus === 'too_close'
-                  ? t("faceTooClose")
-                  : faceStatus === 'too_far'
-                    ? t("faceTooFar")
-                    : faceStatus === 'not_centered'
-                      ? t("faceNotCentered")
-                      : t("keepFaceStill")}
-      </motion.div>
+      {/* Capture Indicator or Retry Button */}
+      {error && onRetry ? (
+        <motion.button
+          type="button"
+          onClick={onRetry}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full rounded-2xl py-4 text-base font-bold text-center bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-300/40 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-2"
+        >
+          <PiArrowCounterClockwise className="w-5 h-5" />
+          <span>{t("retry")}</span>
+        </motion.button>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className={`w-full rounded-2xl py-4 text-base font-bold text-center shadow-lg transition-all duration-300 ${
+            isCapturing || autoCapturing
+              ? 'bg-blue-600 text-white'
+              : !isCameraReady || !isModelLoaded
+                ? 'bg-gray-200 text-gray-500'
+                : faceStatus !== 'good'
+                  ? 'bg-red-100 text-red-600'
+                  : 'bg-green-100 text-green-700 border border-green-300 shadow-green-300/40'
+          }`}
+        >
+          {isCapturing || autoCapturing
+            ? t("processing")
+            : !isModelLoaded
+              ? t("loadingModelProgress", { progress: modelProgress })
+              : !isCameraReady
+                ? t("preparingCamera")
+                : faceStatus === 'none'
+                  ? t("faceGuideFrame")
+                  : faceStatus === 'too_close'
+                    ? t("faceTooClose")
+                    : faceStatus === 'too_far'
+                      ? t("faceTooFar")
+                      : faceStatus === 'not_centered'
+                        ? t("faceNotCentered")
+                        : t("keepFaceStill")}
+        </motion.div>
+      )}
     </>
   );
 }

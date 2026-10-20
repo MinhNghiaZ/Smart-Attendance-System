@@ -78,4 +78,10 @@ export default () => ({
       10,
     ),
   },
+  maskDetection: {
+    registerThreshold: parseFloat(
+      process.env.MASK_THRESHOLD_REGISTER ?? '0.80',
+    ),
+    checkInThreshold: parseFloat(process.env.MASK_THRESHOLD_CHECKIN ?? '0.70'),
+  },
 });

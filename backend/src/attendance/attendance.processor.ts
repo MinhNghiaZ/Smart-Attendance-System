@@ -1,5 +1,6 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Job } from 'bullmq';
 import { AttendanceStatus, RecognitionResult } from '../generated/prisma/enums';
 import { PrismaService } from '../database/prisma.service';
@@ -59,6 +60,7 @@ export class AttendanceProcessor extends WorkerHost {
     private readonly aiClient: AiServiceClient,
     private readonly faceRecognition: FaceRecognitionService,
     private readonly attendanceStorage: AttendanceStorageService,
+    private readonly configService: ConfigService,
   ) {
     super();
   }
@@ -421,12 +423,14 @@ export class AttendanceProcessor extends WorkerHost {
       // Step 3a: Liveness + embedding from FastAPI
       let embedding: number[];
       let livenessScore = 0.0;
+      let maskScore = 0.0;
       try {
         const aiResult = await this.aiClient.verifyFace({ imageBuffer });
         embedding = aiResult.embedding;
         livenessScore = aiResult.realScore;
+        maskScore = aiResult.maskScore;
         this.logger.log(
-          `[Job ${job.id}] 🛡️ Layer 3a (AI Service Liveness) PASSED: is_real=${aiResult.isReal}, real_score=${(aiResult.realScore * 100).toFixed(1)}% (fake_score=${(aiResult.fakeScore * 100).toFixed(1)}%), bbox=[${aiResult.bbox?.x1}, ${aiResult.bbox?.y1}, ${aiResult.bbox?.x2}, ${aiResult.bbox?.y2}]`,
+          `[Job ${job.id}] 🛡️ Layer 3a (AI Service Liveness) PASSED: is_real=${aiResult.isReal}, real_score=${(aiResult.realScore * 100).toFixed(1)}% (fake_score=${(aiResult.fakeScore * 100).toFixed(1)}%), mask_score=${(aiResult.maskScore * 100).toFixed(1)}%, bbox=[${aiResult.bbox?.x1}, ${aiResult.bbox?.y1}, ${aiResult.bbox?.x2}, ${aiResult.bbox?.y2}]`,
         );
       } catch (err) {
         // Let AiServiceUnavailableException propagate — BullMQ will retry
@@ -506,8 +510,22 @@ export class AttendanceProcessor extends WorkerHost {
       );
 
       if (!faceResult.isMatch) {
+        // Soft Check: If recognition failed, check if the student was wearing a mask
+        const checkInThreshold = this.configService.get<number>(
+          'maskDetection.checkInThreshold',
+          0.7,
+        );
+        let effectiveFailureReason =
+          faceResult.failureReason ?? 'FACE_RECOGNITION_BELOW_THRESHOLD';
+        if (maskScore >= checkInThreshold) {
+          this.logger.warn(
+            `[Job ${job.id}] 😷 Mask detected during failed recognition: mask_score=${maskScore} >= threshold=${checkInThreshold}`,
+          );
+          effectiveFailureReason = 'MASK_DETECTED';
+        }
+
         this.logger.warn(
-          `[Job ${job.id}] ❌ Layer 3b (Face Recognition) REJECTED: failureReason=${faceResult.failureReason} | similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% | required threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
+          `[Job ${job.id}] ❌ Layer 3b (Face Recognition) REJECTED: failureReason=${effectiveFailureReason} | similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% | required threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
         );
 
         if (savedImagePath) {
@@ -528,19 +546,20 @@ export class AttendanceProcessor extends WorkerHost {
           where: { attendanceId: attendance.attendanceId },
           data: {
             status: AttendanceStatus.pending,
-            note: `[AUTO] ${faceResult.failureReason} (similarity: ${faceResult.similarity?.toFixed(4)})`,
+            note: `[AUTO] ${effectiveFailureReason} (similarity: ${faceResult.similarity?.toFixed(4)})`,
           },
           select: { attendanceId: true, status: true },
         });
-        await logCheckInAudit('failed', faceResult.failureReason, {
+        await logCheckInAudit('failed', effectiveFailureReason, {
           attendanceId: attendance.attendanceId,
           confidence: faceResult.similarity,
           threshold: faceResult.minConfidenceThreshold,
+          maskScore,
         });
         return {
           attendanceId: attendance.attendanceId,
           status: attendance.status,
-          failureReason: faceResult.failureReason,
+          failureReason: effectiveFailureReason,
         };
       }
 

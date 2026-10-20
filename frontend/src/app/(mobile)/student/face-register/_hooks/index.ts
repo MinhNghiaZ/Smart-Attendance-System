@@ -63,20 +63,33 @@ export function useFaceRegister() {
       setCapturedSteps((prev) => [...prev, stepId]);
       toast.success(t('registerAngleSuccess', { step: stepLabel.toLowerCase() }));
     } catch (err: any) {
-      // Backend error code có thể là LIVENESS_FAILED, MULTIPLE_FACES, v.v.
+      // Backend error code có thể là LIVENESS_FAILED, MULTIPLE_FACES, MASK_DETECTED v.v.
+      const errorCode = err?.code || err?.errorCode;
       const errorMsg = err?.message || t('cameraNetworkError');
       let displayMsg = errorMsg;
-      if (err?.code === 'LIVENESS_FAILED') {
-         displayMsg = t('livenessCheckFailed');
-      } else if (err?.code === 'NO_FACE_DETECTED') {
-         displayMsg = t('faceNotFound');
-      } else if (err?.code === 'MULTIPLE_FACES_DETECTED') {
-         displayMsg = t('multipleFacesInPhoto');
+      if (errorCode === 'LIVENESS_FAILED') {
+        displayMsg = t('livenessCheckFailed');
+      } else if (errorCode === 'NO_FACE_DETECTED') {
+        displayMsg = t('faceNotFound');
+      } else if (errorCode === 'MULTIPLE_FACES_DETECTED') {
+        displayMsg = t('multipleFacesInPhoto');
+      } else if (errorCode === 'MASK_DETECTED') {
+        displayMsg = t('maskDetected');
+      } else if (
+        errorCode === 'TOO_MANY_REQUESTS' ||
+        err?.status === 429 ||
+        err?.statusCode === 429
+      ) {
+        displayMsg = t('tooManyRequests');
       }
       setError(displayMsg);
       toast.error(displayMsg);
     }
   }, [isComplete, isCapturing, capturedSteps.length, registerFace, t]);
+
+  const handleRetry = useCallback(() => {
+    setError(null);
+  }, []);
 
   const handleReset = useCallback(() => {
     setCapturedSteps([]);
@@ -95,6 +108,7 @@ export function useFaceRegister() {
     error,
     handleCapture,
     handleReset,
+    handleRetry,
     setError,
   };
 }

@@ -112,6 +112,18 @@ class EnvironmentVariables {
   @Max(365)
   @IsOptional()
   CRON_IMAGE_RETENTION_GRACE_DAYS?: number;
+
+  @IsNumber()
+  @Min(0)
+  @Max(1)
+  @IsOptional()
+  MASK_THRESHOLD_REGISTER?: number;
+
+  @IsNumber()
+  @Min(0)
+  @Max(1)
+  @IsOptional()
+  MASK_THRESHOLD_CHECKIN?: number;
 }
 
 export function validateEnv(

@@ -24,6 +24,9 @@ export interface VerifyFaceResponse {
   /** Anti-spoof fake-face probability [0.0, 1.0]. */
   readonly fakeScore: number;
 
+  /** Mask probability [0.0, 1.0] from MobileNetV2 ONNX classifier. */
+  readonly maskScore: number;
+
   /**
    * 512-dimensional ArcFace embedding vector.
    * Serialised to '[v1,v2,...,v512]' for pgvector comparison via $queryRaw.

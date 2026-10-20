@@ -26,6 +26,7 @@ const FAILURE_ICONS: Record<string, { icon: React.ElementType; color: string; bg
   INVALID_COORDS:    { icon: PiNavigationArrow, color: 'text-red-600',    bg: 'bg-red-100' },
   ROOM_NOT_FOUND:    { icon: PiNavigationArrow, color: 'text-red-600',    bg: 'bg-red-100' },
   LIVENESS_FAILED:   { icon: PiScanSmiley,      color: 'text-red-600',    bg: 'bg-red-100' },
+  MASK_DETECTED:     { icon: PiScanSmiley,      color: 'text-amber-600',  bg: 'bg-amber-100' },
   LOW_SIMILARITY:    { icon: PiScanSmiley,      color: 'text-red-600',    bg: 'bg-red-100' },
   FACE_NOT_FOUND:    { icon: PiScanSmiley,      color: 'text-red-600',    bg: 'bg-red-100' },
   MULTIPLE_FACES:    { icon: PiScanSmiley,      color: 'text-red-600',    bg: 'bg-red-100' },

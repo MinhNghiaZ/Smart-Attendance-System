@@ -9,10 +9,12 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AiServiceClient } from '../ai-client/ai-client.service';
 import {
   AiServiceUnavailableException,
   LivenessFailedException,
+  MaskDetectedException,
   MultipleFacesDetectedException,
   NoFaceDetectedException,
 } from '../ai-client/exceptions/ai-client.exceptions';
@@ -55,6 +57,7 @@ export class BiometricsService {
     private readonly aiClient: AiServiceClient,
     private readonly faceRecognition: FaceRecognitionService,
     private readonly storage: BiometricStorageService,
+    private readonly configService: ConfigService,
   ) {}
 
   // ── Registration ────────────────────────────────────────────────────────────
@@ -105,6 +108,19 @@ export class BiometricsService {
       const aiResult = await this.aiClient.verifyFace({
         imageBuffer: fileBuffer,
       });
+
+      // ── Hard Check: Reject registration if mask is detected ─────────────
+      const registerThreshold = this.configService.get<number>(
+        'maskDetection.registerThreshold',
+        0.8,
+      );
+      if (aiResult.maskScore >= registerThreshold) {
+        this.logger.warn(
+          `Biometric registration rejected for student ${studentId}: mask_score=${aiResult.maskScore} >= threshold=${registerThreshold}`,
+        );
+        throw new MaskDetectedException(aiResult.maskScore);
+      }
+
       rawEmbedding = aiResult.embedding;
       livenessScore = aiResult.realScore;
     } catch (err) {

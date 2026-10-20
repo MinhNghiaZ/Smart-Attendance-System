@@ -1482,6 +1482,8 @@
       "failure_LIVENESS_FAILED": "Ảnh không hợp lệ (cần chụp trực tiếp)",
       "failure_LivenessFailedException": "Ảnh không hợp lệ (cần chụp trực tiếp)",
       "failure_LOW_SIMILARITY": "Khuôn mặt không khớp với mẫu đã đăng ký",
+      "failure_MASK_DETECTED": "Phát hiện khẩu trang. Vui lòng tháo khẩu trang để điểm danh",
+      "failure_MaskDetectedException": "Phát hiện khẩu trang. Vui lòng tháo khẩu trang để điểm danh",
       "failure_FACE_NOT_FOUND": "Không thấy khuôn mặt trong ảnh",
       "failure_NoFaceDetectedException": "Không thấy khuôn mặt trong ảnh",
       "failure_MULTIPLE_FACES": "Có nhiều hơn một khuôn mặt trong khung hình",
@@ -1558,6 +1560,9 @@
     "cameraNetworkError": "Lỗi mạng hoặc camera.",
     "livenessCheckFailed": "Ảnh không hợp lệ. Vui lòng chụp trực tiếp khuôn mặt.",
     "multipleFacesInPhoto": "Có nhiều khuôn mặt trong khung hình. Vui lòng chụp một mình.",
+    "maskDetected": "Phát hiện khẩu trang. Vui lòng tháo khẩu trang trước khi chụp ảnh đăng ký.",
+    "tooManyRequests": "Bạn đã gửi yêu cầu quá nhiều lần. Vui lòng chờ 30 giây rồi thử lại.",
+    "retry": "Thử lại",
     "Error": {
       "title": "Có lỗi xảy ra",
       "description": "Không thể tải trang. Vui lòng thử lại.",

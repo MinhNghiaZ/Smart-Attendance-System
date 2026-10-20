@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AttendanceProcessor } from './attendance.processor';
 import { PrismaService } from '../database/prisma.service';
@@ -19,6 +20,7 @@ describe('AttendanceProcessor', () => {
   let aiClient: any;
   let faceRecognition: any;
   let attendanceStorage: any;
+  let configService: any;
 
   beforeEach(async () => {
     // Mock the dependencies
@@ -59,6 +61,13 @@ describe('AttendanceProcessor', () => {
       deleteAttendancePhoto: jest.fn(),
     } as any;
 
+    configService = {
+      get: jest.fn((key: string, fallback: unknown) => {
+        if (key === 'maskDetection.checkInThreshold') return 0.7;
+        return fallback;
+      }),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AttendanceProcessor,
@@ -68,6 +77,7 @@ describe('AttendanceProcessor', () => {
         { provide: AiServiceClient, useValue: aiClient },
         { provide: FaceRecognitionService, useValue: faceRecognition },
         { provide: AttendanceStorageService, useValue: attendanceStorage },
+        { provide: ConfigService, useValue: configService },
       ],
     }).compile();
 
@@ -283,6 +293,63 @@ describe('AttendanceProcessor', () => {
           data: expect.objectContaining({ status: AttendanceStatus.pending }),
         }),
       );
+    });
+
+    it('should set failureReason to MASK_DETECTED when face mismatch occurs and maskScore >= checkInThreshold', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({
+        isWithinRange: true,
+        distanceMetres: 10,
+      } as any);
+      aiClient.verifyFace.mockResolvedValue({
+        embedding: [0.1],
+        realScore: 0.99,
+        maskScore: 0.85,
+      } as any);
+      faceRecognition.verifyStudentFace.mockResolvedValue({
+        isMatch: false,
+        failureReason: 'FACE_RECOGNITION_BELOW_THRESHOLD',
+        similarity: 0.4,
+      });
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.failureReason).toBe('MASK_DETECTED');
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: AttendanceStatus.pending,
+            note: expect.stringContaining('MASK_DETECTED'),
+          }),
+        }),
+      );
+    });
+
+    it('should mark as present if face matches even when maskScore is elevated (soft check)', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({
+        isWithinRange: true,
+        distanceMetres: 10,
+      } as any);
+      aiClient.verifyFace.mockResolvedValue({
+        embedding: [0.1],
+        realScore: 0.99,
+        maskScore: 0.75,
+        isReal: true,
+      } as any);
+      faceRecognition.verifyStudentFace.mockResolvedValue({
+        isMatch: true,
+        similarity: 0.92,
+      });
+      prismaService.attendance.update.mockResolvedValue({
+        attendanceId: 'att-1',
+        status: AttendanceStatus.present,
+      } as any);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.status).toBe(AttendanceStatus.present);
+      expect(result.failureReason).toBeUndefined();
     });
 
     it('should mark as present and save photo if all layers pass', async () => {

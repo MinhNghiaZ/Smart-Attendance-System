@@ -33,6 +33,7 @@ export default function FaceRegisterPage() {
     error,
     handleCapture,
     handleReset,
+    handleRetry,
   } = useFaceRegister();
 
   if (user?.hasFaceRegistered) {
@@ -105,6 +106,8 @@ export default function FaceRegisterPage() {
                 capturedCount={capturedSteps.length}
                 capturedPreviews={capturedPreviews}
                 isCapturing={isCapturing}
+                error={error}
+                onRetry={handleRetry}
                 onCapture={handleCapture}
               />
             </motion.div>

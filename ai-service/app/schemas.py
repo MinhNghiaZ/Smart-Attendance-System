@@ -81,5 +81,6 @@ class VerifyResponse(BaseModel):
     is_real: bool = Field(description="True if liveness check passed (or FAS disabled)")
     real_score: float = Field(description="Anti-spoof real-face probability [0.0, 1.0]")
     fake_score: float = Field(description="Anti-spoof fake-face probability [0.0, 1.0]")
+    mask_score: float = Field(default=0.0, description="Face mask probability [0.0, 1.0]")
     embedding: list[float] = Field(description="512-dimensional ArcFace embedding vector")
     bbox: BBox = Field(description="Bounding box of the detected face")

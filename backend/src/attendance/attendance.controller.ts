@@ -51,7 +51,7 @@ export class AttendanceController {
 
   @ApiOperation({ summary: '[Student] Submit a face check-in' })
   @ApiResponse({ status: 202, description: 'Check-in queued' })
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Roles('student')
   @Post('check-in')
   @HttpCode(HttpStatus.ACCEPTED)
