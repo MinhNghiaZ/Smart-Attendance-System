@@ -37,23 +37,12 @@ import {
 } from '../dto/user-response.dto';
 import { UsersService } from '../services/users.service';
 
-/**
- * UsersController — Admin User Management (CRUD).
- *
- * All endpoints require @Roles('admin').
- *
- * Authorization (Rule R4 — Admin Full Access):
- *   Admin has unrestricted global authority over all users. No section or
- *   ownership constraints apply to any endpoint in this controller.
- */
 @ApiBearerAuth('bearer')
 @ApiTags('Admin — User Management')
 @Controller('users')
 @Roles('admin')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
-
-  // ── POST /users ─────────────────────────────────────────────────────────────
 
   @ApiOperation({
     summary: '[Admin] Create a new user account',
@@ -69,7 +58,12 @@ export class UsersController {
   })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 409, description: 'Username or email already exists' })
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({
+    default: {
+      limit: parseInt(process.env.THROTTLE_LIMIT ?? '10', 10),
+      ttl: 60_000,
+    },
+  })
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async createUser(
@@ -78,8 +72,6 @@ export class UsersController {
   ): Promise<UserResponseDto> {
     return this.usersService.createUser(dto, req.user!.sub);
   }
-
-  // ── GET /users ──────────────────────────────────────────────────────────────
 
   @ApiOperation({
     summary: '[Admin] List users (paginated, filtered, sorted)',
@@ -99,8 +91,6 @@ export class UsersController {
     return this.usersService.listUsers(query);
   }
 
-  // ── GET /users/:id ──────────────────────────────────────────────────────────
-
   @ApiOperation({ summary: '[Admin] Get user details by ID' })
   @ApiParam({ name: 'id', description: 'User UUID', type: String })
   @ApiResponse({
@@ -115,8 +105,6 @@ export class UsersController {
   ): Promise<UserDetailResponseDto> {
     return this.usersService.getUserById(id);
   }
-
-  // ── PATCH /users/:id ────────────────────────────────────────────────────────
 
   @ApiOperation({
     summary: '[Admin] Update user details',
@@ -141,8 +129,6 @@ export class UsersController {
     return this.usersService.updateUser(id, dto, req.user!.sub);
   }
 
-  // ── PATCH /users/:id/status ──────────────────────────────────────────────────
-
   @ApiOperation({
     summary: '[Admin] Deactivate or reactivate a user account',
     description:
@@ -164,8 +150,6 @@ export class UsersController {
     return this.usersService.updateUserStatus(id, dto, req.user!.sub);
   }
 
-  // ── POST /users/:id/reset-password ──────────────────────────────────────────
-
   @ApiOperation({
     summary: "[Admin] Reset any user's password",
     description:
@@ -181,7 +165,12 @@ export class UsersController {
     type: ResetPasswordResponseDto,
   })
   @ApiResponse({ status: 404, description: 'User not found' })
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({
+    default: {
+      limit: parseInt(process.env.THROTTLE_LIMIT ?? '5', 10),
+      ttl: 60_000,
+    },
+  })
   @Post(':id/reset-password')
   @HttpCode(HttpStatus.OK)
   async resetPassword(
@@ -191,8 +180,6 @@ export class UsersController {
   ): Promise<ResetPasswordResponseDto> {
     return this.usersService.adminResetPassword(id, dto, req.user!.sub);
   }
-
-  // ── DELETE /users/:id ───────────────────────────────────────────────────────
 
   @ApiOperation({
     summary: '[Admin] Permanently delete a user account',

@@ -52,12 +52,14 @@ describe('Auth Flows (E2E)', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const IORedis = require('ioredis') as typeof import('ioredis');
     const redisClient = new IORedis.default({
-      host: 'localhost',
-      port: 6379,
+      host: process.env.REDIS_HOST ?? 'localhost',
+      port: Number(process.env.REDIS_PORT ?? 6379),
+      password: process.env.REDIS_PASSWORD,
       lazyConnect: true,
     });
     await redisClient.connect();
-    await redisClient.flushdb();
+    const keys = await redisClient.keys('throttler:*');
+    if (keys.length > 0) await redisClient.del(...keys);
     await redisClient.quit();
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -73,7 +75,7 @@ describe('Auth Flows (E2E)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   // ── Login ──────────────────────────────────────────────────────────────────

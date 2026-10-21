@@ -32,6 +32,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
               defaultValue: exceptionResponse as any,
             })
           : exceptionResponse;
+        code = this.mapStatusToErrorCode(status);
       } else if (
         typeof exceptionResponse === 'object' &&
         exceptionResponse !== null

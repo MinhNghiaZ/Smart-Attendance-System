@@ -41,7 +41,7 @@ function authCookie(token: string): string {
 }
 
 async function loginAs(
-  server: supertest.SuperTest<supertest.Test>,
+  server: ReturnType<typeof supertest>,
   username: string,
   password = 'SeedPass@2025',
 ): Promise<string> {
@@ -58,7 +58,7 @@ async function loginAs(
 
 describe('User & Account Management (E2E) — Task 8', () => {
   let app: INestApplication;
-  let server: supertest.SuperTest<supertest.Test>;
+  let server: ReturnType<typeof supertest>;
   let prisma: PrismaService;
 
   let adminToken: string;
@@ -68,16 +68,17 @@ describe('User & Account Management (E2E) — Task 8', () => {
   const createdUserIds: string[] = [];
 
   beforeAll(async () => {
-    // Flush Redis to avoid throttle interference between runs.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const IORedis = require('ioredis') as typeof import('ioredis');
     const redis = new IORedis.default({
-      host: 'localhost',
-      port: 6379,
+      host: process.env.REDIS_HOST ?? 'localhost',
+      port: Number(process.env.REDIS_PORT ?? 6379),
+      password: process.env.REDIS_PASSWORD,
       lazyConnect: true,
     });
     await redis.connect();
-    await redis.flushdb();
+    const keys = await redis.keys('throttler:*');
+    if (keys.length > 0) await redis.del(...keys);
     await redis.quit();
 
     const module: TestingModule = await Test.createTestingModule({
@@ -99,13 +100,12 @@ describe('User & Account Management (E2E) — Task 8', () => {
   });
 
   afterAll(async () => {
-    // Cleanup all user accounts created during tests.
+    // Cleanup all user accounts created during tests (enrollments first, then users).
     for (const userId of createdUserIds) {
-      await prisma.user.deleteMany({ where: { userId } }).catch(() => {
-        /* already deleted */
-      });
+      await prisma.enrollment.deleteMany({ where: { studentId: userId } }).catch(() => {});
+      await prisma.user.deleteMany({ where: { userId } }).catch(() => {});
     }
-    await app.close();
+    await app?.close();
   });
 
   // ── A. Admin CRUD ──────────────────────────────────────────────────────────
@@ -272,7 +272,6 @@ describe('User & Account Management (E2E) — Task 8', () => {
         .expect(200);
 
       expect(res.body.userId).toBe(userId);
-      // Password must never be in the response
       expect(res.body.password).toBeUndefined();
     });
 
@@ -393,21 +392,17 @@ describe('User & Account Management (E2E) — Task 8', () => {
     });
 
     it('409: blocks deletion of a student with enrollment history', async () => {
-      // Find a seeded student who is enrolled
       const seededStudents = await server
         .get('/users')
         .set('Cookie', authCookie(adminToken))
         .query({ role: 'student', limit: 5 })
         .expect(200);
 
-      // Pick first student and check they have enrollments
       const seedStudentId = seededStudents.body.data[0]?.userId;
       if (seedStudentId) {
-        // This should be blocked if they have any enrollment
         const res = await server
           .delete(`/users/${seedStudentId}`)
           .set('Cookie', authCookie(adminToken));
-        // Either 200 (no history) or 409 (has history) — both are valid.
         expect([200, 409]).toContain(res.status);
       }
     });
@@ -415,11 +410,11 @@ describe('User & Account Management (E2E) — Task 8', () => {
 
   // ── B. Lecturer Student Management ────────────────────────────────────────
 
-  describe('POST /students/accounts — Lecturer creates student', () => {
+  describe('POST /students/accounts & reset-password — Lecturer manages students', () => {
     let sectionId: string;
+    let createdStudentByLecturerId: string;
 
     beforeAll(async () => {
-      // Look up a section belonging to the seeded lecturer lec_nguyen
       const lecUser = await prisma.user.findUnique({
         where: { username: 'lec_nguyen' },
       });
@@ -448,23 +443,21 @@ describe('User & Account Management (E2E) — Task 8', () => {
       expect(res.body.temporaryPassword).toBeDefined();
       expect(res.body.mustChangePassword).toBe(true);
 
-      createdUserIds.push(res.body.studentId);
+      createdStudentByLecturerId = res.body.studentId;
+      createdUserIds.push(createdStudentByLecturerId);
 
-      // Verify StudentProfile was created
       const profile = await prisma.studentProfile.findUnique({
-        where: { studentId: res.body.studentId },
+        where: { studentId: createdStudentByLecturerId },
       });
       expect(profile).not.toBeNull();
 
-      // Verify Enrollment was created
       const enrollment = await prisma.enrollment.findFirst({
-        where: { studentId: res.body.studentId, sectionId },
+        where: { studentId: createdStudentByLecturerId, sectionId },
       });
       expect(enrollment).not.toBeNull();
     });
 
     it('403: fails when lecturer does not own the section', async () => {
-      // Try with a sectionId that belongs to a different lecturer
       const otherSection = await prisma.classSection.findFirst({
         where: {
           lecturerId: {
@@ -474,7 +467,7 @@ describe('User & Account Management (E2E) — Task 8', () => {
           },
         },
       });
-      if (!otherSection) return; // Skip if no other sections exist
+      if (!otherSection) return;
 
       await server
         .post('/students/accounts')
@@ -495,41 +488,21 @@ describe('User & Account Management (E2E) — Task 8', () => {
         .send({ username: 'x', email: 'x@y.com', fullName: 'X', sectionId })
         .expect(403);
     });
-  });
 
-  describe('POST /students/:studentId/reset-password — Lecturer resets student password', () => {
-    let lecturerOwnedStudentId: string;
-
-    beforeAll(async () => {
-      // Get a student enrolled in lec_nguyen's section
-      const lecUser = await prisma.user.findUnique({
-        where: { username: 'lec_nguyen' },
-      });
-      if (!lecUser) throw new Error('Seeded lecturer not found');
-      const enrollment = await prisma.enrollment.findFirst({
-        where: { section: { lecturerId: lecUser.userId } },
-        include: { student: true },
-      });
-      if (!enrollment)
-        throw new Error('No student enrolled in lec_nguyen section');
-      lecturerOwnedStudentId = enrollment.studentId;
-    });
-
-    it('200: resets password and returns temporaryPassword', async () => {
+    it('200: resets password of enrolled student and returns temporaryPassword', async () => {
       const res = await server
-        .post(`/students/${lecturerOwnedStudentId}/reset-password`)
+        .post(`/students/${createdStudentByLecturerId}/reset-password`)
         .set('Cookie', authCookie(lecturerToken))
         .expect(200);
 
       expect(res.body.mustChangePassword).toBe(true);
       expect(res.body.temporaryPassword).toBeDefined();
       expect(res.body.studentId ?? res.body.userId).toBe(
-        lecturerOwnedStudentId,
+        createdStudentByLecturerId,
       );
     });
 
     it("403: fails for a student not in lecturer's sections", async () => {
-      // Find a student not enrolled in lec_nguyen's sections
       const lecUser = await prisma.user.findUnique({
         where: { username: 'lec_nguyen' },
       });
@@ -548,7 +521,7 @@ describe('User & Account Management (E2E) — Task 8', () => {
         },
       });
 
-      if (!otherStudent) return; // Skip if no such student exists
+      if (!otherStudent) return;
 
       await server
         .post(`/students/${otherStudent.userId}/reset-password`)
@@ -558,14 +531,14 @@ describe('User & Account Management (E2E) — Task 8', () => {
 
     it('403: Admin cannot use POST /students/:studentId/reset-password', async () => {
       await server
-        .post(`/students/${lecturerOwnedStudentId}/reset-password`)
+        .post(`/students/${createdStudentByLecturerId}/reset-password`)
         .set('Cookie', authCookie(adminToken))
         .expect(403);
     });
 
     it('401: Unauthenticated request is rejected', async () => {
       await server
-        .post(`/students/${lecturerOwnedStudentId}/reset-password`)
+        .post(`/students/${createdStudentByLecturerId}/reset-password`)
         .expect(401);
     });
   });

@@ -95,7 +95,16 @@
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "**/*.(t|j)s",
+      "!generated/**",
+      "!**/*.module.ts",
+      "!**/*.dto.ts",
+      "!**/*.interface.ts",
+      "!**/*.types.ts",
+      "!**/*.constants.ts",
+      "!main.ts",
+      "!config/**",
+      "!database/prisma.service.ts"
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",

@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import {
   IsEmail,
   IsString,
@@ -51,6 +51,6 @@ export class CreateStudentAccountDto {
     description:
       'UUID of the class section taught by this lecturer. The student will be automatically enrolled.',
   })
-  @IsUUID(4)
+  @IsUUID()
   sectionId!: string;
 }
