@@ -14,6 +14,7 @@ import type { VerifyFaceResponse } from './dto/verify-face-response.dto';
 import {
   AiServiceUnavailableException,
   LivenessFailedException,
+  MaskDetectedException,
   MultipleFacesDetectedException,
   NoFaceDetectedException,
 } from './exceptions/ai-client.exceptions';
@@ -39,6 +40,7 @@ interface FastApiErrorDetail {
   error_code?: string;
   real_score?: number;
   fake_score?: number;
+  mask_score?: number;
 }
 
 /**
@@ -78,6 +80,7 @@ export class AiServiceClient {
    *
    * @throws {NoFaceDetectedException}        HTTP 400, error_code=NO_FACE_DETECTED
    * @throws {MultipleFacesDetectedException}  HTTP 400, error_code=MULTIPLE_FACES_DETECTED
+   * @throws {MaskDetectedException}           HTTP 400, error_code=MASK_DETECTED
    * @throws {LivenessFailedException}         HTTP 403, error_code=SPOOF_DETECTED
    * @throws {AiServiceUnavailableException}   HTTP 5xx or network failure — BullMQ retryable
    */
@@ -148,6 +151,9 @@ export class AiServiceClient {
         if (status === 400) {
           if (errorCode === 'MULTIPLE_FACES_DETECTED') {
             throw new MultipleFacesDetectedException();
+          }
+          if (errorCode === 'MASK_DETECTED') {
+            throw new MaskDetectedException(detail?.mask_score ?? 1.0);
           }
           // Default 400 → NO_FACE_DETECTED
           throw new NoFaceDetectedException();

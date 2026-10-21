@@ -12,7 +12,8 @@
     "USER_NOT_FOUND": "User not found",
     "INVALID_CREDENTIALS": "Username or password is incorrect",
     "UNAUTHORIZED": "Unauthorized",
-    "FORBIDDEN": "Forbidden resource"
+    "FORBIDDEN": "Forbidden resource",
+    "ACCOUNT_LOCKED": "Account is locked. Please contact administrator."
   },
   "attendance": {
     "NOT_IN_TIME": "Not in attendance time",
@@ -23,6 +24,27 @@
     "SESSION_COMPLETED": "This class session has ended",
     "ALREADY_CHECKED_IN": "You have already checked in for this class session",
     "LOCKED_BY_MANUAL": "Attendance has been manually recorded by lecturer",
-    "MASK_DETECTED": "Face mask detected. Please remove your mask and try again."
+    "MASK_DETECTED": "Face mask detected. Please remove your mask and try again.",
+    "NOT_ENROLLED": "You are not enrolled in this class",
+    "IP_NOT_ALLOWED": "Not connected to campus Wi-Fi",
+    "OUT_OF_RANGE": "Outside classroom GPS range",
+    "GPS_MISSING": "Missing GPS coordinates",
+    "INVALID_COORDS": "Invalid GPS coordinates",
+    "ROOM_NOT_FOUND": "Classroom coordinates not configured",
+    "LIVENESS_FAILED": "Invalid photo (live capture required)",
+    "LOW_SIMILARITY": "Face does not match registered profile",
+    "FACE_NOT_FOUND": "No face detected in photo",
+    "MULTIPLE_FACES": "Multiple faces detected in frame",
+    "NOT_REGISTERED": "Face data not registered yet",
+    "FACE_IMAGE_MISSING": "Missing face photo",
+    "AI_ERROR": "Recognition service busy. Please try again later."
+  },
+  "biometrics": {
+    "NO_FACE_DETECTED": "No face detected in the submitted image",
+    "MULTIPLE_FACES_DETECTED": "Multiple faces detected — exactly 1 face required",
+    "LIVENESS_FAILED": "Liveness verification failed (spoof attempt detected)",
+    "MASK_DETECTED": "Face mask detected. Please remove your mask before registering.",
+    "ALREADY_REGISTERED": "Biometric data already exists for this student",
+    "NOT_FOUND": "No biometric data found for this student"
   }
 }

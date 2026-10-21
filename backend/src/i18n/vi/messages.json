@@ -12,7 +12,8 @@
     "USER_NOT_FOUND": "Không tìm thấy người dùng",
     "INVALID_CREDENTIALS": "Tên đăng nhập hoặc mật khẩu không chính xác",
     "UNAUTHORIZED": "Chưa xác thực",
-    "FORBIDDEN": "Không có quyền truy cập"
+    "FORBIDDEN": "Không có quyền truy cập",
+    "ACCOUNT_LOCKED": "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."
   },
   "attendance": {
     "NOT_IN_TIME": "Chưa tới thời gian điểm danh",
@@ -23,6 +24,27 @@
     "SESSION_COMPLETED": "Buổi học này đã kết thúc, không thể điểm danh",
     "ALREADY_CHECKED_IN": "Bạn đã được ghi nhận có mặt trong buổi học này",
     "LOCKED_BY_MANUAL": "Kết quả điểm danh đã được giảng viên ghi nhận thủ công",
-    "MASK_DETECTED": "Phát hiện đeo khẩu trang. Vui lòng tháo khẩu trang và thử lại."
+    "MASK_DETECTED": "Phát hiện đeo khẩu trang. Vui lòng tháo khẩu trang và thử lại.",
+    "NOT_ENROLLED": "Bạn không có trong danh sách lớp",
+    "IP_NOT_ALLOWED": "Chưa kết nối Wi-Fi nội bộ trường",
+    "OUT_OF_RANGE": "Vị trí nằm ngoài phạm vi phòng học",
+    "GPS_MISSING": "Thiếu tọa độ GPS",
+    "INVALID_COORDS": "Tọa độ GPS không hợp lệ",
+    "ROOM_NOT_FOUND": "Chưa có tọa độ phòng học",
+    "LIVENESS_FAILED": "Ảnh không hợp lệ (cần chụp trực tiếp)",
+    "LOW_SIMILARITY": "Khuôn mặt không khớp với mẫu đã đăng ký",
+    "FACE_NOT_FOUND": "Không thấy khuôn mặt trong ảnh",
+    "MULTIPLE_FACES": "Có nhiều hơn một khuôn mặt trong khung hình",
+    "NOT_REGISTERED": "Chưa đăng ký dữ liệu khuôn mặt",
+    "FACE_IMAGE_MISSING": "Thiếu ảnh khuôn mặt",
+    "AI_ERROR": "Hệ thống nhận diện đang bận. Vui lòng thử lại sau."
+  },
+  "biometrics": {
+    "NO_FACE_DETECTED": "Không phát hiện khuôn mặt trong ảnh",
+    "MULTIPLE_FACES_DETECTED": "Có nhiều hơn một khuôn mặt trong khung hình",
+    "LIVENESS_FAILED": "Xác minh người thật thất bại (nghi vấn giả mạo)",
+    "MASK_DETECTED": "Phát hiện đeo khẩu trang. Vui lòng tháo khẩu trang trước khi đăng ký.",
+    "ALREADY_REGISTERED": "Dữ liệu sinh trắc học đã tồn tại",
+    "NOT_FOUND": "Chưa đăng ký dữ liệu khuôn mặt"
   }
 }

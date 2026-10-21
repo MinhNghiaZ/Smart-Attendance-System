@@ -9,6 +9,7 @@ import {
   AiServiceUnavailableException,
   LivenessFailedException,
   MultipleFacesDetectedException,
+  MaskDetectedException,
   NoFaceDetectedException,
 } from './exceptions/ai-client.exceptions';
 
@@ -122,6 +123,17 @@ describe('AiServiceClient', () => {
     );
     await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
       NoFaceDetectedException,
+    );
+  });
+
+    it('throws MaskDetectedException on HTTP 400 / MASK_DETECTED', async () => {
+    (httpService.post as jest.Mock).mockReturnValue(
+      throwError(() =>
+        mockAxiosError(400, { error_code: 'MASK_DETECTED', mask_score: 0.95 }),
+      ),
+    );
+    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
+      MaskDetectedException,
     );
   });
 

@@ -11,6 +11,7 @@ import {
   AiServiceUnavailableException,
   NoFaceDetectedException,
   MultipleFacesDetectedException,
+  MaskDetectedException,
   LivenessFailedException,
 } from '../ai-client/exceptions/ai-client.exceptions';
 import { FaceRecognitionService } from '../face-recognition/face-recognition.service';
@@ -454,6 +455,11 @@ export class AttendanceProcessor extends WorkerHost {
           err?.constructor?.name === 'MultipleFacesDetectedException'
         ) {
           reason = 'MULTIPLE_FACES';
+        } else if (
+          err instanceof MaskDetectedException ||
+          err?.constructor?.name === 'MaskDetectedException'
+        ) {
+          reason = 'MASK_DETECTED';
         } else if (
           err instanceof LivenessFailedException ||
           err?.constructor?.name === 'LivenessFailedException'
