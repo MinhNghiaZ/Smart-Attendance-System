@@ -75,6 +75,8 @@ export function useFaceRegister() {
         displayMsg = t('multipleFacesInPhoto');
       } else if (errorCode === 'MASK_DETECTED') {
         displayMsg = t('maskDetected');
+      } else if (errorCode === 'SUNGLASSES_DETECTED') {
+        displayMsg = t('sunglassesDetected');
       } else if (
         errorCode === 'TOO_MANY_REQUESTS' ||
         err?.status === 429 ||

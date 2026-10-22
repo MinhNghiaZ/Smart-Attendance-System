@@ -12,6 +12,7 @@ import {
   NoFaceDetectedException,
   MultipleFacesDetectedException,
   MaskDetectedException,
+  SunglassesDetectedException,
   LivenessFailedException,
 } from '../ai-client/exceptions/ai-client.exceptions';
 import { FaceRecognitionService } from '../face-recognition/face-recognition.service';
@@ -460,6 +461,11 @@ export class AttendanceProcessor extends WorkerHost {
           err?.constructor?.name === 'MaskDetectedException'
         ) {
           reason = 'MASK_DETECTED';
+        } else if (
+          err instanceof SunglassesDetectedException ||
+          err?.constructor?.name === 'SunglassesDetectedException'
+        ) {
+          reason = 'SUNGLASSES_DETECTED';
         } else if (
           err instanceof LivenessFailedException ||
           err?.constructor?.name === 'LivenessFailedException'

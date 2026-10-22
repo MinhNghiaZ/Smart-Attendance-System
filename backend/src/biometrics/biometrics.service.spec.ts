@@ -11,6 +11,7 @@ import {
   AiServiceUnavailableException,
   LivenessFailedException,
   MaskDetectedException,
+  SunglassesDetectedException,
   MultipleFacesDetectedException,
   NoFaceDetectedException,
 } from '../ai-client/exceptions/ai-client.exceptions';
@@ -238,6 +239,22 @@ describe('BiometricsService', () => {
           expect.objectContaining({ errorCode: 'LIVENESS_FAILED' }),
         );
       }
+    });
+
+        it('should reject registration if sunglasses are detected (sunglassesScore >= 0.65)', async () => {
+      mockPrisma.studentProfile.findUnique.mockResolvedValue({
+        encryptedImagePath: null,
+      });
+      mockAiClient.verifyFace.mockResolvedValue({
+        embedding: Array(512).fill(0.05),
+        realScore: 0.985,
+        maskScore: 0.02,
+        sunglassesScore: 0.88,
+      });
+
+      await expect(
+        service.registerFace(STUDENT_ID, createJpegBuffer(), 'image/jpeg'),
+      ).rejects.toThrow(SunglassesDetectedException);
     });
 
     it('should reject registration if mask is detected (maskScore >= registerThreshold)', async () => {

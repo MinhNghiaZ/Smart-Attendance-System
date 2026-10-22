@@ -1486,6 +1486,8 @@
       "failure_AI_SERVICE_DOWN": "AI service temporarily unavailable. Please try again.",
       "failure_AiServiceUnavailableException": "AI service temporarily unavailable. Please try again.",
       "failure_MASK_DETECTED": "Face mask detected. Please remove your mask to check in",
+      "failure_SUNGLASSES_DETECTED": "Sunglasses detected. Please remove sunglasses to check in",
+      "failure_SunglassesDetectedException": "Sunglasses detected. Please remove sunglasses to check in",
       "failure_MaskDetectedException": "Face mask detected. Please remove your mask to check in",
       "failure_FACE_NOT_FOUND": "No face detected in photo",
       "failure_NoFaceDetectedException": "No face detected in photo",
@@ -1564,6 +1566,7 @@
     "livenessCheckFailed": "Invalid photo. Please take a live photo of your face.",
     "multipleFacesInPhoto": "Multiple faces detected. Please appear alone in the frame.",
     "maskDetected": "Face mask detected. Please remove your mask before registering.",
+    "sunglassesDetected": "Sunglasses detected. Please remove sunglasses before registering.",
     "tooManyRequests": "Too many attempts. Please wait 30 seconds before trying again.",
     "retry": "Retry",
     "Error": {

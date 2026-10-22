@@ -1,0 +1,31 @@
+import unittest
+import cv2
+from app import config, occlusion_engine
+
+
+class TestOcclusionEngine(unittest.TestCase):
+    def test_predict_bare_face(self):
+        """Verify test_win.jpg (bare face) produces low sunglasses score and is_sunglasses=False."""
+        test_img_path = str(config.DATA_DIR / "test_win.jpg")
+        img = cv2.imread(test_img_path)
+        self.assertIsNotNone(img)
+
+        result = occlusion_engine.predict_sunglasses(img, [488, 208, 752, 558])
+        self.assertFalse(result["is_sunglasses"])
+        self.assertLess(result["sunglasses_score"], 0.25)
+        self.assertLess(result["dark_pixel_ratio"], 0.15)
+
+    def test_predict_sunglasses_face(self):
+        """Verify test_sunglasses.jpg correctly flags sunglasses."""
+        test_img_path = str(config.DATA_DIR / "test_sunglasses.jpg")
+        img = cv2.imread(test_img_path)
+        self.assertIsNotNone(img)
+
+        result = occlusion_engine.predict_sunglasses(img, [301, 224, 725, 648])
+        self.assertTrue(result["is_sunglasses"])
+        self.assertGreater(result["sunglasses_score"], 0.65)
+        self.assertGreater(result["dark_pixel_ratio"], 0.25)
+
+
+if __name__ == "__main__":
+    unittest.main()

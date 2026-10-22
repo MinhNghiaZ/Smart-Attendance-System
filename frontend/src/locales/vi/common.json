@@ -1486,6 +1486,8 @@
       "failure_AI_SERVICE_DOWN": "Hệ thống AI tạm thời gián đoạn. Vui lòng thử lại.",
       "failure_AiServiceUnavailableException": "Hệ thống AI tạm thời gián đoạn. Vui lòng thử lại.",
       "failure_MASK_DETECTED": "Phát hiện khẩu trang. Vui lòng tháo khẩu trang để điểm danh",
+      "failure_SUNGLASSES_DETECTED": "Phát hiện kính râm. Vui lòng tháo kính râm để điểm danh",
+      "failure_SunglassesDetectedException": "Phát hiện kính râm. Vui lòng tháo kính râm để điểm danh",
       "failure_MaskDetectedException": "Phát hiện khẩu trang. Vui lòng tháo khẩu trang để điểm danh",
       "failure_FACE_NOT_FOUND": "Không thấy khuôn mặt trong ảnh",
       "failure_NoFaceDetectedException": "Không thấy khuôn mặt trong ảnh",
@@ -1564,6 +1566,7 @@
     "livenessCheckFailed": "Ảnh không hợp lệ. Vui lòng chụp trực tiếp khuôn mặt.",
     "multipleFacesInPhoto": "Có nhiều khuôn mặt trong khung hình. Vui lòng chụp một mình.",
     "maskDetected": "Phát hiện khẩu trang. Vui lòng tháo khẩu trang trước khi chụp ảnh đăng ký.",
+    "sunglassesDetected": "Phát hiện kính râm. Vui lòng tháo kính râm trước khi chụp ảnh đăng ký.",
     "tooManyRequests": "Bạn đã gửi yêu cầu quá nhiều lần. Vui lòng chờ 30 giây rồi thử lại.",
     "retry": "Thử lại",
     "Error": {

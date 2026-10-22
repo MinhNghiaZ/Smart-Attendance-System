@@ -70,6 +70,26 @@ export class MaskDetectedException extends HttpException {
  * The BullMQ AttendanceProcessor will catch this and allow the job to retry
  * via the configured exponential backoff strategy.
  */
+/**
+ * Thrown when occlusion detection identifies sunglasses or dark eye covering
+ * during biometric face registration or check-in.
+ * Non-retryable — user must remove sunglasses.
+ */
+export class SunglassesDetectedException extends HttpException {
+  constructor(readonly sunglassesScore: number = 1.0) {
+    super(
+      {
+        code: 'SUNGLASSES_DETECTED',
+        errorCode: 'SUNGLASSES_DETECTED',
+        message:
+          'Phát hiện đeo kính râm. Vui lòng tháo kính râm trước khi thực hiện.',
+        details: { sunglassesScore },
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}
+
 export class AiServiceUnavailableException extends Error {
   constructor(readonly cause?: Error) {
     super(

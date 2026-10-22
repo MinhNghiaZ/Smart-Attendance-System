@@ -3,6 +3,7 @@
 POST /api/faces/verify
   - Accepts a single face image (multipart/form-data).
   - Runs mask detection (MobileNetV2) if MASK_DETECTION_ENABLED.
+  - Runs sunglasses / eye occlusion detection (occlusion_engine).
   - Runs anti-spoof liveness detection (MiniFASNetV2) if FAS_ENABLED.
   - Extracts a 512-dimensional ArcFace embedding (InsightFace buffalo_l).
   - Returns liveness result + embedding to the NestJS backend.
@@ -11,7 +12,7 @@ POST /api/faces/verify
 HTTP Status Code Contract (enforced for single-retry-layer policy):
   - 200 OK              : Liveness passed, embedding extracted successfully.
   - 400 Bad Request     : Client/input validation failures — not retryable.
-                          error_code: NO_FACE_DETECTED | MULTIPLE_FACES_DETECTED | MASK_DETECTED
+                          error_code: NO_FACE_DETECTED | MULTIPLE_FACES_DETECTED | MASK_DETECTED | SUNGLASSES_DETECTED
   - 403 Forbidden       : Spoof detected — not retryable.
                           error_code: SPOOF_DETECTED
   - 422 Unprocessable   : FastAPI automatic schema validation failure.
@@ -21,7 +22,7 @@ HTTP Status Code Contract (enforced for single-retry-layer policy):
 import logging
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from app import antispoof_engine, config, face_engine, mask_engine
+from app import antispoof_engine, config, face_engine, mask_engine, occlusion_engine
 from app.schemas import BBox, VerifyResponse
 
 logger = logging.getLogger("ai_service")
@@ -33,9 +34,9 @@ router = APIRouter(prefix="/api/faces", tags=["faces"])
 async def verify_face(
     file: UploadFile = File(..., description="Cropped 1:1 face image (JPEG/PNG)"),
 ) -> VerifyResponse:
-    """Run mask scoring, liveness detection, and extract a 512-dim ArcFace embedding.
+    """Run mask scoring, sunglasses check, liveness detection, and extract a 512-dim ArcFace embedding.
 
-    Returns the embedding + liveness + mask_score to NestJS for verification.
+    Returns the embedding + liveness + mask_score + sunglasses_score to NestJS for verification.
     Never stores anything to disk.
     """
     image_bytes = await file.read()
@@ -77,7 +78,25 @@ async def verify_face(
         mask_score = mask_res["mask_score"]
         logger.info(f"[AI-Service:Verify] Mask score: mask_score={mask_score:.4f} | no_mask_score={mask_res['no_mask_score']:.4f}")
 
-    # ── 3. Anti-spoof liveness check ─────────────────────────────────────────
+    # ── 3. Sunglasses / Eye occlusion check ──────────────────────────────────
+    sunglasses_res = occlusion_engine.predict_sunglasses(
+        img, best_face["bbox"], best_face.get("kps")
+    )
+    sunglasses_score = sunglasses_res["sunglasses_score"]
+    logger.info(f"[AI-Service:Verify] Sunglasses: score={sunglasses_score:.4f} | is_sunglasses={sunglasses_res['is_sunglasses']}")
+
+    if sunglasses_res["is_sunglasses"]:
+        logger.warning(f"[AI-Service:Verify] SUNGLASSES_DETECTED! score={sunglasses_score:.4f}")
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "Sunglasses detected — please remove sunglasses",
+                "error_code": "SUNGLASSES_DETECTED",
+                "sunglasses_score": round(sunglasses_score, 4),
+            },
+        )
+
+    # ── 4. Anti-spoof liveness check ─────────────────────────────────────────
     is_real = True
     real_score = 1.0
     fake_score = 0.0
@@ -114,7 +133,7 @@ async def verify_face(
                 },
             )
 
-    # ── 4. Extract embedding (512-dim float vector) ───────────────────────────
+    # ── 5. Extract embedding (512-dim float vector) ───────────────────────────
     embedding: list[float] = [float(v) for v in best_face["embedding"]]
     logger.info("[AI-Service:Verify] Embedding extracted: 512-d vector ready -> returning to Backend")
 
@@ -123,6 +142,7 @@ async def verify_face(
         real_score=round(real_score, 4),
         fake_score=round(fake_score, 4),
         mask_score=round(mask_score, 4),
+        sunglasses_score=round(sunglasses_score, 4),
         embedding=embedding,
         bbox=bbox,
     )

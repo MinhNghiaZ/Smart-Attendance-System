@@ -15,6 +15,7 @@ import {
   AiServiceUnavailableException,
   LivenessFailedException,
   MaskDetectedException,
+  SunglassesDetectedException,
   MultipleFacesDetectedException,
   NoFaceDetectedException,
 } from '../ai-client/exceptions/ai-client.exceptions';
@@ -119,6 +120,14 @@ export class BiometricsService {
           `Biometric registration rejected for student ${studentId}: mask_score=${aiResult.maskScore} >= threshold=${registerThreshold}`,
         );
         throw new MaskDetectedException(aiResult.maskScore);
+      }
+
+      // ── Hard Check: Reject registration if sunglasses are detected ──────
+      if (aiResult.sunglassesScore >= 0.65) {
+        this.logger.warn(
+          `Biometric registration rejected for student ${studentId}: sunglasses_score=${aiResult.sunglassesScore} >= 0.65`,
+        );
+        throw new SunglassesDetectedException(aiResult.sunglassesScore);
       }
 
       rawEmbedding = aiResult.embedding;

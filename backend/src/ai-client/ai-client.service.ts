@@ -15,6 +15,7 @@ import {
   AiServiceUnavailableException,
   LivenessFailedException,
   MaskDetectedException,
+  SunglassesDetectedException,
   MultipleFacesDetectedException,
   NoFaceDetectedException,
 } from './exceptions/ai-client.exceptions';
@@ -28,6 +29,7 @@ interface FastApiVerifyPayload {
   real_score: number;
   fake_score: number;
   mask_score: number;
+  sunglasses_score?: number;
   embedding: number[];
   bbox: { x1: number; y1: number; x2: number; y2: number };
 }
@@ -41,6 +43,7 @@ interface FastApiErrorDetail {
   real_score?: number;
   fake_score?: number;
   mask_score?: number;
+  sunglasses_score?: number;
 }
 
 /**
@@ -127,6 +130,7 @@ export class AiServiceClient {
         realScore: data.real_score,
         fakeScore: data.fake_score,
         maskScore: data.mask_score,
+        sunglassesScore: data.sunglasses_score ?? 0.0,
         embedding: data.embedding,
         bbox: data.bbox,
       };
@@ -154,6 +158,9 @@ export class AiServiceClient {
           }
           if (errorCode === 'MASK_DETECTED') {
             throw new MaskDetectedException(detail?.mask_score ?? 1.0);
+          }
+          if (errorCode === 'SUNGLASSES_DETECTED') {
+            throw new SunglassesDetectedException(detail?.sunglasses_score ?? 1.0);
           }
           // Default 400 → NO_FACE_DETECTED
           throw new NoFaceDetectedException();

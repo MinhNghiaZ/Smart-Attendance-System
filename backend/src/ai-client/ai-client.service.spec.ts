@@ -10,6 +10,7 @@ import {
   LivenessFailedException,
   MultipleFacesDetectedException,
   MaskDetectedException,
+  SunglassesDetectedException,
   NoFaceDetectedException,
 } from './exceptions/ai-client.exceptions';
 
@@ -134,6 +135,17 @@ describe('AiServiceClient', () => {
     );
     await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
       MaskDetectedException,
+    );
+  });
+
+  it('throws SunglassesDetectedException on HTTP 400 / SUNGLASSES_DETECTED', async () => {
+    (httpService.post as jest.Mock).mockReturnValue(
+      throwError(() =>
+        mockAxiosError(400, { error_code: 'SUNGLASSES_DETECTED', sunglasses_score: 0.98 }),
+      ),
+    );
+    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
+      SunglassesDetectedException,
     );
   });
 
