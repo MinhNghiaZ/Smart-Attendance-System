@@ -445,7 +445,7 @@ describe('Academic & Infrastructure Modules (E2E)', () => {
         .expect(201);
 
       createdSectionId = res.body.sectionId;
-      expect(res.body.subjectId).toBe(createdSubjectId);
+      expect(res.body.subject.subjectId).toBe(createdSubjectId);
     });
 
     it('409: Blocks deleting a subject or semester referenced by an active class section', async () => {
@@ -521,7 +521,7 @@ describe('Academic & Infrastructure Modules (E2E)', () => {
         .set('Cookie', authCookie(lecturerToken))
         .send({ studentIds: [studentUserId] })
         .expect(201);
-      expect(enrollRes.body.enrolledCount).toBe(1);
+      expect(enrollRes.body.enrolled).toBe(1);
 
       // Verify student appears in GET /class-sections/:id/students
       const studentsRes = await server

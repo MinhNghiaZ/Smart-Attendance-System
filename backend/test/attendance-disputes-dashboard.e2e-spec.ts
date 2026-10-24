@@ -121,8 +121,8 @@ describe('Attendance, Biometrics, Disputes, Dashboard & AuditLogs (E2E)', () => 
       include: {
         section: {
           include: {
-            schedules: {
-              include: { sessions: { take: 1 } },
+            sectionSchedules: {
+              include: { classSessions: { take: 1 } },
             },
           },
         },
@@ -130,7 +130,7 @@ describe('Attendance, Biometrics, Disputes, Dashboard & AuditLogs (E2E)', () => 
     });
 
     seededSessionId =
-      enrollment.section.schedules[0]?.sessions[0]?.sessionId ?? '';
+      enrollment.section.sectionSchedules[0]?.classSessions[0]?.sessionId ?? '';
 
     // Ensure an attendance record exists for dispute & override E2E tests
     const existingAtt = await prisma.attendance.findFirst({
@@ -198,7 +198,7 @@ describe('Attendance, Biometrics, Disputes, Dashboard & AuditLogs (E2E)', () => 
         .get('/dashboard/lecturer/stats')
         .set('Cookie', authCookie(lecturerToken))
         .expect(200);
-      expect(typeof lecStats.body.assignedClasses).toBe('number');
+      expect(typeof lecStats.body.assignedClassesCount).toBe('number');
 
       await server
         .get('/dashboard/lecturer/today-sessions')
@@ -228,7 +228,7 @@ describe('Attendance, Biometrics, Disputes, Dashboard & AuditLogs (E2E)', () => 
         .get('/dashboard/student/stats')
         .set('Cookie', authCookie(studentToken))
         .expect(200);
-      expect(typeof stuStats.body.attendanceRate).toBe('number');
+      expect(typeof stuStats.body.overallAttendanceRate).toBe('number');
 
       await server
         .get('/dashboard/student/stats')
@@ -309,7 +309,7 @@ describe('Attendance, Biometrics, Disputes, Dashboard & AuditLogs (E2E)', () => 
         .get(`/attendance/sessions/${seededSessionId}`)
         .set('Cookie', authCookie(lecturerToken))
         .expect(200);
-      expect(roster.body.sessionId).toBe(seededSessionId);
+      expect(roster.body.session.sessionId).toBe(seededSessionId);
 
       // Student is forbidden from viewing full session roster
       await server
@@ -345,7 +345,7 @@ describe('Attendance, Biometrics, Disputes, Dashboard & AuditLogs (E2E)', () => 
         .patch(`/attendance/sessions/${seededSessionId}/records`)
         .set('Cookie', authCookie(lecturerToken))
         .send({
-          overrides: [
+          records: [
             {
               studentId: studentUserId,
               status: 'absent',
@@ -357,7 +357,7 @@ describe('Attendance, Biometrics, Disputes, Dashboard & AuditLogs (E2E)', () => 
       expect(batchOverride.body.overridden).toBe(1);
     });
 
-    it('400 & 403: Student check-in validates DTO and blocks SSE job IDOR', async () => {
+    it('400, 404 & 403: Student check-in validates DTO, job polling returns 404 for unknown job, and RBAC blocks cross-role SSE', async () => {
       // Missing fields in check-in DTO -> 400 VALIDATION_ERROR
       const badCheckin = await server
         .post('/attendance/check-in')
@@ -366,10 +366,16 @@ describe('Attendance, Biometrics, Disputes, Dashboard & AuditLogs (E2E)', () => 
         .expect(400);
       expect(badCheckin.body.error.code).toBe('VALIDATION_ERROR');
 
-      // SSE job events for another student's job -> 403 Forbidden
+      // Non-existent job polling -> 404 Not Found
       await server
-        .get(`/attendance/jobs/${otherStudentUserId}-fakejob/events`)
+        .get(`/attendance/jobs/${studentUserId}-nonexistent/status`)
         .set('Cookie', authCookie(studentToken))
+        .expect(404);
+
+      // Lecturer accessing student-only SSE job events -> 403 Forbidden (RolesGuard)
+      await server
+        .get(`/attendance/jobs/${studentUserId}-fakejob/events`)
+        .set('Cookie', authCookie(lecturerToken))
         .expect(403);
     });
   });

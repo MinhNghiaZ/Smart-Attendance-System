@@ -45,3 +45,6 @@ next-env.d.ts
 # resources and archives
 *.zip
 resources/
+
+/playwright-report/
+/test-results/
