@@ -266,3 +266,27 @@ Trong quá trình viết và chạy bộ test từ Phần 1 đến Phần 6, **3
    - **File:** `backend/src/users/controllers/users.controller.ts`
    - **Hiện tượng:** Endpoint `POST /users` gắn cứng `@Throttle({ default: { limit: 10, ttl: 60_000 } })` khiến cấu hình `THROTTLE_LIMIT` trong môi trường kiểm thử/vận hành không có tác dụng.
    - **Cách sửa:** Đã cập nhật đọc động từ `process.env.THROTTLE_LIMIT`.
+
+---
+
+## 10. Kịch Bản Mô Phỏng Thực Tế Quy Mô Lớn (600 Tài Khoản / 4 Lớp Học Phần)
+
+- **File kịch bản mô phỏng:** `tests/load/school-simulation.mjs`
+- **File chụp kiểm chứng UI:** `frontend/e2e/capture-simulation-ui.spec.ts`
+- **Quy mô:** **600 tài khoản sinh viên (`sim_stu_0001` .. `sim_stu_0600`)** phân bổ đều vào **4 lớp học phần (`CS_SIM_2026_01` .. `CS_SIM_2026_04`, 150 SV/lớp)** do giảng viên `lec_nguyen` (`Nguyễn Văn An`) phụ trách tại phòng `B4-201`.
+- **Kiểm duyệt đăng ký khuôn mặt (`POST /biometrics/register`):**
+  - Ảnh đeo khẩu trang (`mask_0.jpg` .. `mask_6.jpg`): **Từ chối 100% (`400 Bad Request - MASK_DETECTED`, `maskScore = 0.9996 - 1.0000`)**.
+  - Ảnh đeo mắt kính đen (`sunglasses_001.jpg`): **Từ chối 100% (`400 Bad Request - SUNGLASSES_DETECTED`, `sunglassesScore = 1.0000`)**.
+  - Ảnh khuôn mặt chuẩn không che mặt (`face_000.jpg` .. `face_009.jpg` từ dataset công khai): **Duyệt 100% (`200 OK`, `livenessScore >= 0.9817`)**.
+- **Kết quả điểm danh trên 600 sinh viên (hoàn tất trong `68.7s`):**
+  - `present` (Có mặt đúng giờ): **284 SV** (`71 SV/lớp`)
+  - `late` (Đi trễ `+20 phút`): **120 SV** (`30 SV/lớp`)
+  - `absent` (Vắng mặt): **80 SV** (`20 SV/lớp`)
+  - `excused` (Nghỉ có phép): **16 SV** (`4 SV/lớp`)
+  - `pending` — Bị từ chối (`100 SV`, `25 SV/lớp`):
+    - Đeo khẩu trang (`MASK_DETECTED`): **16 SV**
+    - Đeo mắt kính đen (`SUNGLASSES_DETECTED`): **20 SV**
+    - Sai khuôn mặt / Điểm danh hộ (`LOW_SIMILARITY`): **20 SV**
+    - Ngoài bán kính GPS phòng học (`OUT_OF_RANGE`): **24 SV**
+    - Sai dải mạng Wi-Fi / IP trường (`IP_NOT_ALLOWED`): **20 SV**
+

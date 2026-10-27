@@ -25,6 +25,34 @@ import { ANDROID_STEPS, IOS_STEPS, type GuideStep } from '@/lib/constants/locati
 
 const STORAGE_KEY = 'smart_attendance_precise_location_dismissed';
 
+// Tọa độ trung tâm khuôn viên trường ĐH Quốc tế Miền Đông (EIU)
+// Đường Nam Kỳ Khởi Nghĩa, Phường Định Hòa, TP. Thủ Dầu Một, Bình Dương
+const DEFAULT_EIU_CAMPUS = {
+  name: 'ĐH Quốc tế Miền Đông (EIU)',
+  lat: 11.0456204,
+  lng: 106.7357434,
+  radiusMeters: 800, // Bán kính 800m bao trọn toàn bộ khuôn viên trường EIU
+};
+
+function calculateHaversineDistance(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const R = 6371e3; // Bán kính trái đất (mét)
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c);
+}
+
 interface PreciseLocationModalProps {
   user?: User | null;
   isImmersivePage?: boolean;
@@ -49,6 +77,7 @@ export default function PreciseLocationModal({
     status: 'idle' | 'requesting_permission' | 'measuring' | 'success' | 'warning' | 'error';
     message: string;
     accuracy?: number;
+    distance?: number;
   }>({
     status: 'idle',
     message: '',
@@ -151,18 +180,43 @@ export default function PreciseLocationModal({
       (pos) => {
         setPermissionState('granted');
         const accuracy = Math.round(pos.coords.accuracy);
+        const userLat = pos.coords.latitude;
+        const userLng = pos.coords.longitude;
 
-        if (accuracy <= 50) {
+        // Tọa độ kiểm tra: ưu tiên biến môi trường NEXT_PUBLIC_CAMPUS_* (cho phép đổi nhanh khi dev/test ở nhà),
+        // mặc định là tọa độ chuẩn khuôn viên trường EIU Bình Dương.
+        const campusLat = Number(process.env.NEXT_PUBLIC_CAMPUS_LAT) || DEFAULT_EIU_CAMPUS.lat;
+        const campusLng = Number(process.env.NEXT_PUBLIC_CAMPUS_LNG) || DEFAULT_EIU_CAMPUS.lng;
+        const campusRadius = Number(process.env.NEXT_PUBLIC_CAMPUS_RADIUS_METERS) || DEFAULT_EIU_CAMPUS.radiusMeters;
+
+        const distance = calculateHaversineDistance(userLat, userLng, campusLat, campusLng);
+        const distanceFormatted =
+          distance >= 1000 ? `${(distance / 1000).toFixed(1)} km` : `${distance} m`;
+
+        const isInsideCampus = distance <= campusRadius;
+        const isHighAccuracy = accuracy <= 50;
+
+        if (isInsideCampus && isHighAccuracy) {
           setTestState({
             status: 'success',
             accuracy,
-            message: t('successAccuracy'),
+            distance,
+            message: t('successAccuracy', { distance: distanceFormatted, accuracy }),
           });
-        } else {
+        } else if (!isHighAccuracy) {
           setTestState({
             status: 'warning',
             accuracy,
-            message: t('warningAccuracy'),
+            distance,
+            message: t('warningLowAccuracy', { accuracy }),
+          });
+        } else {
+          // GPS độ chính xác cao nhưng tọa độ thực tế đang ở ngoài khuôn viên trường
+          setTestState({
+            status: 'warning',
+            accuracy,
+            distance,
+            message: t('warningOutsideCampus', { distance: distanceFormatted, accuracy }),
           });
         }
       },

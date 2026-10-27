@@ -1,7 +1,21 @@
 "use client";
 import { useState, useEffect, useMemo } from 'react';
 import clsx from 'clsx';
-import { PiUsers, PiMagnifyingGlass, PiImageDuotone, PiBroadcast } from 'react-icons/pi';
+import {
+  PiUsers,
+  PiMagnifyingGlass,
+  PiImageDuotone,
+  PiBroadcast,
+  PiFaceMask,
+  PiSunglasses,
+  PiUserFocus,
+  PiMapPin,
+  PiWifiSlash,
+  PiClockCountdown,
+  PiShieldWarning,
+  PiWarningCircle,
+  PiUsersThree,
+} from 'react-icons/pi';
 import type { StudentAttendanceRecord, SessionAttendanceDetailResponse } from '@/lib/api/hooks/attendance';
 import { useTranslations } from 'next-intl';
 import ImageViewer from '@/components/ImageViewer';
@@ -160,6 +174,96 @@ export default function AttendanceTable({
     if (method === 'SELF_CHECKIN') return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
     if (method === 'MANUAL') return 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
     return 'bg-surface-input text-text-muted border-surface-border';
+  };
+
+  const getNoteBadge = (note?: string | null) => {
+    if (!note) return null;
+    if (note.includes('MASK_DETECTED')) {
+      return {
+        Icon: PiFaceMask,
+        label: t('reasonMaskDetected'),
+        className: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25',
+      };
+    }
+    if (note.includes('SUNGLASSES_DETECTED')) {
+      return {
+        Icon: PiSunglasses,
+        label: t('reasonSunglassesDetected'),
+        className: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25',
+      };
+    }
+    if (note.includes('LOW_SIMILARITY') || note.includes('FACE_RECOGNITION_BELOW_THRESHOLD')) {
+      return {
+        Icon: PiUserFocus,
+        label: t('reasonLowSimilarity'),
+        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
+      };
+    }
+    if (note.includes('FACE_NOT_FOUND')) {
+      return {
+        Icon: PiWarningCircle,
+        label: t('reasonFaceNotFound'),
+        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
+      };
+    }
+    if (note.includes('MULTIPLE_FACES')) {
+      return {
+        Icon: PiUsersThree,
+        label: t('reasonMultipleFaces'),
+        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
+      };
+    }
+    if (note.includes('LIVENESS_FAILED')) {
+      return {
+        Icon: PiShieldWarning,
+        label: t('reasonLivenessFailed'),
+        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
+      };
+    }
+    if (note.includes('OUT_OF_RANGE')) {
+      return {
+        Icon: PiMapPin,
+        label: t('reasonOutOfRange'),
+        className: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/25',
+      };
+    }
+    if (note.includes('GPS_MISSING')) {
+      return {
+        Icon: PiMapPin,
+        label: t('reasonGpsMissing'),
+        className: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/25',
+      };
+    }
+    if (note.includes('IP_NOT_ALLOWED')) {
+      return {
+        Icon: PiWifiSlash,
+        label: t('reasonIpNotAllowed'),
+        className: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25',
+      };
+    }
+    if (note.includes('NOT_REGISTERED')) {
+      return {
+        Icon: PiWarningCircle,
+        label: t('reasonNotRegistered'),
+        className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
+      };
+    }
+    if (note.includes('LATE_EXCEEDED')) {
+      return {
+        Icon: PiClockCountdown,
+        label: t('reasonLateExceeded'),
+        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
+      };
+    }
+    if (note.includes('LATE')) {
+      const m = note.match(/\+(\d+)m/)?.[1] || '15';
+      return {
+        Icon: PiClockCountdown,
+        label: t('reasonLate', { minutes: m }),
+        className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
+      };
+    }
+    return null;
   };
 
   const filterTabs = [
@@ -364,6 +468,23 @@ export default function AttendanceTable({
                             <PiImageDuotone /> {tDetail('photo')}
                           </button>
                         )}
+                        {(() => {
+                          const badge = getNoteBadge(student.note);
+                          if (!badge) return null;
+                          const BadgeIcon = badge.Icon;
+                          return (
+                            <span
+                              title={student.note || undefined}
+                              className={clsx(
+                                'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border leading-none whitespace-nowrap',
+                                badge.className
+                              )}
+                            >
+                              <BadgeIcon size={13} className="shrink-0" />
+                              <span>{badge.label}</span>
+                            </span>
+                          );
+                        })()}
                       </div>
                     </td>
                     <td className="px-3.5 py-1.5">
