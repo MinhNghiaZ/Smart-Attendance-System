@@ -124,6 +124,36 @@ class EnvironmentVariables {
   @Max(1)
   @IsOptional()
   MASK_THRESHOLD_CHECKIN?: number;
+
+  // Auth settings
+  @IsString()
+  @IsOptional()
+  ENABLE_2FA?: string;
+
+  @IsNumber()
+  @IsOptional()
+  MAX_PASSWORD_RESETS_PER_DAY?: number;
+
+  // Mail (SMTP)
+  @IsString()
+  @IsOptional()
+  MAIL_HOST?: string;
+
+  @IsNumber()
+  @IsOptional()
+  MAIL_PORT?: number;
+
+  @IsString()
+  @IsOptional()
+  MAIL_USER?: string;
+
+  @IsString()
+  @IsOptional()
+  MAIL_PASS?: string;
+
+  @IsString()
+  @IsOptional()
+  MAIL_FROM?: string;
 }
 
 export function validateEnv(

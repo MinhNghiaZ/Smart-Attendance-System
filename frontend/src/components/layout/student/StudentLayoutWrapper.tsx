@@ -24,7 +24,13 @@ export default function StudentLayoutWrapper({ children }: StudentLayoutWrapperP
     if (isError && error instanceof ApiError && error.statusCode === 401) {
       router.push('/login');
     } else if (user && user.role !== 'student') {
-      router.push('/login');
+      if (user.role === 'lecturer') {
+        router.replace('/lecturer/dashboard');
+      } else if (user.role === 'admin') {
+        router.replace('/admin/dashboard');
+      } else {
+        router.replace('/login');
+      }
     }
   }, [isError, error, user, router]);
 

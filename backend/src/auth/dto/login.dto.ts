@@ -10,14 +10,13 @@ import { Transform } from 'class-transformer';
 
 /**
  * LoginDto — validated input for POST /auth/login.
- * Authentication is by username/password per the seeded schema.
- * There is no email field.
+ * Authentication supports either username or email.
  */
 export class LoginDto {
   @ApiProperty({
     example: 'stu_2211001',
     description:
-      'Username (e.g. stu_2211001 for Student, admin for Admin, lec_nguyen for Lecturer)',
+      'Username or Email (e.g. stu_2211001, admin, or user@eiu.edu.vn)',
   })
   @IsString()
   @IsNotEmpty()
@@ -48,4 +47,13 @@ export class LoginDto {
   @IsBoolean()
   @IsOptional()
   rememberMe?: boolean;
+
+  @ApiProperty({
+    example: 'vi',
+    required: false,
+    description: 'UI language locale (vi or en)',
+  })
+  @IsString()
+  @IsOptional()
+  locale?: 'vi' | 'en';
 }

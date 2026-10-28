@@ -47,13 +47,23 @@ function TabInfo({ user, editName, setEditName, onAction }: { user: User, editNa
       <div className="space-y-6">
         {/* Stats Grid */}
         <div className="grid grid-cols-2 gap-4">
-          <div className="bg-surface-input rounded-2xl p-4 text-center">
-            <PiUserFocus size={20} className={clsx("mx-auto mb-1", user.hasFaceRegistered ? "text-emerald-500" : "text-slate-400")} />
-            <p className="text-lg font-bold text-text-primary">
-              {user.hasFaceRegistered ? t('hasFaceData') : t('noFaceData')}
-            </p>
-            <p className="text-[10px] text-text-muted uppercase font-semibold">{t('faceData')}</p>
-          </div>
+          {user.role === 'student' ? (
+            <div className="bg-surface-input rounded-2xl p-4 text-center">
+              <PiUserFocus size={20} className={clsx("mx-auto mb-1", user.hasFaceRegistered ? "text-emerald-500" : "text-slate-400")} />
+              <p className="text-lg font-bold text-text-primary">
+                {user.hasFaceRegistered ? t('hasFaceData') : t('noFaceData')}
+              </p>
+              <p className="text-[10px] text-text-muted uppercase font-semibold">{t('faceData')}</p>
+            </div>
+          ) : (
+            <div className="bg-surface-input rounded-2xl p-4 text-center">
+              <PiShieldCheck size={20} className={clsx("mx-auto mb-1", user.isActive ? "text-emerald-500" : "text-slate-400")} />
+              <p className="text-lg font-bold text-text-primary">
+                {user.isActive ? tAdmin('active') : tAdmin('inactive')}
+              </p>
+              <p className="text-[10px] text-text-muted uppercase font-semibold">{tAdmin('status')}</p>
+            </div>
+          )}
         </div>
 
         {/* Edit Name */}

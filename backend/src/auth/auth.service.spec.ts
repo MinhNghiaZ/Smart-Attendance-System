@@ -8,6 +8,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import { createHash } from 'crypto';
 import { AuthService } from './auth.service';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
@@ -63,6 +64,9 @@ describe('AuthService', () => {
             get: jest.fn(),
             del: jest.fn().mockResolvedValue(undefined),
             exists: jest.fn(),
+            ttl: jest.fn().mockResolvedValue(120),
+            incr: jest.fn().mockResolvedValue(1),
+            expire: jest.fn().mockResolvedValue(true),
           },
         },
         {
@@ -70,7 +74,14 @@ describe('AuthService', () => {
           useValue: {
             user: {
               findUnique: jest.fn(),
+              findFirst: jest.fn(),
             },
+          },
+        },
+        {
+          provide: MailService,
+          useValue: {
+            queueOtpMail: jest.fn().mockResolvedValue(undefined),
           },
         },
         {
@@ -83,7 +94,8 @@ describe('AuthService', () => {
                   'jwt.secret': 'test-access-secret-min-32-chars-aaaa',
                   'jwt.refreshSecret': 'test-refresh-secret-min-32-chars-bbbb',
                   'jwt.accessExpiresIn': '15m',
-                  'jwt.refreshExpiresIn': '7d',
+                                    'jwt.refreshExpiresIn': '7d',
+                  'auth.enable2FA': 'false',
                   NODE_ENV: 'test',
                 };
                 return map[key] ?? fallback ?? null;
@@ -103,7 +115,7 @@ describe('AuthService', () => {
 
   describe('login()', () => {
     it('unknown username: throws Invalid credentials (not Found, prevents enumeration)', async () => {
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findFirst as jest.Mock).mockResolvedValue(null);
       const res = buildRes();
       await expect(
         service.login({ username: 'ghost', password: 'x' }, res),
@@ -112,7 +124,7 @@ describe('AuthService', () => {
     });
 
     it('inactive account: throws Account is inactive', async () => {
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+      (prisma.user.findFirst as jest.Mock).mockResolvedValue({
         ...MOCK_USER,
         isActive: false,
       });
@@ -123,7 +135,7 @@ describe('AuthService', () => {
     });
 
     it('wrong password: throws Invalid credentials', async () => {
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(MOCK_USER);
+      (prisma.user.findFirst as jest.Mock).mockResolvedValue(MOCK_USER);
       (bcrypt.compare as jest.Mock).mockResolvedValue(false);
       const res = buildRes();
       await expect(
@@ -132,7 +144,7 @@ describe('AuthService', () => {
     });
 
     it('valid credentials: sets cookies and responds without token in body', async () => {
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(MOCK_USER);
+      (prisma.user.findFirst as jest.Mock).mockResolvedValue(MOCK_USER);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
       const res = buildRes();
 
@@ -160,7 +172,7 @@ describe('AuthService', () => {
     });
 
     it('Redis unavailable during fingerprint store: throws 503 ServiceUnavailable', async () => {
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(MOCK_USER);
+      (prisma.user.findFirst as jest.Mock).mockResolvedValue(MOCK_USER);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
       redis.set.mockRejectedValue(new Error('ECONNREFUSED'));
       const res = buildRes();
@@ -342,6 +354,23 @@ describe('AuthService', () => {
           newPassword: 'new-password-123',
         }),
       ).rejects.toThrow('User not found or inactive');
+    });
+  });
+
+    // ── forgotPassword 24h limit ───────────────────────────────────────────────
+
+  describe('forgotPassword() daily limit', () => {
+    it('throws BadRequestException when user exceeded 24-hour daily reset limit', async () => {
+      (prisma.user.findFirst as jest.Mock).mockResolvedValue(MOCK_USER);
+      (redis.get as jest.Mock).mockImplementation((key: string) => {
+        if (key.includes('pwd_reset_daily_count:')) return Promise.resolve('5');
+        return Promise.resolve(null);
+      });
+      (redis.ttl as jest.Mock).mockResolvedValue(7200);
+
+      await expect(
+        service.forgotPassword({ identifier: 'admin@eiu.edu.vn' }),
+      ).rejects.toThrow('Bạn đã đạt giới hạn đổi mật khẩu qua OTP tối đa');
     });
   });
 

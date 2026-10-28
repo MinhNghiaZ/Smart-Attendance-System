@@ -13,7 +13,13 @@
     "INVALID_CREDENTIALS": "Tên đăng nhập hoặc mật khẩu không chính xác",
     "UNAUTHORIZED": "Chưa xác thực",
     "FORBIDDEN": "Không có quyền truy cập",
-    "ACCOUNT_LOCKED": "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."
+    "ACCOUNT_LOCKED": "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.",
+    "GOOGLE_EMAIL_INVALID": "Vui lòng sử dụng email trường (@eiu.edu.vn)",
+    "OTP_SENT": "Mã xác thực đã được gửi về email của bạn.",
+    "OTP_INVALID": "Mã xác thực không chính xác.",
+    "OTP_EXPIRED": "Mã xác thực đã hết hạn hoặc không hợp lệ.",
+    "OTP_MAX_ATTEMPTS": "Bạn đã nhập sai mã xác thực quá 5 lần. Vui lòng gửi lại yêu cầu.",
+    "PASSWORD_RESET_SUCCESS": "Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại."
   },
   "attendance": {
     "NOT_IN_TIME": "Chưa tới thời gian điểm danh",

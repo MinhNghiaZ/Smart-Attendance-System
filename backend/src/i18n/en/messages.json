@@ -13,7 +13,13 @@
     "INVALID_CREDENTIALS": "Username or password is incorrect",
     "UNAUTHORIZED": "Unauthorized",
     "FORBIDDEN": "Forbidden resource",
-    "ACCOUNT_LOCKED": "Account is locked. Please contact administrator."
+    "ACCOUNT_LOCKED": "Account is locked. Please contact administrator.",
+    "GOOGLE_EMAIL_INVALID": "Please use your school email (@eiu.edu.vn)",
+    "OTP_SENT": "Verification code has been sent to your email.",
+    "OTP_INVALID": "Invalid verification code.",
+    "OTP_EXPIRED": "Verification code has expired or is invalid.",
+    "OTP_MAX_ATTEMPTS": "Too many incorrect attempts. Please request a new code.",
+    "PASSWORD_RESET_SUCCESS": "Password reset successfully. Please log in again."
   },
   "attendance": {
     "NOT_IN_TIME": "Not in attendance time",

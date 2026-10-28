@@ -64,3 +64,67 @@ export function useChangePassword() {
     },
   });
 }
+
+
+export function useVerify2FA() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { tempToken: string; otp: string }) => {
+      const response = await apiClient.post<{
+        message: string;
+        userId: string;
+        role: string;
+        hasRegisteredFace: boolean;
+      }>('/auth/2fa/verify', data, { skipAuthRedirect: true });
+      return response.data;
+    },
+    onSuccess: (data: any) => {
+      if (data?.userId) {
+        queryClient.invalidateQueries({ queryKey: ['currentUser'] });
+      }
+    },
+  });
+}
+
+export function useResend2FA() {
+  return useMutation({
+    mutationFn: async (data: { tempToken: string; locale?: string }) => {
+      const response = await apiClient.post<{
+        success: boolean;
+        message: string;
+        cooldownSeconds: number;
+      }>('/auth/2fa/resend', data, { skipAuthRedirect: true });
+      return response.data;
+    },
+  });
+}
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: async (data: { identifier: string; locale?: string }) => {
+      const response = await apiClient.post<{
+        success: boolean;
+        tempToken?: string;
+        maskedEmail?: string;
+        message: string;
+      }>('/auth/forgot-password', data, { skipAuthRedirect: true });
+      return response.data;
+    },
+  });
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: async (data: {
+      tempToken: string;
+      otp: string;
+      newPassword: string;
+    }) => {
+      const response = await apiClient.post<{
+        success: boolean;
+        message: string;
+      }>('/auth/reset-password', data, { skipAuthRedirect: true });
+      return response.data;
+    },
+  });
+}

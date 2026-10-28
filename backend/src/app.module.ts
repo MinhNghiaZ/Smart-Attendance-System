@@ -28,6 +28,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { JobsModule } from './jobs/jobs.module';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { DisputesModule } from './disputes/disputes.module';
+import { MailModule } from './mail/mail.module';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
 
 import * as path from 'path';
@@ -83,6 +84,7 @@ import * as path from 'path';
     ClassSectionsModule,
     SectionSchedulesModule,
     DashboardModule,
+    MailModule,
     JobsModule,
     AuditLogsModule,
     DisputesModule,

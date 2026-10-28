@@ -18,6 +18,10 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { CurrentUserResponseDto } from './dto/current-user-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
+import { Verify2faDto } from './dto/verify-2fa.dto';
+import { Resend2faDto } from './dto/resend-2fa.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -82,7 +86,88 @@ export class AuthController {
   ): Promise<void> {
     const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
     const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
-    await this.authService.login(dto, res, ip, ua);
+        const localeHeader = (req?.headers?.['accept-language'] as string) ?? 'vi';
+    await this.authService.login(dto, res, ip, ua, localeHeader);
+  }
+
+  /**
+   * POST /auth/2fa/verify
+   * Public — accepts temporary session token and 6-digit OTP to complete 2FA login.
+   */
+  @ApiOperation({ summary: 'Verify 2FA OTP and complete login' })
+  @Public()
+  @Throttle({
+    default: {
+      limit: 10,
+      ttl: 60_000,
+    },
+  })
+  @Post('2fa/verify')
+  @HttpCode(HttpStatus.OK)
+  async verify2FA(
+    @Body() dto: Verify2faDto,
+    @Res({ passthrough: false }) res: Response,
+    @Req() req?: Request,
+  ): Promise<void> {
+    const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
+    const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
+    await this.authService.verify2FA(dto, res, ip, ua);
+  }
+
+  /**
+   * POST /auth/2fa/resend
+   * Public — resends 2FA OTP email after cooldown.
+   */
+  @ApiOperation({ summary: 'Resend 2FA OTP' })
+  @Public()
+  @Throttle({
+    default: {
+      limit: 3,
+      ttl: 60_000,
+    },
+  })
+  @Post('2fa/resend')
+  @HttpCode(HttpStatus.OK)
+  async resend2FA(@Body() dto: Resend2faDto, @Req() req?: Request) {
+    const localeHeader = (req?.headers?.['accept-language'] as string) ?? 'vi';
+    return this.authService.resend2FA(dto, localeHeader);
+  }
+
+  /**
+   * POST /auth/forgot-password
+   * Public — sends password reset OTP to user email.
+   */
+  @ApiOperation({ summary: 'Request password reset OTP via email' })
+  @Public()
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60_000,
+    },
+  })
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req?: Request) {
+    const localeHeader = (req?.headers?.['accept-language'] as string) ?? 'vi';
+    return this.authService.forgotPassword(dto, localeHeader);
+  }
+
+  /**
+   * POST /auth/reset-password
+   * Public — verifies OTP and resets account password.
+   */
+  @ApiOperation({ summary: 'Reset account password with OTP' })
+  @Public()
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60_000,
+    },
+  })
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto);
   }
 
   /**

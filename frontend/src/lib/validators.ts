@@ -10,9 +10,9 @@ import { z } from 'zod';
 export const loginSchema = z.object({
   username: z
     .string()
-    .min(1, 'Vui lòng nhập tên đăng nhập.')
-    .min(3, 'Tên đăng nhập phải có ít nhất 3 ký tự.')
-    .max(50, 'Tên đăng nhập tối đa 50 ký tự.'),
+    .min(1, 'Vui lòng nhập tên đăng nhập hoặc email.')
+    .min(3, 'Tên đăng nhập hoặc email phải có ít nhất 3 ký tự.')
+    .max(100, 'Tên đăng nhập hoặc email tối đa 100 ký tự.'),
   password: z
     .string()
     .min(1, 'Vui lòng nhập mật khẩu.')

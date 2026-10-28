@@ -24,6 +24,16 @@ export default function FaceRegisterPage() {
   const router = useRouter();
   const t = useTranslations('Student');
   const { data: user } = useCurrentUser();
+
+  // Đảm bảo chỉ có role 'student' mới được truy cập trang đăng ký khuôn mặt
+  if (user && user.role !== 'student') {
+    if (typeof window !== 'undefined') {
+      if (user.role === 'lecturer') router.replace('/lecturer/dashboard');
+      else if (user.role === 'admin') router.replace('/admin/dashboard');
+      else router.replace('/login');
+    }
+    return null;
+  }
   const {
     capturedSteps,
     capturedPreviews,

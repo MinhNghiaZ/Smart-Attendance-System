@@ -88,6 +88,29 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    * lock acquisition (SET NX PX) and Lua eval scripts.
    * Only use this for operations that are not covered by the typed helpers above.
    */
+  /**
+   * Get the remaining time to live of a key in seconds.
+   * Returns -2 if the key does not exist, -1 if the key exists but has no expiry.
+   */
+  async ttl(key: string): Promise<number> {
+    return this.client.ttl(key);
+  }
+
+  /**
+   * Atomically increment a counter.
+   */
+  async incr(key: string): Promise<number> {
+    return this.client.incr(key);
+  }
+
+  /**
+   * Set expiry on an existing key.
+   */
+  async expire(key: string, ttlSeconds: number): Promise<boolean> {
+    const res = await this.client.expire(key, ttlSeconds);
+    return res === 1;
+  }
+
   getClient(): Redis {
     return this.client;
   }

@@ -41,40 +41,22 @@ export default function UsersTable({ users, onSelectUser, isLoading }: Props) {
                       className="border-b border-surface-border/50 last:border-0 row-hover group cursor-pointer"
                       onClick={() => onSelectUser(user)}>
                     <td className="py-4 px-6">
-                      <div className="flex items-center gap-3">
-                        {user.avatarUrl ? (
-                           <img src={user.avatarUrl} alt={user.fullName} className="w-9 h-9 rounded-full border border-surface-border object-cover" />
-                        ) : (
-                           <div className="w-9 h-9 rounded-full bg-surface-input flex items-center justify-center font-bold text-text-muted border border-surface-border">
-                              {user.fullName.charAt(0).toUpperCase()}
-                           </div>
-                        )}
-                        <div>
-                          <p className="text-text-primary font-semibold text-sm">{user.fullName}</p>
-                          <p className="text-text-muted text-xs">{user.email}</p>
+                      {user.role === 'student' ? (
+                        <div className="flex items-center gap-2">
+                          <PiUserFocus size={16} className={faceRegistered ? "text-emerald-500" : "text-text-muted"} />
+                          {faceRegistered ? (
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                              {t('registered')}
+                            </span>
+                          ) : (
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-surface-input text-text-muted border border-surface-border">
+                              {t('none')}
+                            </span>
+                          )}
                         </div>
-                      </div>
-                    </td>
-                    <td className="py-4 px-6 text-blue-600 dark:text-blue-400 font-bold text-sm font-mono">{user.studentId || user.username}</td>
-                    <td className="py-4 px-6">
-                      <span className={clsx(
-                         "text-xs font-bold px-2.5 py-1 rounded-md whitespace-nowrap uppercase",
-                         user.role === 'lecturer' ? "bg-accent/10 text-accent" : (user.role === 'admin' ? "bg-red-500/10 text-red-600" : "bg-blue-500/10 text-blue-600")
-                      )}>{tAdmin(user.role)}</span>
-                    </td>
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-2">
-                        <PiUserFocus size={16} className={faceRegistered ? "text-emerald-500" : "text-text-muted"} />
-                        {faceRegistered ? (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                            {t('registered')}
-                          </span>
-                        ) : (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-surface-input text-text-muted border border-surface-border">
-                            {t('none')}
-                          </span>
-                        )}
-                      </div>
+                      ) : (
+                        <span className="text-text-muted text-xs font-medium pl-2" title="Không áp dụng cho vai trò này">—</span>
+                      )}
                     </td>
                     <td className="py-4 px-6 text-center">
                       <span className={clsx(

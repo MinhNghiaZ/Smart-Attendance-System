@@ -16,6 +16,10 @@ describe('AuthController', () => {
       changePassword: jest
         .fn()
         .mockResolvedValue({ message: 'Password updated' }),
+      verify2FA: jest.fn().mockResolvedValue({ success: true }),
+      resend2FA: jest.fn().mockResolvedValue({ success: true, message: 'Resent' }),
+      forgotPassword: jest.fn().mockResolvedValue({ success: true, message: 'OTP sent' }),
+      resetPassword: jest.fn().mockResolvedValue({ message: 'Password reset successfully' }),
     };
 
     controller = new AuthController(mockAuthService);
@@ -48,6 +52,7 @@ describe('AuthController', () => {
       res,
       '0.0.0.0',
       'Unknown Device',
+      'vi',
     );
   });
 
@@ -104,5 +109,42 @@ describe('AuthController', () => {
       '127.0.0.1',
       'Jest',
     );
+  });
+
+  it('POST /auth/2fa/verify should forward dto, res, and fallback ip/ua', async () => {
+    const res = {} as any;
+    const dto = { tempToken: 'token-123', otp: '123456' };
+
+    await controller.verify2FA(dto, res, {} as any);
+    expect(mockAuthService.verify2FA).toHaveBeenCalledWith(
+      dto,
+      res,
+      '0.0.0.0',
+      'Unknown Device',
+    );
+  });
+
+  it('POST /auth/2fa/resend should forward dto and accept-language header', async () => {
+    const req = { headers: { 'accept-language': 'en' } } as any;
+    const dto = { tempToken: 'token-123' };
+
+    await controller.resend2FA(dto, req);
+    expect(mockAuthService.resend2FA).toHaveBeenCalledWith(dto, 'en');
+  });
+
+  it('POST /auth/forgot-password should forward dto and accept-language header', async () => {
+    const req = { headers: { 'accept-language': 'vi' } } as any;
+    const dto = { identifier: 'student@eiu.edu.vn' };
+
+    await controller.forgotPassword(dto, req);
+    expect(mockAuthService.forgotPassword).toHaveBeenCalledWith(dto, 'vi');
+  });
+
+  it('POST /auth/reset-password should forward dto', async () => {
+    const dto = { tempToken: 'token-123', otp: '654321', newPassword: 'NewPassword@2026' };
+
+    const result = await controller.resetPassword(dto);
+    expect(result).toEqual({ message: 'Password reset successfully' });
+    expect(mockAuthService.resetPassword).toHaveBeenCalledWith(dto);
   });
 });

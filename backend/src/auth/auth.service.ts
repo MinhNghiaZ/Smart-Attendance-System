@@ -8,7 +8,12 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { createHash, randomUUID } from 'crypto';
+import { createHash, randomUUID, timingSafeEqual, randomInt } from 'crypto';
+import { MailService } from '../mail/mail.service';
+import { Verify2faDto } from './dto/verify-2fa.dto';
+import { Resend2faDto } from './dto/resend-2fa.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import type { Response } from 'express';
 import type { StringValue } from 'ms';
 import { PrismaService } from '../database/prisma.service';
@@ -28,7 +33,15 @@ export class AuthService {
     private readonly redisService: RedisService,
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    private readonly mailService: MailService,
   ) {}
+
+  private maskEmail(email: string): string {
+    const [local, domain] = email.split('@');
+    if (!domain) return email;
+    if (local.length <= 2) return `${local[0]}*@${domain}`;
+    return `${local[0]}***${local[local.length - 1]}@${domain}`;
+  }
 
   // ─── Private Helpers ──────────────────────────────────────────────────────
 
@@ -198,16 +211,14 @@ export class AuthService {
     this.setAuthCookies(res, accessToken, refreshToken, rememberMe);
 
     // 7. Check if student has registered face data
-    let hasRegisteredFace = false;
+    let hasRegisteredFace: boolean | undefined = undefined;
     if (user.role.roleName === 'student') {
       const result: any[] = await this.prisma.$queryRaw`
         SELECT (face_embedding IS NOT NULL) as has_face_data
         FROM student_profile
         WHERE student_id = ${user.userId}::uuid
       `;
-      if (result.length > 0) {
-        hasRegisteredFace = result[0].has_face_data;
-      }
+      hasRegisteredFace = result.length > 0 ? result[0].has_face_data : false;
     }
 
     // 7b. Write audit log for successful login
@@ -236,7 +247,7 @@ export class AuthService {
       message: 'Login successful',
       userId: user.userId,
       role: user.role.roleName,
-      hasRegisteredFace,
+      ...(user.role.roleName === 'student' ? { hasRegisteredFace: hasRegisteredFace ?? false } : {}),
     });
   }
 
@@ -247,10 +258,18 @@ export class AuthService {
     res: Response,
     ipAddress?: string,
     userAgent?: string,
+    localeHeader?: string,
   ): Promise<void> {
-    // 1. Fetch user — same generic error for not-found and wrong-password (enumeration prevention).
-    const user = await this.prisma.user.findUnique({
-      where: { username: dto.username },
+    // 1. Fetch user by username or email — same generic error for not-found and wrong-password (enumeration prevention).
+    const identifier = dto.username.trim();
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { username: identifier },
+          { username: identifier.toLowerCase() },
+          { email: identifier.toLowerCase() },
+        ],
+      },
       include: { role: true },
     });
 
@@ -301,6 +320,58 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    // 4. Two-Factor Authentication (2FA) Check
+    const enable2FA =
+      this.configService.get<string>('auth.enable2FA', 'true') === 'true';
+
+    // Bắt buộc 2FA cho Admin và Giảng viên; Sinh viên vào thẳng để điểm danh nhanh
+    const isPrivilegedRole =
+      user.role.roleName === 'admin' || user.role.roleName === 'lecturer';
+
+    if (enable2FA && isPrivilegedRole) {
+      const tempToken = randomUUID();
+      const otp = randomInt(100000, 999999).toString();
+      const otpHash = createHash('sha256').update(otp).digest('hex');
+
+      const locale: 'vi' | 'en' = (dto.locale?.toLowerCase() === 'en' || localeHeader?.toLowerCase()?.startsWith('en')) ? 'en' : 'vi';
+
+      await this.redisService.set(
+        '2fa_session:' + tempToken,
+        JSON.stringify({
+          userId: user.userId,
+          otpHash,
+          attempts: 0,
+          rememberMe: dto.rememberMe,
+          ipAddress,
+          userAgent,
+          locale,
+        }),
+        180, // 3 minutes TTL
+      );
+
+      // Cooldown 120s de gioi han nut Gui lai ma
+      await this.redisService.set('2fa_cooldown:' + tempToken, '1', 120);
+
+      // Send OTP mail via BullMQ
+      await this.mailService.queueOtpMail(
+        user.email,
+        user.fullName,
+        otp,
+        '2FA',
+        3,
+        locale,
+      );
+
+      res.json({
+        requires2FA: true,
+        tempToken,
+        maskedEmail: this.maskEmail(user.email),
+        expiresInSeconds: 180,
+        cooldownSeconds: 120,
+      });
+      return;
+    }
+
     await this.completeLogin(
       user,
       res,
@@ -309,6 +380,309 @@ export class AuthService {
       userAgent,
       'PASSWORD',
     );
+  }
+
+  async verify2FA(
+    dto: Verify2faDto,
+    res: Response,
+    ipAddress?: string,
+    userAgent?: string,
+  ): Promise<void> {
+    const sessionKey = '2fa_session:' + dto.tempToken;
+    const raw = await this.redisService.get(sessionKey);
+
+    if (!raw) {
+      throw new UnauthorizedException(
+        'Mã xác thực đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.',
+      );
+    }
+
+    const session = JSON.parse(raw);
+
+    if (session.attempts >= 5) {
+      await this.redisService.del(sessionKey);
+      await this.redisService.del('2fa_cooldown:' + dto.tempToken);
+      throw new UnauthorizedException(
+        'Bạn đã nhập sai mã xác thực quá 5 lần. Vui lòng đăng nhập lại.',
+      );
+    }
+
+    const incomingHash = createHash('sha256').update(dto.otp).digest('hex');
+    const isMatch = timingSafeEqual(
+      Buffer.from(incomingHash),
+      Buffer.from(session.otpHash),
+    );
+
+    if (!isMatch) {
+      session.attempts += 1;
+      const ttl = await this.redisService.ttl(sessionKey);
+      if (ttl > 0) {
+        await this.redisService.set(sessionKey, JSON.stringify(session), ttl);
+      }
+      throw new UnauthorizedException(
+        'Mã xác thực không chính xác. Bạn còn ' + (5 - session.attempts) + ' lần thử.',
+      );
+    }
+
+    // Success -> clean up Redis session
+    await this.redisService.del(sessionKey);
+    await this.redisService.del('2fa_cooldown:' + dto.tempToken);
+
+    const user = await this.prisma.user.findUnique({
+      where: { userId: session.userId },
+      include: { role: true },
+    });
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException(
+        'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa.',
+      );
+    }
+
+    await this.completeLogin(
+      user,
+      res,
+      session.rememberMe,
+      ipAddress ?? session.ipAddress,
+      userAgent ?? session.userAgent,
+      'PASSWORD',
+    );
+  }
+
+  async resend2FA(
+    dto: Resend2faDto,
+    localeHeader?: string,
+  ): Promise<{ success: boolean; message: string; cooldownSeconds: number }> {
+    const sessionKey = '2fa_session:' + dto.tempToken;
+    const cooldownKey = '2fa_cooldown:' + dto.tempToken;
+
+    const raw = await this.redisService.get(sessionKey);
+    if (!raw) {
+      throw new BadRequestException(
+        'Phiên xác thực đã hết hạn hoặc không tồn tại.',
+      );
+    }
+
+    const cooldown = await this.redisService.get(cooldownKey);
+    if (cooldown) {
+      const ttl = await this.redisService.ttl(cooldownKey);
+      throw new BadRequestException(
+        'Vui lòng chờ ' + ttl + 's trước khi yêu cầu gửi lại mã.',
+      );
+    }
+
+    const session = JSON.parse(raw);
+    const user = await this.prisma.user.findUnique({
+      where: { userId: session.userId },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Người dùng không tồn tại.');
+    }
+
+    const otp = randomInt(100000, 999999).toString();
+    const otpHash = createHash('sha256').update(otp).digest('hex');
+
+    session.otpHash = otpHash;
+    session.attempts = 0;
+
+    await this.redisService.set(sessionKey, JSON.stringify(session), 180);
+    await this.redisService.set(cooldownKey, '1', 120); // 120s cooldown
+
+    const locale: 'vi' | 'en' = (dto.locale?.toLowerCase() === 'en' || session.locale === 'en' || localeHeader?.toLowerCase()?.startsWith('en')) ? 'en' : 'vi';
+
+    await this.mailService.queueOtpMail(
+      user.email,
+      user.fullName,
+      otp,
+      '2FA',
+      3,
+      locale,
+    );
+
+    return {
+      success: true,
+      message: 'Mã xác thực đã được gửi về email của bạn.',
+      cooldownSeconds: 120,
+    };
+  }
+
+  async forgotPassword(
+    dto: ForgotPasswordDto,
+    localeHeader?: string,
+  ): Promise<{
+    success: boolean;
+    tempToken?: string;
+    maskedEmail?: string;
+    cooldownSeconds?: number;
+    message: string;
+  }> {
+    const trimmed = dto.identifier.trim();
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: { equals: trimmed, mode: 'insensitive' } },
+          { username: { equals: trimmed, mode: 'insensitive' } },
+        ],
+      },
+    });
+
+    // Enumeration prevention: tra ve thong bao pho thong ngay ca khi khong tim thay
+    if (!user || !user.isActive) {
+      return {
+        success: true,
+        message: 'Mã xác thực đã được gửi về email của bạn.',
+      };
+    }
+
+    const locale: 'vi' | 'en' = (dto.locale?.toLowerCase() === 'en' || localeHeader?.toLowerCase()?.startsWith('en')) ? 'en' : 'vi';
+
+    // 24-hour daily reset limit check (Max X resets in 24 hours)
+    const maxResetsPerDay = this.configService.get<number>(
+      'auth.maxPasswordResetsPerDay',
+      5,
+    );
+    const dailyCountKey = 'pwd_reset_daily_count:' + user.userId;
+    const dailyCountRaw = await this.redisService.get(dailyCountKey);
+    const dailyCount = dailyCountRaw ? parseInt(dailyCountRaw, 10) : 0;
+
+    if (dailyCount >= maxResetsPerDay) {
+      const ttl = await this.redisService.ttl(dailyCountKey);
+      const hoursRemaining = Math.max(1, Math.ceil(ttl / 3600));
+      const msg =
+        locale === 'en'
+          ? `You have reached the maximum password reset limit (${maxResetsPerDay} times per 24 hours). Please try again in ${hoursRemaining} hour(s) or contact IT support.`
+          : `Bạn đã đạt giới hạn đổi mật khẩu qua OTP tối đa (${maxResetsPerDay} lần trong 24 giờ). Vui lòng thử lại sau ${hoursRemaining} giờ hoặc liên hệ quản trị viên IT.`;
+      throw new BadRequestException(msg);
+    }
+
+    // Anti-spam cooldown per account: 120 seconds
+    const cooldownKey = 'pwd_reset_cooldown:' + user.userId;
+    const isCoolingDown = await this.redisService.get(cooldownKey);
+    if (isCoolingDown) {
+      const remaining = await this.redisService.ttl(cooldownKey);
+      const remainingSeconds = remaining > 0 ? remaining : 120;
+      const msg = locale === 'en'
+        ? `Please wait ${remainingSeconds}s before requesting a new verification code.`
+        : `Vui lòng đợi ${remainingSeconds} giây trước khi yêu cầu mã xác thực mới.`;
+      throw new BadRequestException(msg);
+    }
+
+    // Set 120s cooldown
+    await this.redisService.set(cooldownKey, '1', 120);
+
+    const tempToken = randomUUID();
+    const otp = randomInt(100000, 999999).toString();
+    const otpHash = createHash('sha256').update(otp).digest('hex');
+
+    await this.redisService.set(
+      'pwd_reset:' + tempToken,
+      JSON.stringify({
+        userId: user.userId,
+        otpHash,
+        attempts: 0,
+        locale,
+      }),
+      600, // 10 minutes
+    );
+
+    await this.mailService.queueOtpMail(
+      user.email,
+      user.fullName,
+      otp,
+      'PASSWORD_RESET',
+      10,
+      locale,
+    );
+
+    return {
+      success: true,
+      tempToken,
+      maskedEmail: this.maskEmail(user.email),
+      cooldownSeconds: 120,
+      message: 'Mã xác thực đã được gửi về email của bạn.',
+    };
+  }
+
+  async resetPassword(
+    dto: ResetPasswordDto,
+  ): Promise<{ success: boolean; message: string }> {
+    const key = 'pwd_reset:' + dto.tempToken;
+    const raw = await this.redisService.get(key);
+
+    if (!raw) {
+      throw new BadRequestException(
+        'Mã xác thực đã hết hạn hoặc không hợp lệ. Vui lòng gửi lại yêu cầu.',
+      );
+    }
+
+    const session = JSON.parse(raw);
+
+    if (session.attempts >= 5) {
+      await this.redisService.del(key);
+      throw new BadRequestException(
+        'Bạn đã nhập sai mã xác thực quá 5 lần. Vui lòng gửi lại yêu cầu.',
+      );
+    }
+
+    const incomingHash = createHash('sha256').update(dto.otp).digest('hex');
+    const isMatch = timingSafeEqual(
+      Buffer.from(incomingHash),
+      Buffer.from(session.otpHash),
+    );
+
+    if (!isMatch) {
+      session.attempts += 1;
+      const ttl = await this.redisService.ttl(key);
+      if (ttl > 0) {
+        await this.redisService.set(key, JSON.stringify(session), ttl);
+      }
+      throw new BadRequestException(
+        'Mã xác thực không chính xác. Bạn còn ' + (5 - session.attempts) + ' lần thử.',
+      );
+    }
+
+    // Success -> hash new password
+    const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
+
+    await this.prisma.user.update({
+      where: { userId: session.userId },
+      data: {
+        password: hashedPassword,
+        passwordChangedAt: new Date(),
+        mustChangePassword: false,
+      },
+    });
+
+    // Cleanup Redis session & invalidate active Refresh Tokens
+    await this.redisService.del(key);
+    await this.redisService.del('rt_fingerprint:' + session.userId);
+    await this.redisService.del('pwd_reset_cooldown:' + session.userId);
+
+    // Increment 24-hour password reset counter
+    const dailyCountKey = 'pwd_reset_daily_count:' + session.userId;
+    const count = await this.redisService.incr(dailyCountKey);
+    if (count === 1) {
+      await this.redisService.expire(dailyCountKey, 86400); // 24 hours TTL
+    }
+
+    await this.prisma.auditLog
+      ?.create({
+        data: {
+          actorId: session.userId,
+          actionType: 'AUTH_PASSWORD_RESET',
+          status: 'success',
+          payloadDetails: {
+            method: 'EMAIL_OTP',
+          },
+        },
+      })
+      ?.catch(() => {});
+
+    return {
+      success: true,
+      message: 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.',
+    };
   }
 
   async googleLogin(
@@ -336,6 +710,12 @@ export class AuthService {
 
     if (!email) {
       throw new UnauthorizedException('Không thể lấy email từ Google');
+    }
+
+    if (!email.toLowerCase().endsWith('@eiu.edu.vn')) {
+      throw new UnauthorizedException(
+        'Vui lòng sử dụng email trường (@eiu.edu.vn)',
+      );
     }
 
     let user = await this.prisma.user.findUnique({
@@ -489,16 +869,14 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
-    let hasRegisteredFace = false;
+    let hasRegisteredFace: boolean | undefined = undefined;
     if (user.role.roleName === 'student') {
       const result: any[] = await this.prisma.$queryRaw`
         SELECT (face_embedding IS NOT NULL) as has_face_data
         FROM student_profile
         WHERE student_id = ${userId}::uuid
       `;
-      if (result.length > 0) {
-        hasRegisteredFace = result[0].has_face_data;
-      }
+      hasRegisteredFace = result.length > 0 ? result[0].has_face_data : false;
     }
 
     return {
@@ -510,8 +888,9 @@ export class AuthService {
       avatarUrl: user.avatarUrl ?? null,
       isActive: user.isActive,
       createdAt: user.createdAt ?? null,
-      hasRegisteredFace,
-      hasFaceRegistered: hasRegisteredFace,
+      ...(user.role.roleName === 'student'
+        ? { hasRegisteredFace: hasRegisteredFace ?? false, hasFaceRegistered: hasRegisteredFace ?? false }
+        : {}),
     };
   }
 

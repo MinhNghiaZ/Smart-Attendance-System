@@ -9,3 +9,5 @@ import 'dotenv/config';
 // 5/60s login rate limit. Production limits are unaffected.
 process.env.THROTTLE_LIMIT = '1000';
 process.env.THROTTLE_LOGIN_LIMIT = '1000';
+
+process.env.ENABLE_2FA = 'false';
