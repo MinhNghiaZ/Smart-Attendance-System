@@ -116,6 +116,7 @@ model User {
   createdAt          DateTime? @default(now()) @db.Timestamptz(6) @map("created_at")
   updatedAt          DateTime? @default(now()) @db.Timestamptz(6) @map("updated_at")
   isActive           Boolean   @default(true) @map("is_active")
+  isTwoFactorEnabled Boolean   @default(false) @map("is_two_factor_enabled")
   // ── Task 8: User & Account Management ─────────────────────────────────────
   // mustChangePassword — forces the user to change their password on next login
   //   when the account was created or the password was reset by admin/lecturer.

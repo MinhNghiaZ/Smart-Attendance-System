@@ -128,3 +128,21 @@ export function useResetPassword() {
     },
   });
 }
+
+export function useToggle2FA() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (enabled: boolean) => {
+      const res = await apiClient.patch<{
+        message: string;
+        isTwoFactorEnabled: boolean;
+      }>('/auth/2fa/toggle', { enabled });
+      return res.data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(['currentUser'], (old: User | undefined) =>
+        old ? { ...old, isTwoFactorEnabled: data.isTwoFactorEnabled } : old,
+      );
+    },
+  });
+}

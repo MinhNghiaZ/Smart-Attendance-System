@@ -1,4 +1,4 @@
-import { AuthController } from './auth.controller';
+﻿import { AuthController } from './auth.controller';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -20,6 +20,10 @@ describe('AuthController', () => {
       resend2FA: jest.fn().mockResolvedValue({ success: true, message: 'Resent' }),
       forgotPassword: jest.fn().mockResolvedValue({ success: true, message: 'OTP sent' }),
       resetPassword: jest.fn().mockResolvedValue({ message: 'Password reset successfully' }),
+      toggle2FA: jest.fn().mockResolvedValue({
+        message: 'Đã kích hoạt xác thực 2 bước thành công',
+        isTwoFactorEnabled: true,
+      }),
     };
 
     controller = new AuthController(mockAuthService);
@@ -146,5 +150,22 @@ describe('AuthController', () => {
     const result = await controller.resetPassword(dto);
     expect(result).toEqual({ message: 'Password reset successfully' });
     expect(mockAuthService.resetPassword).toHaveBeenCalledWith(dto);
+  });
+
+  it('PATCH /auth/2fa/toggle should call toggle2FA with userId and enabled flag', async () => {
+    const req = {
+      user: { sub: USER_ID },
+      ip: '127.0.0.1',
+      headers: {},
+    } as any;
+    const dto = { enabled: true };
+
+    const result = await controller.toggle2FA(req, dto);
+
+    expect(mockAuthService.toggle2FA).toHaveBeenCalledWith(USER_ID, true);
+    expect(result).toEqual({
+      message: expect.any(String),
+      isTwoFactorEnabled: true,
+    });
   });
 });

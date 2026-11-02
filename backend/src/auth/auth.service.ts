@@ -1,5 +1,6 @@
-import {
+﻿import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -321,14 +322,15 @@ export class AuthService {
     }
 
     // 4. Two-Factor Authentication (2FA) Check
-    const enable2FA =
+    // Global kill-switch (emergency: set AUTH_ENABLE_2FA=false để tắt 2FA toàn hệ thống)
+    const globalKillSwitch =
       this.configService.get<string>('auth.enable2FA', 'true') === 'true';
 
-    // Bắt buộc 2FA cho Admin và Giảng viên; Sinh viên vào thẳng để điểm danh nhanh
+    // Per-user opt-in: chỉ áp dụng cho privileged roles đã chủ động bật 2FA
     const isPrivilegedRole =
       user.role.roleName === 'admin' || user.role.roleName === 'lecturer';
 
-    if (enable2FA && isPrivilegedRole) {
+    if (globalKillSwitch && isPrivilegedRole && user.isTwoFactorEnabled) {
       const tempToken = randomUUID();
       const otp = randomInt(100000, 999999).toString();
       const otpHash = createHash('sha256').update(otp).digest('hex');
@@ -859,6 +861,7 @@ export class AuthService {
         avatarUrl: true,
         isActive: true,
         createdAt: true,
+        isTwoFactorEnabled: true,
         role: { select: { roleName: true } },
       },
     });
@@ -888,6 +891,7 @@ export class AuthService {
       avatarUrl: user.avatarUrl ?? null,
       isActive: user.isActive,
       createdAt: user.createdAt ?? null,
+      isTwoFactorEnabled: user.isTwoFactorEnabled,
       ...(user.role.roleName === 'student'
         ? { hasRegisteredFace: hasRegisteredFace ?? false, hasFaceRegistered: hasRegisteredFace ?? false }
         : {}),
@@ -943,5 +947,56 @@ export class AuthService {
       ?.catch(() => {});
 
     return { message: 'Password changed successfully' };
+  }
+
+  /**
+   * PATCH /auth/2fa/toggle — bật/tắt 2FA per-user cho admin và lecturer.
+   * Defense-in-depth: kiểm tra role ở service layer dù RolesGuard đã chặn student.
+   */
+  async toggle2FA(
+    userId: string,
+    enabled: boolean,
+  ): Promise<{ message: string; isTwoFactorEnabled: boolean }> {
+    const user = await this.prisma.user.findUnique({
+      where: { userId },
+      include: { role: true },
+    });
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('User not found or inactive');
+    }
+
+    if (!['admin', 'lecturer'].includes(user.role.roleName)) {
+      throw new ForbiddenException(
+        '2FA toggle is only available for admin and lecturer accounts',
+      );
+    }
+
+    await this.prisma.user.update({
+      where: { userId },
+      data: { isTwoFactorEnabled: enabled },
+    });
+
+    await this.prisma.auditLog
+      ?.create({
+        data: {
+          actorId: userId,
+          actionType: 'AUTH_2FA_TOGGLE',
+          status: 'success',
+          payloadDetails: { enabled },
+        },
+      })
+      ?.catch((e: unknown) => {
+        this.logger.warn(
+          `Failed to write AUTH_2FA_TOGGLE audit log: ${e instanceof Error ? e.message : String(e)}`,
+
+        );
+      });
+
+    const message = enabled
+      ? 'Đã kích hoạt xác thực 2 bước thành công'
+      : 'Đã tắt xác thực 2 bước';
+
+    return { message, isTwoFactorEnabled: enabled };
   }
 }

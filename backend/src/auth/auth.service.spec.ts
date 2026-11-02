@@ -1,4 +1,4 @@
-import {
+﻿import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -34,6 +34,7 @@ const MOCK_USER = {
   username: 'admin',
   password: 'hashed-password',
   isActive: true,
+  isTwoFactorEnabled: false,
   role: { roleName: 'admin' },
 };
 
@@ -75,6 +76,7 @@ describe('AuthService', () => {
             user: {
               findUnique: jest.fn(),
               findFirst: jest.fn(),
+              update: jest.fn(),
             },
           },
         },
@@ -95,7 +97,7 @@ describe('AuthService', () => {
                   'jwt.refreshSecret': 'test-refresh-secret-min-32-chars-bbbb',
                   'jwt.accessExpiresIn': '15m',
                                     'jwt.refreshExpiresIn': '7d',
-                  'auth.enable2FA': 'false',
+                  'auth.enable2FA': 'true',
                   NODE_ENV: 'test',
                 };
                 return map[key] ?? fallback ?? null;
@@ -371,6 +373,102 @@ describe('AuthService', () => {
       await expect(
         service.forgotPassword({ identifier: 'admin@eiu.edu.vn' }),
       ).rejects.toThrow('Bạn đã đạt giới hạn đổi mật khẩu qua OTP tối đa');
+    });
+  });
+
+  // ── toggle2FA ──────────────────────────────────────────────────────────────
+
+  describe('toggle2FA()', () => {
+    it('enables 2FA for admin -> returns isTwoFactorEnabled: true', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(MOCK_USER);
+      (prisma.user.update as jest.Mock).mockResolvedValue({
+        ...MOCK_USER,
+        isTwoFactorEnabled: true,
+      });
+
+      const result = await service.toggle2FA('user-uuid-1', true);
+
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { userId: 'user-uuid-1' },
+        data: { isTwoFactorEnabled: true },
+      });
+      expect(result.isTwoFactorEnabled).toBe(true);
+      expect(result.message).toContain('kích hoạt');
+    });
+
+    it('disables 2FA -> returns isTwoFactorEnabled: false', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        ...MOCK_USER,
+        isTwoFactorEnabled: true,
+      });
+      (prisma.user.update as jest.Mock).mockResolvedValue({
+        ...MOCK_USER,
+        isTwoFactorEnabled: false,
+      });
+
+      const result = await service.toggle2FA('user-uuid-1', false);
+
+      expect(result.isTwoFactorEnabled).toBe(false);
+      expect(result.message).toContain('tắt');
+    });
+
+    it('student account -> throws ForbiddenException', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        ...MOCK_USER,
+        role: { roleName: 'student' },
+      });
+
+      await expect(service.toggle2FA('user-uuid-1', true)).rejects.toThrow(
+        '2FA toggle is only available for admin and lecturer accounts',
+      );
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('user not found -> throws UnauthorizedException', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(service.toggle2FA('non-existent', true)).rejects.toThrow(
+        'User not found or inactive',
+      );
+    });
+  });
+
+  // ── login() per-user isTwoFactorEnabled ────────────────────────────────────
+
+  describe('login() with isTwoFactorEnabled', () => {
+    it('admin with isTwoFactorEnabled=true -> triggers OTP flow', async () => {
+      (prisma.user.findFirst as jest.Mock).mockResolvedValue({
+        ...MOCK_USER,
+        isTwoFactorEnabled: true,
+        email: 'admin@eiu.edu.vn',
+        fullName: 'Admin Test',
+      });
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+      const res = buildRes();
+
+      await service.login({ username: 'admin', password: 'SeedPass@2025' }, res);
+
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ requires2FA: true }),
+      );
+      // Cookies must NOT be set yet — waiting for OTP
+      expect(res.cookie).not.toHaveBeenCalled();
+    });
+
+    it('admin with isTwoFactorEnabled=false -> skips OTP, logs in directly', async () => {
+      (prisma.user.findFirst as jest.Mock).mockResolvedValue({
+        ...MOCK_USER,
+        isTwoFactorEnabled: false,
+      });
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+      const res = buildRes();
+
+      await service.login({ username: 'admin', password: 'SeedPass@2025' }, res);
+
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'Login successful', role: 'admin' }),
+      );
+      expect(res.cookie).toHaveBeenCalledTimes(2);
     });
   });
 

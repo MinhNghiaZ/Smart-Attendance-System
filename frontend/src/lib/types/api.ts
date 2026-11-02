@@ -12,6 +12,7 @@ export interface User {
   studentId?: string; // Tạm thời để dùng cho frontend nếu cần
   hasFaceRegistered?: boolean;
   hasRegisteredFace?: boolean;
+  isTwoFactorEnabled?: boolean;
 }
 
 export interface Subject {
@@ -103,3 +104,4 @@ export interface PaginatedResponse<T> {
     totalPages: number;
   };
 }
+

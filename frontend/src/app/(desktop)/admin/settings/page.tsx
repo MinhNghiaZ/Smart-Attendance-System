@@ -8,17 +8,19 @@ import {
   PiGlobeHemisphereWest, 
   PiEye, 
   PiEyeSlash, 
-  PiSpinnerGap
+  PiSpinnerGap,
+  PiShieldStar
 } from 'react-icons/pi';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
-import { useCurrentUser, useChangePassword } from '@/lib/api/hooks/auth';
+import { useCurrentUser, useChangePassword, useToggle2FA } from '@/lib/api/hooks/auth';
 
 export default function AdminSettingsPage() {
   const t = useTranslations('Admin.SettingsPage');
 
   const { data: user, isLoading: isLoadingUser } = useCurrentUser();
   const changePasswordMutation = useChangePassword();
+  const toggle2FAMutation = useToggle2FA();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -63,6 +65,16 @@ export default function AdminSettingsPage() {
       } else {
         toast.error(t('updateError'));
       }
+    }
+  };
+
+  const handleToggle2FA = async (newValue: boolean) => {
+    try {
+      await toggle2FAMutation.mutateAsync(newValue);
+      toast.success(newValue ? t('twoFactorEnableSuccess') : t('twoFactorDisableSuccess'));
+    } catch (err: any) {
+      const msg = err.response?.data?.message;
+      toast.error(typeof msg === 'string' ? msg : t('twoFactorError'));
     }
   };
 
@@ -219,6 +231,52 @@ export default function AdminSettingsPage() {
               </button>
             </div>
           </form>
+        </div>
+      </div>
+
+      {/* 2FA Security Card — full width below the 2-column grid */}
+      <div className="bg-surface-card rounded-2xl border border-surface-border p-5 trans-color shadow-sm animate-fade-in-up">
+        <h2 className="font-heading text-sm font-bold text-text-primary flex items-center gap-2 mb-4">
+          <PiShieldStar size={18} className="text-emerald-500" />
+          {t('twoFactor')}
+        </h2>
+
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <p className="text-xs text-text-primary font-medium">{t('twoFactor')}</p>
+            <p className="text-[11px] text-text-muted mt-0.5 leading-relaxed">{t('twoFactorDesc')}</p>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            {/* Status badge */}
+            <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full ${
+              user?.isTwoFactorEnabled
+                ? 'bg-emerald-500/10 text-emerald-600'
+                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+            }`}>
+              {user?.isTwoFactorEnabled ? t('twoFactorOn') : t('twoFactorOff')}
+            </span>
+
+            {/* Toggle switch */}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={user?.isTwoFactorEnabled ?? false}
+              disabled={toggle2FAMutation.isPending || isLoadingUser}
+              onClick={() => handleToggle2FA(!(user?.isTwoFactorEnabled ?? false))}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+                user?.isTwoFactorEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+              }`}
+            >
+              <span className={`inline-flex items-center justify-center h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                user?.isTwoFactorEnabled ? 'translate-x-6' : 'translate-x-1'
+              }`}>
+                {toggle2FAMutation.isPending && (
+                  <PiSpinnerGap size={10} className="animate-spin text-emerald-500" />
+                )}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -1,9 +1,10 @@
-import {
+﻿import {
   Body,
   Controller,
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -22,6 +23,7 @@ import { Verify2faDto } from './dto/verify-2fa.dto';
 import { Resend2faDto } from './dto/resend-2fa.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { Toggle2faDto } from './dto/toggle-2fa.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -231,5 +233,22 @@ export class AuthController {
     const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
     const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
     return this.authService.changePassword(req.user!.sub, dto, ip, ua);
+  }
+
+  /**
+   * PATCH /auth/2fa/toggle
+   * Bật hoặc tắt 2FA cho tài khoản đang đăng nhập.
+   * Chỉ dành cho admin và lecturer — student không được phép.
+   */
+  @ApiOperation({ summary: 'Toggle 2FA on/off for current account' })
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Roles('admin', 'lecturer')
+  @Patch('2fa/toggle')
+  @HttpCode(HttpStatus.OK)
+  async toggle2FA(
+    @Req() req: Request,
+    @Body() dto: Toggle2faDto,
+  ): Promise<{ message: string; isTwoFactorEnabled: boolean }> {
+    return this.authService.toggle2FA(req.user!.sub, dto.enabled);
   }
 }
