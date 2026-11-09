@@ -48,6 +48,9 @@ htmlcov/
 .cache/
 nosetests.xml
 coverage.xml
+coverage/
+playwright-report/
+test-results/
 
 # ==========================================
 # Node.js & Dependencies
@@ -91,6 +94,15 @@ tmp/
 *.pid
 *.seed
 *.pid.lock
+
+# Local datasets, database backups and biometric artifacts (never source code).
+/backups/
+/backend/storage/
+/ai-service/data/
+*.dump
+*.enc
+*.npy
+matrix_*.bin
 
 # ==========================================
 # Utility & Scratch Scripts

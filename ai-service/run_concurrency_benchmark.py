@@ -32,6 +32,7 @@ if sys.platform == "win32":
         pass
 
 import httpx
+from app.security import service_key
 
 
 @dataclass
@@ -70,7 +71,7 @@ def send_verify_request(
     files = {"file": ("benchmark.jpg", image_bytes, "image/jpeg")}
     t0 = time.perf_counter()
     try:
-        resp = client.post(url, files=files, timeout=timeout)
+        resp = client.post(url, files=files, timeout=timeout, headers={"X-AI-Service-Key": service_key()})
         latency = (time.perf_counter() - t0) * 1000.0
         success = resp.status_code == 200
         err = None if success else f"HTTP {resp.status_code}: {resp.text[:100]}"

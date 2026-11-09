@@ -18,10 +18,6 @@ SIMILARITY_THRESHOLD: float = float(os.getenv("SIMILARITY_THRESHOLD", "0.65"))
 # ──────────────────────────────────────────────
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
-EMBEDDINGS_DIR = DATA_DIR / "embeddings"
-
-# Ensure directories exist
-EMBEDDINGS_DIR.mkdir(parents=True, exist_ok=True)
 
 # ──────────────────────────────────────────────
 # Anti-Spoofing settings

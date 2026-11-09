@@ -61,11 +61,16 @@ export class AiServiceClient {
   private readonly logger = new Logger(AiServiceClient.name);
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
+  private readonly apiKey: string;
 
   constructor(
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
   ) {
+    this.apiKey = this.configService.get<string>('aiService.apiKey', '');
+    if (this.apiKey.length < 32) {
+      throw new Error('AI_SERVICE_API_KEY must contain at least 32 characters');
+    }
     this.baseUrl = this.configService.get<string>(
       'aiService.baseUrl',
       'http://localhost:8000',
@@ -104,7 +109,7 @@ export class AiServiceClient {
     try {
       const response = await firstValueFrom(
         this.httpService.post<FastApiVerifyPayload>(url, form, {
-          headers: form.getHeaders(),
+          headers: { ...form.getHeaders(), 'X-AI-Service-Key': this.apiKey },
           timeout: this.timeoutMs,
         }),
       );

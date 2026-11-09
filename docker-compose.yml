@@ -3,12 +3,12 @@ name: smart-attendance-system
 # ─────────────────────────────────────────────────────────────────────────────
 # Smart Attendance System — Unified Docker Compose
 #
-# All 5 services run on the same internal Docker bridge network (internal-net)
-# so they resolve each other by service name (e.g. "db", "redis", "backend").
+# AI and backend share inference-net; other services use internal-net.
+# AI is not published on the host unless docker-compose.dev.yml is included.
 #
 # Usage:
 #   Full stack (deploy / demo):  docker compose up --build -d
-#   Infra only (local dev):      docker compose up -d db redis ai-service
+#   Infra only (local dev):      docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db redis ai-service
 #   Rebuild one service:         docker compose up -d --build backend
 #   View logs:                   docker compose logs -f [service]
 #   Tear down:                   docker compose down
@@ -69,18 +69,17 @@ services:
     build: ./ai-service
     container_name: smart-attendance-ai
     restart: unless-stopped
-    ports:
-      - "8000:8000"
+    env_file:
+      - ./ai-service/.env
+    expose:
+      - "8000"
     volumes:
-      # Persist face embeddings (.npy files) across container restarts
-      - ./ai-service/data:/app/data
       # Cache InsightFace model weights so they don't re-download every build
       - insightface-models:/root/.insightface
     environment:
-      - SIMILARITY_THRESHOLD=0.65
       - FAS_ENABLED=true
     networks:
-      - internal-net
+      - inference-net
 
   # ── 4. Backend (NestJS 11 + Prisma 7) ────────────────────────────────────────
   # Entrypoint: runs `prisma migrate deploy` then auto-seeds if DB is empty,
@@ -112,6 +111,7 @@ services:
         condition: service_healthy
     networks:
       - internal-net
+      - inference-net
 
   # ── 5. Frontend (Next.js 16 App Router + Tailwind v4) ────────────────────────
   # Built with output: 'standalone' — the runner stage only needs node server.js
@@ -146,5 +146,7 @@ volumes:
 # Networks
 # ─────────────────────────────────────────────────────────────────────────────
 networks:
+  inference-net:
+    driver: bridge
   internal-net:
     driver: bridge

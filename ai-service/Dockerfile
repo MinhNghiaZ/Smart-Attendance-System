@@ -15,8 +15,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# Create data & models directories
-RUN mkdir -p data/embeddings
 # models/ is COPY'd from host via "COPY . ." above
 # Ensure MiniFASNetV2.onnx exists in ai-service/models/ before building
 

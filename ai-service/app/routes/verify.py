@@ -39,11 +39,18 @@ async def verify_face(
     Returns the embedding + liveness + mask_score + sunglasses_score to NestJS for verification.
     Never stores anything to disk.
     """
-    image_bytes = await file.read()
+    image_bytes = await file.read(5 * 1024 * 1024 + 1)
+    if len(image_bytes) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image exceeds 5 MB")
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Empty image")
     logger.info(f"[AI-Service:Verify] Received image: {len(image_bytes)} bytes | filename={file.filename}")
 
     # ── 1. Detect faces ───────────────────────────────────────────────────────
-    img, faces = face_engine.detect_faces_with_image(image_bytes)
+    try:
+        img, faces = face_engine.detect_faces_with_image(image_bytes)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid image") from None
 
     if not faces:
         logger.warning(f"[AI-Service:Verify] NO_FACE_DETECTED in image ({len(image_bytes)} bytes)")

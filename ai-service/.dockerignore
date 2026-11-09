@@ -5,7 +5,8 @@ __pycache__
 *.pyd
 .git
 .gitignore
-data/embeddings
+data/
+tests/
 *.log
 .env
 .env.*

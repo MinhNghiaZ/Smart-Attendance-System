@@ -22,6 +22,7 @@ export default () => ({
     limit: parseInt(process.env.THROTTLE_LIMIT ?? '100', 10),
   },
   aiService: {
+    apiKey: process.env.AI_SERVICE_API_KEY,
     baseUrl: process.env.AI_SERVICE_URL ?? 'http://localhost:8000',
     timeoutMs: parseInt(process.env.AI_SERVICE_TIMEOUT_MS ?? '5000', 10),
   },

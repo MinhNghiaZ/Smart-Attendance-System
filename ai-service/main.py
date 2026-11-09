@@ -4,11 +4,11 @@ Smart Attendance System — AI Face Recognition Service
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
-from app import config, face_engine, embedding_store, antispoof_engine, mask_engine
-from app.routes.face import router as face_router
+from app import config, face_engine, antispoof_engine, mask_engine
+from app.security import service_key, valid_service_key
 from app.routes.verify import router as verify_router
 
 
@@ -18,6 +18,7 @@ from app.routes.verify import router as verify_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
+    service_key()  # Fail before expensive model initialization if misconfigured.
     print("[Startup] Loading InsightFace model …")
     face_engine.init()
 
@@ -33,7 +34,6 @@ async def lifespan(app: FastAPI):
     else:
         print("[Startup] Mask Detector DISABLED (MASK_DETECTION_ENABLED=false)")
 
-    embedding_store.load_all()
     print("[Startup] Ready!")
     yield
     # Shutdown (cleanup if needed)
@@ -50,17 +50,20 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS — allow Next.js frontend and NestJS backend to call this service
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],          # tighten in production
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+@app.middleware("http")
+async def authenticate_inference(request: Request, call_next):
+    # Authenticate before FastAPI parses multipart uploads. Health stays public
+    # on the internal network so infrastructure probes need no secret.
+    if request.url.path.rstrip("/") == "/api/faces/verify":
+        try:
+            authorized = valid_service_key(request.headers.get("X-AI-Service-Key", ""))
+        except RuntimeError:
+            return JSONResponse(status_code=503, content={"detail": "Inference authentication unavailable"})
+        if not authorized:
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
+    return await call_next(request)
 
 # Routes
-app.include_router(face_router)
 app.include_router(verify_router)
 
 

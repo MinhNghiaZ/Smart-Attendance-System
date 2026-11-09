@@ -1,0 +1,6 @@
+# Opt-in access for a backend running on the host. Never bind AI to all interfaces.
+# docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db redis ai-service
+services:
+  ai-service:
+    ports:
+      - "127.0.0.1:8000:8000"

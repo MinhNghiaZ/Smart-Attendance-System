@@ -16,7 +16,7 @@ module.exports = {
       cwd: './ai-service',
       // Đường dẫn uvicorn trong virtual environment (Linux: .venv/bin/uvicorn, Win: .venv/Scripts/uvicorn)
       script: process.platform === 'win32' ? '.venv/Scripts/uvicorn.exe' : '.venv/bin/uvicorn',
-      args: 'main:app --host 127.0.0.1 --port 8000',
+      args: 'main:app --env-file .env --host 127.0.0.1 --port 8000',
       interpreter: 'none',
       autorestart: true,
       max_restarts: 10,

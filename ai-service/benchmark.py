@@ -6,7 +6,6 @@ AI Service Benchmark — Smart Attendance System
 Endpoints được benchmark:
   • GET  /health               — warmup / sanity check
   • POST /api/faces/verify     — pipeline đầy đủ: detect + FAS liveness + ArcFace 512-d embedding
-  • POST /api/faces/detect     — chỉ detect khuôn mặt (bounding box)
 
 Metrics được ghi lại:
   • Latency (p50 / p90 / p95 / p99 / mean / min / max / stddev)
@@ -30,6 +29,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from app.security import service_key
 import io
 import json
 import statistics
@@ -131,7 +131,7 @@ def _do_post_file(url: str, field_name: str, filename: str, data: bytes, timeout
     if _HAS_HTTPX:
         with httpx.Client(timeout=timeout) as client:
             files = {field_name: (filename, io.BytesIO(data), "image/jpeg")}
-            r = client.post(url, files=files)
+            r = client.post(url, files=files, headers={"X-AI-Service-Key": service_key()})
             return r.status_code, r.content
     boundary = "----BenchmarkBoundary7MA4YWxkTrZu0gW"
     body = (
@@ -139,7 +139,7 @@ def _do_post_file(url: str, field_name: str, filename: str, data: bytes, timeout
         "Content-Type: image/jpeg\r\n\r\n"
     ).encode() + data + f"\r\n--{boundary}--\r\n".encode()
     import urllib.request as ur
-    req = ur.Request(url, data=body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    req = ur.Request(url, data=body, headers={"Content-Type": f"multipart/form-data; boundary={boundary}", "X-AI-Service-Key": service_key()})
     try:
         with ur.urlopen(req, timeout=timeout) as resp:
             return resp.status, resp.read()
@@ -476,7 +476,7 @@ def main() -> None:
                         help="Path to real face JPEG/PNG (recommended). If omitted: synthetic image.")
     parser.add_argument("--output-dir", type=str, default=".", help="Output directory for reports")
     parser.add_argument("--timeout", type=float, default=60.0, help="Per-request timeout (s)")
-    parser.add_argument("--skip-detect", action="store_true")
+    parser.add_argument("--skip-detect", action="store_true", help=argparse.SUPPRESS)  # legacy no-op
     parser.add_argument("--skip-verify", action="store_true")
     args = parser.parse_args()
 
@@ -522,23 +522,6 @@ def main() -> None:
     print(f"  Target: {base_url}")
     print(f"  Rounds: {args.rounds}  |  Concurrency: {args.concurrency}  |  Warmup: {args.warmup}")
     print(f"{'='*65}\n")
-
-    if not args.skip_detect:
-        print(f"📊 POST /api/faces/detect ({args.rounds} rounds) …")
-        detect_stats = benchmark_endpoint(
-            url=f"{base_url}/api/faces/detect",
-            method="POST",
-            image_bytes=image_bytes,
-            rounds=args.rounds,
-            concurrency=args.concurrency,
-            timeout=args.timeout,
-            warmup=args.warmup,
-        )
-        # Fix endpoint label
-        detect_stats.endpoint = "api/faces/detect"
-        all_stats.append(detect_stats)
-        print(f"  ✅ p50={detect_stats.latency_p50_ms:.0f}ms | p95={detect_stats.latency_p95_ms:.0f}ms | "
-              f"rps={detect_stats.throughput_rps:.2f} | errors={detect_stats.failed}\n")
 
     if not args.skip_verify:
         print(f"📊 POST /api/faces/verify ({args.rounds} rounds) …")

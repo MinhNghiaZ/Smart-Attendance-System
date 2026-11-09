@@ -70,6 +70,7 @@ describe('AiServiceClient', () => {
             get: jest.fn((key: string, fallback: unknown) => {
               if (key === 'aiService.baseUrl') return 'http://ai-service:8000';
               if (key === 'aiService.timeoutMs') return 5000;
+              if (key === 'aiService.apiKey') return 'test-only-ai-service-key-'.padEnd(48, 'x');
               return fallback;
             }),
           },
@@ -86,6 +87,13 @@ describe('AiServiceClient', () => {
     filename: 'test.jpg',
   };
 
+  it('fails closed when the internal service key is not configured', () => {
+    const config = { get: (_key: string, fallback: unknown) => fallback };
+    expect(
+      () => new AiServiceClient(httpService as unknown as HttpService, config as ConfigService),
+    ).toThrow('AI_SERVICE_API_KEY');
+  });
+
   // ── Happy path ─────────────────────────────────────────────────────────────
 
   it('returns camelCase VerifyFaceResponse on HTTP 200', async () => {
@@ -96,6 +104,15 @@ describe('AiServiceClient', () => {
     const result = await service.verifyFace(fakeRequest);
 
     expect(result.isReal).toBe(true);
+    expect(httpService.post).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.anything(),
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          'X-AI-Service-Key': 'test-only-ai-service-key-'.padEnd(48, 'x'),
+        }),
+      }),
+    );
     expect(result.realScore).toBe(0.97);
     expect(result.fakeScore).toBe(0.03);
     expect(result.maskScore).toBe(0.02);

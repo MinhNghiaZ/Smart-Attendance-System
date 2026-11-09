@@ -4,20 +4,18 @@ Covers:
   1. GET /health (default & feature-flag permutations)
   2. POST /api/faces/verify (200 live, 400 NO_FACE_DETECTED, 400 MULTIPLE_FACES_DETECTED,
      400 SUNGLASSES_DETECTED, 400 MASK_DETECTED, 403 SPOOF_DETECTED, 422 missing file)
-  3. POST /api/faces/register, /recognize, /detect, GET /api/faces, DELETE /api/faces/{id}
+  3. Removed legacy routes and authentication covered in test_security.py
   4. Engine unit & edge-case tests:
      - antispoof_engine (ONNX inference, _softmax 1D/2D, _crop_face clamping, uninit error)
      - face_engine (_bytes_to_cv2 EXIF/RGBA/corrupted bytes, extract_embedding largest bbox, compare)
-     - embedding_store (save, load, find_match threshold boundary, list, delete)
      - occlusion_engine (empty image, keypoints vs bbox fallback)
 """
 
 import io
 import sys
-import tempfile
+import os
 import types
 import unittest
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import cv2
@@ -38,7 +36,6 @@ from fastapi.testclient import TestClient
 from app import (
     antispoof_engine,
     config,
-    embedding_store,
     face_engine,
     mask_engine,
     occlusion_engine,
@@ -71,9 +68,13 @@ class TestAiServiceEndpoints(unittest.TestCase):
             patch.object(face_engine, "init"),
             patch.object(antispoof_engine, "init"),
             patch.object(mask_engine, "init"),
-            patch.object(embedding_store, "load_all", return_value=0),
         ):
-            cls.client = TestClient(main.app)
+            cls.client = TestClient(main.app, headers={"X-AI-Service-Key": "test-only-ai-key-" + "x" * 32})
+
+    def setUp(self):
+        env = patch.dict(os.environ, {"AI_SERVICE_API_KEY": "test-only-ai-key-" + "x" * 32})
+        env.start()
+        self.addCleanup(env.stop)
 
     # ── 1. Health Endpoint ────────────────────────────────────────────────────
 
@@ -300,159 +301,6 @@ class TestAiServiceEndpoints(unittest.TestCase):
         res = self.client.post("/api/faces/verify", data={})
         self.assertEqual(res.status_code, 422)
 
-    # ── 3. Standalone Face Routes (/register, /recognize, /detect, list, delete) ─
-
-    def test_register_recognize_detect_list_delete_lifecycle(self):
-        """Full lifecycle test for /api/faces/register, /recognize, /detect, GET & DELETE."""
-        dummy_img = np.full((320, 320, 3), 180, dtype=np.uint8)
-        person_emb = _make_unit_embedding(100)
-        one_face = [
-            {"bbox": [40, 40, 200, 200], "det_score": 0.99, "embedding": person_emb}
-        ]
-
-        with tempfile.TemporaryDirectory() as tmpdir:
-            tmp_path = Path(tmpdir)
-            with (
-                patch.object(config, "EMBEDDINGS_DIR", tmp_path),
-                patch.object(
-                    face_engine,
-                    "detect_faces_with_image",
-                    return_value=(dummy_img, one_face),
-                ),
-                patch.object(face_engine, "detect_faces", return_value=one_face),
-                patch.object(
-                    antispoof_engine,
-                    "predict",
-                    return_value={"is_real": True, "real_score": 0.96, "fake_score": 0.04},
-                ),
-            ):
-                embedding_store.load_all()
-
-                # 1. Register person
-                reg_res = self.client.post(
-                    "/api/faces/register",
-                    data={"person_id": "STU_TEST_01", "name": "Test Student"},
-                    files={"file": ("reg.jpg", _make_jpeg_bytes(), "image/jpeg")},
-                )
-                self.assertEqual(reg_res.status_code, 200)
-                self.assertTrue(reg_res.json()["success"])
-                self.assertEqual(reg_res.json()["person_id"], "STU_TEST_01")
-
-                # 2. List registered persons
-                list_res = self.client.get("/api/faces")
-                self.assertEqual(list_res.status_code, 200)
-                self.assertEqual(list_res.json()["total"], 1)
-                self.assertEqual(list_res.json()["persons"][0]["person_id"], "STU_TEST_01")
-
-                # 3. Recognize matching face + unknown face in frame
-                unknown_emb = _make_unit_embedding(999)
-                two_faces = [
-                    {"bbox": [40, 40, 200, 200], "det_score": 0.99, "embedding": person_emb},
-                    {"bbox": [210, 40, 300, 200], "det_score": 0.95, "embedding": unknown_emb},
-                ]
-                with patch.object(
-                    face_engine,
-                    "detect_faces_with_image",
-                    return_value=(dummy_img, two_faces),
-                ):
-                    rec_res = self.client.post(
-                        "/api/faces/recognize",
-                        files={"file": ("group.jpg", _make_jpeg_bytes(), "image/jpeg")},
-                    )
-                    self.assertEqual(rec_res.status_code, 200)
-                    rec_body = rec_res.json()
-                    self.assertEqual(rec_body["total_faces"], 2)
-                    self.assertEqual(len(rec_body["recognized"]), 1)
-                    self.assertEqual(rec_body["recognized"][0]["person_id"], "STU_TEST_01")
-                    self.assertEqual(rec_body["unknown_count"], 1)
-
-                # 4. Detect faces only
-                det_res = self.client.post(
-                    "/api/faces/detect",
-                    files={"file": ("det.jpg", _make_jpeg_bytes(), "image/jpeg")},
-                )
-                self.assertEqual(det_res.status_code, 200)
-                self.assertEqual(det_res.json()["total_faces"], 1)
-
-                # 5. Delete existing person -> 200
-                del_res = self.client.delete("/api/faces/STU_TEST_01")
-                self.assertEqual(del_res.status_code, 200)
-                self.assertTrue(del_res.json()["success"])
-
-                # 6. Delete non-existent person -> 404
-                del_404 = self.client.delete("/api/faces/STU_TEST_01")
-                self.assertEqual(del_404.status_code, 404)
-
-    def test_register_and_recognize_edge_cases(self):
-        """Tests 0 faces, multiple faces, and spoof rejection on /register and /recognize."""
-        dummy_img = np.zeros((320, 320, 3), dtype=np.uint8)
-        one_face = [
-            {"bbox": [40, 40, 200, 200], "det_score": 0.99, "embedding": _make_unit_embedding(7)}
-        ]
-
-        # /register with 0 faces -> 400
-        with patch.object(face_engine, "detect_faces_with_image", return_value=(dummy_img, [])):
-            res = self.client.post(
-                "/api/faces/register",
-                data={"person_id": "P1", "name": "N1"},
-                files={"file": ("f.jpg", _make_jpeg_bytes(), "image/jpeg")},
-            )
-            self.assertEqual(res.status_code, 400)
-
-        # /register with 2 faces -> 400
-        with patch.object(
-            face_engine, "detect_faces_with_image", return_value=(dummy_img, one_face * 2)
-        ):
-            res = self.client.post(
-                "/api/faces/register",
-                data={"person_id": "P1", "name": "N1"},
-                files={"file": ("f.jpg", _make_jpeg_bytes(), "image/jpeg")},
-            )
-            self.assertEqual(res.status_code, 400)
-
-        # /register with spoof -> 403
-        with (
-            patch.object(
-                face_engine, "detect_faces_with_image", return_value=(dummy_img, one_face)
-            ),
-            patch.object(
-                antispoof_engine,
-                "predict",
-                return_value={"is_real": False, "real_score": 0.1, "fake_score": 0.9},
-            ),
-        ):
-            res = self.client.post(
-                "/api/faces/register",
-                data={"person_id": "P1", "name": "N1"},
-                files={"file": ("f.jpg", _make_jpeg_bytes(), "image/jpeg")},
-            )
-            self.assertEqual(res.status_code, 403)
-
-        # /recognize with 0 faces -> 200 (empty result)
-        with patch.object(face_engine, "detect_faces_with_image", return_value=(dummy_img, [])):
-            res = self.client.post(
-                "/api/faces/recognize",
-                files={"file": ("f.jpg", _make_jpeg_bytes(), "image/jpeg")},
-            )
-            self.assertEqual(res.status_code, 200)
-            self.assertEqual(res.json()["total_faces"], 0)
-
-        # /recognize with spoof -> 403
-        with (
-            patch.object(
-                face_engine, "detect_faces_with_image", return_value=(dummy_img, one_face)
-            ),
-            patch.object(
-                antispoof_engine,
-                "predict",
-                return_value={"is_real": False, "real_score": 0.2, "fake_score": 0.8},
-            ),
-        ):
-            res = self.client.post(
-                "/api/faces/recognize",
-                files={"file": ("f.jpg", _make_jpeg_bytes(), "image/jpeg")},
-            )
-            self.assertEqual(res.status_code, 403)
 
 
 class TestAiServiceEnginesUnit(unittest.TestCase):

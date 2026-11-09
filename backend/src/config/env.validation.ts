@@ -63,6 +63,11 @@ class EnvironmentVariables {
   @IsNotEmpty()
   AI_SERVICE_URL: string;
 
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(32)
+  AI_SERVICE_API_KEY: string;
+
   @IsNumber()
   @Min(500)
   @Max(30000)

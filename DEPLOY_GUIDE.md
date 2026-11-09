@@ -21,6 +21,7 @@ Sao chép file mẫu và điền vào các giá trị bắt buộc:
 
 ```bash
 cp backend/.env.example backend/.env
+python scripts/setup_ai_service_key.py
 ```
 
 Mở `backend/.env` và chỉnh sửa **bắt buộc** các dòng sau:
@@ -79,7 +80,13 @@ attendance-frontend     Up
 | 🌐 **Giao diện Web** | `http://<IP_SERVER>:3000` | Trang đăng nhập |
 | ⚙️ **Backend API** | `http://<IP_SERVER>:3001` | REST API |
 | 📚 **Swagger UI** | `http://<IP_SERVER>:3001/api/docs` | Tài liệu API |
-| 🤖 **AI Health** | `http://<IP_SERVER>:8000/health` | Kiểm tra AI service |
+| 🤖 **AI Health** | `http://ai-service:8000/health` | Chỉ truy cập từ mạng Docker của backend |
+
+AI không mở cổng host trong bản deploy. Nếu backend chạy trên host, dùng
+`docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db redis ai-service`
+để chỉ mở AI tại `127.0.0.1:8000`. Khóa `AI_SERVICE_API_KEY` phải giống nhau trong
+`backend/.env` và `ai-service/.env`; script thiết lập ở bước 1 đồng bộ khóa mà không in ra.
+Xem [chính sách dữ liệu và AI](docs/architecture/local-data-and-ai-security.md).
 
 ---
 
