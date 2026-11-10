@@ -6,11 +6,13 @@ import {
   PiMapPinDuotone,
   PiWifiHighDuotone,
   PiLockKeyDuotone,
+  PiClockCountdownDuotone,
 } from 'react-icons/pi';
 import { useTranslations, useLocale } from 'next-intl';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import { useUpdateSessionControls } from '@/lib/api/hooks/attendance';
+import TimeWindowsModal from './TimeWindowsModal';
 
 interface SessionControlsPanelProps {
   session: {
@@ -20,6 +22,11 @@ interface SessionControlsPanelProps {
       networkValidationEnabled: boolean;
       gpsValidationEnabled: boolean;
       faceValidationEnabled: boolean;
+    };
+    timeWindows?: {
+      earlyBufferMinutes: number;
+      gracePeriodMinutes: number;
+      maxLateMinutes: number;
     };
   };
 }
@@ -32,6 +39,7 @@ export default function SessionControlsPanel({ session }: SessionControlsPanelPr
   const [faceEnabled, setFaceEnabled] = useState(session.validations.faceValidationEnabled);
   const [gpsEnabled, setGpsEnabled] = useState(session.validations.gpsValidationEnabled);
   const [networkEnabled, setNetworkEnabled] = useState(session.validations.networkValidationEnabled);
+  const [isTimeModalOpen, setIsTimeModalOpen] = useState(false);
 
   useEffect(() => {
     setFaceEnabled(session.validations.faceValidationEnabled);
@@ -161,7 +169,35 @@ export default function SessionControlsPanel({ session }: SessionControlsPanelPr
             </button>
           );
         })}
+
+        <div className="w-[1px] h-4 bg-surface-border mx-0.5" />
+
+        <button
+          type="button"
+          disabled={!isEditable}
+          onClick={() => setIsTimeModalOpen(true)}
+          title={`Khung giờ điểm danh: Mở -${session.timeWindows?.earlyBufferMinutes ?? 10}m | Đúng giờ +${session.timeWindows?.gracePeriodMinutes ?? 15}m | Trễ tối đa +${session.timeWindows?.maxLateMinutes ?? 30}m`}
+          className={clsx(
+            'inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold transition-all',
+            'bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/35',
+            !isEditable
+              ? 'opacity-75 cursor-not-allowed'
+              : 'cursor-pointer hover:scale-[1.02] active:scale-95'
+          )}
+        >
+          <PiClockCountdownDuotone size={14} className="shrink-0" />
+          <span className="whitespace-nowrap">
+            {`-${session.timeWindows?.earlyBufferMinutes ?? 10}m / +${session.timeWindows?.gracePeriodMinutes ?? 15}m / +${session.timeWindows?.maxLateMinutes ?? 30}m`}
+          </span>
+        </button>
       </div>
+
+      <TimeWindowsModal
+        isOpen={isTimeModalOpen}
+        onClose={() => setIsTimeModalOpen(false)}
+        sessionId={session.sessionId}
+        initialWindows={session.timeWindows}
+      />
     </div>
   );
 }

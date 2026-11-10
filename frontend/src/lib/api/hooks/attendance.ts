@@ -102,6 +102,11 @@ export interface SessionInfo {
     gpsValidationEnabled: boolean;
     faceValidationEnabled: boolean;
   };
+  timeWindows?: {
+    earlyBufferMinutes: number;
+    gracePeriodMinutes: number;
+    maxLateMinutes: number;
+  };
 }
 
 export interface AttendanceSummary {
@@ -151,6 +156,9 @@ export interface SessionControlsResponse {
   networkValidationEnabled: boolean;
   gpsValidationEnabled: boolean;
   faceValidationEnabled: boolean;
+  earlyBufferMinutes?: number | null;
+  gracePeriodMinutes?: number | null;
+  maxLateMinutes?: number | null;
   sessionStatus: string;
   updatedAt: string;
 }
