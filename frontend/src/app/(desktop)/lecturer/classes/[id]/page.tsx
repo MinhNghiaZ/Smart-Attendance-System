@@ -113,6 +113,45 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
     });
   };
 
+  const handleBatchStatusChange = (
+    studentIds: string[],
+    status: 'present' | 'late' | 'absent' | 'excused'
+  ) => {
+    if (!selectedSessionId || studentIds.length === 0) return;
+    const toastId = toast.loading(
+      locale === 'vi'
+        ? `Đang cập nhật ${studentIds.length} sinh viên...`
+        : `Updating ${studentIds.length} students...`
+    );
+    batchOverride.mutate(
+      {
+        sessionId: selectedSessionId,
+        records: studentIds.map((studentId) => ({
+          studentId,
+          status,
+          reason: 'Giảng viên cập nhật điểm danh hàng loạt tại lớp',
+        })),
+      },
+      {
+        onSuccess: (data) => {
+          toast.success(
+            locale === 'vi'
+              ? `Đã cập nhật ${data.overridden} sinh viên thành công`
+              : `Successfully updated ${data.overridden} students`,
+            { id: toastId }
+          );
+        },
+        onError: (err: any) => {
+          toast.error(
+            err?.response?.data?.message ||
+              (locale === 'vi' ? 'Không thể cập nhật điểm danh' : 'Failed to update attendance'),
+            { id: toastId }
+          );
+        },
+      }
+    );
+  };
+
   const handleExport = async () => {
     if (!classDetail || !attendanceData) return;
     try {
@@ -350,6 +389,7 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
             sessionId={selectedSessionId!}
             students={attendanceData.students}
             onStatusChange={handleStatusChange}
+            onBatchStatusChange={handleBatchStatusChange}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             totalStudents={attendanceData.summary.totalStudents}

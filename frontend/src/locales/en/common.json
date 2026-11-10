@@ -440,7 +440,12 @@
       "unenrollConfirmMsg": "Remove {name} ({mssv}) from this class section?",
       "unenrollSuccess": "Student removed from class",
       "unenrollError": "Could not remove student",
-      "overrideError": "Could not update attendance"
+      "overrideError": "Could not update attendance",
+      "selectAll": "Select All",
+      "deselectAll": "Deselect",
+      "selectedCount": "Selected {count} students",
+      "markSelectedAs": "Mark as:",
+      "markAllPresent": "All Present"
     },
     "adminHeaderSearch": "Search classes, students...",
     "adminHeaderProfileRole": "Administrator",

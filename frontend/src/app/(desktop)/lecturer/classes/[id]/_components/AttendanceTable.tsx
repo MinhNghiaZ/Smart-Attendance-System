@@ -15,6 +15,8 @@ import {
   PiShieldWarning,
   PiWarningCircle,
   PiUsersThree,
+  PiChecksBold,
+  PiCheckCircleBold,
 } from 'react-icons/pi';
 import type { StudentAttendanceRecord, SessionAttendanceDetailResponse } from '@/lib/api/hooks/attendance';
 import { useTranslations } from 'next-intl';
@@ -26,6 +28,7 @@ interface Props {
   sessionId: string;
   students: StudentAttendanceRecord[];
   onStatusChange: (studentId: string, status: 'present' | 'late' | 'absent' | 'excused') => void;
+  onBatchStatusChange?: (studentIds: string[], status: 'present' | 'late' | 'absent' | 'excused') => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   totalStudents: number;
@@ -46,6 +49,7 @@ export default function AttendanceTable({
   sessionId,
   students,
   onStatusChange,
+  onBatchStatusChange,
   searchQuery,
   onSearchChange,
   totalStudents,
@@ -56,7 +60,13 @@ export default function AttendanceTable({
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'idle'>('idle');
   const [recentlyUpdatedIds, setRecentlyUpdatedIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const queryClient = useQueryClient();
+
+  // Reset selectedIds when sessionId changes
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [sessionId]);
 
   // SSE Real-time Updates for check-ins
   useEffect(() => {
@@ -163,6 +173,45 @@ export default function AttendanceTable({
       student.email.toLowerCase().includes(q)
     );
   });
+
+  const filteredStudentIds = useMemo(() => filteredStudents.map((s) => s.studentId), [filteredStudents]);
+
+  const isAllSelected = filteredStudentIds.length > 0 && filteredStudentIds.every((id) => selectedIds.includes(id));
+  const isSomeSelected = selectedIds.length > 0 && !isAllSelected;
+
+  const toggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredStudentIds);
+    }
+  };
+
+  const toggleSelectOne = (studentId: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId]
+    );
+  };
+
+  const handleBatchStatus = (status: 'present' | 'late' | 'absent' | 'excused') => {
+    if (selectedIds.length === 0) return;
+    if (onBatchStatusChange) {
+      onBatchStatusChange(selectedIds, status);
+    } else {
+      selectedIds.forEach((id) => onStatusChange(id, status));
+    }
+    setSelectedIds([]);
+  };
+
+  const handleMarkAll = (status: 'present' | 'late' | 'absent' | 'excused') => {
+    if (filteredStudentIds.length === 0) return;
+    if (onBatchStatusChange) {
+      onBatchStatusChange(filteredStudentIds, status);
+    } else {
+      filteredStudentIds.forEach((id) => onStatusChange(id, status));
+    }
+    setSelectedIds([]);
+  };
 
   const getMethodLabel = (method: StudentAttendanceRecord['checkInMethod']) => {
     if (method === 'SELF_CHECKIN') return 'AI';
@@ -294,6 +343,34 @@ export default function AttendanceTable({
                 {filteredStudents.length}/{totalStudents}
               </span>
 
+              {/* Quick Select All & Mark All Present Buttons */}
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={toggleSelectAll}
+                  className={clsx(
+                    'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer',
+                    isAllSelected
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                      : 'bg-surface-bg hover:bg-surface-card border-surface-border text-text-secondary hover:text-text-primary'
+                  )}
+                  title={isAllSelected ? (t('deselectAll') || 'Bỏ chọn') : (t('selectAll') || 'Chọn tất cả')}
+                >
+                  <PiChecksBold size={12} />
+                  <span>{isAllSelected ? (t('deselectAll') || 'Bỏ chọn') : (t('selectAll') || 'Chọn tất cả')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleMarkAll('present')}
+                  title="Đánh dấu tất cả sinh viên trong danh sách là Có mặt"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                >
+                  <PiCheckCircleBold size={12} />
+                  <span>{t('markAllPresent') || 'Tất cả có mặt'}</span>
+                </button>
+              </div>
+
               {/* Realtime Live Pulse Indicator */}
               {connectionStatus === 'connected' && (
                 <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px] font-extrabold leading-none">
@@ -364,13 +441,76 @@ export default function AttendanceTable({
           </div>
         </div>
 
+        {/* Batch Action Toolbar when students are selected */}
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-1.5 bg-emerald-500/10 dark:bg-emerald-500/15 border-b border-emerald-500/30 text-xs animate-slide-up shrink-0">
+            <div className="flex items-center gap-2">
+              <span className="font-extrabold text-emerald-700 dark:text-emerald-400 text-xs">
+                {t('selectedCount', { count: selectedIds.length }) || `Đã chọn ${selectedIds.length} sinh viên`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="text-[11px] font-semibold text-text-muted hover:text-text-primary underline cursor-pointer"
+              >
+                {t('deselectAll') || 'Bỏ chọn'}
+              </button>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] text-text-muted font-bold mr-1 hidden sm:inline">
+                {t('markSelectedAs') || 'Đánh dấu thành:'}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleBatchStatus('present')}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 shadow-sm transition-all flex items-center gap-1 cursor-pointer"
+              >
+                <span>✓</span> {t('present')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBatchStatus('late')}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-white bg-amber-500 hover:bg-amber-600 active:scale-95 shadow-sm transition-all flex items-center gap-1 cursor-pointer"
+              >
+                <span>!</span> {t('late')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBatchStatus('absent')}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-white bg-rose-600 hover:bg-rose-700 active:scale-95 shadow-sm transition-all flex items-center gap-1 cursor-pointer"
+              >
+                <span>✕</span> {t('absent')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBatchStatus('excused')}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 shadow-sm transition-all flex items-center gap-1 cursor-pointer"
+              >
+                <span>ℹ</span> {t('excused')}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Scrollable Table */}
         <div className="overflow-auto custom-scrollbar flex-1 relative">
           <table className="w-full relative min-w-[760px]">
             <thead className="sticky top-0 z-10 bg-surface-input shadow-[0_1px_3px_rgba(0,0,0,0.05)] backdrop-blur-sm">
               <tr className="border-b border-surface-border">
-                <th className="text-center px-3 py-2 text-[10px] uppercase tracking-wider font-bold text-text-muted w-10">
-                  #
+                <th className="text-center px-2 py-2 text-[10px] uppercase tracking-wider font-bold text-text-muted w-14">
+                  <div className="flex items-center justify-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={isAllSelected}
+                      ref={(el) => {
+                        if (el) el.indeterminate = isSomeSelected;
+                      }}
+                      onChange={toggleSelectAll}
+                      title={isAllSelected ? (t('deselectAll') || 'Bỏ chọn') : (t('selectAll') || 'Chọn tất cả')}
+                      className="w-4 h-4 rounded border-surface-border text-emerald-600 accent-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                    />
+                    <span>#</span>
+                  </div>
                 </th>
                 <th className="text-left px-3.5 py-2 text-[10px] uppercase tracking-wider font-bold text-text-muted">
                   {t('mssv') || 'MSSV'}
@@ -395,6 +535,7 @@ export default function AttendanceTable({
                 const showPhotoBtn =
                   student.checkInMethod === 'SELF_CHECKIN' && student.attendanceId;
                 const isRecentlyUpdated = recentlyUpdatedIds.includes(student.studentId);
+                const isSelected = selectedIds.includes(student.studentId);
 
                 return (
                   <tr
@@ -403,14 +544,24 @@ export default function AttendanceTable({
                       'trans-color transition-all duration-300',
                       isRecentlyUpdated
                         ? 'bg-emerald-100/70 dark:bg-emerald-500/20 ring-2 ring-emerald-500/80 shadow-md'
+                        : isSelected
+                        ? 'bg-emerald-500/10 dark:bg-emerald-500/15 ring-1 ring-emerald-500/30'
                         : idx % 2 === 1
                         ? 'bg-surface-input/30 hover:bg-amber-50/40 dark:hover:bg-amber-500/5'
                         : 'hover:bg-amber-50/40 dark:hover:bg-amber-500/5',
                       idx < filteredStudents.length - 1 && 'border-b border-surface-border/40'
                     )}
                   >
-                    <td className="text-center px-3 py-1.5">
-                      <span className="text-xs font-bold text-text-muted/60">{idx + 1}</span>
+                    <td className="text-center px-2 py-1.5">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectOne(student.studentId)}
+                          className="w-4 h-4 rounded border-surface-border text-emerald-600 accent-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                        />
+                        <span className="text-xs font-bold text-text-muted/60">{idx + 1}</span>
+                      </div>
                     </td>
                     <td className="px-3.5 py-1.5">
                       <span className="text-xs font-mono font-bold text-text-secondary">

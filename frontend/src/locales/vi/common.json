@@ -440,7 +440,12 @@
       "unenrollConfirmMsg": "Xóa {name} ({mssv}) khỏi lớp học phần này?",
       "unenrollSuccess": "Đã xóa sinh viên khỏi lớp",
       "unenrollError": "Không thể xóa sinh viên khỏi lớp",
-      "overrideError": "Không thể cập nhật điểm danh"
+      "overrideError": "Không thể cập nhật điểm danh",
+      "selectAll": "Chọn tất cả",
+      "deselectAll": "Bỏ chọn",
+      "selectedCount": "Đã chọn {count} sinh viên",
+      "markSelectedAs": "Đánh dấu thành:",
+      "markAllPresent": "Tất cả có mặt"
     },
     "adminHeaderSearch": "Tìm lớp học, sinh viên...",
     "adminHeaderProfileRole": "Quản trị viên",
