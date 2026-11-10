@@ -26,11 +26,13 @@ import { ANDROID_STEPS, IOS_STEPS, type GuideStep } from '@/lib/constants/locati
 const STORAGE_KEY = 'smart_attendance_precise_location_dismissed';
 
 // Tọa độ trung tâm khuôn viên trường ĐH Quốc tế Miền Đông (EIU)
-// Đường Nam Kỳ Khởi Nghĩa, Phường Định Hòa, TP. Thủ Dầu Một, Bình Dương
+// 81 Nam Kỳ Khởi Nghĩa, phường Bình Dương, TP.HCM.
+// Campus center verified by the user on Google Maps.
+// This campus check is guidance only; attendance uses the room geofence on the server.
 const DEFAULT_EIU_CAMPUS = {
   name: 'ĐH Quốc tế Miền Đông (EIU)',
-  lat: 11.0456204,
-  lng: 106.7357434,
+  lat: 11.052699176196278,
+  lng: 106.6665865747929,
   radiusMeters: 800, // Bán kính 800m bao trọn toàn bộ khuôn viên trường EIU
 };
 
