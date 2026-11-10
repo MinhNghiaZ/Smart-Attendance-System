@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsUUID } from 'class-validator';
+import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 
 /**
  * UpdateClassSectionDto — validated request body for PATCH /class-sections/:id.
@@ -34,4 +34,37 @@ export class UpdateClassSectionDto {
   @IsOptional()
   @IsUUID()
   lecturerId?: string;
+
+  @ApiPropertyOptional({
+    example: 10,
+    description:
+      'Default minutes before session startTime that the check-in gate opens (0 - 60).',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(60)
+  earlyBufferMinutes?: number;
+
+  @ApiPropertyOptional({
+    example: 15,
+    description:
+      'Default minutes after startTime still counted as on-time present (0 - 180).',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(180)
+  gracePeriodMinutes?: number;
+
+  @ApiPropertyOptional({
+    example: 30,
+    description:
+      'Default minutes after startTime beyond which check-in is late; gate closes after this (0 - 180).',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(180)
+  maxLateMinutes?: number;
 }

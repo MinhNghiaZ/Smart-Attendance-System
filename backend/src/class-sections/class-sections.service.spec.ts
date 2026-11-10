@@ -390,6 +390,59 @@ describe('ClassSectionsService', () => {
         ),
       ).rejects.toThrow(ForbiddenException);
     });
+
+    it('should update section attendance time windows successfully', async () => {
+      mockPrisma.$transaction.mockImplementation((fn: any) =>
+        fn({
+          classSection: {
+            findUnique: jest.fn().mockResolvedValue({
+              ...sectionRow,
+              sectionSchedules: [],
+            }),
+            update: jest.fn().mockResolvedValue({
+              ...sectionRow,
+              earlyBufferMinutes: 15,
+              gracePeriodMinutes: 20,
+              maxLateMinutes: 45,
+            }),
+          },
+          auditLog: { create: jest.fn() },
+        }),
+      );
+
+      const result = await service.updateSection(
+        SECTION_ID,
+        { earlyBufferMinutes: 15, gracePeriodMinutes: 20, maxLateMinutes: 45 },
+        LECTURER_ID,
+        'lecturer',
+      );
+
+      expect(result.earlyBufferMinutes).toBe(15);
+      expect(result.gracePeriodMinutes).toBe(20);
+      expect(result.maxLateMinutes).toBe(45);
+    });
+
+    it('should throw BadRequestException when gracePeriodMinutes > maxLateMinutes', async () => {
+      mockPrisma.$transaction.mockImplementation((fn: any) =>
+        fn({
+          classSection: {
+            findUnique: jest.fn().mockResolvedValue({
+              ...sectionRow,
+              sectionSchedules: [],
+            }),
+          },
+        }),
+      );
+
+      await expect(
+        service.updateSection(
+          SECTION_ID,
+          { gracePeriodMinutes: 40, maxLateMinutes: 20 },
+          LECTURER_ID,
+          'lecturer',
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
   });
 
   // ── getSectionSessions ─────────────────────────────────────────────────────

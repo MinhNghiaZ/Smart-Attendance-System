@@ -33,6 +33,7 @@ import {
 } from './dto/enrolled-students-response.dto';
 import { BatchEnrollStudentsDto } from './dto/enroll-students.dto';
 import { resolveEffectiveSessionStatus } from '../common/utils/session-status.util';
+import { validateTimeWindows } from '../attendance/utils/time-window.util';
 import { ExcelStudentParserService } from './services/excel-student-parser.service';
 import { PasswordService } from '../users/services/password.service';
 import {
@@ -314,6 +315,9 @@ export class ClassSectionsService {
       updatedAt: section.updatedAt,
       schedules,
       enrollmentCount: section.enrollments.length,
+      earlyBufferMinutes: section.earlyBufferMinutes,
+      gracePeriodMinutes: section.gracePeriodMinutes,
+      maxLateMinutes: section.maxLateMinutes,
     });
   }
 
@@ -349,6 +353,29 @@ export class ClassSectionsService {
             'Lecturer role cannot change the assigned lecturer.',
           );
         }
+      }
+
+      validateTimeWindows(dto);
+
+      const effectiveGrace =
+        dto.gracePeriodMinutes !== undefined
+          ? dto.gracePeriodMinutes
+          : existing.gracePeriodMinutes;
+      const effectiveMaxLate =
+        dto.maxLateMinutes !== undefined
+          ? dto.maxLateMinutes
+          : existing.maxLateMinutes;
+
+      if (
+        effectiveGrace !== null &&
+        effectiveGrace !== undefined &&
+        effectiveMaxLate !== null &&
+        effectiveMaxLate !== undefined &&
+        effectiveGrace > effectiveMaxLate
+      ) {
+        throw new BadRequestException(
+          'gracePeriodMinutes cannot be greater than maxLateMinutes',
+        );
       }
 
       // Validate new subject if provided
@@ -435,6 +462,15 @@ export class ClassSectionsService {
           ...(dto.subjectId !== undefined && { subjectId: dto.subjectId }),
           ...(dto.semesterId !== undefined && { semesterId: dto.semesterId }),
           ...(dto.lecturerId !== undefined && { lecturerId: dto.lecturerId }),
+          ...(dto.earlyBufferMinutes !== undefined && {
+            earlyBufferMinutes: dto.earlyBufferMinutes,
+          }),
+          ...(dto.gracePeriodMinutes !== undefined && {
+            gracePeriodMinutes: dto.gracePeriodMinutes,
+          }),
+          ...(dto.maxLateMinutes !== undefined && {
+            maxLateMinutes: dto.maxLateMinutes,
+          }),
           updatedAt: new Date(),
         },
         include: {
@@ -1052,6 +1088,9 @@ export class ClassSectionsService {
       completedSessions,
       enrollmentCount,
       roomCode,
+      earlyBufferMinutes: s.earlyBufferMinutes,
+      gracePeriodMinutes: s.gracePeriodMinutes,
+      maxLateMinutes: s.maxLateMinutes,
     });
   }
 

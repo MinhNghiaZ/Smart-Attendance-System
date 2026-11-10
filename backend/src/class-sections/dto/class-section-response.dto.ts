@@ -51,6 +51,9 @@ export class ClassSectionResponseDto {
   readonly completedSessions?: number;
   readonly enrollmentCount?: number;
   readonly roomCode?: string | null;
+  readonly earlyBufferMinutes?: number | null;
+  readonly gracePeriodMinutes?: number | null;
+  readonly maxLateMinutes?: number | null;
 
   constructor(data: ClassSectionResponseDto) {
     Object.assign(this, data);
