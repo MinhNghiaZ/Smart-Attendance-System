@@ -449,6 +449,9 @@ export class AttendanceService {
         networkValidationEnabled: true,
         gpsValidationEnabled: true,
         faceValidationEnabled: true,
+        earlyBufferMinutes: true,
+        gracePeriodMinutes: true,
+        maxLateMinutes: true,
         schedule: {
           select: {
             sectionId: true,
@@ -459,6 +462,9 @@ export class AttendanceService {
             section: {
               select: {
                 lecturerId: true,
+                earlyBufferMinutes: true,
+                gracePeriodMinutes: true,
+                maxLateMinutes: true,
                 subject: { select: { name: true, code: true } },
               },
             },
@@ -601,6 +607,10 @@ export class AttendanceService {
           gpsValidationEnabled: session.gpsValidationEnabled ?? true,
           faceValidationEnabled: session.faceValidationEnabled ?? true,
         },
+        timeWindows: resolveAttendanceTimeWindows({
+          session,
+          section: session.schedule?.section,
+        }),
       },
       summary: {
         totalStudents,

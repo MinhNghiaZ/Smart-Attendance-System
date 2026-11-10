@@ -16,6 +16,11 @@ export class SessionInfoDto {
     gpsValidationEnabled: boolean;
     faceValidationEnabled: boolean;
   };
+  @ApiPropertyOptional() timeWindows?: {
+    earlyBufferMinutes: number;
+    gracePeriodMinutes: number;
+    maxLateMinutes: number;
+  };
 }
 
 export class AttendanceSummaryDto {
