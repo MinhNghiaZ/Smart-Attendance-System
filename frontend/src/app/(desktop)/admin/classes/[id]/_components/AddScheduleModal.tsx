@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
-import { PiX, PiPlus, PiFloppyDisk, PiMapPin, PiClock, PiCalendarBlank, PiSpinner } from 'react-icons/pi';
+import { PiX, PiPlus, PiFloppyDisk, PiMapPin, PiClock, PiCalendarBlank, PiSpinner, PiCaretDown } from 'react-icons/pi';
+import TimeSelect from '@/components/ui/TimeSelect';
 import { useTranslations } from 'next-intl';
 import { useRooms } from '@/lib/api/hooks/academic';
 import { useClassDetails, useCreateSectionSchedule } from '@/lib/api/hooks/classes';
@@ -133,7 +134,7 @@ export default function AddScheduleModal({ isOpen, onClose, classId: propClassId
                   <select
                     value={selectedDay}
                     onChange={e => setSelectedDay(e.target.value)}
-                    className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all appearance-none cursor-pointer"
+                    className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-10 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all appearance-none cursor-pointer"
                   >
                     <option value="Monday">{t('day_Monday')}</option>
                     <option value="Tuesday">{t('day_Tuesday')}</option>
@@ -143,6 +144,7 @@ export default function AddScheduleModal({ isOpen, onClose, classId: propClassId
                     <option value="Saturday">{t('day_Saturday')}</option>
                     <option value="Sunday">{t('day_Sunday')}</option>
                   </select>
+                  <PiCaretDown size={14} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
                 </div>
               </div>
 
@@ -151,35 +153,23 @@ export default function AddScheduleModal({ isOpen, onClose, classId: propClassId
                   <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
                     {t('startTime')} <span className="text-red-500">*</span>
                   </label>
-                  <div className="relative">
-                    <PiClock className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
-                    <input
-                      type="text"
-                      placeholder="08:00"
-                      maxLength={5}
-                      required
-                      value={startTime}
-                      onChange={e => setStartTime(e.target.value)}
-                      className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm font-mono font-bold text-text-primary outline-none focus:border-accent trans-all"
-                    />
-                  </div>
+                  <TimeSelect
+                    value={startTime}
+                    onChange={setStartTime}
+                    placeholder="08:00"
+                    required
+                  />
                 </div>
                 <div>
                   <label className="block text-xs uppercase text-text-muted font-semibold tracking-wider mb-2">
                     {t('endTime')} <span className="text-red-500">*</span>
                   </label>
-                  <div className="relative">
-                    <PiClock className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" size={18} />
-                    <input
-                      type="text"
-                      placeholder="11:00"
-                      maxLength={5}
-                      required
-                      value={endTime}
-                      onChange={e => setEndTime(e.target.value)}
-                      className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm font-mono font-bold text-text-primary outline-none focus:border-accent trans-all"
-                    />
-                  </div>
+                  <TimeSelect
+                    value={endTime}
+                    onChange={setEndTime}
+                    placeholder="11:00"
+                    required
+                  />
                 </div>
               </div>
               

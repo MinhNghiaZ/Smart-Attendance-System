@@ -45,6 +45,8 @@ export default function SetupClassPage() {
         dayOfWeek: 'Monday',
         startTime: '08:00',
         endTime: '11:00',
+        startDate: '',
+        endDate: '',
       },
     ],
   });
@@ -101,8 +103,8 @@ export default function SetupClassPage() {
           dayOfWeek: sched.dayOfWeek,
           startTime: sched.startTime || '08:00',
           endTime: sched.endTime || '11:00',
-          startDate,
-          endDate,
+          startDate: sched.startDate || startDate,
+          endDate: sched.endDate || endDate,
         });
         const scheduleId = schedRes.data.scheduleId;
         await apiClient.post(`/section-schedules/${scheduleId}/generate-sessions`);

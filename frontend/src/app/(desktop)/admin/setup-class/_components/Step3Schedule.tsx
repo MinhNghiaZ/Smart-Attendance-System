@@ -1,10 +1,11 @@
 'use client';
 
 import { useRooms } from '@/lib/api/hooks/academic';
+import TimeSelect from '@/components/ui/TimeSelect';
 import SearchableSelect from '@/components/ui/SearchableSelect';
 import { useState } from 'react';
 import { PiPlus, PiTrash } from 'react-icons/pi';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 
 export interface ScheduleItem {
   id: string;
@@ -12,10 +13,13 @@ export interface ScheduleItem {
   dayOfWeek: string;
   startTime: string;
   endTime: string;
+  startDate?: string;
+  endDate?: string;
 }
 
 export default function Step3Schedule({ data, update }: { data: any; update: any }) {
   const t = useTranslations('Admin');
+  const locale = useLocale();
 
   const days = [
     { value: 'Monday',    label: t('qsMon') },
@@ -145,13 +149,12 @@ export default function Step3Schedule({ data, update }: { data: any; update: any
                     <label className="block text-[11px] uppercase text-text-muted font-bold tracking-wider mb-2">
                       {t('qsStartTime')}
                     </label>
-                    <input
-                      type="text"
-                      placeholder="08:00"
-                      maxLength={5}
+                    <TimeSelect
                       value={sched.startTime}
-                      onChange={e => handleUpdateSchedule(idx, { startTime: e.target.value })}
-                      className="w-full h-[46px] bg-surface-card border border-surface-border rounded-xl px-3 text-sm font-mono font-bold text-center text-text-primary outline-none focus:border-accent hover:border-text-muted transition-all shadow-sm"
+                      onChange={val => handleUpdateSchedule(idx, { startTime: val })}
+                      placeholder="08:00"
+                      showClock={false}
+                      className="h-[46px] bg-surface-card text-center font-bold"
                     />
                   </div>
 
@@ -159,16 +162,41 @@ export default function Step3Schedule({ data, update }: { data: any; update: any
                     <label className="block text-[11px] uppercase text-text-muted font-bold tracking-wider mb-2">
                       {t('qsEndTime')}
                     </label>
-                    <input
-                      type="text"
-                      placeholder="11:00"
-                      maxLength={5}
+                    <TimeSelect
                       value={sched.endTime}
-                      onChange={e => handleUpdateSchedule(idx, { endTime: e.target.value })}
-                      className="w-full h-[46px] bg-surface-card border border-surface-border rounded-xl px-3 text-sm font-mono font-bold text-center text-text-primary outline-none focus:border-accent hover:border-text-muted transition-all shadow-sm"
+                      onChange={val => handleUpdateSchedule(idx, { endTime: val })}
+                      placeholder="11:00"
+                      showClock={false}
+                      className="h-[46px] bg-surface-card text-center font-bold"
                     />
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Date Range: From Date & To Date */}
+            <div className="grid grid-cols-2 gap-4 pt-3 border-t border-surface-border/50">
+              <div>
+                <label className="block text-[11px] uppercase text-text-muted font-bold tracking-wider mb-1.5">
+                  {t('AddScheduleModal.scheduleStartDate')} ({locale === 'vi' ? 'Tùy chọn, để trống = học cả kỳ' : 'Optional, default semester start'})
+                </label>
+                <input
+                  type="date"
+                  value={sched.startDate || ''}
+                  onChange={e => handleUpdateSchedule(idx, { startDate: e.target.value })}
+                  className="w-full h-[42px] bg-surface-card border border-surface-border rounded-xl px-3 text-sm text-text-primary outline-none focus:border-accent hover:border-text-muted transition-all shadow-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] uppercase text-text-muted font-bold tracking-wider mb-1.5">
+                  {t('AddScheduleModal.scheduleEndDate')} ({locale === 'vi' ? 'Tùy chọn, để trống = học cả kỳ' : 'Optional, default semester end'})
+                </label>
+                <input
+                  type="date"
+                  value={sched.endDate || ''}
+                  onChange={e => handleUpdateSchedule(idx, { endDate: e.target.value })}
+                  className="w-full h-[42px] bg-surface-card border border-surface-border rounded-xl px-3 text-sm text-text-primary outline-none focus:border-accent hover:border-text-muted transition-all shadow-sm"
+                />
               </div>
             </div>
           </div>

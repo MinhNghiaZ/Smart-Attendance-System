@@ -542,9 +542,9 @@ export class SectionSchedulesService {
         );
       }
 
-      // 4. Calculate all matching dates in range
-      const startDate = new Date(semester.semesterStartDate);
-      const endDate = new Date(semester.semesterEndDate);
+      // 4. Calculate all matching dates in range (bounded by schedule dates)
+      const startDate = new Date(schedule.startDate || semester.semesterStartDate);
+      const endDate = new Date(schedule.endDate || semester.semesterEndDate);
 
       const sessionsToCreate: any[] = [];
       const currentDate = new Date(startDate);
