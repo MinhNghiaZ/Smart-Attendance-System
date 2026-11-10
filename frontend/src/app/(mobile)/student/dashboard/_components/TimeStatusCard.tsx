@@ -28,14 +28,15 @@ function getSessionStatus(sessions: TodaySession[], now: Date): SessionStatus | 
   if (actionRequiredSessions.length === 0) return null;
 
 
-  // First: find a session currently in its open window (from -10m to +30m after start)
+  // First: find a session currently in its open window
   const inProgress = actionRequiredSessions.find((s) => {
+    const earlyBuffer = s.timeWindows?.earlyBufferMinutes ?? 10;
     const [sh, sm] = s.startTime.split(':').map(Number);
     const [eh, em] = s.endTime.split(':').map(Number);
     const startMinutes = sh * 60 + sm;
     const endMinutes   = eh * 60 + em;
-    // Gate: open from 10 min before start until end of class (backend will block >30m)
-    return currentMinutes >= startMinutes - 10 && currentMinutes <= endMinutes;
+    // Gate: open from earlyBuffer min before start until end of class
+    return currentMinutes >= startMinutes - earlyBuffer && currentMinutes <= endMinutes;
   });
 
   if (inProgress) {
@@ -158,11 +159,18 @@ export default function TimeStatusCard({ sessions }: TimeStatusCardProps) {
             const [sh, sm] = activeStatus.session.startTime.split(':').map(Number);
             const startMinutes = sh * 60 + sm;
             const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            const earlyBuffer = activeStatus.session.timeWindows?.earlyBufferMinutes ?? 10;
+            const gracePeriod = activeStatus.session.timeWindows?.gracePeriodMinutes ?? 15;
+            const maxLate = activeStatus.session.timeWindows?.maxLateMinutes ?? 30;
+
             const diff = currentMinutes - startMinutes;
-            // diff > 30 → gate closed (CHECKIN_EXPIRED)
-            const isExpired = activeStatus.type === 'in-progress' && diff > 30;
-            // 16 ≤ diff ≤ 30 → late window
-            const isLateWindow = activeStatus.type === 'in-progress' && diff > 15 && diff <= 30;
+            // diff > maxLate → gate closed (CHECKIN_EXPIRED)
+            const isExpired = activeStatus.type === 'in-progress' && diff > maxLate;
+            // gracePeriod < diff ≤ maxLate → late window
+            const isLateWindow =
+              activeStatus.type === 'in-progress' &&
+              diff > gracePeriod &&
+              diff <= maxLate;
 
             if (isExpired) {
               return (

@@ -73,14 +73,17 @@ export function useCheckin() {
           return;
         }
         if (session?.startTime) {
+          const earlyBuffer = session.timeWindows?.earlyBufferMinutes ?? 10;
+          const maxLate = session.timeWindows?.maxLateMinutes ?? 30;
+
           const [sh, sm] = session.startTime.split(':').map(Number);
           const startMinutes = sh * 60 + sm;
           const now = new Date();
           const currentMinutes = now.getHours() * 60 + now.getMinutes();
           const diff = currentMinutes - startMinutes;
 
-          if (diff > 30) {
-            console.warn('[Checkin] ⏱️ Page-load guard: session check-in expired (+30m). Showing expired screen.');
+          if (diff > maxLate) {
+            console.warn(`[Checkin] ⏱️ Page-load guard: session check-in expired (+${maxLate}m). Showing expired screen.`);
             setCheckinResult({
               status: 'failed',
               failureReason: 'CHECKIN_EXPIRED',
@@ -91,8 +94,8 @@ export function useCheckin() {
             return;
           }
 
-          if (diff < -10) {
-            console.warn('[Checkin] ⏱️ Page-load guard: session check-in not started (-10m). Showing not started screen.');
+          if (diff < -earlyBuffer) {
+            console.warn(`[Checkin] ⏱️ Page-load guard: session check-in not started (-${earlyBuffer}m). Showing not started screen.`);
             setCheckinResult({
               status: 'failed',
               failureReason: 'SESSION_NOT_STARTED',

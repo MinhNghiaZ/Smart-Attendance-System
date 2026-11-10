@@ -17,6 +17,11 @@ export interface TodaySession {
     gpsEnabled: boolean;
     faceEnabled: boolean;
   };
+  timeWindows?: {
+    earlyBufferMinutes: number;
+    gracePeriodMinutes: number;
+    maxLateMinutes: number;
+  };
 }
 
 export interface StudentUser {

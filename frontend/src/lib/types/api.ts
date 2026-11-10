@@ -52,6 +52,9 @@ export interface ClassSection {
   semesterId: string;
   lecturerId: string;
   name: string;
+  earlyBufferMinutes?: number | null;
+  gracePeriodMinutes?: number | null;
+  maxLateMinutes?: number | null;
   subject?: Subject;
   lecturer?: User;
 }
@@ -65,6 +68,9 @@ export interface ClassSession {
   requireFace: boolean;
   requireGps: boolean;
   requireNetwork: boolean;
+  earlyBufferMinutes?: number | null;
+  gracePeriodMinutes?: number | null;
+  maxLateMinutes?: number | null;
   room?: Room;
 }
 
