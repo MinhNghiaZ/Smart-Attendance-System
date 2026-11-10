@@ -22,7 +22,7 @@ export default function TimeWindowsModal({
   sessionId,
   initialWindows,
 }: TimeWindowsModalProps) {
-  const t = useTranslations('common');
+  const t = useTranslations('Lecturer.TimeWindowsModal');
   const updateControls = useUpdateSessionControls();
 
   const [earlyBuffer, setEarlyBuffer] = useState<number>(10);
@@ -55,11 +55,11 @@ export default function TimeWindowsModal({
       },
       {
         onSuccess: () => {
-          toast.success(t('timeWindowsSaved') || 'Đã lưu cài đặt khung giờ điểm danh');
+          toast.success(t('saveSuccess'));
           onClose();
         },
         onError: (err: any) => {
-          const msg = err?.response?.data?.message || 'Không thể cập nhật khung giờ';
+          const msg = err?.response?.data?.message || t('saveError');
           toast.error(msg);
         },
       }
@@ -72,22 +72,22 @@ export default function TimeWindowsModal({
         {/* Header */}
         <div className="px-5 py-4 border-b border-surface-border flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <PiClockCountdownDuotone size={20} />
             </div>
             <div>
               <h3 className="text-base font-bold text-text-primary">
-                {t('attendanceTimeWindows') || 'Cài đặt khung giờ điểm danh'}
+                {t('title')}
               </h3>
               <p className="text-xs text-text-muted">
-                {t('timeWindowsDesc') || 'Thiết lập thời gian mở cổng và mốc tính trễ'}
+                {t('desc')}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors"
+            className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-card-hover transition-colors cursor-pointer"
           >
             <PiX size={18} />
           </button>
@@ -99,9 +99,11 @@ export default function TimeWindowsModal({
           <div>
             <div className="flex justify-between items-center mb-1">
               <label className="text-xs font-semibold text-text-secondary">
-                {t('earlyBufferMinutesLabel') || 'Mở cổng trước giờ học (phút)'}
+                {t('earlyBufferMinutesLabel')}
               </label>
-              <span className="text-xs font-bold text-primary">-{earlyBuffer} phút</span>
+              <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
+                -{earlyBuffer} {t('minutesUnit')}
+              </span>
             </div>
             <input
               type="range"
@@ -110,10 +112,10 @@ export default function TimeWindowsModal({
               step={5}
               value={earlyBuffer}
               onChange={(e) => setEarlyBuffer(Number(e.target.value))}
-              className="w-full accent-primary h-2 bg-surface-input rounded-lg cursor-pointer"
+              className="w-full accent-blue-600 h-2 bg-surface-input rounded-lg cursor-pointer"
             />
             <p className="text-[11px] text-text-muted mt-1">
-              Sinh viên có thể bắt đầu điểm danh từ {earlyBuffer} phút trước khi ca học bắt đầu.
+              {t('earlyBufferDesc', { minutes: earlyBuffer })}
             </p>
           </div>
 
@@ -121,10 +123,10 @@ export default function TimeWindowsModal({
           <div>
             <div className="flex justify-between items-center mb-1">
               <label className="text-xs font-semibold text-text-secondary">
-                {t('gracePeriodMinutesLabel') || 'Tính đúng giờ trong vòng (phút)'}
+                {t('gracePeriodMinutesLabel')}
               </label>
               <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                +{gracePeriod} phút
+                +{gracePeriod} {t('minutesUnit')}
               </span>
             </div>
             <input
@@ -137,7 +139,8 @@ export default function TimeWindowsModal({
               className="w-full accent-emerald-500 h-2 bg-surface-input rounded-lg cursor-pointer"
             />
             <p className="text-[11px] text-text-muted mt-1">
-              Điểm danh từ 0 đến +{gracePeriod} phút tính là <strong className="text-emerald-600 dark:text-emerald-400">Có mặt</strong>.
+              {t('gracePeriodDesc', { minutes: gracePeriod })}{' '}
+              <strong className="text-emerald-600 dark:text-emerald-400">{t('present')}</strong>.
             </p>
           </div>
 
@@ -145,10 +148,10 @@ export default function TimeWindowsModal({
           <div>
             <div className="flex justify-between items-center mb-1">
               <label className="text-xs font-semibold text-text-secondary">
-                {t('maxLateMinutesLabel') || 'Cho phép đi trễ tối đa (phút)'}
+                {t('maxLateMinutesLabel')}
               </label>
               <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
-                +{maxLate} phút
+                +{maxLate} {t('minutesUnit')}
               </span>
             </div>
             <input
@@ -161,7 +164,8 @@ export default function TimeWindowsModal({
               className="w-full accent-amber-500 h-2 bg-surface-input rounded-lg cursor-pointer"
             />
             <p className="text-[11px] text-text-muted mt-1">
-              Từ +{gracePeriod} đến +{maxLate} phút tính là <strong className="text-amber-600 dark:text-amber-400">Đi trễ</strong>. Sau +{maxLate} phút cổng đóng và tính Vắng.
+              {t('maxLateDesc', { grace: gracePeriod, maxLate })}{' '}
+              <strong className="text-amber-600 dark:text-amber-400">{t('late')}</strong>. {t('lateWarning', { maxLate })}
             </p>
           </div>
 
@@ -169,48 +173,48 @@ export default function TimeWindowsModal({
           {isInvalid && (
             <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-2 text-rose-600 dark:text-rose-400 text-xs font-medium">
               <PiWarningCircleDuotone size={16} className="shrink-0" />
-              <span>Thời gian tính đúng giờ không được lớn hơn thời gian trễ tối đa (+{maxLate}m).</span>
+              <span>{t('invalidRangeError', { maxLate })}</span>
             </div>
           )}
 
           {/* Visual summary preview */}
           <div className="p-3 bg-surface-input/50 rounded-xl border border-surface-border text-xs space-y-1.5">
             <span className="text-[11px] font-bold text-text-secondary uppercase tracking-wider block">
-              Tóm tắt quy tắc ca học này:
+              {t('ruleSummaryTitle')}
             </span>
-            <div className="flex items-center gap-1.5 text-[11px]">
-              <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold">
-                Mở cổng: -{earlyBuffer}m
+            <div className="flex items-center gap-1.5 text-[11px] flex-wrap">
+              <span className="px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 font-semibold">
+                {t('ruleOpen')}: -{earlyBuffer}m
               </span>
-              <span>→</span>
+              <span className="text-text-muted">→</span>
               <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold">
-                Đúng giờ: 0 ~ +{gracePeriod}m
+                {t('rulePresent')}: 0 ~ +{gracePeriod}m
               </span>
-              <span>→</span>
+              <span className="text-text-muted">→</span>
               <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold">
-                Đi trễ: +{gracePeriod} ~ +{maxLate}m
+                {t('ruleLate')}: +{gracePeriod} ~ +{maxLate}m
               </span>
             </div>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="px-5 py-3 border-t border-surface-border flex items-center justify-end gap-2 bg-surface-input/20">
+        <div className="px-5 py-3 border-t border-surface-border flex items-center justify-end gap-2.5 bg-surface-input/30">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-text-muted hover:text-text-primary hover:bg-surface-hover rounded-xl transition-colors cursor-pointer"
+            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-card-hover border border-surface-border transition-all cursor-pointer"
           >
-            {t('cancel') || 'Hủy'}
+            {t('cancel')}
           </button>
           <button
             type="button"
             disabled={isInvalid || updateControls.isPending}
             onClick={handleSave}
-            className="px-4 py-2 text-xs font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 shadow-sm hover:shadow transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <PiCheck size={14} />
-            <span>{updateControls.isPending ? 'Đang lưu...' : t('save') || 'Lưu cài đặt'}</span>
+            <PiCheck size={16} />
+            <span>{updateControls.isPending ? t('saving') : t('save')}</span>
           </button>
         </div>
       </div>
