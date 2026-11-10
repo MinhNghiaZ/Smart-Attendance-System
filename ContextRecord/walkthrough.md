@@ -268,3 +268,4 @@ vector-geo-db         Up About a minute (healthy)0.0.0.0:5432->5432/tcp
 | `8b9a195` | `feat(frontend): add lecturer attendance time window settings modal and controls` | Lecturer UI modal, controls panel & i18n |
 | `253f48f` | `feat(student): bind student check-in gate and time status card to dynamic time windows` | Mobile client dynamic synchronization |
 | `fc1dc9c` | `feat(attendance): expose timeWindows in SessionInfoDto and complete Task 7 verification` | Full stack build verification & Swagger DTOs |
+| `cf68b8a` | `fix(frontend): resolve missing i18n namespace and button contrast in TimeWindowsModal` | UI bug fix for translation keys and button styling |
