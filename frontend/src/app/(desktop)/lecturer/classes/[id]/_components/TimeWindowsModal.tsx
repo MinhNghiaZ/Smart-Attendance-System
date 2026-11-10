@@ -41,6 +41,10 @@ export default function TimeWindowsModal({
 
   const isInvalid = gracePeriod > maxLate;
 
+  const earlyPct = Math.min(100, Math.max(0, (earlyBuffer / 60) * 100));
+  const gracePct = Math.min(100, Math.max(0, (gracePeriod / 180) * 100));
+  const maxLatePct = Math.min(100, Math.max(0, (maxLate / 180) * 100));
+
   const handleSave = () => {
     if (isInvalid || updateControls.isPending) return;
 
@@ -112,7 +116,10 @@ export default function TimeWindowsModal({
               step={5}
               value={earlyBuffer}
               onChange={(e) => setEarlyBuffer(Number(e.target.value))}
-              className="w-full accent-blue-600 h-2 bg-surface-input rounded-lg cursor-pointer"
+              className="range-slider range-slider-blue"
+              style={{
+                background: `linear-gradient(to right, #2563eb 0%, #2563eb ${earlyPct}%, #e2e8f0 ${earlyPct}%, #e2e8f0 100%)`,
+              }}
             />
             <p className="text-[11px] text-text-muted mt-1">
               {t('earlyBufferDesc', { minutes: earlyBuffer })}
@@ -136,7 +143,10 @@ export default function TimeWindowsModal({
               step={5}
               value={gracePeriod}
               onChange={(e) => setGracePeriod(Number(e.target.value))}
-              className="w-full accent-emerald-500 h-2 bg-surface-input rounded-lg cursor-pointer"
+              className="range-slider range-slider-emerald"
+              style={{
+                background: `linear-gradient(to right, #059669 0%, #059669 ${gracePct}%, #e2e8f0 ${gracePct}%, #e2e8f0 100%)`,
+              }}
             />
             <p className="text-[11px] text-text-muted mt-1">
               {t('gracePeriodDesc', { minutes: gracePeriod })}{' '}
@@ -161,7 +171,10 @@ export default function TimeWindowsModal({
               step={5}
               value={maxLate}
               onChange={(e) => setMaxLate(Number(e.target.value))}
-              className="w-full accent-amber-500 h-2 bg-surface-input rounded-lg cursor-pointer"
+              className="range-slider range-slider-amber"
+              style={{
+                background: `linear-gradient(to right, #d97706 0%, #d97706 ${maxLatePct}%, #e2e8f0 ${maxLatePct}%, #e2e8f0 100%)`,
+              }}
             />
             <p className="text-[11px] text-text-muted mt-1">
               {t('maxLateDesc', { grace: gracePeriod, maxLate })}{' '}
