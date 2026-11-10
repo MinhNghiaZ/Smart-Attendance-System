@@ -44,6 +44,10 @@ import {
 } from './types/attendance-realtime.types';
 import { AttendanceStorageService } from './services/attendance-storage.service';
 import { resolveEffectiveSessionStatus } from '../common/utils/session-status.util';
+import {
+  resolveAttendanceTimeWindows,
+  validateTimeWindows,
+} from './utils/time-window.util';
 
 @Injectable()
 export class AttendanceService {
@@ -72,7 +76,21 @@ export class AttendanceService {
       select: {
         sessionId: true,
         sessionStatus: true,
-        schedule: { select: { startTime: true } },
+        earlyBufferMinutes: true,
+        gracePeriodMinutes: true,
+        maxLateMinutes: true,
+        schedule: {
+          select: {
+            startTime: true,
+            section: {
+              select: {
+                earlyBufferMinutes: true,
+                gracePeriodMinutes: true,
+                maxLateMinutes: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -89,8 +107,12 @@ export class AttendanceService {
       }
 
       // ── Time-window enforcement ──────────────────────────────────────────
-      // Open gate = [startTime - EARLY_BUFFER, startTime + MAX_LATE_MINUTES]
+      // Open gate = [startTime - earlyBufferMinutes, startTime + maxLateMinutes]
       if (session.schedule?.startTime) {
+        const windows = resolveAttendanceTimeWindows({
+          session,
+          section: session.schedule.section,
+        });
         // startTime is a Prisma @db.Time() — stored as DateTime with epoch date.
         const startDate = new Date(session.schedule.startTime);
         const scheduledStartMinutes =
@@ -99,12 +121,12 @@ export class AttendanceService {
         const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
         const diff = currentMinutes - scheduledStartMinutes;
 
-        if (diff < -CHECKIN_EARLY_BUFFER_MINUTES) {
+        if (diff < -windows.earlyBufferMinutes) {
           throw new BadRequestException(
-            `SESSION_NOT_STARTED: Buổi học chưa mở điểm danh. Cổng điểm danh chỉ mở từ ${CHECKIN_EARLY_BUFFER_MINUTES} phút trước giờ bắt đầu.`,
+            `SESSION_NOT_STARTED: Buổi học chưa mở điểm danh. Cổng điểm danh chỉ mở từ ${windows.earlyBufferMinutes} phút trước giờ bắt đầu.`,
           );
         }
-        if (diff > CHECKIN_MAX_LATE_MINUTES) {
+        if (diff > windows.maxLateMinutes) {
           throw new BadRequestException(
             'CHECKIN_EXPIRED: Đã hết giờ điểm danh tự động của buổi học. Vui lòng liên hệ giảng viên nếu có lý do chính đáng.',
           );
@@ -263,6 +285,9 @@ export class AttendanceService {
         networkValidationEnabled: true,
         gpsValidationEnabled: true,
         faceValidationEnabled: true,
+        earlyBufferMinutes: true,
+        gracePeriodMinutes: true,
+        maxLateMinutes: true,
         schedule: {
           select: {
             startTime: true,
@@ -271,6 +296,9 @@ export class AttendanceService {
             room: { select: { room: true, building: true } },
             section: {
               select: {
+                earlyBufferMinutes: true,
+                gracePeriodMinutes: true,
+                maxLateMinutes: true,
                 // Subject model: field is "name" and "code", not "subjectName"/"subjectCode"
                 subject: {
                   select: { name: true, code: true },
@@ -328,6 +356,10 @@ export class AttendanceService {
           gpsEnabled: session.gpsValidationEnabled ?? true,
           faceEnabled: session.faceValidationEnabled ?? true,
         },
+        timeWindows: resolveAttendanceTimeWindows({
+          session,
+          section: session.schedule.section,
+        }),
       };
     });
   }
@@ -849,12 +881,17 @@ export class AttendanceService {
       'faceValidationEnabled',
       'gpsValidationEnabled',
       'networkValidationEnabled',
+      'earlyBufferMinutes',
+      'gracePeriodMinutes',
+      'maxLateMinutes',
     ] as const;
     if (fields.every((f) => dto[f] === undefined)) {
       throw new BadRequestException(
-        'At least one of faceValidationEnabled, gpsValidationEnabled, or networkValidationEnabled must be provided.',
+        'At least one session control field must be provided.',
       );
     }
+
+    validateTimeWindows(dto);
 
     // 2. Load session + ownership
     const session = await this.prisma.classSession.findUnique({
@@ -865,9 +902,19 @@ export class AttendanceService {
         networkValidationEnabled: true,
         gpsValidationEnabled: true,
         faceValidationEnabled: true,
+        earlyBufferMinutes: true,
+        gracePeriodMinutes: true,
+        maxLateMinutes: true,
         schedule: {
           select: {
-            section: { select: { lecturerId: true } },
+            section: {
+              select: {
+                lecturerId: true,
+                earlyBufferMinutes: true,
+                gracePeriodMinutes: true,
+                maxLateMinutes: true,
+              },
+            },
           },
         },
       },
@@ -883,11 +930,33 @@ export class AttendanceService {
       );
     }
 
+    const resolvedWindows = resolveAttendanceTimeWindows({
+      session,
+      section: session.schedule?.section,
+    });
+    const effectiveGrace =
+      dto.gracePeriodMinutes !== undefined
+        ? dto.gracePeriodMinutes
+        : resolvedWindows.gracePeriodMinutes;
+    const effectiveMaxLate =
+      dto.maxLateMinutes !== undefined
+        ? dto.maxLateMinutes
+        : resolvedWindows.maxLateMinutes;
+
+    if (effectiveGrace > effectiveMaxLate) {
+      throw new BadRequestException(
+        'gracePeriodMinutes cannot be greater than maxLateMinutes',
+      );
+    }
+
     const now = new Date();
     const previousControls = {
       faceValidationEnabled: session.faceValidationEnabled,
       gpsValidationEnabled: session.gpsValidationEnabled,
       networkValidationEnabled: session.networkValidationEnabled,
+      earlyBufferMinutes: session.earlyBufferMinutes,
+      gracePeriodMinutes: session.gracePeriodMinutes,
+      maxLateMinutes: session.maxLateMinutes,
     };
 
     // 3. Update controls in transaction with audit log
@@ -904,6 +973,15 @@ export class AttendanceService {
           ...(dto.networkValidationEnabled !== undefined && {
             networkValidationEnabled: dto.networkValidationEnabled,
           }),
+          ...(dto.earlyBufferMinutes !== undefined && {
+            earlyBufferMinutes: dto.earlyBufferMinutes,
+          }),
+          ...(dto.gracePeriodMinutes !== undefined && {
+            gracePeriodMinutes: dto.gracePeriodMinutes,
+          }),
+          ...(dto.maxLateMinutes !== undefined && {
+            maxLateMinutes: dto.maxLateMinutes,
+          }),
           updatedAt: now,
         },
         select: {
@@ -912,6 +990,9 @@ export class AttendanceService {
           networkValidationEnabled: true,
           gpsValidationEnabled: true,
           faceValidationEnabled: true,
+          earlyBufferMinutes: true,
+          gracePeriodMinutes: true,
+          maxLateMinutes: true,
           updatedAt: true,
         },
       });
@@ -929,6 +1010,9 @@ export class AttendanceService {
               faceValidationEnabled: result.faceValidationEnabled,
               gpsValidationEnabled: result.gpsValidationEnabled,
               networkValidationEnabled: result.networkValidationEnabled,
+              earlyBufferMinutes: result.earlyBufferMinutes,
+              gracePeriodMinutes: result.gracePeriodMinutes,
+              maxLateMinutes: result.maxLateMinutes,
             },
           },
         },
@@ -943,6 +1027,9 @@ export class AttendanceService {
       networkValidationEnabled: updated.networkValidationEnabled ?? true,
       gpsValidationEnabled: updated.gpsValidationEnabled ?? true,
       faceValidationEnabled: updated.faceValidationEnabled ?? true,
+      earlyBufferMinutes: updated.earlyBufferMinutes,
+      gracePeriodMinutes: updated.gracePeriodMinutes,
+      maxLateMinutes: updated.maxLateMinutes,
       sessionStatus: updated.sessionStatus,
       updatedAt: updated.updatedAt?.toISOString() ?? now.toISOString(),
     };

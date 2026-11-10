@@ -24,6 +24,7 @@ import {
   CHECKIN_GRACE_PERIOD_MINUTES,
   CHECKIN_MAX_LATE_MINUTES,
 } from './constants/attendance-queue.constants';
+import { resolveAttendanceTimeWindows } from './utils/time-window.util';
 import type {
   AttendanceSubmissionJobData,
   AttendanceSubmissionJobResult,
@@ -129,6 +130,9 @@ export class AttendanceProcessor extends WorkerHost {
         networkValidationEnabled: true,
         gpsValidationEnabled: true,
         faceValidationEnabled: true,
+        earlyBufferMinutes: true,
+        gracePeriodMinutes: true,
+        maxLateMinutes: true,
         schedule: {
           select: {
             sectionId: true,
@@ -136,6 +140,9 @@ export class AttendanceProcessor extends WorkerHost {
             startTime: true,
             section: {
               select: {
+                earlyBufferMinutes: true,
+                gracePeriodMinutes: true,
+                maxLateMinutes: true,
                 subject: {
                   select: {
                     code: true,
@@ -607,6 +614,11 @@ export class AttendanceProcessor extends WorkerHost {
     let timeNote: string | undefined;
 
     if (session.schedule.startTime) {
+      const timeWindows = resolveAttendanceTimeWindows({
+        session,
+        section: session.schedule.section,
+      });
+
       // startTime is a Prisma @db.Time() — stored as DateTime with epoch date.
       // Extract hours/minutes from UTC values (time columns have no TZ offset).
       const startDate = new Date(session.schedule.startTime);
@@ -617,16 +629,16 @@ export class AttendanceProcessor extends WorkerHost {
       const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
       const diff = currentMinutes - scheduledStartMinutes;
 
-      if (diff <= CHECKIN_GRACE_PERIOD_MINUTES) {
+      if (diff <= timeWindows.gracePeriodMinutes) {
         finalStatus = AttendanceStatus.present;
-      } else if (diff <= CHECKIN_MAX_LATE_MINUTES) {
+      } else if (diff <= timeWindows.maxLateMinutes) {
         finalStatus = AttendanceStatus.late;
         timeNote = `[AUTO] LATE (+${diff}m)`;
       } else {
         // Race-condition failsafe: service-layer guard should have caught this
         // but handle gracefully if job was enqueued just before expiry.
         finalStatus = AttendanceStatus.absent;
-        timeNote = `[AUTO] LATE_EXCEEDED (+${diff}m > ${CHECKIN_MAX_LATE_MINUTES}m)`;
+        timeNote = `[AUTO] LATE_EXCEEDED (+${diff}m > ${timeWindows.maxLateMinutes}m)`;
       }
     }
 

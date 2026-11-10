@@ -173,6 +173,29 @@ describe('AttendanceService', () => {
       expect(mockQueue.add).not.toHaveBeenCalled();
     });
 
+    it('should respect lecturer configured maxLateMinutes (e.g. allows check-in at +45m when maxLateMinutes is 50)', async () => {
+      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+      const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+      const pastMinutes = (currentMinutes - 45 + 24 * 60) % (24 * 60);
+      const startTime = new Date(
+        Date.UTC(1970, 0, 1, Math.floor(pastMinutes / 60), pastMinutes % 60),
+      );
+
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        sessionId: SESSION_ID,
+        sessionStatus: 'scheduled',
+        maxLateMinutes: 50,
+        schedule: { startTime, section: { maxLateMinutes: 30 } },
+      });
+      mockPrisma.attendance.findFirst.mockResolvedValue(null);
+      mockQueue.add.mockResolvedValue({ id: 'job-extended' });
+
+      const result = await service.enqueueCheckIn(STUDENT_ID, dto, ipAddress);
+
+      expect(mockQueue.add).toHaveBeenCalled();
+      expect(result.status).toBe('queued');
+    });
+
     it('should enqueue successfully when checking in within valid window', async () => {
       const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
       const currentMinutes = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
@@ -532,6 +555,65 @@ describe('AttendanceService', () => {
       await expect(
         service.updateSessionControls(SESSION_ID, {}, LECTURER_ID, 'lecturer'),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException if gracePeriodMinutes > maxLateMinutes', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        sessionId: SESSION_ID,
+        sessionStatus: 'ongoing',
+        schedule: {
+          section: { lecturerId: LECTURER_ID },
+        },
+      });
+
+      await expect(
+        service.updateSessionControls(
+          SESSION_ID,
+          { gracePeriodMinutes: 30, maxLateMinutes: 15 },
+          LECTURER_ID,
+          'lecturer',
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should update time windows successfully', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        sessionId: SESSION_ID,
+        sessionStatus: 'ongoing',
+        schedule: {
+          section: { lecturerId: LECTURER_ID },
+        },
+      });
+
+      mockPrisma.$transaction.mockImplementation(async (fn: any) =>
+        fn({
+          classSession: {
+            update: jest.fn().mockResolvedValue({
+              sessionId: SESSION_ID,
+              sessionStatus: 'ongoing',
+              networkValidationEnabled: true,
+              gpsValidationEnabled: true,
+              faceValidationEnabled: true,
+              earlyBufferMinutes: 15,
+              gracePeriodMinutes: 20,
+              maxLateMinutes: 40,
+              updatedAt: new Date(),
+            }),
+          },
+          auditLog: { create: jest.fn() },
+        }),
+      );
+
+      const result = await service.updateSessionControls(
+        SESSION_ID,
+        { earlyBufferMinutes: 15, gracePeriodMinutes: 20, maxLateMinutes: 40 },
+        LECTURER_ID,
+        'lecturer',
+      );
+
+      expect(result.earlyBufferMinutes).toBe(15);
+      expect(result.gracePeriodMinutes).toBe(20);
+      expect(result.maxLateMinutes).toBe(40);
     });
   });
 

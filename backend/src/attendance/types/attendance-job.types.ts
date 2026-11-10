@@ -68,6 +68,11 @@ export interface TodaySessionDto {
     gpsEnabled: boolean;
     faceEnabled: boolean;
   };
+  timeWindows: {
+    earlyBufferMinutes: number;
+    gracePeriodMinutes: number;
+    maxLateMinutes: number;
+  };
 }
 
 export interface AttendanceHistoryDto {
