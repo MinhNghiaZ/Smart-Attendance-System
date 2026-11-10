@@ -96,7 +96,9 @@ export class SemestersController {
 
   // ── GET /semesters/:id ───────────────────────────────────────────────────────
 
-  @ApiOperation({ summary: '[Admin|Lecturer|Student] Get semester details by ID' })
+  @ApiOperation({
+    summary: '[Admin|Lecturer|Student] Get semester details by ID',
+  })
   @ApiParam({ name: 'id', description: 'Semester UUID', type: String })
   @ApiResponse({
     status: 200,

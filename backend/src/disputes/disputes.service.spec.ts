@@ -155,7 +155,10 @@ describe('DisputesService', () => {
   describe('createDispute — validation, IDOR guard, conflict & transaction', () => {
     it('should throw BadRequestException if attendanceId or reason is missing/blank', async () => {
       await expect(
-        service.createDispute({ attendanceId: '', reason: 'Valid' }, STUDENT_ID),
+        service.createDispute(
+          { attendanceId: '', reason: 'Valid' },
+          STUDENT_ID,
+        ),
       ).rejects.toThrow(BadRequestException);
 
       await expect(

@@ -528,9 +528,9 @@ describe('Academic & Infrastructure Modules (E2E)', () => {
         .get(`/class-sections/${createdSectionId}/students`)
         .set('Cookie', authCookie(lecturerToken))
         .expect(200);
-      expect(studentsRes.body.data.some((s: any) => s.studentId === studentUserId)).toBe(
-        true,
-      );
+      expect(
+        studentsRes.body.data.some((s: any) => s.studentId === studentUserId),
+      ).toBe(true);
 
       // Unenroll student -> 200
       await server

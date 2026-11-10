@@ -58,14 +58,22 @@ describe('Dashboard & Lecturer Controllers', () => {
       mockTimetableService = {
         getLecturerSchedules: jest.fn().mockResolvedValue([]),
         getLecturerWeeklySessions: jest.fn().mockResolvedValue([]),
-        getScheduleDetail: jest.fn().mockResolvedValue({ scheduleId: SCHEDULE_ID }),
-        rescheduleSession: jest.fn().mockResolvedValue({ sessionId: SESSION_ID }),
+        getScheduleDetail: jest
+          .fn()
+          .mockResolvedValue({ scheduleId: SCHEDULE_ID }),
+        rescheduleSession: jest
+          .fn()
+          .mockResolvedValue({ sessionId: SESSION_ID }),
         cancelSession: jest
           .fn()
           .mockResolvedValue({ message: 'Cancelled', sessionId: SESSION_ID }),
-        createMakeUpSession: jest.fn().mockResolvedValue({ sessionId: SESSION_ID }),
+        createMakeUpSession: jest
+          .fn()
+          .mockResolvedValue({ sessionId: SESSION_ID }),
       };
-      timetableController = new LecturerTimetableController(mockTimetableService);
+      timetableController = new LecturerTimetableController(
+        mockTimetableService,
+      );
     });
 
     it('should forward JWT lecturerId and DTOs to LecturerTimetableService', async () => {

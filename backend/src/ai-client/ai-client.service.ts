@@ -165,7 +165,9 @@ export class AiServiceClient {
             throw new MaskDetectedException(detail?.mask_score ?? 1.0);
           }
           if (errorCode === 'SUNGLASSES_DETECTED') {
-            throw new SunglassesDetectedException(detail?.sunglasses_score ?? 1.0);
+            throw new SunglassesDetectedException(
+              detail?.sunglasses_score ?? 1.0,
+            );
           }
           // Default 400 → NO_FACE_DETECTED
           throw new NoFaceDetectedException();

@@ -9,7 +9,11 @@ import { FaceRecognitionService } from '../face-recognition/face-recognition.ser
 import { AttendanceStorageService } from './services/attendance-storage.service';
 import { Job } from 'bullmq';
 import { ATTENDANCE_SUBMIT_JOB_NAME } from './constants/attendance-queue.constants';
-import { AiServiceUnavailableException, MaskDetectedException, SunglassesDetectedException } from '../ai-client/exceptions/ai-client.exceptions';
+import {
+  AiServiceUnavailableException,
+  MaskDetectedException,
+  SunglassesDetectedException,
+} from '../ai-client/exceptions/ai-client.exceptions';
 import { AttendanceStatus } from '../generated/prisma/enums';
 
 describe('AttendanceProcessor', () => {
@@ -268,13 +272,15 @@ describe('AttendanceProcessor', () => {
       );
     });
 
-            it('should fail Layer 3a with SUNGLASSES_DETECTED if AI service rejects with SunglassesDetectedException', async () => {
+    it('should fail Layer 3a with SUNGLASSES_DETECTED if AI service rejects with SunglassesDetectedException', async () => {
       networkService.isIpAllowed.mockResolvedValue(true);
       geofencingService.isStudentInRoomRange.mockResolvedValue({
         isWithinRange: true,
         distanceMetres: 10,
       } as any);
-      aiClient.verifyFace.mockRejectedValue(new SunglassesDetectedException(0.95));
+      aiClient.verifyFace.mockRejectedValue(
+        new SunglassesDetectedException(0.95),
+      );
 
       const result = await processor.process(mockJob(defaultJobData));
 

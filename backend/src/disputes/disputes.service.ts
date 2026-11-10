@@ -234,7 +234,7 @@ export class DisputesService {
       const res = await tx.attendanceDispute.update({
         where: { disputeId },
         data: {
-          status: normalizedStatus as DisputeStatus,
+          status: normalizedStatus,
           lecturerNote:
             dto.lecturerNote?.trim() ||
             (normalizedStatus === 'approved'
@@ -326,7 +326,9 @@ export class DisputesService {
       submittedAt: submittedAtStr,
       createdAt: createdAtDate.toISOString(),
       originalStatus:
-        d.attendance?.status === 'late' ? ('late' as const) : ('absent' as const),
+        d.attendance?.status === 'late'
+          ? ('late' as const)
+          : ('absent' as const),
       lecturerNote: d.lecturerNote ?? null,
     };
   }

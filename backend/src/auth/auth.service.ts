@@ -248,7 +248,9 @@ export class AuthService {
       message: 'Login successful',
       userId: user.userId,
       role: user.role.roleName,
-      ...(user.role.roleName === 'student' ? { hasRegisteredFace: hasRegisteredFace ?? false } : {}),
+      ...(user.role.roleName === 'student'
+        ? { hasRegisteredFace: hasRegisteredFace ?? false }
+        : {}),
     });
   }
 
@@ -335,7 +337,11 @@ export class AuthService {
       const otp = randomInt(100000, 999999).toString();
       const otpHash = createHash('sha256').update(otp).digest('hex');
 
-      const locale: 'vi' | 'en' = (dto.locale?.toLowerCase() === 'en' || localeHeader?.toLowerCase()?.startsWith('en')) ? 'en' : 'vi';
+      const locale: 'vi' | 'en' =
+        dto.locale?.toLowerCase() === 'en' ||
+        localeHeader?.toLowerCase()?.startsWith('en')
+          ? 'en'
+          : 'vi';
 
       await this.redisService.set(
         '2fa_session:' + tempToken,
@@ -422,7 +428,9 @@ export class AuthService {
         await this.redisService.set(sessionKey, JSON.stringify(session), ttl);
       }
       throw new UnauthorizedException(
-        'Mã xác thực không chính xác. Bạn còn ' + (5 - session.attempts) + ' lần thử.',
+        'Mã xác thực không chính xác. Bạn còn ' +
+          (5 - session.attempts) +
+          ' lần thử.',
       );
     }
 
@@ -491,7 +499,12 @@ export class AuthService {
     await this.redisService.set(sessionKey, JSON.stringify(session), 180);
     await this.redisService.set(cooldownKey, '1', 120); // 120s cooldown
 
-    const locale: 'vi' | 'en' = (dto.locale?.toLowerCase() === 'en' || session.locale === 'en' || localeHeader?.toLowerCase()?.startsWith('en')) ? 'en' : 'vi';
+    const locale: 'vi' | 'en' =
+      dto.locale?.toLowerCase() === 'en' ||
+      session.locale === 'en' ||
+      localeHeader?.toLowerCase()?.startsWith('en')
+        ? 'en'
+        : 'vi';
 
     await this.mailService.queueOtpMail(
       user.email,
@@ -537,7 +550,11 @@ export class AuthService {
       };
     }
 
-    const locale: 'vi' | 'en' = (dto.locale?.toLowerCase() === 'en' || localeHeader?.toLowerCase()?.startsWith('en')) ? 'en' : 'vi';
+    const locale: 'vi' | 'en' =
+      dto.locale?.toLowerCase() === 'en' ||
+      localeHeader?.toLowerCase()?.startsWith('en')
+        ? 'en'
+        : 'vi';
 
     // 24-hour daily reset limit check (Max X resets in 24 hours)
     const maxResetsPerDay = this.configService.get<number>(
@@ -564,9 +581,10 @@ export class AuthService {
     if (isCoolingDown) {
       const remaining = await this.redisService.ttl(cooldownKey);
       const remainingSeconds = remaining > 0 ? remaining : 120;
-      const msg = locale === 'en'
-        ? `Please wait ${remainingSeconds}s before requesting a new verification code.`
-        : `Vui lòng đợi ${remainingSeconds} giây trước khi yêu cầu mã xác thực mới.`;
+      const msg =
+        locale === 'en'
+          ? `Please wait ${remainingSeconds}s before requesting a new verification code.`
+          : `Vui lòng đợi ${remainingSeconds} giây trước khi yêu cầu mã xác thực mới.`;
       throw new BadRequestException(msg);
     }
 
@@ -640,7 +658,9 @@ export class AuthService {
         await this.redisService.set(key, JSON.stringify(session), ttl);
       }
       throw new BadRequestException(
-        'Mã xác thực không chính xác. Bạn còn ' + (5 - session.attempts) + ' lần thử.',
+        'Mã xác thực không chính xác. Bạn còn ' +
+          (5 - session.attempts) +
+          ' lần thử.',
       );
     }
 
@@ -893,7 +913,10 @@ export class AuthService {
       createdAt: user.createdAt ?? null,
       isTwoFactorEnabled: user.isTwoFactorEnabled,
       ...(user.role.roleName === 'student'
-        ? { hasRegisteredFace: hasRegisteredFace ?? false, hasFaceRegistered: hasRegisteredFace ?? false }
+        ? {
+            hasRegisteredFace: hasRegisteredFace ?? false,
+            hasFaceRegistered: hasRegisteredFace ?? false,
+          }
         : {}),
     };
   }
@@ -989,7 +1012,6 @@ export class AuthService {
       ?.catch((e: unknown) => {
         this.logger.warn(
           `Failed to write AUTH_2FA_TOGGLE audit log: ${e instanceof Error ? e.message : String(e)}`,
-
         );
       });
 

@@ -39,6 +39,7 @@ import {
   SessionControlsResponseDto,
   UpdateSessionControlsDto,
 } from './dto/update-session-controls.dto';
+import { getClientIp } from '../common/utils/client-ip.util';
 
 @ApiBearerAuth('bearer')
 @ApiTags('Attendance')
@@ -57,8 +58,8 @@ export class AttendanceController {
   @HttpCode(HttpStatus.ACCEPTED)
   async checkIn(@Req() req: Request, @Body() dto: SubmitAttendanceDto) {
     const studentId = req.user!.sub;
-    // Extract real client IP validated by Express trust proxy (prevents X-Forwarded-For spoofing)
-    const ipAddress = req.ip ?? req.socket.remoteAddress ?? '0.0.0.0';
+    // Extract real client IP, prioritizing Cloudflare CF-Connecting-IP and proxy headers
+    const ipAddress = getClientIp(req);
     const deviceInfo =
       (req.headers?.['user-agent'] as string) ?? 'Mobile / PWA Check-in';
     return this.attendanceService.enqueueCheckIn(

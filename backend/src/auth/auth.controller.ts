@@ -1,4 +1,4 @@
-﻿import {
+import {
   Body,
   Controller,
   Get,
@@ -24,6 +24,7 @@ import { Resend2faDto } from './dto/resend-2fa.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { Toggle2faDto } from './dto/toggle-2fa.dto';
+import { getClientIp } from '../common/utils/client-ip.util';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -48,7 +49,7 @@ export class AuthController {
     @Body() dto: GoogleLoginDto,
     @Res({ passthrough: false }) res: Response,
   ): Promise<void> {
-    const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
+    const ip = getClientIp(req);
     const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
     await this.authService.googleLogin(dto, res, ip, ua);
   }
@@ -86,9 +87,9 @@ export class AuthController {
     @Res({ passthrough: false }) res: Response,
     @Req() req?: Request,
   ): Promise<void> {
-    const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
+    const ip = getClientIp(req);
     const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
-        const localeHeader = (req?.headers?.['accept-language'] as string) ?? 'vi';
+    const localeHeader = (req?.headers?.['accept-language'] as string) ?? 'vi';
     await this.authService.login(dto, res, ip, ua, localeHeader);
   }
 
@@ -111,7 +112,7 @@ export class AuthController {
     @Res({ passthrough: false }) res: Response,
     @Req() req?: Request,
   ): Promise<void> {
-    const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
+    const ip = getClientIp(req);
     const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
     await this.authService.verify2FA(dto, res, ip, ua);
   }
@@ -186,7 +187,7 @@ export class AuthController {
   ): Promise<void> {
     // req.user is guaranteed non-null here — JwtAuthGuard populates it before RolesGuard runs.
     const user = req.user!;
-    const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
+    const ip = getClientIp(req);
     const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
     await this.authService.logout(user.jti, user.exp, user.sub, res, ip, ua);
   }
@@ -230,7 +231,7 @@ export class AuthController {
     @Req() req: Request,
     @Body() dto: ChangePasswordDto,
   ): Promise<{ message: string }> {
-    const ip = req?.ip ?? req?.socket?.remoteAddress ?? '0.0.0.0';
+    const ip = getClientIp(req);
     const ua = (req?.headers?.['user-agent'] as string) ?? 'Unknown Device';
     return this.authService.changePassword(req.user!.sub, dto, ip, ua);
   }

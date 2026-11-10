@@ -4,7 +4,11 @@ import { ConfigService } from '@nestjs/config';
 import { Job } from 'bullmq';
 import * as nodemailer from 'nodemailer';
 import { MAIL_QUEUE_NAME, SEND_OTP_JOB } from './constants/mail.constants';
-import { renderOtpEmailHtml, renderOtpEmailText, OtpEmailOptions } from './templates/otp-email.template';
+import {
+  renderOtpEmailHtml,
+  renderOtpEmailText,
+  OtpEmailOptions,
+} from './templates/otp-email.template';
 
 export interface SendOtpJobData {
   to: string;
@@ -60,7 +64,14 @@ export class MailProcessor extends WorkerHost {
   }
 
   private async handleSendOtp(data: SendOtpJobData): Promise<void> {
-    const { to, recipientName, otp, purpose, expiresInMinutes, locale = 'vi' } = data;
+    const {
+      to,
+      recipientName,
+      otp,
+      purpose,
+      expiresInMinutes,
+      locale = 'vi',
+    } = data;
     const is2FA = purpose === '2FA';
     const isEn = locale === 'en';
 

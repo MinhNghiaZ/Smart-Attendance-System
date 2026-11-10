@@ -20,7 +20,9 @@ import { DisputesService } from './disputes.service';
 export class DisputesController {
   constructor(private readonly disputesService: DisputesService) {}
 
-  @ApiOperation({ summary: '[Admin|Lecturer|Student] List attendance disputes' })
+  @ApiOperation({
+    summary: '[Admin|Lecturer|Student] List attendance disputes',
+  })
   @Roles('admin', 'lecturer', 'student')
   @Get()
   async findAll(
@@ -32,7 +34,7 @@ export class DisputesController {
     return this.disputesService.findAll(
       { page, limit, status },
       req!.user!.sub,
-      req!.user!.role as 'admin' | 'lecturer' | 'student',
+      req!.user!.role,
     );
   }
 

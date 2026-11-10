@@ -12,14 +12,22 @@ describe('AuthController', () => {
       login: jest.fn().mockResolvedValue(undefined),
       logout: jest.fn().mockResolvedValue(undefined),
       refresh: jest.fn().mockResolvedValue(undefined),
-      getMe: jest.fn().mockResolvedValue({ userId: USER_ID, username: 'admin' }),
+      getMe: jest
+        .fn()
+        .mockResolvedValue({ userId: USER_ID, username: 'admin' }),
       changePassword: jest
         .fn()
         .mockResolvedValue({ message: 'Password updated' }),
       verify2FA: jest.fn().mockResolvedValue({ success: true }),
-      resend2FA: jest.fn().mockResolvedValue({ success: true, message: 'Resent' }),
-      forgotPassword: jest.fn().mockResolvedValue({ success: true, message: 'OTP sent' }),
-      resetPassword: jest.fn().mockResolvedValue({ message: 'Password reset successfully' }),
+      resend2FA: jest
+        .fn()
+        .mockResolvedValue({ success: true, message: 'Resent' }),
+      forgotPassword: jest
+        .fn()
+        .mockResolvedValue({ success: true, message: 'OTP sent' }),
+      resetPassword: jest
+        .fn()
+        .mockResolvedValue({ message: 'Password reset successfully' }),
       toggle2FA: jest.fn().mockResolvedValue({
         message: 'Đã kích hoạt xác thực 2 bước thành công',
         isTwoFactorEnabled: true,
@@ -105,7 +113,7 @@ describe('AuthController', () => {
       currentPassword: 'OldPassword@1',
       newPassword: 'NewPassword@2',
     };
-    const pwRes = await controller.changePassword(req, dto as any);
+    const pwRes = await controller.changePassword(req, dto);
     expect(pwRes).toEqual({ message: 'Password updated' });
     expect(mockAuthService.changePassword).toHaveBeenCalledWith(
       USER_ID,
@@ -145,7 +153,11 @@ describe('AuthController', () => {
   });
 
   it('POST /auth/reset-password should forward dto', async () => {
-    const dto = { tempToken: 'token-123', otp: '654321', newPassword: 'NewPassword@2026' };
+    const dto = {
+      tempToken: 'token-123',
+      otp: '654321',
+      newPassword: 'NewPassword@2026',
+    };
 
     const result = await controller.resetPassword(dto);
     expect(result).toEqual({ message: 'Password reset successfully' });

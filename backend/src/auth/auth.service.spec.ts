@@ -96,7 +96,7 @@ describe('AuthService', () => {
                   'jwt.secret': 'test-access-secret-min-32-chars-aaaa',
                   'jwt.refreshSecret': 'test-refresh-secret-min-32-chars-bbbb',
                   'jwt.accessExpiresIn': '15m',
-                                    'jwt.refreshExpiresIn': '7d',
+                  'jwt.refreshExpiresIn': '7d',
                   'auth.enable2FA': 'true',
                   NODE_ENV: 'test',
                 };
@@ -359,7 +359,7 @@ describe('AuthService', () => {
     });
   });
 
-    // ── forgotPassword 24h limit ───────────────────────────────────────────────
+  // ── forgotPassword 24h limit ───────────────────────────────────────────────
 
   describe('forgotPassword() daily limit', () => {
     it('throws BadRequestException when user exceeded 24-hour daily reset limit', async () => {
@@ -446,7 +446,10 @@ describe('AuthService', () => {
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
       const res = buildRes();
 
-      await service.login({ username: 'admin', password: 'SeedPass@2025' }, res);
+      await service.login(
+        { username: 'admin', password: 'SeedPass@2025' },
+        res,
+      );
 
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({ requires2FA: true }),
@@ -463,7 +466,10 @@ describe('AuthService', () => {
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
       const res = buildRes();
 
-      await service.login({ username: 'admin', password: 'SeedPass@2025' }, res);
+      await service.login(
+        { username: 'admin', password: 'SeedPass@2025' },
+        res,
+      );
 
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({ message: 'Login successful', role: 'admin' }),

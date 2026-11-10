@@ -146,7 +146,11 @@ describe('BiometricsService', () => {
       });
 
       const jpegBuf = createJpegBuffer(128);
-      const resJpeg = await service.registerFace(STUDENT_ID, jpegBuf, 'image/jpeg');
+      const resJpeg = await service.registerFace(
+        STUDENT_ID,
+        jpegBuf,
+        'image/jpeg',
+      );
       expect(resJpeg.success).toBe(true);
       expect(resJpeg.data.studentId).toBe(STUDENT_ID);
       expect(resJpeg.data.livenessScore).toBeCloseTo(0.985);
@@ -191,7 +195,11 @@ describe('BiometricsService', () => {
       mockAiClient.verifyFace.mockRejectedValue(new NoFaceDetectedException());
 
       try {
-        await service.registerFace(STUDENT_ID, createJpegBuffer(), 'image/jpeg');
+        await service.registerFace(
+          STUDENT_ID,
+          createJpegBuffer(),
+          'image/jpeg',
+        );
         fail('Expected HttpException');
       } catch (err) {
         expect(err).toBeInstanceOf(HttpException);
@@ -212,7 +220,11 @@ describe('BiometricsService', () => {
       );
 
       try {
-        await service.registerFace(STUDENT_ID, createJpegBuffer(), 'image/jpeg');
+        await service.registerFace(
+          STUDENT_ID,
+          createJpegBuffer(),
+          'image/jpeg',
+        );
         fail('Expected HttpException');
       } catch (err) {
         const httpErr = err as HttpException;
@@ -227,10 +239,16 @@ describe('BiometricsService', () => {
       mockPrisma.studentProfile.findUnique.mockResolvedValue({
         encryptedImagePath: null,
       });
-      mockAiClient.verifyFace.mockRejectedValue(new LivenessFailedException(0.15));
+      mockAiClient.verifyFace.mockRejectedValue(
+        new LivenessFailedException(0.15),
+      );
 
       try {
-        await service.registerFace(STUDENT_ID, createJpegBuffer(), 'image/jpeg');
+        await service.registerFace(
+          STUDENT_ID,
+          createJpegBuffer(),
+          'image/jpeg',
+        );
         fail('Expected HttpException');
       } catch (err) {
         const httpErr = err as HttpException;
@@ -241,7 +259,7 @@ describe('BiometricsService', () => {
       }
     });
 
-        it('should reject registration if sunglasses are detected (sunglassesScore >= 0.65)', async () => {
+    it('should reject registration if sunglasses are detected (sunglassesScore >= 0.65)', async () => {
       mockPrisma.studentProfile.findUnique.mockResolvedValue({
         encryptedImagePath: null,
       });

@@ -102,7 +102,9 @@ describe('User & Account Management (E2E) — Task 8', () => {
   afterAll(async () => {
     // Cleanup all user accounts created during tests (enrollments first, then users).
     for (const userId of createdUserIds) {
-      await prisma.enrollment.deleteMany({ where: { studentId: userId } }).catch(() => {});
+      await prisma.enrollment
+        .deleteMany({ where: { studentId: userId } })
+        .catch(() => {});
       await prisma.user.deleteMany({ where: { userId } }).catch(() => {});
     }
     await app?.close();

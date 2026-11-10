@@ -91,9 +91,7 @@ export default () => ({
     port: parseInt(process.env.MAIL_PORT ?? '587', 10),
     user: process.env.MAIL_USER ?? '',
     pass: process.env.MAIL_PASS ?? '',
-    from:
-      process.env.MAIL_FROM ??
-      'EIU Smart Attendance <no-reply@eiu.edu.vn>',
+    from: process.env.MAIL_FROM ?? 'EIU Smart Attendance <no-reply@eiu.edu.vn>',
   },
   maskDetection: {
     registerThreshold: parseFloat(

@@ -26,7 +26,10 @@ describe('CustomValidationPipe', () => {
   });
 
   it('should validate and transform a valid DTO', async () => {
-    const result = await pipe.transform({ username: 'student01', age: 20 }, meta);
+    const result = await pipe.transform(
+      { username: 'student01', age: 20 },
+      meta,
+    );
     expect(result).toBeInstanceOf(SampleDto);
     expect(result).toEqual({ username: 'student01', age: 20 });
   });

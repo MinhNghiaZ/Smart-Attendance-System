@@ -7,7 +7,13 @@ export interface OtpEmailOptions {
 }
 
 export function renderOtpEmailHtml(options: OtpEmailOptions): string {
-  const { recipientName, otp, purpose, expiresInMinutes, locale = 'vi' } = options;
+  const {
+    recipientName,
+    otp,
+    purpose,
+    expiresInMinutes,
+    locale = 'vi',
+  } = options;
   const isEn = locale === 'en';
   const is2FA = purpose === '2FA';
 
@@ -194,7 +200,13 @@ export function renderOtpEmailHtml(options: OtpEmailOptions): string {
 }
 
 export function renderOtpEmailText(options: OtpEmailOptions): string {
-  const { recipientName, otp, purpose, expiresInMinutes, locale = 'vi' } = options;
+  const {
+    recipientName,
+    otp,
+    purpose,
+    expiresInMinutes,
+    locale = 'vi',
+  } = options;
   const isEn = locale === 'en';
   const is2FA = purpose === '2FA';
 

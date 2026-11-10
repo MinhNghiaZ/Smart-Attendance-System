@@ -32,13 +32,13 @@ describe('Admin Academic & Infrastructure Controllers', () => {
         longitude: 106.66,
         radiusMeters: 50,
       };
-      await controller.createRoom(dto as any, req);
+      await controller.createRoom(dto, req);
       expect(mockService.createRoom).toHaveBeenCalledWith(dto, ADMIN_ID);
 
       await controller.listRoomOptions();
       expect(mockService.listActiveRoomsForLecturer).toHaveBeenCalled();
 
-      await controller.listRooms({ page: 1 } as any);
+      await controller.listRooms({ page: 1 });
       expect(mockService.listRooms).toHaveBeenCalledWith({ page: 1 });
 
       await controller.getRoomById(TARGET_ID);
@@ -76,13 +76,13 @@ describe('Admin Academic & Infrastructure Controllers', () => {
       await controller.createNetwork(dto as any, req);
       expect(mockService.createNetwork).toHaveBeenCalledWith(dto, ADMIN_ID);
 
-      await controller.listNetworks({ page: 1 } as any);
+      await controller.listNetworks({ page: 1 });
       expect(mockService.listNetworks).toHaveBeenCalledWith({ page: 1 });
 
       await controller.getNetworkById(TARGET_ID);
       expect(mockService.getNetworkById).toHaveBeenCalledWith(TARGET_ID);
 
-      await controller.updateNetwork(TARGET_ID, { isActive: false } as any, req);
+      await controller.updateNetwork(TARGET_ID, { isActive: false }, req);
       expect(mockService.updateNetwork).toHaveBeenCalledWith(
         TARGET_ID,
         { isActive: false },
@@ -121,10 +121,10 @@ describe('Admin Academic & Infrastructure Controllers', () => {
         semesterStartDate: '2026-09-01',
         semesterEndDate: '2026-12-31',
       };
-      await controller.createSemester(dto as any, req);
+      await controller.createSemester(dto, req);
       expect(mockService.createSemester).toHaveBeenCalledWith(dto, ADMIN_ID);
 
-      await controller.listSemesters({ page: 1 } as any);
+      await controller.listSemesters({ page: 1 });
       expect(mockService.listSemesters).toHaveBeenCalledWith({ page: 1 });
 
       await controller.getSemesterById(TARGET_ID);
@@ -132,7 +132,7 @@ describe('Admin Academic & Infrastructure Controllers', () => {
 
       await controller.updateSemester(
         TARGET_ID,
-        { semesterName: 'Fall 26' } as any,
+        { semesterName: 'Fall 26' },
         req,
       );
       expect(mockService.updateSemester).toHaveBeenCalledWith(
@@ -141,11 +141,7 @@ describe('Admin Academic & Infrastructure Controllers', () => {
         ADMIN_ID,
       );
 
-      await controller.updateSemesterStatus(
-        TARGET_ID,
-        { isActive: true } as any,
-        req,
-      );
+      await controller.updateSemesterStatus(TARGET_ID, { isActive: true }, req);
       expect(mockService.updateSemesterStatus).toHaveBeenCalledWith(
         TARGET_ID,
         { isActive: true },
@@ -177,16 +173,16 @@ describe('Admin Academic & Infrastructure Controllers', () => {
 
     it('should delegate all CRUD endpoints to SubjectsService', async () => {
       const dto = { code: 'CS101', name: 'Intro to CS', credit: 4 };
-      await controller.createSubject(dto as any, req);
+      await controller.createSubject(dto, req);
       expect(mockService.createSubject).toHaveBeenCalledWith(dto, ADMIN_ID);
 
-      await controller.listSubjects({ page: 1 } as any);
+      await controller.listSubjects({ page: 1 });
       expect(mockService.listSubjects).toHaveBeenCalledWith({ page: 1 });
 
       await controller.getSubjectById(TARGET_ID);
       expect(mockService.getSubjectById).toHaveBeenCalledWith(TARGET_ID);
 
-      await controller.updateSubject(TARGET_ID, { credit: 3 } as any, req);
+      await controller.updateSubject(TARGET_ID, { credit: 3 }, req);
       expect(mockService.updateSubject).toHaveBeenCalledWith(
         TARGET_ID,
         { credit: 3 },

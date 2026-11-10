@@ -36,35 +36,27 @@ describe('UsersController & StudentAccountsController', () => {
         ADMIN_ID,
       );
 
-      await controller.listUsers({ page: 1 } as any);
+      await controller.listUsers({ page: 1 });
       expect(mockUsersService.listUsers).toHaveBeenCalledWith({ page: 1 });
 
       await controller.getUserById(STUDENT_ID);
       expect(mockUsersService.getUserById).toHaveBeenCalledWith(STUDENT_ID);
 
-      await controller.updateUser(
-        STUDENT_ID,
-        { fullName: 'Updated' } as any,
-        req,
-      );
+      await controller.updateUser(STUDENT_ID, { fullName: 'Updated' }, req);
       expect(mockUsersService.updateUser).toHaveBeenCalledWith(
         STUDENT_ID,
         { fullName: 'Updated' },
         ADMIN_ID,
       );
 
-      await controller.updateUserStatus(
-        STUDENT_ID,
-        { isActive: false } as any,
-        req,
-      );
+      await controller.updateUserStatus(STUDENT_ID, { isActive: false }, req);
       expect(mockUsersService.updateUserStatus).toHaveBeenCalledWith(
         STUDENT_ID,
         { isActive: false },
         ADMIN_ID,
       );
 
-      await controller.resetPassword(STUDENT_ID, {} as any, req);
+      await controller.resetPassword(STUDENT_ID, {}, req);
       expect(mockUsersService.adminResetPassword).toHaveBeenCalledWith(
         STUDENT_ID,
         {},
@@ -104,7 +96,7 @@ describe('UsersController & StudentAccountsController', () => {
         sectionId: 'sec-1',
       };
 
-      await controller.createStudentAccount(dto as any, req);
+      await controller.createStudentAccount(dto, req);
       expect(
         mockStudentAccountsService.createStudentAccount,
       ).toHaveBeenCalledWith(dto, LECTURER_ID);

@@ -243,9 +243,7 @@ export class AuditLogsService {
           payload.loginMethod === 'GOOGLE' ? 'Google OAuth' : 'Mật khẩu';
         return {
           actionLabel:
-            status === 'success'
-              ? 'Đăng nhập hệ thống'
-              : 'Đăng nhập thất bại',
+            status === 'success' ? 'Đăng nhập hệ thống' : 'Đăng nhập thất bại',
           detail:
             status === 'success'
               ? `Xác thực thành công qua phương thức ${loginMethod}`

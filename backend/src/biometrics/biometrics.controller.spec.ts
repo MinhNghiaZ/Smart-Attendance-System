@@ -32,7 +32,10 @@ describe('BiometricsController', () => {
 
   describe('POST /biometrics/register', () => {
     it('should throw ForbiddenException if no file is uploaded', async () => {
-      const req = { user: { sub: STUDENT_ID, role: 'student' }, query: {} } as any;
+      const req = {
+        user: { sub: STUDENT_ID, role: 'student' },
+        query: {},
+      } as any;
       await expect(controller.register(req, undefined as any)).rejects.toThrow(
         ForbiddenException,
       );

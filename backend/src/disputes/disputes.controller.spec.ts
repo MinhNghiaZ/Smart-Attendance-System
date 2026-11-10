@@ -13,7 +13,9 @@ describe('DisputesController', () => {
     mockDisputesService = {
       findAll: jest.fn().mockResolvedValue({ data: [], meta: {} }),
       createDispute: jest.fn().mockResolvedValue({ id: DISPUTE_ID }),
-      resolveDispute: jest.fn().mockResolvedValue({ id: DISPUTE_ID, status: 'approved' }),
+      resolveDispute: jest
+        .fn()
+        .mockResolvedValue({ id: DISPUTE_ID, status: 'approved' }),
     };
     controller = new DisputesController(mockDisputesService);
   });

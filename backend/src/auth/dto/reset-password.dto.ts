@@ -3,7 +3,8 @@ import { IsNotEmpty, IsString, Length, MinLength } from 'class-validator';
 
 export class ResetPasswordDto {
   @ApiProperty({
-    description: 'Mã phiên khôi phục tạm thời nhận được từ bước forgot-password',
+    description:
+      'Mã phiên khôi phục tạm thời nhận được từ bước forgot-password',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   @IsString()

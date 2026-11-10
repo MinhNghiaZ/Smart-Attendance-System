@@ -36,7 +36,11 @@ describe('HttpExceptionFilter', () => {
   it('should map standard HTTP statuses to standardized ErrorCodes without i18n context', () => {
     jest.spyOn(I18nContext, 'current').mockReturnValue(undefined);
 
-    const cases: Array<{ exception: HttpException; expectedStatus: number; expectedCode: string }> = [
+    const cases: Array<{
+      exception: HttpException;
+      expectedStatus: number;
+      expectedCode: string;
+    }> = [
       {
         exception: new BadRequestException('Bad input'),
         expectedStatus: HttpStatus.BAD_REQUEST,
@@ -73,7 +77,10 @@ describe('HttpExceptionFilter', () => {
         expectedCode: 'PAYLOAD_TOO_LARGE',
       },
       {
-        exception: new HttpException('Unprocessable', HttpStatus.UNPROCESSABLE_ENTITY),
+        exception: new HttpException(
+          'Unprocessable',
+          HttpStatus.UNPROCESSABLE_ENTITY,
+        ),
         expectedStatus: HttpStatus.UNPROCESSABLE_ENTITY,
         expectedCode: 'UNKNOWN',
       },
@@ -141,7 +148,10 @@ describe('HttpExceptionFilter', () => {
     });
     jest.spyOn(I18nContext, 'current').mockReturnValue({ t: mockT } as any);
 
-    const stringEx = new HttpException('INVALID_CREDENTIALS', HttpStatus.UNAUTHORIZED);
+    const stringEx = new HttpException(
+      'INVALID_CREDENTIALS',
+      HttpStatus.UNAUTHORIZED,
+    );
     filter.catch(stringEx, mockHost);
 
     expect(mockStatus).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
@@ -167,7 +177,9 @@ describe('HttpExceptionFilter', () => {
         error: {
           code: 'VALIDATION_ERROR',
           message: 'Dữ liệu đầu vào không hợp lệ (i18n)',
-          details: { fieldErrors: [{ field: 'username', message: 'Required' }] },
+          details: {
+            fieldErrors: [{ field: 'username', message: 'Required' }],
+          },
         },
       }),
     );
@@ -191,7 +203,9 @@ describe('HttpExceptionFilter', () => {
 
   it('should handle unexpected non-HttpException errors with 500 SERVER_ERROR', () => {
     jest.spyOn(I18nContext, 'current').mockReturnValue(undefined);
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
 
     filter.catch(new Error('Database connection lost'), mockHost);
 

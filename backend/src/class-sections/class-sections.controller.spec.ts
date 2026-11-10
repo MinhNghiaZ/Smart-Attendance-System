@@ -53,7 +53,7 @@ describe('ClassSectionsController & SectionSchedulesController', () => {
         ADMIN_ID,
       );
 
-      await controller.listSections({ page: 1 } as any, lecReq);
+      await controller.listSections({ page: 1 }, lecReq);
       expect(mockClassSectionsService.listSections).toHaveBeenCalledWith(
         { page: 1 },
         LECTURER_ID,
@@ -77,7 +77,7 @@ describe('ClassSectionsController & SectionSchedulesController', () => {
         'lecturer',
       );
 
-      await controller.updateSection(SECTION_ID, {} as any, adminReq);
+      await controller.updateSection(SECTION_ID, {}, adminReq);
       expect(mockClassSectionsService.updateSection).toHaveBeenCalledWith(
         SECTION_ID,
         {},
@@ -98,7 +98,7 @@ describe('ClassSectionsController & SectionSchedulesController', () => {
         'lecturer',
       );
 
-      await controller.getSectionSessions(SECTION_ID, {} as any, lecReq);
+      await controller.getSectionSessions(SECTION_ID, {}, lecReq);
       expect(mockClassSectionsService.getSectionSessions).toHaveBeenCalledWith(
         SECTION_ID,
         {},
@@ -106,7 +106,7 @@ describe('ClassSectionsController & SectionSchedulesController', () => {
         'lecturer',
       );
 
-      await controller.getSectionStudents(SECTION_ID, {} as any, lecReq);
+      await controller.getSectionStudents(SECTION_ID, {}, lecReq);
       expect(mockClassSectionsService.getSectionStudents).toHaveBeenCalledWith(
         SECTION_ID,
         {},
@@ -116,7 +116,7 @@ describe('ClassSectionsController & SectionSchedulesController', () => {
 
       await controller.enrollStudents(
         SECTION_ID,
-        { studentIds: [STUDENT_ID] } as any,
+        { studentIds: [STUDENT_ID] },
         lecReq,
       );
       expect(mockClassSectionsService.enrollStudents).toHaveBeenCalledWith(
@@ -169,8 +169,12 @@ describe('ClassSectionsController & SectionSchedulesController', () => {
 
     beforeEach(() => {
       mockService = {
-        createSchedule: jest.fn().mockResolvedValue({ scheduleId: SCHEDULE_ID }),
-        updateSchedule: jest.fn().mockResolvedValue({ scheduleId: SCHEDULE_ID }),
+        createSchedule: jest
+          .fn()
+          .mockResolvedValue({ scheduleId: SCHEDULE_ID }),
+        updateSchedule: jest
+          .fn()
+          .mockResolvedValue({ scheduleId: SCHEDULE_ID }),
         generateSessions: jest.fn().mockResolvedValue({ generatedCount: 15 }),
         deleteSchedule: jest.fn().mockResolvedValue({ deleted: true }),
       };
@@ -187,7 +191,7 @@ describe('ClassSectionsController & SectionSchedulesController', () => {
         'lecturer',
       );
 
-      await controller.updateSchedule(SCHEDULE_ID, {} as any, req);
+      await controller.updateSchedule(SCHEDULE_ID, {}, req);
       expect(mockService.updateSchedule).toHaveBeenCalledWith(
         SCHEDULE_ID,
         {},

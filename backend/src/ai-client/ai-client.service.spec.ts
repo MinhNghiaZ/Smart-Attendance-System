@@ -70,7 +70,8 @@ describe('AiServiceClient', () => {
             get: jest.fn((key: string, fallback: unknown) => {
               if (key === 'aiService.baseUrl') return 'http://ai-service:8000';
               if (key === 'aiService.timeoutMs') return 5000;
-              if (key === 'aiService.apiKey') return 'test-only-ai-service-key-'.padEnd(48, 'x');
+              if (key === 'aiService.apiKey')
+                return 'test-only-ai-service-key-'.padEnd(48, 'x');
               return fallback;
             }),
           },
@@ -90,7 +91,11 @@ describe('AiServiceClient', () => {
   it('fails closed when the internal service key is not configured', () => {
     const config = { get: (_key: string, fallback: unknown) => fallback };
     expect(
-      () => new AiServiceClient(httpService as unknown as HttpService, config as ConfigService),
+      () =>
+        new AiServiceClient(
+          httpService as unknown as HttpService,
+          config as ConfigService,
+        ),
     ).toThrow('AI_SERVICE_API_KEY');
   });
 
@@ -144,7 +149,7 @@ describe('AiServiceClient', () => {
     );
   });
 
-    it('throws MaskDetectedException on HTTP 400 / MASK_DETECTED', async () => {
+  it('throws MaskDetectedException on HTTP 400 / MASK_DETECTED', async () => {
     (httpService.post as jest.Mock).mockReturnValue(
       throwError(() =>
         mockAxiosError(400, { error_code: 'MASK_DETECTED', mask_score: 0.95 }),
@@ -158,7 +163,10 @@ describe('AiServiceClient', () => {
   it('throws SunglassesDetectedException on HTTP 400 / SUNGLASSES_DETECTED', async () => {
     (httpService.post as jest.Mock).mockReturnValue(
       throwError(() =>
-        mockAxiosError(400, { error_code: 'SUNGLASSES_DETECTED', sunglasses_score: 0.98 }),
+        mockAxiosError(400, {
+          error_code: 'SUNGLASSES_DETECTED',
+          sunglasses_score: 0.98,
+        }),
       ),
     );
     await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
