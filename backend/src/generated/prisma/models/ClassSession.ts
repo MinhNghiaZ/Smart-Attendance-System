@@ -20,8 +20,22 @@ export type ClassSessionModel = runtime.Types.Result.DefaultSelection<Prisma.$Cl
 
 export type AggregateClassSession = {
   _count: ClassSessionCountAggregateOutputType | null
+  _avg: ClassSessionAvgAggregateOutputType | null
+  _sum: ClassSessionSumAggregateOutputType | null
   _min: ClassSessionMinAggregateOutputType | null
   _max: ClassSessionMaxAggregateOutputType | null
+}
+
+export type ClassSessionAvgAggregateOutputType = {
+  earlyBufferMinutes: number | null
+  gracePeriodMinutes: number | null
+  maxLateMinutes: number | null
+}
+
+export type ClassSessionSumAggregateOutputType = {
+  earlyBufferMinutes: number | null
+  gracePeriodMinutes: number | null
+  maxLateMinutes: number | null
 }
 
 export type ClassSessionMinAggregateOutputType = {
@@ -36,6 +50,9 @@ export type ClassSessionMinAggregateOutputType = {
   networkValidationEnabled: boolean | null
   gpsValidationEnabled: boolean | null
   faceValidationEnabled: boolean | null
+  earlyBufferMinutes: number | null
+  gracePeriodMinutes: number | null
+  maxLateMinutes: number | null
 }
 
 export type ClassSessionMaxAggregateOutputType = {
@@ -50,6 +67,9 @@ export type ClassSessionMaxAggregateOutputType = {
   networkValidationEnabled: boolean | null
   gpsValidationEnabled: boolean | null
   faceValidationEnabled: boolean | null
+  earlyBufferMinutes: number | null
+  gracePeriodMinutes: number | null
+  maxLateMinutes: number | null
 }
 
 export type ClassSessionCountAggregateOutputType = {
@@ -64,9 +84,24 @@ export type ClassSessionCountAggregateOutputType = {
   networkValidationEnabled: number
   gpsValidationEnabled: number
   faceValidationEnabled: number
+  earlyBufferMinutes: number
+  gracePeriodMinutes: number
+  maxLateMinutes: number
   _all: number
 }
 
+
+export type ClassSessionAvgAggregateInputType = {
+  earlyBufferMinutes?: true
+  gracePeriodMinutes?: true
+  maxLateMinutes?: true
+}
+
+export type ClassSessionSumAggregateInputType = {
+  earlyBufferMinutes?: true
+  gracePeriodMinutes?: true
+  maxLateMinutes?: true
+}
 
 export type ClassSessionMinAggregateInputType = {
   sessionId?: true
@@ -80,6 +115,9 @@ export type ClassSessionMinAggregateInputType = {
   networkValidationEnabled?: true
   gpsValidationEnabled?: true
   faceValidationEnabled?: true
+  earlyBufferMinutes?: true
+  gracePeriodMinutes?: true
+  maxLateMinutes?: true
 }
 
 export type ClassSessionMaxAggregateInputType = {
@@ -94,6 +132,9 @@ export type ClassSessionMaxAggregateInputType = {
   networkValidationEnabled?: true
   gpsValidationEnabled?: true
   faceValidationEnabled?: true
+  earlyBufferMinutes?: true
+  gracePeriodMinutes?: true
+  maxLateMinutes?: true
 }
 
 export type ClassSessionCountAggregateInputType = {
@@ -108,6 +149,9 @@ export type ClassSessionCountAggregateInputType = {
   networkValidationEnabled?: true
   gpsValidationEnabled?: true
   faceValidationEnabled?: true
+  earlyBufferMinutes?: true
+  gracePeriodMinutes?: true
+  maxLateMinutes?: true
   _all?: true
 }
 
@@ -149,6 +193,18 @@ export type ClassSessionAggregateArgs<ExtArgs extends runtime.Types.Extensions.I
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: ClassSessionAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: ClassSessionSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: ClassSessionMinAggregateInputType
@@ -179,6 +235,8 @@ export type ClassSessionGroupByArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   _count?: ClassSessionCountAggregateInputType | true
+  _avg?: ClassSessionAvgAggregateInputType
+  _sum?: ClassSessionSumAggregateInputType
   _min?: ClassSessionMinAggregateInputType
   _max?: ClassSessionMaxAggregateInputType
 }
@@ -195,7 +253,12 @@ export type ClassSessionGroupByOutputType = {
   networkValidationEnabled: boolean | null
   gpsValidationEnabled: boolean | null
   faceValidationEnabled: boolean | null
+  earlyBufferMinutes: number | null
+  gracePeriodMinutes: number | null
+  maxLateMinutes: number | null
   _count: ClassSessionCountAggregateOutputType | null
+  _avg: ClassSessionAvgAggregateOutputType | null
+  _sum: ClassSessionSumAggregateOutputType | null
   _min: ClassSessionMinAggregateOutputType | null
   _max: ClassSessionMaxAggregateOutputType | null
 }
@@ -230,6 +293,9 @@ export type ClassSessionWhereInput = {
   networkValidationEnabled?: Prisma.BoolNullableFilter<"ClassSession"> | boolean | null
   gpsValidationEnabled?: Prisma.BoolNullableFilter<"ClassSession"> | boolean | null
   faceValidationEnabled?: Prisma.BoolNullableFilter<"ClassSession"> | boolean | null
+  earlyBufferMinutes?: Prisma.IntNullableFilter<"ClassSession"> | number | null
+  gracePeriodMinutes?: Prisma.IntNullableFilter<"ClassSession"> | number | null
+  maxLateMinutes?: Prisma.IntNullableFilter<"ClassSession"> | number | null
   schedule?: Prisma.XOR<Prisma.SectionScheduleScalarRelationFilter, Prisma.SectionScheduleWhereInput>
   attendances?: Prisma.AttendanceListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
@@ -247,6 +313,9 @@ export type ClassSessionOrderByWithRelationInput = {
   networkValidationEnabled?: Prisma.SortOrderInput | Prisma.SortOrder
   gpsValidationEnabled?: Prisma.SortOrderInput | Prisma.SortOrder
   faceValidationEnabled?: Prisma.SortOrderInput | Prisma.SortOrder
+  earlyBufferMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
   schedule?: Prisma.SectionScheduleOrderByWithRelationInput
   attendances?: Prisma.AttendanceOrderByRelationAggregateInput
   auditLogs?: Prisma.AuditLogOrderByRelationAggregateInput
@@ -268,6 +337,9 @@ export type ClassSessionWhereUniqueInput = Prisma.AtLeast<{
   networkValidationEnabled?: Prisma.BoolNullableFilter<"ClassSession"> | boolean | null
   gpsValidationEnabled?: Prisma.BoolNullableFilter<"ClassSession"> | boolean | null
   faceValidationEnabled?: Prisma.BoolNullableFilter<"ClassSession"> | boolean | null
+  earlyBufferMinutes?: Prisma.IntNullableFilter<"ClassSession"> | number | null
+  gracePeriodMinutes?: Prisma.IntNullableFilter<"ClassSession"> | number | null
+  maxLateMinutes?: Prisma.IntNullableFilter<"ClassSession"> | number | null
   schedule?: Prisma.XOR<Prisma.SectionScheduleScalarRelationFilter, Prisma.SectionScheduleWhereInput>
   attendances?: Prisma.AttendanceListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
@@ -285,9 +357,14 @@ export type ClassSessionOrderByWithAggregationInput = {
   networkValidationEnabled?: Prisma.SortOrderInput | Prisma.SortOrder
   gpsValidationEnabled?: Prisma.SortOrderInput | Prisma.SortOrder
   faceValidationEnabled?: Prisma.SortOrderInput | Prisma.SortOrder
+  earlyBufferMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.ClassSessionCountOrderByAggregateInput
+  _avg?: Prisma.ClassSessionAvgOrderByAggregateInput
   _max?: Prisma.ClassSessionMaxOrderByAggregateInput
   _min?: Prisma.ClassSessionMinOrderByAggregateInput
+  _sum?: Prisma.ClassSessionSumOrderByAggregateInput
 }
 
 export type ClassSessionScalarWhereWithAggregatesInput = {
@@ -305,6 +382,9 @@ export type ClassSessionScalarWhereWithAggregatesInput = {
   networkValidationEnabled?: Prisma.BoolNullableWithAggregatesFilter<"ClassSession"> | boolean | null
   gpsValidationEnabled?: Prisma.BoolNullableWithAggregatesFilter<"ClassSession"> | boolean | null
   faceValidationEnabled?: Prisma.BoolNullableWithAggregatesFilter<"ClassSession"> | boolean | null
+  earlyBufferMinutes?: Prisma.IntNullableWithAggregatesFilter<"ClassSession"> | number | null
+  gracePeriodMinutes?: Prisma.IntNullableWithAggregatesFilter<"ClassSession"> | number | null
+  maxLateMinutes?: Prisma.IntNullableWithAggregatesFilter<"ClassSession"> | number | null
 }
 
 export type ClassSessionCreateInput = {
@@ -318,6 +398,9 @@ export type ClassSessionCreateInput = {
   networkValidationEnabled?: boolean | null
   gpsValidationEnabled?: boolean | null
   faceValidationEnabled?: boolean | null
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   schedule: Prisma.SectionScheduleCreateNestedOneWithoutClassSessionsInput
   attendances?: Prisma.AttendanceCreateNestedManyWithoutSessionInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutSessionInput
@@ -335,6 +418,9 @@ export type ClassSessionUncheckedCreateInput = {
   networkValidationEnabled?: boolean | null
   gpsValidationEnabled?: boolean | null
   faceValidationEnabled?: boolean | null
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutSessionInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutSessionInput
 }
@@ -350,6 +436,9 @@ export type ClassSessionUpdateInput = {
   networkValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   gpsValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   faceValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   schedule?: Prisma.SectionScheduleUpdateOneRequiredWithoutClassSessionsNestedInput
   attendances?: Prisma.AttendanceUpdateManyWithoutSessionNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutSessionNestedInput
@@ -367,6 +456,9 @@ export type ClassSessionUncheckedUpdateInput = {
   networkValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   gpsValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   faceValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutSessionNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutSessionNestedInput
 }
@@ -383,6 +475,9 @@ export type ClassSessionCreateManyInput = {
   networkValidationEnabled?: boolean | null
   gpsValidationEnabled?: boolean | null
   faceValidationEnabled?: boolean | null
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
 }
 
 export type ClassSessionUpdateManyMutationInput = {
@@ -396,6 +491,9 @@ export type ClassSessionUpdateManyMutationInput = {
   networkValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   gpsValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   faceValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type ClassSessionUncheckedUpdateManyInput = {
@@ -410,6 +508,9 @@ export type ClassSessionUncheckedUpdateManyInput = {
   networkValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   gpsValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   faceValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type ClassSessionListRelationFilter = {
@@ -439,6 +540,15 @@ export type ClassSessionCountOrderByAggregateInput = {
   networkValidationEnabled?: Prisma.SortOrder
   gpsValidationEnabled?: Prisma.SortOrder
   faceValidationEnabled?: Prisma.SortOrder
+  earlyBufferMinutes?: Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrder
+}
+
+export type ClassSessionAvgOrderByAggregateInput = {
+  earlyBufferMinutes?: Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrder
 }
 
 export type ClassSessionMaxOrderByAggregateInput = {
@@ -453,6 +563,9 @@ export type ClassSessionMaxOrderByAggregateInput = {
   networkValidationEnabled?: Prisma.SortOrder
   gpsValidationEnabled?: Prisma.SortOrder
   faceValidationEnabled?: Prisma.SortOrder
+  earlyBufferMinutes?: Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrder
 }
 
 export type ClassSessionMinOrderByAggregateInput = {
@@ -467,6 +580,15 @@ export type ClassSessionMinOrderByAggregateInput = {
   networkValidationEnabled?: Prisma.SortOrder
   gpsValidationEnabled?: Prisma.SortOrder
   faceValidationEnabled?: Prisma.SortOrder
+  earlyBufferMinutes?: Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrder
+}
+
+export type ClassSessionSumOrderByAggregateInput = {
+  earlyBufferMinutes?: Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrder
 }
 
 export type ClassSessionScalarRelationFilter = {
@@ -570,6 +692,9 @@ export type ClassSessionCreateWithoutScheduleInput = {
   networkValidationEnabled?: boolean | null
   gpsValidationEnabled?: boolean | null
   faceValidationEnabled?: boolean | null
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   attendances?: Prisma.AttendanceCreateNestedManyWithoutSessionInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutSessionInput
 }
@@ -585,6 +710,9 @@ export type ClassSessionUncheckedCreateWithoutScheduleInput = {
   networkValidationEnabled?: boolean | null
   gpsValidationEnabled?: boolean | null
   faceValidationEnabled?: boolean | null
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutSessionInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutSessionInput
 }
@@ -630,6 +758,9 @@ export type ClassSessionScalarWhereInput = {
   networkValidationEnabled?: Prisma.BoolNullableFilter<"ClassSession"> | boolean | null
   gpsValidationEnabled?: Prisma.BoolNullableFilter<"ClassSession"> | boolean | null
   faceValidationEnabled?: Prisma.BoolNullableFilter<"ClassSession"> | boolean | null
+  earlyBufferMinutes?: Prisma.IntNullableFilter<"ClassSession"> | number | null
+  gracePeriodMinutes?: Prisma.IntNullableFilter<"ClassSession"> | number | null
+  maxLateMinutes?: Prisma.IntNullableFilter<"ClassSession"> | number | null
 }
 
 export type ClassSessionCreateWithoutAttendancesInput = {
@@ -643,6 +774,9 @@ export type ClassSessionCreateWithoutAttendancesInput = {
   networkValidationEnabled?: boolean | null
   gpsValidationEnabled?: boolean | null
   faceValidationEnabled?: boolean | null
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   schedule: Prisma.SectionScheduleCreateNestedOneWithoutClassSessionsInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutSessionInput
 }
@@ -659,6 +793,9 @@ export type ClassSessionUncheckedCreateWithoutAttendancesInput = {
   networkValidationEnabled?: boolean | null
   gpsValidationEnabled?: boolean | null
   faceValidationEnabled?: boolean | null
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutSessionInput
 }
 
@@ -689,6 +826,9 @@ export type ClassSessionUpdateWithoutAttendancesInput = {
   networkValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   gpsValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   faceValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   schedule?: Prisma.SectionScheduleUpdateOneRequiredWithoutClassSessionsNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutSessionNestedInput
 }
@@ -705,6 +845,9 @@ export type ClassSessionUncheckedUpdateWithoutAttendancesInput = {
   networkValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   gpsValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   faceValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutSessionNestedInput
 }
 
@@ -719,6 +862,9 @@ export type ClassSessionCreateWithoutAuditLogsInput = {
   networkValidationEnabled?: boolean | null
   gpsValidationEnabled?: boolean | null
   faceValidationEnabled?: boolean | null
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   schedule: Prisma.SectionScheduleCreateNestedOneWithoutClassSessionsInput
   attendances?: Prisma.AttendanceCreateNestedManyWithoutSessionInput
 }
@@ -735,6 +881,9 @@ export type ClassSessionUncheckedCreateWithoutAuditLogsInput = {
   networkValidationEnabled?: boolean | null
   gpsValidationEnabled?: boolean | null
   faceValidationEnabled?: boolean | null
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutSessionInput
 }
 
@@ -765,6 +914,9 @@ export type ClassSessionUpdateWithoutAuditLogsInput = {
   networkValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   gpsValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   faceValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   schedule?: Prisma.SectionScheduleUpdateOneRequiredWithoutClassSessionsNestedInput
   attendances?: Prisma.AttendanceUpdateManyWithoutSessionNestedInput
 }
@@ -781,6 +933,9 @@ export type ClassSessionUncheckedUpdateWithoutAuditLogsInput = {
   networkValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   gpsValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   faceValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutSessionNestedInput
 }
 
@@ -795,6 +950,9 @@ export type ClassSessionCreateManyScheduleInput = {
   networkValidationEnabled?: boolean | null
   gpsValidationEnabled?: boolean | null
   faceValidationEnabled?: boolean | null
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
 }
 
 export type ClassSessionUpdateWithoutScheduleInput = {
@@ -808,6 +966,9 @@ export type ClassSessionUpdateWithoutScheduleInput = {
   networkValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   gpsValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   faceValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attendances?: Prisma.AttendanceUpdateManyWithoutSessionNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutSessionNestedInput
 }
@@ -823,6 +984,9 @@ export type ClassSessionUncheckedUpdateWithoutScheduleInput = {
   networkValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   gpsValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   faceValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutSessionNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutSessionNestedInput
 }
@@ -838,6 +1002,9 @@ export type ClassSessionUncheckedUpdateManyWithoutScheduleInput = {
   networkValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   gpsValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   faceValidationEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 
@@ -892,6 +1059,9 @@ export type ClassSessionSelect<ExtArgs extends runtime.Types.Extensions.Internal
   networkValidationEnabled?: boolean
   gpsValidationEnabled?: boolean
   faceValidationEnabled?: boolean
+  earlyBufferMinutes?: boolean
+  gracePeriodMinutes?: boolean
+  maxLateMinutes?: boolean
   schedule?: boolean | Prisma.SectionScheduleDefaultArgs<ExtArgs>
   attendances?: boolean | Prisma.ClassSession$attendancesArgs<ExtArgs>
   auditLogs?: boolean | Prisma.ClassSession$auditLogsArgs<ExtArgs>
@@ -910,6 +1080,9 @@ export type ClassSessionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   networkValidationEnabled?: boolean
   gpsValidationEnabled?: boolean
   faceValidationEnabled?: boolean
+  earlyBufferMinutes?: boolean
+  gracePeriodMinutes?: boolean
+  maxLateMinutes?: boolean
   schedule?: boolean | Prisma.SectionScheduleDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["classSession"]>
 
@@ -925,6 +1098,9 @@ export type ClassSessionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   networkValidationEnabled?: boolean
   gpsValidationEnabled?: boolean
   faceValidationEnabled?: boolean
+  earlyBufferMinutes?: boolean
+  gracePeriodMinutes?: boolean
+  maxLateMinutes?: boolean
   schedule?: boolean | Prisma.SectionScheduleDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["classSession"]>
 
@@ -940,9 +1116,12 @@ export type ClassSessionSelectScalar = {
   networkValidationEnabled?: boolean
   gpsValidationEnabled?: boolean
   faceValidationEnabled?: boolean
+  earlyBufferMinutes?: boolean
+  gracePeriodMinutes?: boolean
+  maxLateMinutes?: boolean
 }
 
-export type ClassSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"sessionId" | "scheduleId" | "sessionDate" | "sessionStatus" | "startedAt" | "endedAt" | "createdAt" | "updatedAt" | "networkValidationEnabled" | "gpsValidationEnabled" | "faceValidationEnabled", ExtArgs["result"]["classSession"]>
+export type ClassSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"sessionId" | "scheduleId" | "sessionDate" | "sessionStatus" | "startedAt" | "endedAt" | "createdAt" | "updatedAt" | "networkValidationEnabled" | "gpsValidationEnabled" | "faceValidationEnabled" | "earlyBufferMinutes" | "gracePeriodMinutes" | "maxLateMinutes", ExtArgs["result"]["classSession"]>
 export type ClassSessionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   schedule?: boolean | Prisma.SectionScheduleDefaultArgs<ExtArgs>
   attendances?: boolean | Prisma.ClassSession$attendancesArgs<ExtArgs>
@@ -975,6 +1154,9 @@ export type $ClassSessionPayload<ExtArgs extends runtime.Types.Extensions.Intern
     networkValidationEnabled: boolean | null
     gpsValidationEnabled: boolean | null
     faceValidationEnabled: boolean | null
+    earlyBufferMinutes: number | null
+    gracePeriodMinutes: number | null
+    maxLateMinutes: number | null
   }, ExtArgs["result"]["classSession"]>
   composites: {}
 }
@@ -1412,6 +1594,9 @@ export interface ClassSessionFieldRefs {
   readonly networkValidationEnabled: Prisma.FieldRef<"ClassSession", 'Boolean'>
   readonly gpsValidationEnabled: Prisma.FieldRef<"ClassSession", 'Boolean'>
   readonly faceValidationEnabled: Prisma.FieldRef<"ClassSession", 'Boolean'>
+  readonly earlyBufferMinutes: Prisma.FieldRef<"ClassSession", 'Int'>
+  readonly gracePeriodMinutes: Prisma.FieldRef<"ClassSession", 'Int'>
+  readonly maxLateMinutes: Prisma.FieldRef<"ClassSession", 'Int'>
 }
     
 

@@ -278,6 +278,9 @@ model ClassSection {
   subjectId  String    @db.Uuid @map("subject_id")
   semesterId String    @db.Uuid @map("semester_id")
   lecturerId String    @db.Uuid @map("lecturer_id")
+  earlyBufferMinutes Int? @map("early_buffer_minutes")
+  gracePeriodMinutes Int? @map("grace_period_minutes")
+  maxLateMinutes     Int? @map("max_late_minutes")
   createdAt  DateTime? @default(now()) @db.Timestamptz(6) @map("created_at")
   updatedAt  DateTime? @default(now()) @db.Timestamptz(6) @map("updated_at")
 
@@ -350,6 +353,9 @@ model ClassSession {
   networkValidationEnabled Boolean?      @default(true) @map("network_validation_enabled")
   gpsValidationEnabled     Boolean?      @default(true) @map("gps_validation_enabled")
   faceValidationEnabled    Boolean?      @default(true) @map("face_validation_enabled")
+  earlyBufferMinutes       Int?          @map("early_buffer_minutes")
+  gracePeriodMinutes       Int?          @map("grace_period_minutes")
+  maxLateMinutes           Int?          @map("max_late_minutes")
 
   schedule    SectionSchedule @relation(fields: [scheduleId], references: [scheduleId], onDelete: Cascade)
   attendances Attendance[]

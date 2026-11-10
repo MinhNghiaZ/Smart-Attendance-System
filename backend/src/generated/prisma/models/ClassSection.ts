@@ -20,8 +20,22 @@ export type ClassSectionModel = runtime.Types.Result.DefaultSelection<Prisma.$Cl
 
 export type AggregateClassSection = {
   _count: ClassSectionCountAggregateOutputType | null
+  _avg: ClassSectionAvgAggregateOutputType | null
+  _sum: ClassSectionSumAggregateOutputType | null
   _min: ClassSectionMinAggregateOutputType | null
   _max: ClassSectionMaxAggregateOutputType | null
+}
+
+export type ClassSectionAvgAggregateOutputType = {
+  earlyBufferMinutes: number | null
+  gracePeriodMinutes: number | null
+  maxLateMinutes: number | null
+}
+
+export type ClassSectionSumAggregateOutputType = {
+  earlyBufferMinutes: number | null
+  gracePeriodMinutes: number | null
+  maxLateMinutes: number | null
 }
 
 export type ClassSectionMinAggregateOutputType = {
@@ -29,6 +43,9 @@ export type ClassSectionMinAggregateOutputType = {
   subjectId: string | null
   semesterId: string | null
   lecturerId: string | null
+  earlyBufferMinutes: number | null
+  gracePeriodMinutes: number | null
+  maxLateMinutes: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -38,6 +55,9 @@ export type ClassSectionMaxAggregateOutputType = {
   subjectId: string | null
   semesterId: string | null
   lecturerId: string | null
+  earlyBufferMinutes: number | null
+  gracePeriodMinutes: number | null
+  maxLateMinutes: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -47,17 +67,35 @@ export type ClassSectionCountAggregateOutputType = {
   subjectId: number
   semesterId: number
   lecturerId: number
+  earlyBufferMinutes: number
+  gracePeriodMinutes: number
+  maxLateMinutes: number
   createdAt: number
   updatedAt: number
   _all: number
 }
 
 
+export type ClassSectionAvgAggregateInputType = {
+  earlyBufferMinutes?: true
+  gracePeriodMinutes?: true
+  maxLateMinutes?: true
+}
+
+export type ClassSectionSumAggregateInputType = {
+  earlyBufferMinutes?: true
+  gracePeriodMinutes?: true
+  maxLateMinutes?: true
+}
+
 export type ClassSectionMinAggregateInputType = {
   sectionId?: true
   subjectId?: true
   semesterId?: true
   lecturerId?: true
+  earlyBufferMinutes?: true
+  gracePeriodMinutes?: true
+  maxLateMinutes?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -67,6 +105,9 @@ export type ClassSectionMaxAggregateInputType = {
   subjectId?: true
   semesterId?: true
   lecturerId?: true
+  earlyBufferMinutes?: true
+  gracePeriodMinutes?: true
+  maxLateMinutes?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -76,6 +117,9 @@ export type ClassSectionCountAggregateInputType = {
   subjectId?: true
   semesterId?: true
   lecturerId?: true
+  earlyBufferMinutes?: true
+  gracePeriodMinutes?: true
+  maxLateMinutes?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -119,6 +163,18 @@ export type ClassSectionAggregateArgs<ExtArgs extends runtime.Types.Extensions.I
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: ClassSectionAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: ClassSectionSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: ClassSectionMinAggregateInputType
@@ -149,6 +205,8 @@ export type ClassSectionGroupByArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   _count?: ClassSectionCountAggregateInputType | true
+  _avg?: ClassSectionAvgAggregateInputType
+  _sum?: ClassSectionSumAggregateInputType
   _min?: ClassSectionMinAggregateInputType
   _max?: ClassSectionMaxAggregateInputType
 }
@@ -158,9 +216,14 @@ export type ClassSectionGroupByOutputType = {
   subjectId: string
   semesterId: string
   lecturerId: string
+  earlyBufferMinutes: number | null
+  gracePeriodMinutes: number | null
+  maxLateMinutes: number | null
   createdAt: Date | null
   updatedAt: Date | null
   _count: ClassSectionCountAggregateOutputType | null
+  _avg: ClassSectionAvgAggregateOutputType | null
+  _sum: ClassSectionSumAggregateOutputType | null
   _min: ClassSectionMinAggregateOutputType | null
   _max: ClassSectionMaxAggregateOutputType | null
 }
@@ -188,6 +251,9 @@ export type ClassSectionWhereInput = {
   subjectId?: Prisma.UuidFilter<"ClassSection"> | string
   semesterId?: Prisma.UuidFilter<"ClassSection"> | string
   lecturerId?: Prisma.UuidFilter<"ClassSection"> | string
+  earlyBufferMinutes?: Prisma.IntNullableFilter<"ClassSection"> | number | null
+  gracePeriodMinutes?: Prisma.IntNullableFilter<"ClassSection"> | number | null
+  maxLateMinutes?: Prisma.IntNullableFilter<"ClassSection"> | number | null
   createdAt?: Prisma.DateTimeNullableFilter<"ClassSection"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableFilter<"ClassSection"> | Date | string | null
   subject?: Prisma.XOR<Prisma.SubjectScalarRelationFilter, Prisma.SubjectWhereInput>
@@ -202,6 +268,9 @@ export type ClassSectionOrderByWithRelationInput = {
   subjectId?: Prisma.SortOrder
   semesterId?: Prisma.SortOrder
   lecturerId?: Prisma.SortOrder
+  earlyBufferMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   subject?: Prisma.SubjectOrderByWithRelationInput
@@ -219,6 +288,9 @@ export type ClassSectionWhereUniqueInput = Prisma.AtLeast<{
   subjectId?: Prisma.UuidFilter<"ClassSection"> | string
   semesterId?: Prisma.UuidFilter<"ClassSection"> | string
   lecturerId?: Prisma.UuidFilter<"ClassSection"> | string
+  earlyBufferMinutes?: Prisma.IntNullableFilter<"ClassSection"> | number | null
+  gracePeriodMinutes?: Prisma.IntNullableFilter<"ClassSection"> | number | null
+  maxLateMinutes?: Prisma.IntNullableFilter<"ClassSection"> | number | null
   createdAt?: Prisma.DateTimeNullableFilter<"ClassSection"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableFilter<"ClassSection"> | Date | string | null
   subject?: Prisma.XOR<Prisma.SubjectScalarRelationFilter, Prisma.SubjectWhereInput>
@@ -233,11 +305,16 @@ export type ClassSectionOrderByWithAggregationInput = {
   subjectId?: Prisma.SortOrder
   semesterId?: Prisma.SortOrder
   lecturerId?: Prisma.SortOrder
+  earlyBufferMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.ClassSectionCountOrderByAggregateInput
+  _avg?: Prisma.ClassSectionAvgOrderByAggregateInput
   _max?: Prisma.ClassSectionMaxOrderByAggregateInput
   _min?: Prisma.ClassSectionMinOrderByAggregateInput
+  _sum?: Prisma.ClassSectionSumOrderByAggregateInput
 }
 
 export type ClassSectionScalarWhereWithAggregatesInput = {
@@ -248,12 +325,18 @@ export type ClassSectionScalarWhereWithAggregatesInput = {
   subjectId?: Prisma.UuidWithAggregatesFilter<"ClassSection"> | string
   semesterId?: Prisma.UuidWithAggregatesFilter<"ClassSection"> | string
   lecturerId?: Prisma.UuidWithAggregatesFilter<"ClassSection"> | string
+  earlyBufferMinutes?: Prisma.IntNullableWithAggregatesFilter<"ClassSection"> | number | null
+  gracePeriodMinutes?: Prisma.IntNullableWithAggregatesFilter<"ClassSection"> | number | null
+  maxLateMinutes?: Prisma.IntNullableWithAggregatesFilter<"ClassSection"> | number | null
   createdAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ClassSection"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ClassSection"> | Date | string | null
 }
 
 export type ClassSectionCreateInput = {
   sectionId?: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   subject: Prisma.SubjectCreateNestedOneWithoutClassSectionsInput
@@ -268,6 +351,9 @@ export type ClassSectionUncheckedCreateInput = {
   subjectId: string
   semesterId: string
   lecturerId: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   sectionSchedules?: Prisma.SectionScheduleUncheckedCreateNestedManyWithoutSectionInput
@@ -276,6 +362,9 @@ export type ClassSectionUncheckedCreateInput = {
 
 export type ClassSectionUpdateInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subject?: Prisma.SubjectUpdateOneRequiredWithoutClassSectionsNestedInput
@@ -290,6 +379,9 @@ export type ClassSectionUncheckedUpdateInput = {
   subjectId?: Prisma.StringFieldUpdateOperationsInput | string
   semesterId?: Prisma.StringFieldUpdateOperationsInput | string
   lecturerId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sectionSchedules?: Prisma.SectionScheduleUncheckedUpdateManyWithoutSectionNestedInput
@@ -301,12 +393,18 @@ export type ClassSectionCreateManyInput = {
   subjectId: string
   semesterId: string
   lecturerId: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
 }
 
 export type ClassSectionUpdateManyMutationInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -316,6 +414,9 @@ export type ClassSectionUncheckedUpdateManyInput = {
   subjectId?: Prisma.StringFieldUpdateOperationsInput | string
   semesterId?: Prisma.StringFieldUpdateOperationsInput | string
   lecturerId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -335,8 +436,17 @@ export type ClassSectionCountOrderByAggregateInput = {
   subjectId?: Prisma.SortOrder
   semesterId?: Prisma.SortOrder
   lecturerId?: Prisma.SortOrder
+  earlyBufferMinutes?: Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type ClassSectionAvgOrderByAggregateInput = {
+  earlyBufferMinutes?: Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrder
 }
 
 export type ClassSectionMaxOrderByAggregateInput = {
@@ -344,6 +454,9 @@ export type ClassSectionMaxOrderByAggregateInput = {
   subjectId?: Prisma.SortOrder
   semesterId?: Prisma.SortOrder
   lecturerId?: Prisma.SortOrder
+  earlyBufferMinutes?: Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -353,8 +466,17 @@ export type ClassSectionMinOrderByAggregateInput = {
   subjectId?: Prisma.SortOrder
   semesterId?: Prisma.SortOrder
   lecturerId?: Prisma.SortOrder
+  earlyBufferMinutes?: Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type ClassSectionSumOrderByAggregateInput = {
+  earlyBufferMinutes?: Prisma.SortOrder
+  gracePeriodMinutes?: Prisma.SortOrder
+  maxLateMinutes?: Prisma.SortOrder
 }
 
 export type ClassSectionScalarRelationFilter = {
@@ -518,6 +640,9 @@ export type ClassSectionUpdateOneRequiredWithoutEnrollmentsNestedInput = {
 
 export type ClassSectionCreateWithoutLecturerInput = {
   sectionId?: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   subject: Prisma.SubjectCreateNestedOneWithoutClassSectionsInput
@@ -530,6 +655,9 @@ export type ClassSectionUncheckedCreateWithoutLecturerInput = {
   sectionId?: string
   subjectId: string
   semesterId: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   sectionSchedules?: Prisma.SectionScheduleUncheckedCreateNestedManyWithoutSectionInput
@@ -570,12 +698,18 @@ export type ClassSectionScalarWhereInput = {
   subjectId?: Prisma.UuidFilter<"ClassSection"> | string
   semesterId?: Prisma.UuidFilter<"ClassSection"> | string
   lecturerId?: Prisma.UuidFilter<"ClassSection"> | string
+  earlyBufferMinutes?: Prisma.IntNullableFilter<"ClassSection"> | number | null
+  gracePeriodMinutes?: Prisma.IntNullableFilter<"ClassSection"> | number | null
+  maxLateMinutes?: Prisma.IntNullableFilter<"ClassSection"> | number | null
   createdAt?: Prisma.DateTimeNullableFilter<"ClassSection"> | Date | string | null
   updatedAt?: Prisma.DateTimeNullableFilter<"ClassSection"> | Date | string | null
 }
 
 export type ClassSectionCreateWithoutSemesterInput = {
   sectionId?: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   subject: Prisma.SubjectCreateNestedOneWithoutClassSectionsInput
@@ -588,6 +722,9 @@ export type ClassSectionUncheckedCreateWithoutSemesterInput = {
   sectionId?: string
   subjectId: string
   lecturerId: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   sectionSchedules?: Prisma.SectionScheduleUncheckedCreateNestedManyWithoutSectionInput
@@ -622,6 +759,9 @@ export type ClassSectionUpdateManyWithWhereWithoutSemesterInput = {
 
 export type ClassSectionCreateWithoutSubjectInput = {
   sectionId?: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   semester: Prisma.SemesterCreateNestedOneWithoutClassSectionsInput
@@ -634,6 +774,9 @@ export type ClassSectionUncheckedCreateWithoutSubjectInput = {
   sectionId?: string
   semesterId: string
   lecturerId: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   sectionSchedules?: Prisma.SectionScheduleUncheckedCreateNestedManyWithoutSectionInput
@@ -668,6 +811,9 @@ export type ClassSectionUpdateManyWithWhereWithoutSubjectInput = {
 
 export type ClassSectionCreateWithoutSectionSchedulesInput = {
   sectionId?: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   subject: Prisma.SubjectCreateNestedOneWithoutClassSectionsInput
@@ -681,6 +827,9 @@ export type ClassSectionUncheckedCreateWithoutSectionSchedulesInput = {
   subjectId: string
   semesterId: string
   lecturerId: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   enrollments?: Prisma.EnrollmentUncheckedCreateNestedManyWithoutSectionInput
@@ -704,6 +853,9 @@ export type ClassSectionUpdateToOneWithWhereWithoutSectionSchedulesInput = {
 
 export type ClassSectionUpdateWithoutSectionSchedulesInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subject?: Prisma.SubjectUpdateOneRequiredWithoutClassSectionsNestedInput
@@ -717,6 +869,9 @@ export type ClassSectionUncheckedUpdateWithoutSectionSchedulesInput = {
   subjectId?: Prisma.StringFieldUpdateOperationsInput | string
   semesterId?: Prisma.StringFieldUpdateOperationsInput | string
   lecturerId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   enrollments?: Prisma.EnrollmentUncheckedUpdateManyWithoutSectionNestedInput
@@ -724,6 +879,9 @@ export type ClassSectionUncheckedUpdateWithoutSectionSchedulesInput = {
 
 export type ClassSectionCreateWithoutEnrollmentsInput = {
   sectionId?: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   subject: Prisma.SubjectCreateNestedOneWithoutClassSectionsInput
@@ -737,6 +895,9 @@ export type ClassSectionUncheckedCreateWithoutEnrollmentsInput = {
   subjectId: string
   semesterId: string
   lecturerId: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
   sectionSchedules?: Prisma.SectionScheduleUncheckedCreateNestedManyWithoutSectionInput
@@ -760,6 +921,9 @@ export type ClassSectionUpdateToOneWithWhereWithoutEnrollmentsInput = {
 
 export type ClassSectionUpdateWithoutEnrollmentsInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subject?: Prisma.SubjectUpdateOneRequiredWithoutClassSectionsNestedInput
@@ -773,6 +937,9 @@ export type ClassSectionUncheckedUpdateWithoutEnrollmentsInput = {
   subjectId?: Prisma.StringFieldUpdateOperationsInput | string
   semesterId?: Prisma.StringFieldUpdateOperationsInput | string
   lecturerId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sectionSchedules?: Prisma.SectionScheduleUncheckedUpdateManyWithoutSectionNestedInput
@@ -782,12 +949,18 @@ export type ClassSectionCreateManyLecturerInput = {
   sectionId?: string
   subjectId: string
   semesterId: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
 }
 
 export type ClassSectionUpdateWithoutLecturerInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subject?: Prisma.SubjectUpdateOneRequiredWithoutClassSectionsNestedInput
@@ -800,6 +973,9 @@ export type ClassSectionUncheckedUpdateWithoutLecturerInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
   subjectId?: Prisma.StringFieldUpdateOperationsInput | string
   semesterId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sectionSchedules?: Prisma.SectionScheduleUncheckedUpdateManyWithoutSectionNestedInput
@@ -810,6 +986,9 @@ export type ClassSectionUncheckedUpdateManyWithoutLecturerInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
   subjectId?: Prisma.StringFieldUpdateOperationsInput | string
   semesterId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -818,12 +997,18 @@ export type ClassSectionCreateManySemesterInput = {
   sectionId?: string
   subjectId: string
   lecturerId: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
 }
 
 export type ClassSectionUpdateWithoutSemesterInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subject?: Prisma.SubjectUpdateOneRequiredWithoutClassSectionsNestedInput
@@ -836,6 +1021,9 @@ export type ClassSectionUncheckedUpdateWithoutSemesterInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
   subjectId?: Prisma.StringFieldUpdateOperationsInput | string
   lecturerId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sectionSchedules?: Prisma.SectionScheduleUncheckedUpdateManyWithoutSectionNestedInput
@@ -846,6 +1034,9 @@ export type ClassSectionUncheckedUpdateManyWithoutSemesterInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
   subjectId?: Prisma.StringFieldUpdateOperationsInput | string
   lecturerId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -854,12 +1045,18 @@ export type ClassSectionCreateManySubjectInput = {
   sectionId?: string
   semesterId: string
   lecturerId: string
+  earlyBufferMinutes?: number | null
+  gracePeriodMinutes?: number | null
+  maxLateMinutes?: number | null
   createdAt?: Date | string | null
   updatedAt?: Date | string | null
 }
 
 export type ClassSectionUpdateWithoutSubjectInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   semester?: Prisma.SemesterUpdateOneRequiredWithoutClassSectionsNestedInput
@@ -872,6 +1069,9 @@ export type ClassSectionUncheckedUpdateWithoutSubjectInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
   semesterId?: Prisma.StringFieldUpdateOperationsInput | string
   lecturerId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   sectionSchedules?: Prisma.SectionScheduleUncheckedUpdateManyWithoutSectionNestedInput
@@ -882,6 +1082,9 @@ export type ClassSectionUncheckedUpdateManyWithoutSubjectInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
   semesterId?: Prisma.StringFieldUpdateOperationsInput | string
   lecturerId?: Prisma.StringFieldUpdateOperationsInput | string
+  earlyBufferMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gracePeriodMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxLateMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -931,6 +1134,9 @@ export type ClassSectionSelect<ExtArgs extends runtime.Types.Extensions.Internal
   subjectId?: boolean
   semesterId?: boolean
   lecturerId?: boolean
+  earlyBufferMinutes?: boolean
+  gracePeriodMinutes?: boolean
+  maxLateMinutes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   subject?: boolean | Prisma.SubjectDefaultArgs<ExtArgs>
@@ -946,6 +1152,9 @@ export type ClassSectionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   subjectId?: boolean
   semesterId?: boolean
   lecturerId?: boolean
+  earlyBufferMinutes?: boolean
+  gracePeriodMinutes?: boolean
+  maxLateMinutes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   subject?: boolean | Prisma.SubjectDefaultArgs<ExtArgs>
@@ -958,6 +1167,9 @@ export type ClassSectionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   subjectId?: boolean
   semesterId?: boolean
   lecturerId?: boolean
+  earlyBufferMinutes?: boolean
+  gracePeriodMinutes?: boolean
+  maxLateMinutes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   subject?: boolean | Prisma.SubjectDefaultArgs<ExtArgs>
@@ -970,11 +1182,14 @@ export type ClassSectionSelectScalar = {
   subjectId?: boolean
   semesterId?: boolean
   lecturerId?: boolean
+  earlyBufferMinutes?: boolean
+  gracePeriodMinutes?: boolean
+  maxLateMinutes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ClassSectionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"sectionId" | "subjectId" | "semesterId" | "lecturerId" | "createdAt" | "updatedAt", ExtArgs["result"]["classSection"]>
+export type ClassSectionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"sectionId" | "subjectId" | "semesterId" | "lecturerId" | "earlyBufferMinutes" | "gracePeriodMinutes" | "maxLateMinutes" | "createdAt" | "updatedAt", ExtArgs["result"]["classSection"]>
 export type ClassSectionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   subject?: boolean | Prisma.SubjectDefaultArgs<ExtArgs>
   semester?: boolean | Prisma.SemesterDefaultArgs<ExtArgs>
@@ -1008,6 +1223,9 @@ export type $ClassSectionPayload<ExtArgs extends runtime.Types.Extensions.Intern
     subjectId: string
     semesterId: string
     lecturerId: string
+    earlyBufferMinutes: number | null
+    gracePeriodMinutes: number | null
+    maxLateMinutes: number | null
     createdAt: Date | null
     updatedAt: Date | null
   }, ExtArgs["result"]["classSection"]>
@@ -1442,6 +1660,9 @@ export interface ClassSectionFieldRefs {
   readonly subjectId: Prisma.FieldRef<"ClassSection", 'String'>
   readonly semesterId: Prisma.FieldRef<"ClassSection", 'String'>
   readonly lecturerId: Prisma.FieldRef<"ClassSection", 'String'>
+  readonly earlyBufferMinutes: Prisma.FieldRef<"ClassSection", 'Int'>
+  readonly gracePeriodMinutes: Prisma.FieldRef<"ClassSection", 'Int'>
+  readonly maxLateMinutes: Prisma.FieldRef<"ClassSection", 'Int'>
   readonly createdAt: Prisma.FieldRef<"ClassSection", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"ClassSection", 'DateTime'>
 }

@@ -1803,6 +1803,9 @@ export const ClassSectionScalarFieldEnum = {
   subjectId: 'subjectId',
   semesterId: 'semesterId',
   lecturerId: 'lecturerId',
+  earlyBufferMinutes: 'earlyBufferMinutes',
+  gracePeriodMinutes: 'gracePeriodMinutes',
+  maxLateMinutes: 'maxLateMinutes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1846,7 +1849,10 @@ export const ClassSessionScalarFieldEnum = {
   updatedAt: 'updatedAt',
   networkValidationEnabled: 'networkValidationEnabled',
   gpsValidationEnabled: 'gpsValidationEnabled',
-  faceValidationEnabled: 'faceValidationEnabled'
+  faceValidationEnabled: 'faceValidationEnabled',
+  earlyBufferMinutes: 'earlyBufferMinutes',
+  gracePeriodMinutes: 'gracePeriodMinutes',
+  maxLateMinutes: 'maxLateMinutes'
 } as const
 
 export type ClassSessionScalarFieldEnum = (typeof ClassSessionScalarFieldEnum)[keyof typeof ClassSessionScalarFieldEnum]
