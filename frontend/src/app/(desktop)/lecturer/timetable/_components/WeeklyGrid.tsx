@@ -293,7 +293,7 @@ export function WeeklyGrid({
                     {daySessions.length > 0 && !isCurrDay && (
                       <span
                         className="w-1.5 h-1.5 rounded-full bg-blue-500"
-                        title={`${daySessions.length} ${locale === "vi" ? "ca dạy" : "sessions"}`}
+                        title={`${daySessions.length} ${locale === "vi" ? "buổi dạy" : "sessions"}`}
                       />
                     )}
                   </div>

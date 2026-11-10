@@ -181,7 +181,7 @@ export default function DisputesTable({
                   <PiScales size={40} className="mx-auto mb-2 opacity-20" />
                   <p className="text-sm font-medium">
                     {locale === 'vi'
-                      ? 'Chưa có khiếu nại nào.'
+                      ? 'Chưa có yêu cầu nào.'
                       : 'No disputes found.'}
                   </p>
                 </td>

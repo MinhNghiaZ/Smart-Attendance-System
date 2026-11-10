@@ -69,13 +69,13 @@ export default function LecturerDisputesPage() {
       await resolveMutation.mutateAsync({ id, status: 'APPROVED', lecturerNote });
       toast.success(
         locale === 'vi'
-          ? 'Đã chấp thuận khiếu nại và chuyển trạng thái sang Có phép'
-          : 'Dispute approved and attendance updated to Excused'
+          ? 'Đã chấp thuận yêu cầu xem xét và chuyển trạng thái sang Vắng có phép'
+          : 'Request approved and attendance updated to Excused absence'
       );
     } catch (err: any) {
       toast.error(
         err?.response?.data?.message ||
-          (locale === 'vi' ? 'Không thể xử lý khiếu nại' : 'Failed to resolve dispute')
+          (locale === 'vi' ? 'Không thể xử lý yêu cầu xem xét' : 'Could not process review request')
       );
     }
   };
@@ -84,12 +84,12 @@ export default function LecturerDisputesPage() {
     try {
       await resolveMutation.mutateAsync({ id, status: 'REJECTED', lecturerNote });
       toast.success(
-        locale === 'vi' ? 'Đã từ chối khiếu nại' : 'Dispute rejected'
+        locale === 'vi' ? 'Đã từ chối yêu cầu xem xét' : 'Request rejected'
       );
     } catch (err: any) {
       toast.error(
         err?.response?.data?.message ||
-          (locale === 'vi' ? 'Không thể xử lý khiếu nại' : 'Failed to resolve dispute')
+          (locale === 'vi' ? 'Không thể xử lý yêu cầu xem xét' : 'Could not process review request')
       );
     }
   };

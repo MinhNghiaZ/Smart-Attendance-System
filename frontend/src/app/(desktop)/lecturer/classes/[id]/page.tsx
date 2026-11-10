@@ -199,7 +199,7 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
 
       const headerRow = sheet.addRow(
         locale === 'vi'
-          ? ['STT', 'MSSV', 'Họ và tên', 'Email', 'Trạng thái', 'Giờ check-in']
+          ? ['STT', 'MSSV', 'Họ và tên', 'Email', 'Trạng thái', 'Giờ điểm danh']
           : ['#', 'Student ID', 'Full Name', 'Email', 'Status', 'Check-in Time']
       );
       headerRow.font = { bold: true };
@@ -210,14 +210,14 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
               present: 'Có mặt',
               late: 'Đi trễ',
               absent: 'Vắng mặt',
-              excused: 'Có phép',
+              excused: 'Vắng có phép',
               pending: 'Chưa điểm danh',
             }
           : {
               present: 'Present',
               late: 'Late',
               absent: 'Absent',
-              excused: 'Excused',
+              excused: 'Excused absence',
               pending: 'Pending',
             };
 

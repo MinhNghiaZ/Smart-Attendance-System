@@ -294,17 +294,7 @@ export default function CheckinResult({ result, onRetry }: Props) {
               <p className="text-xs text-orange-700 leading-relaxed">
                 {t('CheckinResult.wifiDesc')}
               </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {['EIU-Student', 'EIU-Staff', 'EIU-WiFi'].map((ssid) => (
-                  <span
-                    key={ssid}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-100 border border-orange-200 text-[11px] font-bold text-orange-800"
-                  >
-                    <PiWifiHigh size={11} />
-                    {ssid}
-                  </span>
-                ))}
-              </div>
+
             </div>
           </div>
         </motion.div>

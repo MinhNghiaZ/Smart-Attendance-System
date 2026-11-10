@@ -237,7 +237,7 @@ export default function AttendanceReport({
                   hour12: false,
                 })
               : '—',
-            method: rec.checkInMethod === 'SELF_CHECKIN' ? 'AI' : rec.checkInMethod === 'MANUAL' ? tTable('manual') : '—',
+            method: rec.checkInMethod === 'SELF_CHECKIN' ? tTable('selfCheckin') : rec.checkInMethod === 'MANUAL' ? tTable('manual') : '—',
             status: tTable(rec.status),
           });
         });
@@ -340,7 +340,7 @@ export default function AttendanceReport({
                 })
               : '—'
           }</td>
-          <td>${rec.checkInMethod === 'SELF_CHECKIN' ? 'AI' : rec.checkInMethod === 'MANUAL' ? tTable('manual') : '—'}</td>
+          <td>${rec.checkInMethod === 'SELF_CHECKIN' ? tTable('selfCheckin') : rec.checkInMethod === 'MANUAL' ? tTable('manual') : '—'}</td>
           <td><b>${tTable(rec.status)}</b></td>
         </tr>`
       )

@@ -214,7 +214,7 @@ export default function AttendanceTable({
   };
 
   const getMethodLabel = (method: StudentAttendanceRecord['checkInMethod']) => {
-    if (method === 'SELF_CHECKIN') return 'AI';
+    if (method === 'SELF_CHECKIN') return t('selfCheckin');
     if (method === 'MANUAL') return t('manual') || 'Manual';
     return '—';
   };
@@ -363,7 +363,7 @@ export default function AttendanceTable({
                 <button
                   type="button"
                   onClick={() => handleMarkAll('present')}
-                  title="Đánh dấu tất cả sinh viên trong danh sách là Có mặt"
+                  title={t('markAllPresentHint')}
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 active:scale-95 transition-all cursor-pointer"
                 >
                   <PiCheckCircleBold size={12} />
@@ -379,7 +379,7 @@ export default function AttendanceTable({
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
                   </span>
-                  <span>LIVE</span>
+                  <span>{tDetail('liveUpdates')}</span>
                 </div>
               )}
               {connectionStatus === 'connecting' && (

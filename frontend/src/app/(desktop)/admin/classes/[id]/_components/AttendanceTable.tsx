@@ -70,7 +70,7 @@ export default function AttendanceTable({
   });
 
   const getMethodLabel = (method: string | null) => {
-    if (method === 'SELF_CHECKIN') return 'AI';
+    if (method === 'SELF_CHECKIN') return t('selfCheckin');
     if (method === 'MANUAL') return t('manual');
     return '—';
   };

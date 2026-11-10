@@ -14,7 +14,7 @@ const font = Outfit({
 
 export const metadata: Metadata = {
   title: "Smart Attendance System",
-  description: "Next Generation AI Smart Attendance",
+  description: "Attendance management for Eastern International University",
 };
 
 export const viewport: Viewport = {

@@ -227,7 +227,7 @@ export default function ForgotPasswordPage() {
             {t("forgotPasswordTitle") || "Khôi phục mật khẩu"}
           </h1>
           <p className="text-sm text-white/80 mt-3 max-w-sm">
-            Hệ thống xác thực qua email an toàn chuẩn sinh trắc học EIU
+            {t("resetEmailHelp")}
           </p>
         </div>
 

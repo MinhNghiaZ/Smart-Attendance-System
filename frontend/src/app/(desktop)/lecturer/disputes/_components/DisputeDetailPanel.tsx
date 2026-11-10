@@ -11,9 +11,6 @@ import {
   PiChatTextDuotone,
   PiNotePencilDuotone,
   PiArrowRight,
-  PiShieldCheckDuotone,
-  PiWifiHighDuotone,
-  PiMapPinDuotone,
 } from 'react-icons/pi';
 import clsx from 'clsx';
 import type { Dispute } from '../_types';
@@ -57,13 +54,13 @@ export default function DisputeDetailPanel({
   const quickTemplates =
     locale === 'vi'
       ? [
-          'Đã đối chiếu danh sách tại lớp, chấp thuận chuyển sang Có phép.',
-          'Minh chứng hợp lệ, ghi nhận sinh viên có mặt tại lớp.',
+          'Đã đối chiếu danh sách tại lớp, chấp thuận chuyển sang Vắng có phép.',
+          'Chấp thuận lý do và chuyển kết quả sang Vắng có phép.',
           'Không đủ minh chứng hợp lệ theo quy định điểm danh.',
         ]
       : [
-          'Verified against class roster, approved as Excused.',
-          'Valid evidence provided, attendance confirmed.',
+          'Verified against class roster, approved as Excused absence.',
+          'Reason accepted; change attendance to Excused absence.',
           'Insufficient evidence to override attendance record.',
         ];
 
@@ -81,7 +78,7 @@ export default function DisputeDetailPanel({
           dot: 'bg-red-500',
         }
       : {
-          label: locale === 'vi' ? 'Chờ xử lý' : 'Pending Review',
+          label: locale === 'vi' ? 'Chờ xem xét' : 'Awaiting review',
           cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30',
           dot: 'bg-amber-500 animate-pulse',
         };
@@ -180,7 +177,7 @@ export default function DisputeDetailPanel({
               <>
                 <PiArrowRight size={11} className="text-text-muted shrink-0" />
                 <span className="px-1.5 py-0.2 rounded text-[10.5px] font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25">
-                  {locale === 'vi' ? 'Có phép' : 'Excused'}
+                  {locale === 'vi' ? 'Vắng có phép' : 'Excused absence'}
                 </span>
               </>
             )}
@@ -253,8 +250,8 @@ export default function DisputeDetailPanel({
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-text-primary truncate">
                       {locale === 'vi'
-                        ? `Ảnh chụp màn hình điểm danh (${dispute.classId})`
-                        : `Check-in Screenshot Evidence (${dispute.classId})`}
+                        ? `Minh chứng điểm danh (${dispute.classId})`
+                        : `Attendance evidence (${dispute.classId})`}
                     </p>
                     <p className="text-[10.5px] text-text-muted truncate font-mono">
                       {dispute.sessionDate} • {dispute.mssv}
@@ -278,32 +275,12 @@ export default function DisputeDetailPanel({
                   dispute.evidenceUrl.startsWith('data:image') ? (
                     <img
                       src={dispute.evidenceUrl}
-                      alt="Dispute evidence"
+                      alt={t('evidenceAlt')}
                       className="w-full max-h-48 object-contain rounded-lg border border-surface-border"
                     />
                   ) : (
                     <div className="p-2.5 rounded-lg bg-surface-bg border border-surface-border space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] font-bold text-text-primary">
-                        <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                          <PiShieldCheckDuotone size={14} />
-                          {locale === 'vi'
-                            ? 'Bản ghi nhật ký thiết bị đính kèm'
-                            : 'Attached Device Diagnostic Snapshot'}
-                        </span>
-                        <span className="font-mono text-text-muted">
-                          {dispute.submittedAt}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-1.5 text-[11px] text-text-secondary">
-                        <span className="inline-flex items-center gap-1">
-                          <PiWifiHighDuotone size={13} className="text-blue-500" />
-                          SSID: EIU-Student-WiFi
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <PiMapPinDuotone size={13} className="text-amber-500" />
-                          GPS: ±12m ({dispute.classId})
-                        </span>
-                      </div>
+                      <p>{t('evidenceUnavailable')}</p>
                       <p className="text-[10.5px] font-mono text-text-muted break-all">
                         File: {dispute.evidenceUrl.split('/').pop()}
                       </p>
@@ -398,8 +375,8 @@ export default function DisputeDetailPanel({
               <PiCheckCircle size={16} />
               <span>
                 {locale === 'vi'
-                  ? 'Chấp thuận (Chuyển Có phép)'
-                  : 'Approve (Mark Excused)'}
+                  ? 'Chấp thuận (Chuyển Vắng có phép)'
+                  : 'Approve (Excused absence)'}
               </span>
             </button>
           </div>
