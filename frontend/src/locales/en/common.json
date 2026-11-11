@@ -1515,7 +1515,9 @@
       "tabAbsent": "Absent",
       "methodFace": "Face",
       "methodLocation": "Location",
-      "methodManual": "Manual"
+      "methodManual": "Manual",
+      "gpsWarning": "Inaccurate GPS",
+      "gpsWarningTooltip": "GPS location is out of range or inaccurate"
     },
     "HistoryPage": {
       "title": "Attendance History",

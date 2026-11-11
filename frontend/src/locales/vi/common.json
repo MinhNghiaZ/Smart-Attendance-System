@@ -1515,7 +1515,9 @@
       "tabAbsent": "Vắng mặt",
       "methodFace": "Khuôn mặt",
       "methodLocation": "Vị trí",
-      "methodManual": "Ghi nhận thủ công"
+      "methodManual": "Ghi nhận thủ công",
+      "gpsWarning": "GPS chưa chuẩn xác",
+      "gpsWarningTooltip": "Vị trí GPS ngoài phạm vi hoặc chưa chuẩn xác"
     },
     "HistoryPage": {
       "title": "Lịch sử điểm danh",

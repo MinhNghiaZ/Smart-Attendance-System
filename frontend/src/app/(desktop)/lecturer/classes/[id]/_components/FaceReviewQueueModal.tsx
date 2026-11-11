@@ -133,16 +133,23 @@ export default function FaceReviewQueueModal({
               Ảnh hồ sơ gốc (Đang lưu)
             </span>
             <div className="w-full aspect-square rounded-2xl overflow-hidden bg-surface-input border-2 border-surface-border flex items-center justify-center relative">
-              <img
-                src={`${apiUrl}/biometrics/image/${currentItem.studentId}`}
-                alt="Ảnh gốc"
-                className="w-full h-full object-cover"
-                crossOrigin="use-credentials"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100"><text x="50" y="50" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="11" fill="gray">Chưa có ảnh gốc</text></svg>';
-                }}
-              />
+              {currentItem.hasOriginalFace ? (
+                <img
+                  src={`${apiUrl}/biometrics/image/${currentItem.studentId}`}
+                  alt="Ảnh gốc"
+                  className="w-full h-full object-cover"
+                  crossOrigin="use-credentials"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src =
+                      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 100 100"><text x="50" y="50" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="11" fill="gray">Chưa có ảnh gốc</text></svg>';
+                  }}
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center text-text-muted p-4 text-center">
+                  <PiUser size={36} className="mb-2 opacity-50" />
+                  <span className="text-xs font-semibold">Chưa có ảnh gốc</span>
+                </div>
+              )}
             </div>
           </div>
 

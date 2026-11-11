@@ -175,11 +175,11 @@ function AttendanceCard({ record }: { record: AttendanceRecord }) {
               record.note &&
               (record.note.includes('OUT_OF_RANGE') || record.note.includes('GPS_MISSING')) && (
               <div
-                title="Vị trí GPS ngoài phạm vi hoặc chưa chuẩn xác"
+                title={tStudent('HistoryList.gpsWarningTooltip')}
                 className="mt-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-[11px] font-bold"
               >
                 <PiNavigationArrow className="h-3 w-3 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span>GPS chưa chuẩn xác</span>
+                <span>{tStudent('HistoryList.gpsWarning')}</span>
               </div>
             )}
           </div>
