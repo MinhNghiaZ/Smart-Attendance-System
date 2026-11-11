@@ -567,12 +567,18 @@ export class AttendanceProcessor extends WorkerHost {
         }
 
         // Register face embedding in student_profile
-        await this.faceRecognition.registerStudentFace(studentId, embedding, {
-          encryptedImagePath: newEncryptedPath ?? undefined,
-          imageMimeType: 'image/jpeg',
-          imageSizeBytes: imageBuffer.length,
-          matrixVersion: 1,
-        });
+        await this.faceRecognition.registerStudentFace(
+          studentId,
+          embedding,
+          newEncryptedPath
+            ? {
+                encryptedImagePath: newEncryptedPath,
+                imageMimeType: 'image/jpeg',
+                imageSizeBytes: imageBuffer.length,
+                matrixVersion: 1,
+              }
+            : undefined,
+        );
 
         // Audit log biometric registration
         await this.prisma.auditLog

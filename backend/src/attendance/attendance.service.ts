@@ -1300,12 +1300,18 @@ export class AttendanceService {
       }
 
       if (this.faceRecognition && rawEmbedding.length > 0) {
-        await this.faceRecognition.registerStudentFace(studentId, rawEmbedding, {
-          encryptedImagePath: newEncryptedBioPath ?? undefined,
-          imageMimeType: 'image/jpeg',
-          imageSizeBytes: photoBuffer.length,
-          matrixVersion: 1,
-        });
+        await this.faceRecognition.registerStudentFace(
+          studentId,
+          rawEmbedding,
+          newEncryptedBioPath
+            ? {
+                encryptedImagePath: newEncryptedBioPath,
+                imageMimeType: 'image/jpeg',
+                imageSizeBytes: photoBuffer.length,
+                matrixVersion: 1,
+              }
+            : undefined,
+        );
       }
     } finally {
       photoBuffer.fill(0);
@@ -1317,7 +1323,7 @@ export class AttendanceService {
       : '[AUTO] FACE_APPROVED';
 
     const newStatus =
-      attendance.status === 'absent' ? AttendanceStatus.present : attendance.status;
+      attendance.status === 'absent' ? 'present' : attendance.status;
 
     await this.prisma.attendance.update({
       where: { attendanceId },
@@ -1420,7 +1426,7 @@ export class AttendanceService {
     await this.prisma.attendance.update({
       where: { attendanceId },
       data: {
-        status: AttendanceStatus.absent,
+        status: 'absent',
         note: cleanNote,
         updatedBy: lecturerId,
         updatedAt: now,
