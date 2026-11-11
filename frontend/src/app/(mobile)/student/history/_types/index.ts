@@ -8,6 +8,7 @@ export interface AttendanceRecord {
   method: 'face_recognition' | 'manual' | 'location';
   confidence?: number;
   semester: string;
+  note?: string;
 }
 
 export type FilterStatus = 'all' | 'present' | 'late' | 'absent';

@@ -811,4 +811,61 @@ describe('AttendanceService', () => {
       ).rejects.toThrow(BadRequestException);
     });
   });
+
+  // ── getStudentAttendanceHistory ──────────────────────────────────────────
+
+  describe('getStudentAttendanceHistory', () => {
+    it('should include note field when attendance has GPS warning', async () => {
+      mockPrisma.attendance.findMany.mockResolvedValue([
+        {
+          attendanceId: ATTENDANCE_ID,
+          status: 'present',
+          note: '[AUTO] [WARNING] OUT_OF_RANGE',
+          checkedInAt: new Date('2026-11-11T08:00:00Z'),
+          updatedBy: null,
+          session: {
+            sessionDate: new Date('2026-11-11'),
+            schedule: {
+              section: {
+                subject: { name: 'Capstone Project', code: 'CSE401' },
+                semester: { semesterName: 'Fall 2026' },
+              },
+            },
+          },
+          attendanceDetails: [{ confidence: 0.95 }],
+        },
+      ]);
+
+      const result = await service.getStudentAttendanceHistory(STUDENT_ID);
+      expect(result).toHaveLength(1);
+      expect(result[0].note).toBe('[AUTO] [WARNING] OUT_OF_RANGE');
+      expect(result[0].subject_name).toBe('Capstone Project');
+    });
+
+    it('should map note as undefined when attendance note is null', async () => {
+      mockPrisma.attendance.findMany.mockResolvedValue([
+        {
+          attendanceId: ATTENDANCE_ID,
+          status: 'present',
+          note: null,
+          checkedInAt: new Date('2026-11-11T08:00:00Z'),
+          updatedBy: null,
+          session: {
+            sessionDate: new Date('2026-11-11'),
+            schedule: {
+              section: {
+                subject: { name: 'Capstone Project', code: 'CSE401' },
+                semester: { semesterName: 'Fall 2026' },
+              },
+            },
+          },
+          attendanceDetails: [],
+        },
+      ]);
+
+      const result = await service.getStudentAttendanceHistory(STUDENT_ID);
+      expect(result).toHaveLength(1);
+      expect(result[0].note).toBeUndefined();
+    });
+  });
 });

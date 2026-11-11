@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { PiUserFocus, PiMapPin, PiPencilSimple, PiTray, PiImageDuotone } from 'react-icons/pi';
+import { PiUserFocus, PiMapPin, PiPencilSimple, PiTray, PiImageDuotone, PiNavigationArrow } from 'react-icons/pi';
 import type { AttendanceRecord, FilterStatus } from '../_types';
 import { getStatusConfig, filterRecords, FILTER_TABS } from '../_utils';
 import { useTranslations, useLocale } from 'next-intl';
@@ -169,6 +169,18 @@ function AttendanceCard({ record }: { record: AttendanceRecord }) {
               >
                 <PiImageDuotone size={14} /> View Photo
               </button>
+            )}
+            {/* GPS Warning Badge (nhỏ màu vàng khi GPS chưa chuẩn xác) */}
+            {(record.status === 'present' || record.status === 'late') &&
+              record.note &&
+              (record.note.includes('OUT_OF_RANGE') || record.note.includes('GPS_MISSING')) && (
+              <div
+                title="Vị trí GPS ngoài phạm vi hoặc chưa chuẩn xác"
+                className="mt-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-[11px] font-bold"
+              >
+                <PiNavigationArrow className="h-3 w-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>GPS chưa chuẩn xác</span>
+              </div>
             )}
           </div>
 

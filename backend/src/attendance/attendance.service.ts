@@ -461,6 +461,7 @@ export class AttendanceService {
         method,
         confidence: detail?.confidence,
         semester: a.session.schedule.section.semester.semesterName,
+        note: a.note ?? undefined,
       };
     });
   }

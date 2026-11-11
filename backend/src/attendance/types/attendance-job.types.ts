@@ -89,4 +89,5 @@ export interface AttendanceHistoryDto {
   method: 'face_recognition' | 'manual' | 'location';
   confidence?: number;
   semester: string;
+  note?: string;
 }
