@@ -1,5 +1,6 @@
 import {
   IsBase64,
+  IsBoolean,
   IsEnum,
   IsNumber,
   IsOptional,
@@ -24,6 +25,14 @@ export class SubmitAttendanceDto {
   @IsOptional()
   @MaxLength(255)
   note?: string;
+
+  /**
+   * Flag indicating student requested face re-registration after failed face match attempt(s).
+   * Validated server-side against existing profile and failed session attempt.
+   */
+  @IsBoolean()
+  @IsOptional()
+  isReRegistration?: boolean;
 
   /**
    * Student GPS latitude (WGS-84).

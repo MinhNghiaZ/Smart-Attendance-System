@@ -6,6 +6,8 @@ export interface AttendanceSubmissionJobData {
   submittedBy: string;
   checkInMethod: AttendanceCheckInMethod;
   note?: string;
+  /** Flag indicating student requested face re-registration after failed match attempt */
+  isReRegistration?: boolean;
   /** Client IP forwarded from the controller (Layer 1 — IP check). */
   ipAddress: string;
   /** Client User-Agent / Device info forwarded from the controller. */

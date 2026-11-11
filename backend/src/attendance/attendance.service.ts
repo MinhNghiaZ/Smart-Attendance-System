@@ -165,6 +165,27 @@ export class AttendanceService {
       );
     }
 
+    // ── Guard 3: Validate face re-registration prerequisites ─────────────────
+    if (dto.isReRegistration) {
+      const profileRows = await this.prisma.$queryRaw<unknown[]>`
+        SELECT student_id
+        FROM student_profile
+        WHERE student_id = ${studentId}::uuid
+          AND face_embedding IS NOT NULL
+      `;
+      if (!profileRows || profileRows.length === 0) {
+        throw new BadRequestException(
+          'INVALID_RE_REGISTRATION: Sinh viên chưa có dữ liệu khuôn mặt gốc để yêu cầu đăng ký lại.',
+        );
+      }
+
+      if (!existingAttendance) {
+        throw new BadRequestException(
+          'INVALID_RE_REGISTRATION: Bạn cần thử quét khuôn mặt trước khi yêu cầu đăng ký lại.',
+        );
+      }
+    }
+
     // Unique Job ID per submission attempt to prevent stale cache lockouts
     const timestamp = Date.now();
     const jobId = `${studentId}-${dto.sessionId}-${timestamp}`;
@@ -177,6 +198,7 @@ export class AttendanceService {
         submittedBy: studentId,
         checkInMethod: dto.checkInMethod ?? 'SELF_CHECKIN',
         note: dto.note,
+        isReRegistration: dto.isReRegistration,
         ipAddress,
         ...(deviceInfo ? { deviceInfo } : {}),
         gpsLat: dto.gpsLat,

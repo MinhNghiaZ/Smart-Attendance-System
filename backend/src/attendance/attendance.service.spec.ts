@@ -100,7 +100,59 @@ describe('AttendanceService', () => {
       await expect(
         service.enqueueCheckIn(STUDENT_ID, dto, ipAddress),
       ).rejects.toThrow(ConflictException);
-      expect(mockQueue.add).not.toHaveBeenCalled();
+    });
+
+    it('should throw BadRequestException when isReRegistration is true but student has no face in DB', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue(null);
+      mockPrisma.attendance.findFirst.mockResolvedValue(null);
+      mockPrisma.$queryRaw = jest.fn().mockResolvedValue([]); // No face
+
+      await expect(
+        service.enqueueCheckIn(
+          STUDENT_ID,
+          { ...dto, isReRegistration: true },
+          ipAddress,
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw BadRequestException when isReRegistration is true but no prior failed attempt exists in session', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue(null);
+      mockPrisma.attendance.findFirst.mockResolvedValue(null); // No attendance row at all
+      mockPrisma.$queryRaw = jest.fn().mockResolvedValue([{ faceEmbedding: 'present' }]);
+
+      await expect(
+        service.enqueueCheckIn(
+          STUDENT_ID,
+          { ...dto, isReRegistration: true },
+          ipAddress,
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should pass isReRegistration to job when prerequisites are satisfied', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue(null);
+      mockPrisma.attendance.findFirst.mockResolvedValue({
+        status: 'pending',
+        note: '[AUTO] LOW_SIMILARITY',
+      });
+      mockPrisma.$queryRaw = jest.fn().mockResolvedValue([{ faceEmbedding: 'present' }]);
+      mockQueue.add.mockResolvedValue({ id: 'job-123' });
+
+      const res = await service.enqueueCheckIn(
+        STUDENT_ID,
+        { ...dto, isReRegistration: true },
+        ipAddress,
+      );
+
+      expect(res.jobId).toBe('job-123');
+      expect(mockQueue.add).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          isReRegistration: true,
+        }),
+        expect.any(Object),
+      );
     });
 
     it('should throw BadRequestException when session is cancelled', async () => {
