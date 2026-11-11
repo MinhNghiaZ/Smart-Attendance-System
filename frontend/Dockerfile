@@ -15,6 +15,8 @@ COPY . .
 # This is a build-time variable used by Next.js rewrites() in next.config.ts.
 ENV BACKEND_URL=http://backend:3001
 ENV NEXT_TELEMETRY_DISABLED=1
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
+ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=${NEXT_PUBLIC_GOOGLE_CLIENT_ID}
 
 RUN npm run build
 

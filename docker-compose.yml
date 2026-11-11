@@ -119,6 +119,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
     container_name: attendance-frontend
     restart: unless-stopped
     environment:
@@ -126,6 +128,7 @@ services:
       # NEXT_PUBLIC_* vars are used client-side and must be set before build.
       - NEXT_PUBLIC_API_URL=/api
       - NEXT_PUBLIC_REALTIME_MODE=real
+      - NEXT_PUBLIC_GOOGLE_CLIENT_ID=${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
     ports:
       - "3000:3000"
     depends_on:
