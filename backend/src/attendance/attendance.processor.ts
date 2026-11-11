@@ -354,7 +354,9 @@ export class AttendanceProcessor extends WorkerHost {
     }
 
     // ── Check if student has registered face in DB ───────────────────────────
-    const studentFaceRows = await this.prisma.$queryRaw<Array<{ studentId: string }>>`
+    const studentFaceRows = await this.prisma.$queryRaw<
+      Array<{ studentId: string }>
+    >`
       SELECT student_id::text AS "studentId"
       FROM student_profile
       WHERE student_id = ${studentId}::uuid

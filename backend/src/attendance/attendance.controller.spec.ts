@@ -79,9 +79,16 @@ describe('AttendanceController SSE endpoints', () => {
         },
       ]);
 
-      const result = await controller.getPendingFaceReviews(sessionId, mockLecturerReq);
+      const result = await controller.getPendingFaceReviews(
+        sessionId,
+        mockLecturerReq,
+      );
       expect(result).toHaveLength(1);
-      expect(service.getPendingFaceReviews).toHaveBeenCalledWith(sessionId, '018f0000-0000-7000-8000-000000000001', 'lecturer');
+      expect(service.getPendingFaceReviews).toHaveBeenCalledWith(
+        sessionId,
+        '018f0000-0000-7000-8000-000000000001',
+        'lecturer',
+      );
     });
 
     it('should approve face review and return success', async () => {
@@ -92,9 +99,18 @@ describe('AttendanceController SSE endpoints', () => {
         newStatus: 'present',
       });
 
-      const result = await controller.approveFaceReview(sessionId, attendanceId, mockLecturerReq);
+      const result = await controller.approveFaceReview(
+        sessionId,
+        attendanceId,
+        mockLecturerReq,
+      );
       expect(result.success).toBe(true);
-      expect(service.approveFaceReview).toHaveBeenCalledWith(sessionId, attendanceId, '018f0000-0000-7000-8000-000000000001', 'lecturer');
+      expect(service.approveFaceReview).toHaveBeenCalledWith(
+        sessionId,
+        attendanceId,
+        '018f0000-0000-7000-8000-000000000001',
+        'lecturer',
+      );
     });
 
     it('should reject face review and return new absent status', async () => {
@@ -105,9 +121,18 @@ describe('AttendanceController SSE endpoints', () => {
         newStatus: 'absent',
       });
 
-      const result = await controller.rejectFaceReview(sessionId, attendanceId, mockLecturerReq);
+      const result = await controller.rejectFaceReview(
+        sessionId,
+        attendanceId,
+        mockLecturerReq,
+      );
       expect(result.newStatus).toBe('absent');
-      expect(service.rejectFaceReview).toHaveBeenCalledWith(sessionId, attendanceId, '018f0000-0000-7000-8000-000000000001', 'lecturer');
+      expect(service.rejectFaceReview).toHaveBeenCalledWith(
+        sessionId,
+        attendanceId,
+        '018f0000-0000-7000-8000-000000000001',
+        'lecturer',
+      );
     });
   });
 });

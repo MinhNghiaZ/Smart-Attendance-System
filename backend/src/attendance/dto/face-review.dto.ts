@@ -16,10 +16,14 @@ export class FaceReviewItemDto {
   @ApiPropertyOptional({ description: 'Student Code alias' })
   studentCode?: string;
 
-  @ApiProperty({ description: 'Timestamp when re-registration photo was captured' })
+  @ApiProperty({
+    description: 'Timestamp when re-registration photo was captured',
+  })
   capturedAt!: string;
 
-  @ApiPropertyOptional({ description: 'Timestamp when re-registration was submitted' })
+  @ApiPropertyOptional({
+    description: 'Timestamp when re-registration was submitted',
+  })
   submittedAt?: string;
 
   @ApiProperty({ description: 'Current attendance status' })
@@ -28,7 +32,10 @@ export class FaceReviewItemDto {
   @ApiPropertyOptional({ description: 'Attendance note / flag' })
   note?: string;
 
-  @ApiProperty({ description: 'Whether student has an original reference face photo/embedding' })
+  @ApiProperty({
+    description:
+      'Whether student has an original reference face photo/embedding',
+  })
   hasOriginalFace!: boolean;
 
   @ApiProperty({ description: 'Whether check-in captured photo is available' })

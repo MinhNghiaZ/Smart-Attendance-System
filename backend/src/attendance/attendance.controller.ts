@@ -261,7 +261,8 @@ export class AttendanceController {
   // ── Face Re-registration Review Endpoints ─────────────────────────────────
 
   @ApiOperation({
-    summary: '[Lecturer|Admin] Get pending face re-registration reviews for a session',
+    summary:
+      '[Lecturer|Admin] Get pending face re-registration reviews for a session',
   })
   @ApiParam({ name: 'sessionId', type: String })
   @ApiResponse({ status: 200, type: [FaceReviewItemDto] })

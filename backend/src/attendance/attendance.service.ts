@@ -1212,7 +1212,9 @@ export class AttendanceService {
     const studentIds = attendances.map((a) => a.enrollment.student.userId);
     let studentsWithFaceSet = new Set<string>();
     if (studentIds.length > 0) {
-      const studentsWithFace = await this.prisma.$queryRaw<{ studentId: string }[]>`
+      const studentsWithFace = await this.prisma.$queryRaw<
+        { studentId: string }[]
+      >`
         SELECT student_id::text AS "studentId"
         FROM student_profile
         WHERE student_id = ANY(${studentIds}::uuid[])
@@ -1254,7 +1256,9 @@ export class AttendanceService {
       include: {
         enrollment: {
           include: {
-            student: { select: { userId: true, fullName: true, username: true } },
+            student: {
+              select: { userId: true, fullName: true, username: true },
+            },
           },
         },
         session: {
@@ -1272,11 +1276,15 @@ export class AttendanceService {
     });
 
     if (!attendance || attendance.sessionId !== sessionId) {
-      throw new NotFoundException(`Attendance ${attendanceId} not found in session`);
+      throw new NotFoundException(
+        `Attendance ${attendanceId} not found in session`,
+      );
     }
 
     if (!attendance.note?.includes('PENDING_FACE_REVIEW')) {
-      throw new BadRequestException('Attendance record is not awaiting face review');
+      throw new BadRequestException(
+        'Attendance record is not awaiting face review',
+      );
     }
 
     if (
@@ -1300,12 +1308,16 @@ export class AttendanceService {
     try {
       let rawEmbedding: number[] = [];
       if (this.aiClient) {
-        const aiResult = await this.aiClient.verifyFace({ imageBuffer: photoBuffer });
+        const aiResult = await this.aiClient.verifyFace({
+          imageBuffer: photoBuffer,
+        });
         rawEmbedding = aiResult.embedding;
       }
 
       if (!rawEmbedding || rawEmbedding.length === 0) {
-        throw new BadRequestException('Could not extract face embedding from check-in photo');
+        throw new BadRequestException(
+          'Could not extract face embedding from check-in photo',
+        );
       }
 
       let newEncryptedBioPath: string | null = null;
@@ -1352,15 +1364,17 @@ export class AttendanceService {
       },
     });
 
-    await this.prisma.auditLog?.create({
-      data: {
-        actorId: lecturerId,
-        sessionId,
-        actionType: 'FACE_REVIEW_APPROVE',
-        status: 'success',
-        payloadDetails: { studentId, attendanceId },
-      },
-    })?.catch(() => {});
+    await this.prisma.auditLog
+      ?.create({
+        data: {
+          actorId: lecturerId,
+          sessionId,
+          actionType: 'FACE_REVIEW_APPROVE',
+          status: 'success',
+          payloadDetails: { studentId, attendanceId },
+        },
+      })
+      ?.catch(() => {});
 
     // Broadcast realtime event
     const envelope: AttendanceRealtimeEnvelope = {
@@ -1371,7 +1385,8 @@ export class AttendanceService {
       studentId,
       sessionId,
       attendanceId,
-      status: newStatus === 'present' || newStatus === 'late' ? newStatus : 'pending',
+      status:
+        newStatus === 'present' || newStatus === 'late' ? newStatus : 'pending',
       checkInMethod: attendance.checkInMethod ?? 'SELF_CHECKIN',
       checkedInAt: attendance.checkedInAt?.toISOString() ?? now.toISOString(),
       note: cleanNote,
@@ -1380,7 +1395,9 @@ export class AttendanceService {
     await this.redis
       .publish(ATTENDANCE_EVENTS_CHANNEL, JSON.stringify(envelope))
       .catch((err) => {
-        this.logger.error(`Failed to publish face approval event: ${(err as Error).message}`);
+        this.logger.error(
+          `Failed to publish face approval event: ${(err as Error).message}`,
+        );
       });
 
     return {
@@ -1406,7 +1423,9 @@ export class AttendanceService {
       include: {
         enrollment: {
           include: {
-            student: { select: { userId: true, fullName: true, username: true } },
+            student: {
+              select: { userId: true, fullName: true, username: true },
+            },
           },
         },
         session: {
@@ -1420,11 +1439,15 @@ export class AttendanceService {
     });
 
     if (!attendance || attendance.sessionId !== sessionId) {
-      throw new NotFoundException(`Attendance ${attendanceId} not found in session`);
+      throw new NotFoundException(
+        `Attendance ${attendanceId} not found in session`,
+      );
     }
 
     if (!attendance.note?.includes('PENDING_FACE_REVIEW')) {
-      throw new BadRequestException('Attendance record is not awaiting face review');
+      throw new BadRequestException(
+        'Attendance record is not awaiting face review',
+      );
     }
 
     if (
@@ -1450,15 +1473,17 @@ export class AttendanceService {
       },
     });
 
-    await this.prisma.auditLog?.create({
-      data: {
-        actorId: lecturerId,
-        sessionId,
-        actionType: 'FACE_REVIEW_REJECT',
-        status: 'success',
-        payloadDetails: { studentId, attendanceId },
-      },
-    })?.catch(() => {});
+    await this.prisma.auditLog
+      ?.create({
+        data: {
+          actorId: lecturerId,
+          sessionId,
+          actionType: 'FACE_REVIEW_REJECT',
+          status: 'success',
+          payloadDetails: { studentId, attendanceId },
+        },
+      })
+      ?.catch(() => {});
 
     // Broadcast realtime event
     const envelope: AttendanceRealtimeEnvelope = {
@@ -1479,7 +1504,9 @@ export class AttendanceService {
     await this.redis
       .publish(ATTENDANCE_EVENTS_CHANNEL, JSON.stringify(envelope))
       .catch((err) => {
-        this.logger.error(`Failed to publish face rejection event: ${(err as Error).message}`);
+        this.logger.error(
+          `Failed to publish face rejection event: ${(err as Error).message}`,
+        );
       });
 
     return {
