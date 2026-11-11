@@ -15,6 +15,7 @@ interface CheckinResultEventData {
   attendanceStatus?: string;
   failureReason?: string;
   attendanceId?: string;
+  note?: string;
 }
 
 export interface UseCheckinResultOptions {
@@ -54,6 +55,7 @@ export function useCheckinResult({
         attendanceId: data.attendanceId,
         subjectName,
         checkedInAt: new Date().toISOString(),
+        note: data.note,
       });
     };
 

@@ -30,6 +30,8 @@ export function useCheckin() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [subjectName, setSubjectName] = useState<string | undefined>(undefined);
   const [jobId, setJobId] = useState<string | null>(null);
+  const [faceAttempts, setFaceAttempts] = useState(0);
+  const [isReRegistrationMode, setIsReRegistrationMode] = useState(false);
 
   // Lưu thông tin cấu hình session để biết validation nào được bật (GPS, Network, Face)
   const sessionConfigRef = useRef<TodaySession | null>(null);
@@ -119,6 +121,16 @@ export function useCheckin() {
     enabled: jobId !== null,
     onResult: (result) => {
       console.log(`[Checkin] 🏁 Check-in result received for Job ${jobId}:`, result);
+      if (
+        result.status === 'absent' &&
+        (result.failureReason === 'LOW_SIMILARITY' ||
+          result.failureReason === 'FACE_RECOGNITION_BELOW_THRESHOLD' ||
+          result.failureReason === 'FACE_NOT_MATCHED' ||
+          result.failureReason?.includes('FACE') ||
+          result.failureReason?.includes('SIMILARITY'))
+      ) {
+        setFaceAttempts((prev) => prev + 1);
+      }
       setCheckinResult(result);
       setCurrentStep('result');
       setIsProcessing(false);
@@ -198,17 +210,18 @@ export function useCheckin() {
         gpsTaskRef.current.cancel();
         gpsTaskRef.current = null;
       }
-      const outcome = isGpsRequired ? await startSilentGps() : null;
-      if (generation !== flowGenerationRef.current) return;
-      if (outcome && 'reason' in outcome) {
-        if (outcome.reason === 'GPS_CANCELLED') return;
-        setCheckinResult({ status: 'failed', failureReason: outcome.reason,
-          subjectName: capturedSubjectName, checkedInAt: new Date().toISOString() });
-        setCurrentStep('result');
-        setIsProcessing(false);
-        return;
+      let gps: { latitude: number; longitude: number; accuracy?: number } | null = null;
+      if (isGpsRequired) {
+        const outcome = await startSilentGps();
+        if (generation !== flowGenerationRef.current) return;
+        if (outcome && 'data' in outcome) {
+          gps = outcome.data;
+        } else if (outcome && 'reason' in outcome) {
+          if (outcome.reason === 'GPS_CANCELLED') return;
+          console.warn('[Checkin] ⚠️ GPS acquisition warning:', outcome.reason);
+          // Không return fail sớm: vẫn cho phép gửi lên để server kiểm tra IP + Face.
+        }
       }
-      const gps = outcome && 'data' in outcome ? outcome.data : null;
 
       try {
         const res = await apiClient.post<{ jobId: string; status: string }>(
@@ -217,6 +230,7 @@ export function useCheckin() {
             sessionId,
             imageBase64: cleanBase64,
             ...(gps ? { gpsLat: gps.latitude, gpsLng: gps.longitude } : {}),
+            ...(isReRegistrationMode ? { isReRegistration: true } : {}),
           },
         );
 
@@ -256,6 +270,13 @@ export function useCheckin() {
         }
 
         if (status === 400) {
+          if (rawMessage.includes('INVALID_RE_REGISTRATION')) {
+            toast.error(rawMessage.replace('INVALID_RE_REGISTRATION: ', ''));
+            setIsReRegistrationMode(false);
+            setCurrentStep('face');
+            setIsProcessing(false);
+            return;
+          }
           if (rawMessage.includes('CHECKIN_EXPIRED')) {
             setCheckinResult({
               status: 'failed',
@@ -318,6 +339,20 @@ export function useCheckin() {
     setJobId(null);
     setCheckinResult(null);
     setIsProcessing(false);
+    setIsReRegistrationMode(false);
+    setCurrentStep('face');
+    // Khởi động lại GPS ngầm
+    startSilentGps();
+  }, [startSilentGps]);
+
+  const handleStartReRegistration = useCallback(() => {
+    flowGenerationRef.current += 1;
+    gpsTaskRef.current?.cancel();
+    gpsTaskRef.current = null;
+    setJobId(null);
+    setCheckinResult(null);
+    setIsProcessing(false);
+    setIsReRegistrationMode(true);
     setCurrentStep('face');
     // Khởi động lại GPS ngầm
     startSilentGps();
@@ -328,8 +363,11 @@ export function useCheckin() {
     checkinResult,
     subjectName,
     isProcessing,
+    faceAttempts,
+    isReRegistrationMode,
     handleFaceCapture,
     handleRetry,
+    handleStartReRegistration,
     startSilentGps,
   };
 }

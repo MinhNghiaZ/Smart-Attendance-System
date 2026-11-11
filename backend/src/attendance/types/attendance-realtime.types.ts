@@ -37,6 +37,7 @@ export interface CheckinResultEventData {
   attendanceStatus?: string;
   failureReason?: string;
   attendanceId?: string;
+  note?: string;
 }
 
 export interface LiveRosterItem {

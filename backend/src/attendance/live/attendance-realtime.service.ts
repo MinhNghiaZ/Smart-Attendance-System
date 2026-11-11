@@ -247,6 +247,7 @@ export class AttendanceRealtimeService
       attendanceStatus: envelope.status === 'pending' ? 'pending' : undefined,
       failureReason: envelope.failureReason,
       attendanceId: envelope.attendanceId || undefined,
+      note: envelope.note,
     };
   }
 

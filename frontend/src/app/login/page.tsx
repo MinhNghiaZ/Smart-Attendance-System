@@ -98,11 +98,7 @@ function LoginForm() {
     } else if (userRole === "lecturer") {
       window.location.href = "/lecturer/dashboard";
     } else if (userRole === "student") {
-      if (data.hasRegisteredFace === false) {
-        window.location.href = "/student/face-register";
-      } else {
-        window.location.href = "/student/dashboard";
-      }
+      window.location.href = "/student/dashboard";
     } else {
       window.location.href = "/";
     }

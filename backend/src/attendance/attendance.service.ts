@@ -272,6 +272,7 @@ export class AttendanceService {
         attendanceStatus: result.status,
         failureReason: result.failureReason,
         attendanceId: result.attendanceId,
+        note: result.note,
       };
     }
 

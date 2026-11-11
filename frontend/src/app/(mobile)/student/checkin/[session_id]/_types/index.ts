@@ -22,6 +22,7 @@ export interface CheckinResult {
   attendanceId?: string;
   subjectName?: string;
   checkedInAt?: string;
+  note?: string;
 }
 
 /**

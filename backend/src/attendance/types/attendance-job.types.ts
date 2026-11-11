@@ -46,6 +46,7 @@ export interface JobStatusResponse {
   attendanceStatus?: 'pending' | 'present' | 'absent' | 'late' | 'excused';
   failureReason?: string;
   attendanceId?: string;
+  note?: string;
 }
 
 // ── Today sessions DTO ─────────────────────────────────────────────────────

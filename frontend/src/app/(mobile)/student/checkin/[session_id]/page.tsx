@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import MobileHeader from '@/components/layout/student/MobileHeader';
 import { PiSpinner } from 'react-icons/pi';
 import SubmittingStep from './_components/SubmittingStep';
 import CheckinResult from './_components/CheckinResult';
+import LocationGuideModal from '@/components/LocationGuideModal';
 import { useCheckin } from './_hooks';
 import { useTranslations } from 'next-intl';
 
@@ -21,12 +22,16 @@ const FaceVerifyStep = dynamic(() => import('./_components/FaceVerifyStep'), {
 
 export default function CheckinPage() {
   const t = useTranslations('Common');
+  const [showGpsGuide, setShowGpsGuide] = useState(false);
   const {
     currentStep,
     checkinResult,
     isProcessing,
+    faceAttempts,
+    isReRegistrationMode,
     handleFaceCapture,
     handleRetry,
+    handleStartReRegistration,
     startSilentGps,
   } = useCheckin();
 
@@ -45,12 +50,24 @@ export default function CheckinPage() {
         <div className="w-full max-w-md mx-auto">
           <AnimatePresence mode="wait">
             {currentStep === 'face' && (
-              <FaceVerifyStep
-                key="face-step"
-                onVerify={handleFaceCapture}
-                onReset={() => {}}
-                isProcessing={isProcessing}
-              />
+              <div key="face-step-wrapper" className="space-y-3">
+                {isReRegistrationMode && (
+                  <div className="mx-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+                    <p className="font-bold flex items-center gap-1.5">
+                      📸 Chế độ đăng ký lại khuôn mặt
+                    </p>
+                    <p className="mt-0.5 text-amber-700">
+                      Vui lòng nhìn thẳng vào camera rõ nét. Ảnh mới sẽ được gửi đến giảng viên để đối chiếu và duyệt.
+                    </p>
+                  </div>
+                )}
+                <FaceVerifyStep
+                  key="face-step"
+                  onVerify={handleFaceCapture}
+                  onReset={() => {}}
+                  isProcessing={isProcessing}
+                />
+              </div>
             )}
 
             {currentStep === 'submitting' && (
@@ -62,11 +79,20 @@ export default function CheckinPage() {
                 key="result-step"
                 result={checkinResult}
                 onRetry={handleRetry}
+                onStartReRegistration={handleStartReRegistration}
+                faceAttempts={faceAttempts}
+                onOpenGpsGuide={() => setShowGpsGuide(true)}
               />
             )}
           </AnimatePresence>
         </div>
       </div>
+
+      {/* Modal hướng dẫn bật GPS chính xác */}
+      <LocationGuideModal
+        isOpen={showGpsGuide}
+        onClose={() => setShowGpsGuide(false)}
+      />
     </div>
   );
 }

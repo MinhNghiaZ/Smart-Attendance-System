@@ -14,6 +14,9 @@ import type { CheckinResult as CheckinResultType } from '../_types';
 interface Props {
   result: CheckinResultType;
   onRetry: () => void;
+  onStartReRegistration?: () => void;
+  faceAttempts?: number;
+  onOpenGpsGuide?: () => void;
 }
 
 // Map failureReason → icon và màu
@@ -47,10 +50,17 @@ const FAILURE_ICONS: Record<string, { icon: React.ElementType; color: string; bg
 };
 
 
-export default function CheckinResult({ result, onRetry }: Props) {
+export default function CheckinResult({
+  result,
+  onRetry,
+  onStartReRegistration,
+  faceAttempts = 0,
+  onOpenGpsGuide,
+}: Props) {
   const language = useLocale();
   const t = useTranslations('Student');
 
+  const isPendingFaceReview = Boolean(result.note?.includes('PENDING_FACE_REVIEW'));
   const isPresent = result.status === 'present';
   const isLate    = result.status === 'late';
   const isSuccess = isPresent || isLate;
@@ -160,9 +170,11 @@ export default function CheckinResult({ result, onRetry }: Props) {
         className="text-center mb-8"
       >
         <h2 className={`text-2xl font-black mb-2 tracking-tight ${
-          isPresent ? 'text-emerald-950' : isLate ? 'text-amber-950' : isLocked ? 'text-amber-900' : isFailed ? 'text-amber-950' : 'text-red-950'
+          isPendingFaceReview ? 'text-amber-950' : isPresent ? 'text-emerald-950' : isLate ? 'text-amber-950' : isLocked ? 'text-amber-900' : isFailed ? 'text-amber-950' : 'text-red-950'
         }`}>
-          {isPresent
+          {isPendingFaceReview
+            ? 'Có mặt (Tạm tính)'
+            : isPresent
             ? t('CheckinResult.titlePresent')
             : isLate
             ? t('CheckinResult.titleLate')
@@ -173,9 +185,11 @@ export default function CheckinResult({ result, onRetry }: Props) {
             : t('CheckinResult.titleAbsent')}
         </h2>
         <p className={`text-sm font-medium ${
-          isPresent ? 'text-emerald-700/80' : isLate ? 'text-amber-700/80' : isLocked ? 'text-amber-700/80' : isFailed ? 'text-amber-700/80' : 'text-red-700/80'
+          isPendingFaceReview ? 'text-amber-700/80' : isPresent ? 'text-emerald-700/80' : isLate ? 'text-amber-700/80' : isLocked ? 'text-amber-700/80' : isFailed ? 'text-amber-700/80' : 'text-red-700/80'
         }`}>
-          {isPresent
+          {isPendingFaceReview
+            ? 'Ảnh mới đang được gửi cho giảng viên đối chiếu. Bạn có thể an tâm vào lớp học.'
+            : isPresent
             ? t('CheckinResult.subtitlePresent')
             : isLate
             ? t('CheckinResult.subtitleLate')
@@ -186,6 +200,54 @@ export default function CheckinResult({ result, onRetry }: Props) {
             : t('CheckinResult.subtitleAbsent')}
         </p>
       </motion.div>
+
+      {/* ── Banner: Chờ giảng viên duyệt ảnh mới ── */}
+      {isPendingFaceReview && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.35 }}
+          className="w-full rounded-2xl border border-amber-300 bg-amber-50 p-4 mb-4 shadow-sm"
+        >
+          <div className="flex items-start gap-3">
+            <PiClock className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
+            <div>
+              <p className="text-sm font-bold text-amber-900">
+                Đang chờ giảng viên duyệt ảnh
+              </p>
+              <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
+                Ảnh khuôn mặt mới của bạn đã được ghi nhận và gửi đến giảng viên để đối chiếu. Kết quả tạm tính là Có mặt, bạn có thể an tâm vào lớp học.
+              </p>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* ── Banner: Cảnh báo mềm GPS chưa chuẩn xác khi IP + Face đã đạt ── */}
+      {isSuccess && (result.note?.includes('OUT_OF_RANGE') || result.note?.includes('GPS_MISSING')) && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="w-full rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 mb-4 shadow-sm flex items-center justify-between"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <PiNavigationArrow className="w-4 h-4 text-amber-600 shrink-0" />
+            <p className="text-xs font-semibold text-amber-900 truncate">
+              ⚠️ Vị trí GPS chưa chuẩn xác (IP & Khuôn mặt đã Đạt)
+            </p>
+          </div>
+          {onOpenGpsGuide && (
+            <button
+              type="button"
+              onClick={onOpenGpsGuide}
+              className="text-xs font-bold text-blue-600 hover:text-blue-700 hover:underline shrink-0 ml-2"
+            >
+              Xem cách bật
+            </button>
+          )}
+        </motion.div>
+      )}
 
       {/* Thẻ thông tin chi tiết */}
       <motion.div
@@ -309,13 +371,43 @@ export default function CheckinResult({ result, onRetry }: Props) {
       >
         {/* Khi bị giảng viên lock hoặc khi thành công (present/late): ẩn nút Retry */}
         {!isSuccess && !isLocked && (
-          <button
-            onClick={onRetry}
-            className="flex items-center justify-center gap-2 w-full h-[52px] rounded-2xl bg-blue-600 text-white font-bold text-[15px] transition-all duration-300 hover:bg-blue-700 active:scale-[0.98] shadow-lg shadow-blue-200"
-          >
-            <PiArrowCounterClockwise size={18} />
-            {t('CheckinResult.retry')}
-          </button>
+          <>
+            <button
+              onClick={onRetry}
+              className="flex items-center justify-center gap-2 w-full h-[52px] rounded-2xl bg-blue-600 text-white font-bold text-[15px] transition-all duration-300 hover:bg-blue-700 active:scale-[0.98] shadow-lg shadow-blue-200"
+            >
+              <PiArrowCounterClockwise size={18} />
+              {t('CheckinResult.retry')}
+            </button>
+
+            {/* Sau khi đã thử quét khuôn mặt ít nhất 1 lần thất bại: hiển thị nút Đăng ký lại */}
+            {faceAttempts >= 1 && onStartReRegistration && (
+              <div className="space-y-1.5 pt-1">
+                <button
+                  type="button"
+                  onClick={onStartReRegistration}
+                  className="flex items-center justify-center gap-2 w-full h-[52px] rounded-2xl bg-amber-600 text-white font-bold text-[15px] transition-all duration-300 hover:bg-amber-700 active:scale-[0.98] shadow-lg shadow-amber-200"
+                >
+                  <PiScanSmiley size={20} />
+                  Đăng ký lại khuôn mặt
+                </button>
+                <p className="text-center text-[12px] text-gray-500 leading-normal px-2">
+                  Nếu quét mặt nhiều lần không khớp, bạn có thể đăng ký lại ảnh để gửi giảng viên xét duyệt.
+                </p>
+              </div>
+            )}
+
+            {/* Hướng dẫn bật GPS nếu bị lỗi GPS */}
+            {onOpenGpsGuide && (result.failureReason === 'OUT_OF_RANGE' || result.failureReason === 'GPS_MISSING') && (
+              <button
+                type="button"
+                onClick={onOpenGpsGuide}
+                className="text-xs text-blue-600 hover:text-blue-700 hover:underline font-semibold block text-center w-full py-1"
+              >
+                Vị trí chưa chính xác? Xem hướng dẫn cài đặt GPS
+              </button>
+            )}
+          </>
         )}
 
         <Link
