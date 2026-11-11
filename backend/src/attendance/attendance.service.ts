@@ -6,10 +6,18 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { AiServiceClient } from '../ai-client/ai-client.service';
+import { FaceRecognitionService } from '../face-recognition/face-recognition.service';
+import { BiometricStorageService } from '../biometrics/services/biometric-storage.service';
+import {
+  FaceReviewActionResponseDto,
+  FaceReviewItemDto,
+} from './dto/face-review.dto';
 import {
   ATTENDANCE_QUEUE_NAME,
   ATTENDANCE_QUEUE_RETRY_ATTEMPTS,
@@ -62,6 +70,9 @@ export class AttendanceService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly attendanceStorage: AttendanceStorageService,
+    @Optional() private readonly biometricStorage?: BiometricStorageService,
+    @Optional() private readonly aiClient?: AiServiceClient,
+    @Optional() private readonly faceRecognition?: FaceRecognitionService,
   ) {}
 
   async enqueueCheckIn(
@@ -1143,6 +1154,301 @@ export class AttendanceService {
     return {
       buffer,
       mimeType: 'image/jpeg',
+    };
+  }
+
+  /**
+   * Lấy danh sách các yêu cầu xét duyệt khuôn mặt mới trong buổi học.
+   */
+  async getPendingFaceReviews(
+    sessionId: string,
+    lecturerId: string,
+    role: string,
+  ): Promise<FaceReviewItemDto[]> {
+    if (role === 'lecturer') {
+      const session = await this.prisma.classSession.findUnique({
+        where: { sessionId },
+        select: {
+          schedule: {
+            select: { section: { select: { lecturerId: true } } },
+          },
+        },
+      });
+      if (!session) {
+        throw new NotFoundException(`Session ${sessionId} not found`);
+      }
+      if (session.schedule?.section?.lecturerId !== lecturerId) {
+        throw new ForbiddenException('Not authorized for this session');
+      }
+    }
+
+    const attendances = await this.prisma.attendance.findMany({
+      where: {
+        sessionId,
+        note: { contains: 'PENDING_FACE_REVIEW' },
+      },
+      include: {
+        enrollment: {
+          include: {
+            student: {
+              select: {
+                userId: true,
+                fullName: true,
+                username: true,
+              },
+            },
+          },
+        },
+        attendanceDetails: {
+          orderBy: { capturedAt: 'desc' },
+          take: 1,
+        },
+      },
+      orderBy: { checkedInAt: 'desc' },
+    });
+
+    return attendances.map((att) => ({
+      attendanceId: att.attendanceId,
+      studentId: att.enrollment.student.userId,
+      studentName: att.enrollment.student.fullName,
+      mssv: att.enrollment.student.username,
+      capturedAt:
+        att.attendanceDetails?.[0]?.capturedAt?.toISOString() ??
+        att.checkedInAt?.toISOString() ??
+        new Date().toISOString(),
+      status: att.status,
+      note: att.note ?? undefined,
+    }));
+  }
+
+  /**
+   * Giảng viên chấp thuận cập nhật khuôn mặt mới cho sinh viên.
+   * Ghi đè vector và ảnh mới vào student_profile, cập nhật note thành [FACE_APPROVED].
+   */
+  async approveFaceReview(
+    sessionId: string,
+    attendanceId: string,
+    lecturerId: string,
+    role: string,
+  ): Promise<FaceReviewActionResponseDto> {
+    const attendance = await this.prisma.attendance.findUnique({
+      where: { attendanceId },
+      include: {
+        enrollment: {
+          include: {
+            student: { select: { userId: true, fullName: true, username: true } },
+          },
+        },
+        session: {
+          select: {
+            schedule: {
+              select: { section: { select: { lecturerId: true } } },
+            },
+          },
+        },
+        attendanceDetails: {
+          orderBy: { capturedAt: 'desc' },
+          take: 1,
+        },
+      },
+    });
+
+    if (!attendance || attendance.sessionId !== sessionId) {
+      throw new NotFoundException(`Attendance ${attendanceId} not found in session`);
+    }
+
+    if (
+      role === 'lecturer' &&
+      attendance.session.schedule?.section?.lecturerId !== lecturerId
+    ) {
+      throw new ForbiddenException('Not authorized for this session');
+    }
+
+    const studentId = attendance.enrollment.student.userId;
+    const detail = attendance.attendanceDetails?.[0];
+    if (!detail || !detail.imagePath) {
+      throw new BadRequestException('No check-in photo found for face review');
+    }
+
+    // Decrypt the newly captured check-in photo
+    const photoBuffer = await this.attendanceStorage.decryptAttendancePhoto(
+      detail.imagePath,
+    );
+
+    let rawEmbedding: number[] = [];
+    if (this.aiClient) {
+      const aiResult = await this.aiClient.verifyFace({ imageBuffer: photoBuffer });
+      rawEmbedding = aiResult.embedding;
+    }
+
+    let newEncryptedBioPath: string | null = null;
+    if (this.biometricStorage) {
+      newEncryptedBioPath = await this.biometricStorage.encryptAndSave(
+        studentId,
+        photoBuffer,
+      );
+    }
+
+    if (this.faceRecognition && rawEmbedding.length > 0) {
+      await this.faceRecognition.registerStudentFace(studentId, rawEmbedding, {
+        encryptedImagePath: newEncryptedBioPath ?? undefined,
+        imageMimeType: 'image/jpeg',
+        imageSizeBytes: photoBuffer.length,
+        matrixVersion: 1,
+      });
+    }
+
+    photoBuffer.fill(0);
+
+    const now = new Date();
+    const cleanNote = attendance.note
+      ? attendance.note.replace('PENDING_FACE_REVIEW', 'FACE_APPROVED')
+      : '[AUTO] FACE_APPROVED';
+
+    const newStatus =
+      attendance.status === 'absent' ? AttendanceStatus.present : attendance.status;
+
+    await this.prisma.attendance.update({
+      where: { attendanceId },
+      data: {
+        status: newStatus,
+        note: cleanNote,
+        updatedBy: lecturerId,
+        updatedAt: now,
+      },
+    });
+
+    await this.prisma.auditLog?.create({
+      data: {
+        actorId: lecturerId,
+        sessionId,
+        actionType: 'FACE_REVIEW_APPROVE',
+        status: 'success',
+        payloadDetails: { studentId, attendanceId },
+      },
+    })?.catch(() => {});
+
+    // Broadcast realtime event
+    const envelope: AttendanceRealtimeEnvelope = {
+      eventType: 'attendance-update',
+      version: ATTENDANCE_EVENTS_VERSION,
+      publishedAt: now.toISOString(),
+      jobId: `approve-face-${attendanceId}`,
+      studentId,
+      sessionId,
+      attendanceId,
+      status: newStatus === 'present' || newStatus === 'late' ? newStatus : 'pending',
+      checkInMethod: attendance.checkInMethod ?? 'SELF_CHECKIN',
+      checkedInAt: attendance.checkedInAt?.toISOString() ?? now.toISOString(),
+      note: cleanNote,
+    };
+
+    await this.redis
+      .publish(ATTENDANCE_EVENTS_CHANNEL, JSON.stringify(envelope))
+      .catch((err) => {
+        this.logger.error(`Failed to publish face approval event: ${(err as Error).message}`);
+      });
+
+    return {
+      success: true,
+      message: 'Đã chấp thuận và cập nhật khuôn mặt thành công.',
+      attendanceId,
+      newStatus,
+    };
+  }
+
+  /**
+   * Giảng viên từ chối cập nhật khuôn mặt mới cho sinh viên.
+   * Đổi trạng thái buổi học thành Vắng mặt (absent), cập nhật note thành [FACE_REJECTED].
+   */
+  async rejectFaceReview(
+    sessionId: string,
+    attendanceId: string,
+    lecturerId: string,
+    role: string,
+  ): Promise<FaceReviewActionResponseDto> {
+    const attendance = await this.prisma.attendance.findUnique({
+      where: { attendanceId },
+      include: {
+        enrollment: {
+          include: {
+            student: { select: { userId: true, fullName: true, username: true } },
+          },
+        },
+        session: {
+          select: {
+            schedule: {
+              select: { section: { select: { lecturerId: true } } },
+            },
+          },
+        },
+      },
+    });
+
+    if (!attendance || attendance.sessionId !== sessionId) {
+      throw new NotFoundException(`Attendance ${attendanceId} not found in session`);
+    }
+
+    if (
+      role === 'lecturer' &&
+      attendance.session.schedule?.section?.lecturerId !== lecturerId
+    ) {
+      throw new ForbiddenException('Not authorized for this session');
+    }
+
+    const studentId = attendance.enrollment.student.userId;
+    const now = new Date();
+    const cleanNote = attendance.note
+      ? attendance.note.replace('PENDING_FACE_REVIEW', 'FACE_REJECTED')
+      : '[AUTO] FACE_REJECTED';
+
+    await this.prisma.attendance.update({
+      where: { attendanceId },
+      data: {
+        status: AttendanceStatus.absent,
+        note: cleanNote,
+        updatedBy: lecturerId,
+        updatedAt: now,
+      },
+    });
+
+    await this.prisma.auditLog?.create({
+      data: {
+        actorId: lecturerId,
+        sessionId,
+        actionType: 'FACE_REVIEW_REJECT',
+        status: 'success',
+        payloadDetails: { studentId, attendanceId },
+      },
+    })?.catch(() => {});
+
+    // Broadcast realtime event
+    const envelope: AttendanceRealtimeEnvelope = {
+      eventType: 'attendance-update',
+      version: ATTENDANCE_EVENTS_VERSION,
+      publishedAt: now.toISOString(),
+      jobId: `reject-face-${attendanceId}`,
+      studentId,
+      sessionId,
+      attendanceId,
+      status: 'pending',
+      failureReason: 'FACE_REJECTED',
+      checkInMethod: attendance.checkInMethod ?? 'SELF_CHECKIN',
+      checkedInAt: attendance.checkedInAt?.toISOString() ?? now.toISOString(),
+      note: cleanNote,
+    };
+
+    await this.redis
+      .publish(ATTENDANCE_EVENTS_CHANNEL, JSON.stringify(envelope))
+      .catch((err) => {
+        this.logger.error(`Failed to publish face rejection event: ${(err as Error).message}`);
+      });
+
+    return {
+      success: true,
+      message: 'Đã từ chối và ghi nhận vắng mặt.',
+      attendanceId,
+      newStatus: 'absent',
     };
   }
 }

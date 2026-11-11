@@ -608,6 +608,64 @@ export class AttendanceProcessor extends WorkerHost {
         this.logger.log(
           `[Job ${job.id}] 📸 First-time check-in: biometrics automatically registered for student ${studentId}`,
         );
+      } else if (job.data.isReRegistration) {
+        // Enforce anti-spoof checks on re-registration
+        if (maskScore >= 0.8) {
+          this.logger.warn(
+            `[Job ${job.id}] 😷 Mask detected during face re-registration: mask_score=${maskScore}`,
+          );
+          attendance = await this.prisma.attendance.update({
+            where: { attendanceId: attendance.attendanceId },
+            data: {
+              status: AttendanceStatus.pending,
+              note: '[AUTO] MASK_DETECTED',
+            },
+            select: { attendanceId: true, status: true },
+          });
+          return {
+            attendanceId: attendance.attendanceId,
+            status: attendance.status,
+            failureReason: 'MASK_DETECTED',
+          };
+        }
+        if (sunglassesScore >= 0.65) {
+          this.logger.warn(
+            `[Job ${job.id}] 🕶️ Sunglasses detected during face re-registration: sunglasses_score=${sunglassesScore}`,
+          );
+          attendance = await this.prisma.attendance.update({
+            where: { attendanceId: attendance.attendanceId },
+            data: {
+              status: AttendanceStatus.pending,
+              note: '[AUTO] SUNGLASSES_DETECTED',
+            },
+            select: { attendanceId: true, status: true },
+          });
+          return {
+            attendanceId: attendance.attendanceId,
+            status: attendance.status,
+            failureReason: 'SUNGLASSES_DETECTED',
+          };
+        }
+
+        matchedConfidence = 1.0;
+
+        if (savedImagePath) {
+          await this.recordAttendanceDetail(
+            attendance.attendanceId,
+            savedImagePath,
+            matchedConfidence,
+            RecognitionResult.success,
+            ipAddress,
+            gpsLat,
+            gpsLng,
+            session.schedule.roomId,
+            rawDeviceInfo,
+          );
+        }
+
+        this.logger.log(
+          `[Job ${job.id}] 🔄 Face re-registration requested for student ${studentId} — queued for lecturer review`,
+        );
       } else {
         // Step 3b: Match embedding against enrolled student's stored vector
         const faceResult = await this.faceRecognition.verifyStudentFace(
@@ -732,7 +790,11 @@ export class AttendanceProcessor extends WorkerHost {
     }
 
     if (finalStatus !== AttendanceStatus.absent) {
-      if (isFirstTimeRegistration) {
+      if (job.data.isReRegistration) {
+        timeNote = timeNote
+          ? `${timeNote} | [PENDING_FACE_REVIEW]`
+          : '[AUTO] PENDING_FACE_REVIEW';
+      } else if (isFirstTimeRegistration) {
         timeNote = timeNote
           ? `${timeNote} | [FIRST_TIME_AUTO_REGISTER]`
           : '[AUTO] FIRST_TIME_AUTO_REGISTER';
@@ -772,6 +834,7 @@ export class AttendanceProcessor extends WorkerHost {
     return {
       attendanceId: attendance.attendanceId,
       status: attendance.status,
+      note: timeNote,
     };
   }
 

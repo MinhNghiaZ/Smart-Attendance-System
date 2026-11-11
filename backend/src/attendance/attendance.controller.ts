@@ -36,6 +36,10 @@ import {
   SingleAttendanceOverrideDto,
 } from './dto/attendance-override.dto';
 import {
+  FaceReviewActionResponseDto,
+  FaceReviewItemDto,
+} from './dto/face-review.dto';
+import {
   SessionControlsResponseDto,
   UpdateSessionControlsDto,
 } from './dto/update-session-controls.dto';
@@ -252,6 +256,68 @@ export class AttendanceController {
   ): Promise<Observable<MessageEvent>> {
     await this.realtime.assertLecturerOwnsSession(sessionId, req.user!.sub);
     return this.realtime.sessionEvents(sessionId);
+  }
+
+  // ── Face Re-registration Review Endpoints ─────────────────────────────────
+
+  @ApiOperation({
+    summary: '[Lecturer|Admin] Get pending face re-registration reviews for a session',
+  })
+  @ApiParam({ name: 'sessionId', type: String })
+  @ApiResponse({ status: 200, type: [FaceReviewItemDto] })
+  @Get('sessions/:sessionId/pending-face-reviews')
+  @Roles('admin', 'lecturer')
+  async getPendingFaceReviews(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Req() req: Request,
+  ): Promise<FaceReviewItemDto[]> {
+    return this.attendanceService.getPendingFaceReviews(
+      sessionId,
+      req.user!.sub,
+      req.user!.role,
+    );
+  }
+
+  @ApiOperation({
+    summary: '[Lecturer|Admin] Approve a student face re-registration',
+  })
+  @ApiParam({ name: 'sessionId', type: String })
+  @ApiParam({ name: 'attendanceId', type: String })
+  @ApiResponse({ status: 200, type: FaceReviewActionResponseDto })
+  @Post('sessions/:sessionId/face-reviews/:attendanceId/approve')
+  @Roles('admin', 'lecturer')
+  async approveFaceReview(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Param('attendanceId', ParseUUIDPipe) attendanceId: string,
+    @Req() req: Request,
+  ): Promise<FaceReviewActionResponseDto> {
+    return this.attendanceService.approveFaceReview(
+      sessionId,
+      attendanceId,
+      req.user!.sub,
+      req.user!.role,
+    );
+  }
+
+  @ApiOperation({
+    summary: '[Lecturer|Admin] Reject a student face re-registration',
+  })
+  @ApiParam({ name: 'sessionId', type: String })
+  @ApiParam({ name: 'attendanceId', type: String })
+  @ApiResponse({ status: 200, type: FaceReviewActionResponseDto })
+  @Post('sessions/:sessionId/face-reviews/:attendanceId/reject')
+  @Roles('admin', 'lecturer')
+  async rejectFaceReview(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Param('attendanceId', ParseUUIDPipe) attendanceId: string,
+    @Req() req: Request,
+  ): Promise<FaceReviewActionResponseDto> {
+    return this.attendanceService.rejectFaceReview(
+      sessionId,
+      attendanceId,
+      req.user!.sub,
+      req.user!.role,
+    );
   }
 
   // ── PATCH /attendance/:attendanceId ──────────────────────────────────────

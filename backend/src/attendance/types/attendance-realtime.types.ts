@@ -20,6 +20,7 @@ export interface AttendanceRealtimeEnvelope {
   failureReason?: string;
   checkInMethod?: string;
   checkedInAt?: string;
+  note?: string;
 }
 
 export type CheckinResultStatus =

@@ -28,6 +28,7 @@ export interface AttendanceSubmissionJobResult {
   status: 'pending' | 'present' | 'absent' | 'late' | 'excused';
   /** Populated when status !== 'present' */
   failureReason?: string;
+  note?: string;
 }
 
 export interface AttendanceQueuedResponse {

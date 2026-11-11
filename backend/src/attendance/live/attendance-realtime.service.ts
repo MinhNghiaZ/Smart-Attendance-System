@@ -207,10 +207,26 @@ export class AttendanceRealtimeService
         failureReason: envelope.failureReason,
         checkedInAt: envelope.checkedInAt,
         checkInMethod: envelope.checkInMethod,
+        note: envelope.note,
       } satisfies LiveAttendanceUpdateEvent,
     };
     for (const subject of set) {
       subject.next(event);
+      if (envelope.note?.includes('PENDING_FACE_REVIEW')) {
+        subject.next({
+          type: 'face-reregister-pending',
+          data: {
+            sessionId: envelope.sessionId,
+            attendanceId: envelope.attendanceId,
+            studentId: envelope.studentId,
+            studentName: identity.student.fullName,
+            mssv: identity.student.username,
+            capturedAt: envelope.checkedInAt || new Date().toISOString(),
+            status: envelope.status,
+            note: envelope.note,
+          },
+        });
+      }
     }
   }
 
