@@ -25,5 +25,6 @@ import { DatabaseModule } from '../database/database.module';
   imports: [FaceRecognitionModule, AiClientModule, DatabaseModule],
   controllers: [BiometricsController],
   providers: [BiometricsService, BiometricStorageService],
+  exports: [BiometricsService, BiometricStorageService],
 })
 export class BiometricsModule {}

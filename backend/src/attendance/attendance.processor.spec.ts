@@ -7,6 +7,7 @@ import { GeofencingService } from '../geofencing/geofencing.service';
 import { AiServiceClient } from '../ai-client/ai-client.service';
 import { FaceRecognitionService } from '../face-recognition/face-recognition.service';
 import { AttendanceStorageService } from './services/attendance-storage.service';
+import { BiometricStorageService } from '../biometrics/services/biometric-storage.service';
 import { Job } from 'bullmq';
 import { ATTENDANCE_SUBMIT_JOB_NAME } from './constants/attendance-queue.constants';
 import {
@@ -24,6 +25,7 @@ describe('AttendanceProcessor', () => {
   let aiClient: any;
   let faceRecognition: any;
   let attendanceStorage: any;
+  let biometricStorage: any;
   let configService: any;
 
   beforeEach(async () => {
@@ -36,6 +38,10 @@ describe('AttendanceProcessor', () => {
         update: jest.fn(),
         findUnique: jest.fn(),
       },
+      auditLog: {
+        create: jest.fn().mockResolvedValue({}),
+      },
+      $queryRaw: jest.fn().mockResolvedValue([{ face_embedding: 'vec' }]),
       $executeRaw: jest.fn().mockResolvedValue(1),
     } as any;
 
@@ -53,6 +59,7 @@ describe('AttendanceProcessor', () => {
 
     faceRecognition = {
       verifyStudentFace: jest.fn(),
+      registerStudentFace: jest.fn(),
     } as any;
 
     attendanceStorage = {
@@ -63,6 +70,13 @@ describe('AttendanceProcessor', () => {
         ),
       decryptAttendancePhoto: jest.fn(),
       deleteAttendancePhoto: jest.fn(),
+    } as any;
+
+    biometricStorage = {
+      encryptAndSave: jest
+        .fn()
+        .mockResolvedValue('storage/biometrics/student-1.enc'),
+      deleteFile: jest.fn(),
     } as any;
 
     configService = {
@@ -81,6 +95,7 @@ describe('AttendanceProcessor', () => {
         { provide: AiServiceClient, useValue: aiClient },
         { provide: FaceRecognitionService, useValue: faceRecognition },
         { provide: AttendanceStorageService, useValue: attendanceStorage },
+        { provide: BiometricStorageService, useValue: biometricStorage },
         { provide: ConfigService, useValue: configService },
       ],
     }).compile();
@@ -217,7 +232,7 @@ describe('AttendanceProcessor', () => {
       expect(result.failureReason).toBe('IP_NOT_ALLOWED');
     });
 
-    it('should fail Layer 2 if GPS is out of range', async () => {
+    it('should fail if GPS is out of range AND Face fails', async () => {
       networkService.isIpAllowed.mockResolvedValue(true);
       geofencingService.isStudentInRoomRange.mockResolvedValue({
         isWithinRange: false,
@@ -225,11 +240,23 @@ describe('AttendanceProcessor', () => {
         allowedRadiusMetres: 50,
         failureReason: 'OUT_OF_RANGE',
       });
+      aiClient.verifyFace.mockResolvedValue({
+        embedding: [0.1],
+        realScore: 0.99,
+        maskScore: 0.1,
+        sunglassesScore: 0.1,
+        isReal: true,
+      } as any);
+      faceRecognition.verifyStudentFace.mockResolvedValue({
+        isMatch: false,
+        failureReason: 'LOW_SIMILARITY',
+        similarity: 0.4,
+      });
 
       const result = await processor.process(mockJob(defaultJobData));
 
       expect(geofencingService.isStudentInRoomRange).toHaveBeenCalled();
-      expect(result.failureReason).toBe('OUT_OF_RANGE');
+      expect(result.failureReason).toBe('LOW_SIMILARITY');
     });
 
     it('should throw AiServiceUnavailableException for 5xx errors (retryable)', async () => {
@@ -398,6 +425,121 @@ describe('AttendanceProcessor', () => {
 
       expect(result.status).toBe(AttendanceStatus.present);
       expect(result.failureReason).toBeUndefined();
+    });
+
+    it('should auto-register face and mark PRESENT when student has no faceEmbedding in DB and IP passes', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({
+        isWithinRange: true,
+        distanceMetres: 10,
+      } as any);
+      // Mock student profile has NO face_embedding
+      prismaService.$queryRaw.mockResolvedValueOnce([]);
+      aiClient.verifyFace.mockResolvedValue({
+        embedding: new Array(512).fill(0.1),
+        realScore: 0.98,
+        maskScore: 0.05,
+        sunglassesScore: 0.05,
+        isReal: true,
+      } as any);
+      prismaService.attendance.update.mockResolvedValue({
+        attendanceId: 'att-1',
+        status: AttendanceStatus.present,
+      } as any);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.status).toBe(AttendanceStatus.present);
+      expect(biometricStorage.encryptAndSave).toHaveBeenCalledWith(
+        'student-1',
+        expect.any(Buffer),
+      );
+      expect(faceRecognition.registerStudentFace).toHaveBeenCalledWith(
+        'student-1',
+        expect.any(Array),
+        expect.objectContaining({
+          matrixVersion: 1,
+        }),
+      );
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            note: expect.stringContaining('FIRST_TIME_AUTO_REGISTER'),
+          }),
+        }),
+      );
+    });
+
+    it('should mark PRESENT with soft warning note when IP and Face pass but GPS is out of range', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({
+        isWithinRange: false,
+        distanceMetres: 120,
+        allowedRadiusMetres: 50,
+        failureReason: 'OUT_OF_RANGE',
+      });
+      aiClient.verifyFace.mockResolvedValue({
+        embedding: [0.1],
+        realScore: 0.99,
+        maskScore: 0.1,
+        sunglassesScore: 0.1,
+        isReal: true,
+      } as any);
+      faceRecognition.verifyStudentFace.mockResolvedValue({
+        isMatch: true,
+        similarity: 0.92,
+      });
+      prismaService.attendance.update.mockResolvedValue({
+        attendanceId: 'att-1',
+        status: AttendanceStatus.present,
+      } as any);
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.status).toBe(AttendanceStatus.present);
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            note: expect.stringContaining('OUT_OF_RANGE'),
+          }),
+        }),
+      );
+    });
+
+    it('should mark PRESENT with soft warning note when IP and Face pass but GPS coordinates are missing', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      aiClient.verifyFace.mockResolvedValue({
+        embedding: [0.1],
+        realScore: 0.99,
+        maskScore: 0.1,
+        sunglassesScore: 0.1,
+        isReal: true,
+      } as any);
+      faceRecognition.verifyStudentFace.mockResolvedValue({
+        isMatch: true,
+        similarity: 0.92,
+      });
+      prismaService.attendance.update.mockResolvedValue({
+        attendanceId: 'att-1',
+        status: AttendanceStatus.present,
+      } as any);
+
+      const jobWithoutGps = mockJob({
+        ...defaultJobData,
+        gpsLat: undefined,
+        gpsLng: undefined,
+      });
+
+      const result = await processor.process(jobWithoutGps);
+
+      expect(result.status).toBe(AttendanceStatus.present);
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            note: expect.stringContaining('GPS_MISSING'),
+          }),
+        }),
+      );
     });
 
     it('should mark as present and save photo if all layers pass', async () => {

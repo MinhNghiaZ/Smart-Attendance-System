@@ -5,6 +5,7 @@ import { FaceRecognitionModule } from '../face-recognition/face-recognition.modu
 import { GeofencingModule } from '../geofencing/geofencing.module';
 import { NetworkModule } from '../network/network.module';
 import { DatabaseModule } from '../database/database.module';
+import { BiometricsModule } from '../biometrics/biometrics.module';
 import { AttendanceController } from './attendance.controller';
 import { ATTENDANCE_QUEUE_NAME } from './constants/attendance-queue.constants';
 import { AttendanceEventRelay } from './live/attendance-event.relay';
@@ -23,6 +24,7 @@ import { AttendanceStorageService } from './services/attendance-storage.service'
     GeofencingModule,
     AiClientModule,
     FaceRecognitionModule,
+    BiometricsModule,
   ],
   controllers: [AttendanceController],
   providers: [

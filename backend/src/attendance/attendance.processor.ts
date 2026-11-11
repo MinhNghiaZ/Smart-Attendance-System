@@ -17,6 +17,7 @@ import {
 } from '../ai-client/exceptions/ai-client.exceptions';
 import { FaceRecognitionService } from '../face-recognition/face-recognition.service';
 import { AttendanceStorageService } from './services/attendance-storage.service';
+import { BiometricStorageService } from '../biometrics/services/biometric-storage.service';
 import {
   ATTENDANCE_QUEUE_NAME,
   ATTENDANCE_SUBMIT_JOB_NAME,
@@ -63,6 +64,7 @@ export class AttendanceProcessor extends WorkerHost {
     private readonly aiClient: AiServiceClient,
     private readonly faceRecognition: FaceRecognitionService,
     private readonly attendanceStorage: AttendanceStorageService,
+    private readonly biometricStorage: BiometricStorageService,
     private readonly configService: ConfigService,
   ) {
     super();
@@ -313,68 +315,52 @@ export class AttendanceProcessor extends WorkerHost {
       );
     }
 
-    // ── Layer 2: GPS Geofencing ───────────────────────────────────────────────
+    // ── Layer 2: GPS Geofencing (Soft check: evaluated without early abort) ─
+    let gpsFailureReason: string | undefined;
+    let gpsDistanceMetres: number | undefined;
+    let gpsAllowedRadius: number | undefined;
+
     if (session.gpsValidationEnabled !== false) {
       if (gpsLat === undefined || gpsLng === undefined) {
+        gpsFailureReason = 'GPS_MISSING';
         this.logger.warn(
-          `[Job ${job.id}] ❌ Layer 2 (GPS Check) FAILED: GPS coordinates missing from request`,
+          `[Job ${job.id}] ⚠️ Layer 2 (GPS Check): Coordinates not provided (soft check)`,
         );
-        attendance = await this.prisma.attendance.update({
-          where: { attendanceId: attendance.attendanceId },
-          data: {
-            status: AttendanceStatus.pending,
-            note: '[AUTO] GPS_MISSING: coordinates not provided',
-          },
-          select: { attendanceId: true, status: true },
-        });
-        await logCheckInAudit('failed', 'GPS_MISSING', {
-          attendanceId: attendance.attendanceId,
-        });
-        return {
-          attendanceId: attendance.attendanceId,
-          status: attendance.status,
-          failureReason: 'GPS_MISSING',
-        };
-      }
-
-      const geoResult = await this.geofencingService.isStudentInRoomRange(
-        session.schedule.roomId,
-        gpsLat,
-        gpsLng,
-      );
-
-      if (!geoResult.isWithinRange) {
-        this.logger.warn(
-          `[Job ${job.id}] ❌ Layer 2 (GPS Check) FAILED: ${geoResult.failureReason} ` +
-            `(student distance=${geoResult.distanceMetres.toFixed(1)}m > allowed radius=${geoResult.allowedRadiusMetres}m)`,
+      } else {
+        const geoResult = await this.geofencingService.isStudentInRoomRange(
+          session.schedule.roomId,
+          gpsLat,
+          gpsLng,
         );
-        attendance = await this.prisma.attendance.update({
-          where: { attendanceId: attendance.attendanceId },
-          data: {
-            status: AttendanceStatus.pending,
-            note: `[AUTO] ${geoResult.failureReason}: ${geoResult.distanceMetres.toFixed(1)}m from room (allowed: ${geoResult.allowedRadiusMetres}m)`,
-          },
-          select: { attendanceId: true, status: true },
-        });
-        await logCheckInAudit('failed', geoResult.failureReason, {
-          attendanceId: attendance.attendanceId,
-          distanceMetres: Number(geoResult.distanceMetres.toFixed(1)),
-          allowedRadiusMetres: geoResult.allowedRadiusMetres,
-        });
-        return {
-          attendanceId: attendance.attendanceId,
-          status: attendance.status,
-          failureReason: geoResult.failureReason,
-        };
+
+        if (!geoResult.isWithinRange) {
+          gpsFailureReason = geoResult.failureReason ?? 'OUT_OF_RANGE';
+          gpsDistanceMetres = Number(geoResult.distanceMetres.toFixed(1));
+          gpsAllowedRadius = geoResult.allowedRadiusMetres;
+          this.logger.warn(
+            `[Job ${job.id}] ⚠️ Layer 2 (GPS Check): ${gpsFailureReason} ` +
+              `(student distance=${gpsDistanceMetres}m > allowed radius=${gpsAllowedRadius}m)`,
+          );
+        } else {
+          this.logger.log(
+            `[Job ${job.id}] 📍 Layer 2 (GPS Check) PASSED: distance=${geoResult.distanceMetres.toFixed(1)}m (room radius: ${geoResult.allowedRadiusMetres}m)`,
+          );
+        }
       }
-      this.logger.log(
-        `[Job ${job.id}] 📍 Layer 2 (GPS Check) PASSED: distance=${geoResult.distanceMetres.toFixed(1)}m (room radius: ${geoResult.allowedRadiusMetres}m)`,
-      );
     } else {
       this.logger.log(
         `[Job ${job.id}] 📍 Layer 2 (GPS Check) SKIPPED (disabled in session)`,
       );
     }
+
+    // ── Check if student has registered face in DB ───────────────────────────
+    const studentFaceRows = await this.prisma.$queryRaw<Array<{ studentId: string }>>`
+      SELECT student_id::text AS "studentId"
+      FROM student_profile
+      WHERE student_id = ${studentId}::uuid
+        AND face_embedding IS NOT NULL
+    `;
+    const isFirstTimeRegistration = studentFaceRows.length === 0;
 
     // ── Layer 3: Face Recognition ─────────────────────────────────────────────
     let matchedConfidence: number | undefined;
@@ -433,11 +419,13 @@ export class AttendanceProcessor extends WorkerHost {
       let embedding: number[];
       let livenessScore = 0.0;
       let maskScore = 0.0;
+      let sunglassesScore = 0.0;
       try {
         const aiResult = await this.aiClient.verifyFace({ imageBuffer });
         embedding = aiResult.embedding;
         livenessScore = aiResult.realScore;
         maskScore = aiResult.maskScore;
+        sunglassesScore = aiResult.sunglassesScore;
         this.logger.log(
           `[Job ${job.id}] 🛡️ Layer 3a (AI Service Liveness) PASSED: is_real=${aiResult.isReal}, real_score=${(aiResult.realScore * 100).toFixed(1)}% (fake_score=${(aiResult.fakeScore * 100).toFixed(1)}%), mask_score=${(aiResult.maskScore * 100).toFixed(1)}%, bbox=[${aiResult.bbox?.x1}, ${aiResult.bbox?.y1}, ${aiResult.bbox?.x2}, ${aiResult.bbox?.y2}]`,
         );
@@ -506,7 +494,7 @@ export class AttendanceProcessor extends WorkerHost {
           where: { attendanceId: attendance.attendanceId },
           data: {
             status: AttendanceStatus.pending,
-            note: `[AUTO] ${reason}`,
+            note: `[AUTO] ${reason}${gpsFailureReason ? ` | ${gpsFailureReason}` : ''}`,
           },
           select: { attendanceId: true, status: true },
         });
@@ -522,37 +510,93 @@ export class AttendanceProcessor extends WorkerHost {
         imageBuffer.fill(0);
       }
 
-      // Step 3b: Match embedding against enrolled student's stored vector
-      const faceResult = await this.faceRecognition.verifyStudentFace(
-        studentId,
-        embedding,
-      );
-
-      if (!faceResult.isMatch) {
-        // Soft Check: If recognition failed, check if the student was wearing a mask
-        const checkInThreshold = this.configService.get<number>(
-          'maskDetection.checkInThreshold',
-          0.7,
-        );
-        let effectiveFailureReason =
-          faceResult.failureReason ?? 'FACE_RECOGNITION_BELOW_THRESHOLD';
-        if (maskScore >= checkInThreshold) {
+      // Step 3b: Branch based on First-Time Registration vs. Existing Profile Match
+      if (isFirstTimeRegistration) {
+        // Enforce anti-spoof checks on first-time registration
+        if (maskScore >= 0.8) {
           this.logger.warn(
-            `[Job ${job.id}] 😷 Mask detected during failed recognition: mask_score=${maskScore} >= threshold=${checkInThreshold}`,
+            `[Job ${job.id}] 😷 Mask detected during auto-registration: mask_score=${maskScore}`,
           );
-          effectiveFailureReason = 'MASK_DETECTED';
+          attendance = await this.prisma.attendance.update({
+            where: { attendanceId: attendance.attendanceId },
+            data: {
+              status: AttendanceStatus.pending,
+              note: '[AUTO] MASK_DETECTED',
+            },
+            select: { attendanceId: true, status: true },
+          });
+          return {
+            attendanceId: attendance.attendanceId,
+            status: attendance.status,
+            failureReason: 'MASK_DETECTED',
+          };
+        }
+        if (sunglassesScore >= 0.65) {
+          this.logger.warn(
+            `[Job ${job.id}] 🕶️ Sunglasses detected during auto-registration: sunglasses_score=${sunglassesScore}`,
+          );
+          attendance = await this.prisma.attendance.update({
+            where: { attendanceId: attendance.attendanceId },
+            data: {
+              status: AttendanceStatus.pending,
+              note: '[AUTO] SUNGLASSES_DETECTED',
+            },
+            select: { attendanceId: true, status: true },
+          });
+          return {
+            attendanceId: attendance.attendanceId,
+            status: attendance.status,
+            failureReason: 'SUNGLASSES_DETECTED',
+          };
         }
 
-        this.logger.warn(
-          `[Job ${job.id}] ❌ Layer 3b (Face Recognition) REJECTED: failureReason=${effectiveFailureReason} | similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% | required threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
-        );
+        // Encrypt and save reference image to storage/biometrics/
+        let newEncryptedPath: string | null = null;
+        try {
+          const bioBuffer = Buffer.from(imageBase64, 'base64');
+          newEncryptedPath = await this.biometricStorage.encryptAndSave(
+            studentId,
+            bioBuffer,
+          );
+        } catch (saveErr) {
+          this.logger.error(
+            `[Job ${job.id}] ⚠️ Failed to save encrypted biometric reference image: ${(saveErr as Error).message}`,
+          );
+        }
+
+        // Register face embedding in student_profile
+        await this.faceRecognition.registerStudentFace(studentId, embedding, {
+          encryptedImagePath: newEncryptedPath ?? undefined,
+          imageMimeType: 'image/jpeg',
+          imageSizeBytes: imageBuffer.length,
+          matrixVersion: 1,
+        });
+
+        // Audit log biometric registration
+        await this.prisma.auditLog
+          ?.create({
+            data: {
+              actorId: studentId,
+              sessionId,
+              actionType: 'BIOMETRIC_REGISTER',
+              status: 'success',
+              payloadDetails: {
+                autoRegister: true,
+                matrixVersion: 1,
+                livenessScore,
+              },
+            },
+          })
+          ?.catch(() => {});
+
+        matchedConfidence = 1.0;
 
         if (savedImagePath) {
           await this.recordAttendanceDetail(
             attendance.attendanceId,
             savedImagePath,
-            faceResult.similarity ?? livenessScore,
-            RecognitionResult.failed,
+            matchedConfidence,
+            RecognitionResult.success,
             ipAddress,
             gpsLat,
             gpsLng,
@@ -561,46 +605,91 @@ export class AttendanceProcessor extends WorkerHost {
           );
         }
 
-        attendance = await this.prisma.attendance.update({
-          where: { attendanceId: attendance.attendanceId },
-          data: {
-            status: AttendanceStatus.pending,
-            note: `[AUTO] ${effectiveFailureReason} (similarity: ${faceResult.similarity?.toFixed(4)})`,
-          },
-          select: { attendanceId: true, status: true },
-        });
-        await logCheckInAudit('failed', effectiveFailureReason, {
-          attendanceId: attendance.attendanceId,
-          confidence: faceResult.similarity,
-          threshold: faceResult.minConfidenceThreshold,
-          maskScore,
-        });
-        return {
-          attendanceId: attendance.attendanceId,
-          status: attendance.status,
-          failureReason: effectiveFailureReason,
-        };
-      }
-
-      matchedConfidence = faceResult.similarity ?? 1.0;
-
-      this.logger.log(
-        `[Job ${job.id}] ✅ Layer 3b (Face Recognition) MATCHED: similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% >= threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
-      );
-
-      // Record successful attendance detail
-      if (savedImagePath) {
-        await this.recordAttendanceDetail(
-          attendance.attendanceId,
-          savedImagePath,
-          matchedConfidence,
-          RecognitionResult.success,
-          ipAddress,
-          gpsLat,
-          gpsLng,
-          session.schedule.roomId,
-          rawDeviceInfo,
+        this.logger.log(
+          `[Job ${job.id}] 📸 First-time check-in: biometrics automatically registered for student ${studentId}`,
         );
+      } else {
+        // Step 3b: Match embedding against enrolled student's stored vector
+        const faceResult = await this.faceRecognition.verifyStudentFace(
+          studentId,
+          embedding,
+        );
+
+        if (!faceResult.isMatch) {
+          // Soft Check: If recognition failed, check if the student was wearing a mask
+          const checkInThreshold = this.configService.get<number>(
+            'maskDetection.checkInThreshold',
+            0.7,
+          );
+          let effectiveFailureReason =
+            faceResult.failureReason ?? 'FACE_RECOGNITION_BELOW_THRESHOLD';
+          if (maskScore >= checkInThreshold) {
+            this.logger.warn(
+              `[Job ${job.id}] 😷 Mask detected during failed recognition: mask_score=${maskScore} >= threshold=${checkInThreshold}`,
+            );
+            effectiveFailureReason = 'MASK_DETECTED';
+          }
+
+          this.logger.warn(
+            `[Job ${job.id}] ❌ Layer 3b (Face Recognition) REJECTED: failureReason=${effectiveFailureReason} | similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% | required threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
+          );
+
+          if (savedImagePath) {
+            await this.recordAttendanceDetail(
+              attendance.attendanceId,
+              savedImagePath,
+              faceResult.similarity ?? livenessScore,
+              RecognitionResult.failed,
+              ipAddress,
+              gpsLat,
+              gpsLng,
+              session.schedule.roomId,
+              rawDeviceInfo,
+            );
+          }
+
+          attendance = await this.prisma.attendance.update({
+            where: { attendanceId: attendance.attendanceId },
+            data: {
+              status: AttendanceStatus.pending,
+              note: `[AUTO] ${effectiveFailureReason}${gpsFailureReason ? ` | ${gpsFailureReason}` : ''} (similarity: ${faceResult.similarity?.toFixed(4)})`,
+            },
+            select: { attendanceId: true, status: true },
+          });
+          await logCheckInAudit('failed', effectiveFailureReason, {
+            attendanceId: attendance.attendanceId,
+            confidence: faceResult.similarity,
+            threshold: faceResult.minConfidenceThreshold,
+            maskScore,
+            gpsFailureReason,
+          });
+          return {
+            attendanceId: attendance.attendanceId,
+            status: attendance.status,
+            failureReason: effectiveFailureReason,
+          };
+        }
+
+        matchedConfidence = faceResult.similarity ?? 1.0;
+
+        this.logger.log(
+          `[Job ${job.id}] ✅ Layer 3b (Face Recognition) MATCHED: similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% >= threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
+        );
+
+        // Record successful attendance detail
+        if (savedImagePath) {
+          await this.recordAttendanceDetail(
+            attendance.attendanceId,
+            savedImagePath,
+            matchedConfidence,
+            RecognitionResult.success,
+            ipAddress,
+            gpsLat,
+            gpsLng,
+            session.schedule.roomId,
+            rawDeviceInfo,
+          );
+        }
       }
     } else {
       this.logger.log(
@@ -639,6 +728,19 @@ export class AttendanceProcessor extends WorkerHost {
         // but handle gracefully if job was enqueued just before expiry.
         finalStatus = AttendanceStatus.absent;
         timeNote = `[AUTO] LATE_EXCEEDED (+${diff}m > ${timeWindows.maxLateMinutes}m)`;
+      }
+    }
+
+    if (finalStatus !== AttendanceStatus.absent) {
+      if (isFirstTimeRegistration) {
+        timeNote = timeNote
+          ? `${timeNote} | [FIRST_TIME_AUTO_REGISTER]`
+          : '[AUTO] FIRST_TIME_AUTO_REGISTER';
+      }
+      if (gpsFailureReason) {
+        timeNote = timeNote
+          ? `${timeNote} | [WARNING] ${gpsFailureReason}`
+          : `[AUTO] [WARNING] ${gpsFailureReason}`;
       }
     }
 
