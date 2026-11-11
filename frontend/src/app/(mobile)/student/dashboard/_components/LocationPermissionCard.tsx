@@ -17,6 +17,7 @@ import {
   PiShieldCheckBold,
   PiLockKeyBold,
 } from 'react-icons/pi';
+import { acquireGps } from '@/lib/gps';
 import { useTranslations } from 'next-intl';
 
 // Tọa độ trung tâm khuôn viên trường ĐH Quốc tế Miền Đông (EIU)
@@ -63,6 +64,9 @@ const LocationPermissionCard = forwardRef<
   LocationPermissionCardProps
 >(function LocationPermissionCard({ onPermissionChange }, ref) {
   const t = useTranslations('Student.PreciseLocationModal');
+  const gpsMessages = useTranslations('Student.CheckinResult');
+  const gpsTaskRef = useRef<ReturnType<typeof acquireGps> | null>(null);
+  useEffect(() => () => { gpsTaskRef.current?.cancel(); }, []);
   const cardRef = useRef<HTMLDivElement>(null);
   const pendingOnGrantedRef = useRef<(() => void) | null>(null);
 
@@ -115,7 +119,7 @@ const LocationPermissionCard = forwardRef<
   }, [checkInitialPermission]);
 
   const handleRequestAndCheckGps = useCallback(
-    (onGrantedCallback?: () => void) => {
+    async (onGrantedCallback?: () => void) => {
       if (onGrantedCallback) {
         pendingOnGrantedRef.current = onGrantedCallback;
       }
@@ -135,77 +139,61 @@ const LocationPermissionCard = forwardRef<
         message: t('btnCheckingGps'),
       });
 
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          updatePermissionState('granted');
-          const accuracy = Math.round(pos.coords.accuracy);
-          const userLat = pos.coords.latitude;
-          const userLng = pos.coords.longitude;
+      gpsTaskRef.current?.cancel();
+      const task = acquireGps(navigator.geolocation);
+      gpsTaskRef.current = task;
+      const outcome = await task.promise;
+      if ('reason' in outcome) {
+        if (outcome.reason === 'GPS_CANCELLED') return;
+        pendingOnGrantedRef.current = null;
+        if (outcome.code === 1) updatePermissionState('denied');
+        setTestState({ status: 'error', message: gpsMessages(`failure_${outcome.reason}`) });
+        return;
+      }
+      const pos = { coords: outcome.data };
+      updatePermissionState('granted');
+      const accuracy = Math.round(pos.coords.accuracy);
+      const userLat = pos.coords.latitude;
+      const userLng = pos.coords.longitude;
 
-          const campusLat = Number(process.env.NEXT_PUBLIC_CAMPUS_LAT) || DEFAULT_EIU_CAMPUS.lat;
-          const campusLng = Number(process.env.NEXT_PUBLIC_CAMPUS_LNG) || DEFAULT_EIU_CAMPUS.lng;
-          const campusRadius =
-            Number(process.env.NEXT_PUBLIC_CAMPUS_RADIUS_METERS) ||
-            DEFAULT_EIU_CAMPUS.radiusMeters;
+      const campusLat = Number(process.env.NEXT_PUBLIC_CAMPUS_LAT) || DEFAULT_EIU_CAMPUS.lat;
+      const campusLng = Number(process.env.NEXT_PUBLIC_CAMPUS_LNG) || DEFAULT_EIU_CAMPUS.lng;
+      const campusRadius =
+        Number(process.env.NEXT_PUBLIC_CAMPUS_RADIUS_METERS) ||
+        DEFAULT_EIU_CAMPUS.radiusMeters;
 
-          const distance = calculateHaversineDistance(userLat, userLng, campusLat, campusLng);
-          const distanceFormatted =
-            distance >= 1000 ? `${(distance / 1000).toFixed(1)} km` : `${distance} m`;
+      const distance = calculateHaversineDistance(userLat, userLng, campusLat, campusLng);
+      const distanceFormatted =
+        distance >= 1000 ? `${(distance / 1000).toFixed(1)} km` : `${distance} m`;
 
-          const isInsideCampus = distance <= campusRadius;
-          const isHighAccuracy = accuracy <= 50;
+      const isInsideCampus = distance <= campusRadius;
+      const isHighAccuracy = accuracy <= 50;
 
-          if (isInsideCampus && isHighAccuracy) {
-            setTestState({
-              status: 'success',
-              accuracy,
-              distance,
-              message: t('successAccuracy', { distance: distanceFormatted, accuracy }),
-            });
-          } else if (!isHighAccuracy) {
-            setTestState({
-              status: 'warning',
-              accuracy,
-              distance,
-              message: t('warningLowAccuracy', { accuracy }),
-            });
-          } else {
-            setTestState({
-              status: 'warning',
-              accuracy,
-              distance,
-              message: t('warningOutsideCampus', { distance: distanceFormatted, accuracy }),
-            });
-          }
-        },
-        (err) => {
-          pendingOnGrantedRef.current = null;
-          if (err.code === err.PERMISSION_DENIED) {
-            updatePermissionState('denied');
-            setTestState({
-              status: 'error',
-              message: t('errorDenied'),
-            });
-          } else if (err.code === err.TIMEOUT) {
-            setTestState({
-              status: 'error',
-              message: t('errorTimeout'),
-            });
-          } else {
-            setTestState({
-              status: 'error',
-              message: err.message || t('errorDenied'),
-            });
-          }
-        },
-        {
-          enableHighAccuracy: true,
-          maximumAge: 0,
-          timeout: 12000,
-        },
-      );
+      if (isInsideCampus && isHighAccuracy) {
+        setTestState({
+          status: 'success',
+          accuracy,
+          distance,
+          message: t('successAccuracy', { distance: distanceFormatted, accuracy }),
+        });
+      } else if (!isHighAccuracy) {
+        setTestState({
+          status: 'warning',
+          accuracy,
+          distance,
+          message: t('warningLowAccuracy', { accuracy }),
+        });
+      } else {
+        setTestState({
+          status: 'warning',
+          accuracy,
+          distance,
+          message: t('warningOutsideCampus', { distance: distanceFormatted, accuracy }),
+        });
+      }
+
     },
-    [permissionState, t, updatePermissionState],
+    [permissionState, t, gpsMessages, updatePermissionState],
   );
 
   useImperativeHandle(
