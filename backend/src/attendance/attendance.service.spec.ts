@@ -32,6 +32,7 @@ const mockPrisma = {
     create: jest.fn(),
   },
   $transaction: jest.fn(),
+  $queryRaw: jest.fn(),
 };
 
 const mockQueue = {
@@ -119,7 +120,9 @@ describe('AttendanceService', () => {
     it('should throw BadRequestException when isReRegistration is true but no prior failed attempt exists in session', async () => {
       mockPrisma.classSession.findUnique.mockResolvedValue(null);
       mockPrisma.attendance.findFirst.mockResolvedValue(null); // No attendance row at all
-      mockPrisma.$queryRaw = jest.fn().mockResolvedValue([{ faceEmbedding: 'present' }]);
+      mockPrisma.$queryRaw = jest
+        .fn()
+        .mockResolvedValue([{ faceEmbedding: 'present' }]);
 
       await expect(
         service.enqueueCheckIn(
@@ -136,7 +139,9 @@ describe('AttendanceService', () => {
         status: 'pending',
         note: '[AUTO] LOW_SIMILARITY',
       });
-      mockPrisma.$queryRaw = jest.fn().mockResolvedValue([{ faceEmbedding: 'present' }]);
+      mockPrisma.$queryRaw = jest
+        .fn()
+        .mockResolvedValue([{ faceEmbedding: 'present' }]);
       mockQueue.add.mockResolvedValue({ id: 'job-123' });
 
       const res = await service.enqueueCheckIn(
@@ -793,7 +798,12 @@ describe('AttendanceService', () => {
       });
 
       await expect(
-        service.approveFaceReview(SESSION_ID, ATTENDANCE_ID, LECTURER_ID, 'lecturer'),
+        service.approveFaceReview(
+          SESSION_ID,
+          ATTENDANCE_ID,
+          LECTURER_ID,
+          'lecturer',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -807,7 +817,12 @@ describe('AttendanceService', () => {
       });
 
       await expect(
-        service.rejectFaceReview(SESSION_ID, ATTENDANCE_ID, LECTURER_ID, 'lecturer'),
+        service.rejectFaceReview(
+          SESSION_ID,
+          ATTENDANCE_ID,
+          LECTURER_ID,
+          'lecturer',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
   });
@@ -866,6 +881,80 @@ describe('AttendanceService', () => {
       const result = await service.getStudentAttendanceHistory(STUDENT_ID);
       expect(result).toHaveLength(1);
       expect(result[0].note).toBeUndefined();
+    });
+  });
+
+  // ── getPendingFaceReviews ────────────────────────────────────────────────
+
+  describe('getPendingFaceReviews', () => {
+    it('should return pending reviews with hasOriginalFace and hasCheckInPhoto', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        schedule: { section: { lecturerId: LECTURER_ID } },
+      });
+      mockPrisma.attendance.findMany.mockResolvedValue([
+        {
+          attendanceId: ATTENDANCE_ID,
+          sessionId: SESSION_ID,
+          status: 'present',
+          note: '[AUTO] PENDING_FACE_REVIEW',
+          checkedInAt: new Date('2026-11-11T08:15:00Z'),
+          enrollment: {
+            student: {
+              userId: STUDENT_ID,
+              fullName: 'Nguyen Van A',
+              username: '210001',
+            },
+          },
+          attendanceDetails: [{ capturedAt: new Date('2026-11-11T08:15:00Z') }],
+        },
+      ]);
+      mockPrisma.$queryRaw.mockResolvedValue([{ studentId: STUDENT_ID }]);
+
+      const result = await service.getPendingFaceReviews(SESSION_ID, LECTURER_ID, 'lecturer');
+      expect(result).toHaveLength(1);
+      expect(result[0].attendanceId).toBe(ATTENDANCE_ID);
+      expect(result[0].studentCode).toBe('210001');
+      expect(result[0].hasOriginalFace).toBe(true);
+      expect(result[0].hasCheckInPhoto).toBe(true);
+    });
+
+    it('should return hasOriginalFace=false when student has no face embedding', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        schedule: { section: { lecturerId: LECTURER_ID } },
+      });
+      mockPrisma.attendance.findMany.mockResolvedValue([
+        {
+          attendanceId: ATTENDANCE_ID,
+          sessionId: SESSION_ID,
+          status: 'present',
+          note: '[AUTO] PENDING_FACE_REVIEW',
+          checkedInAt: new Date('2026-11-11T08:15:00Z'),
+          enrollment: {
+            student: {
+              userId: STUDENT_ID,
+              fullName: 'Nguyen Van A',
+              username: '210001',
+            },
+          },
+          attendanceDetails: [],
+        },
+      ]);
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      const result = await service.getPendingFaceReviews(SESSION_ID, LECTURER_ID, 'lecturer');
+      expect(result).toHaveLength(1);
+      expect(result[0].hasOriginalFace).toBe(false);
+      expect(result[0].hasCheckInPhoto).toBe(false);
+    });
+
+    it('should throw ForbiddenException if lecturer does not own the session', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        schedule: { section: { lecturerId: 'other-lecturer' } },
+      });
+
+      await expect(
+        service.getPendingFaceReviews(SESSION_ID, LECTURER_ID, 'lecturer'),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 });
