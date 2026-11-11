@@ -81,7 +81,18 @@ export default function AttendanceTable({
       .get<FaceReviewItem[]>(`/attendance/sessions/${encodeURIComponent(sessionId)}/pending-face-reviews`)
       .then((res) => {
         if (res.data && res.data.length > 0) {
-          setFaceReviewQueue(res.data);
+          const normalized = res.data.map((item) => {
+            const code = item.studentCode || item.mssv || '';
+            const at = item.submittedAt || item.capturedAt || new Date().toISOString();
+            return {
+              ...item,
+              studentCode: code,
+              mssv: code,
+              submittedAt: at,
+              capturedAt: at,
+            };
+          });
+          setFaceReviewQueue(normalized);
           setIsReviewModalOpen(true);
         }
       })
@@ -109,11 +120,15 @@ export default function AttendanceTable({
             sessionId: string;
             studentId: string;
             studentName: string;
-            studentCode: string;
+            studentCode?: string;
+            mssv?: string;
             note?: string;
             checkedInAt?: string;
+            capturedAt?: string;
           };
           if (pendingData && pendingData.attendanceId) {
+            const code = pendingData.studentCode || pendingData.mssv || '';
+            const at = pendingData.checkedInAt || pendingData.capturedAt || new Date().toISOString();
             setFaceReviewQueue((prev) => {
               if (prev.some((item) => item.attendanceId === pendingData.attendanceId)) {
                 return prev;
@@ -124,8 +139,10 @@ export default function AttendanceTable({
                   attendanceId: pendingData.attendanceId,
                   studentId: pendingData.studentId,
                   studentName: pendingData.studentName,
-                  studentCode: pendingData.studentCode,
-                  submittedAt: pendingData.checkedInAt || new Date().toISOString(),
+                  studentCode: code,
+                  mssv: code,
+                  submittedAt: at,
+                  capturedAt: at,
                   status: 'present',
                   hasOriginalFace: true,
                   hasCheckInPhoto: true,

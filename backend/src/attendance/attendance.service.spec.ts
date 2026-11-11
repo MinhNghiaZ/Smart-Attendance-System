@@ -779,4 +779,36 @@ describe('AttendanceService', () => {
       ).rejects.toThrow(NotFoundException);
     });
   });
+
+  // ── approveFaceReview & rejectFaceReview guards ───────────────────────────
+
+  describe('face review state guards', () => {
+    it('approveFaceReview should throw BadRequestException when record is not awaiting face review', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue({
+        attendanceId: ATTENDANCE_ID,
+        sessionId: SESSION_ID,
+        session: { schedule: { section: { lecturerId: LECTURER_ID } } },
+        enrollment: { student: { userId: STUDENT_ID } },
+        note: '[MANUAL] Verified by lecturer', // Not PENDING_FACE_REVIEW
+      });
+
+      await expect(
+        service.approveFaceReview(SESSION_ID, ATTENDANCE_ID, LECTURER_ID, 'lecturer'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejectFaceReview should throw BadRequestException when record is not awaiting face review', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue({
+        attendanceId: ATTENDANCE_ID,
+        sessionId: SESSION_ID,
+        session: { schedule: { section: { lecturerId: LECTURER_ID } } },
+        enrollment: { student: { userId: STUDENT_ID } },
+        note: null, // Not PENDING_FACE_REVIEW
+      });
+
+      await expect(
+        service.rejectFaceReview(SESSION_ID, ATTENDANCE_ID, LECTURER_ID, 'lecturer'),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
 });

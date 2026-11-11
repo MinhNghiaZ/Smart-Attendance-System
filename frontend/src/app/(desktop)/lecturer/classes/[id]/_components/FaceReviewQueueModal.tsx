@@ -7,8 +7,10 @@ export interface FaceReviewItem {
   attendanceId: string;
   studentId: string;
   studentName: string;
-  studentCode: string;
-  submittedAt: string;
+  studentCode?: string;
+  mssv?: string;
+  submittedAt?: string;
+  capturedAt?: string;
   status: string;
   hasOriginalFace: boolean;
   hasCheckInPhoto: boolean;
@@ -60,15 +62,19 @@ export default function FaceReviewQueueModal({
     }
   };
 
+  const studentCode = currentItem.studentCode || currentItem.mssv || '—';
+  const timestamp = currentItem.submittedAt || currentItem.capturedAt || '';
   const formattedTime = (() => {
     try {
-      return new Date(currentItem.submittedAt).toLocaleTimeString('vi-VN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      });
+      return timestamp
+        ? new Date(timestamp).toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          })
+        : '—';
     } catch {
-      return currentItem.submittedAt;
+      return timestamp;
     }
   })();
 
@@ -107,7 +113,7 @@ export default function FaceReviewQueueModal({
             </div>
             <div className="flex items-center gap-2">
               <PiIdentificationCard className="text-amber-500" size={18} />
-              <span className="font-medium text-text-secondary">MSSV: {currentItem.studentCode}</span>
+              <span className="font-medium text-text-secondary">MSSV: {studentCode}</span>
             </div>
             <div className="flex items-center gap-2">
               <PiClock className="text-emerald-500" size={18} />

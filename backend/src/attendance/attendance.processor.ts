@@ -552,8 +552,8 @@ export class AttendanceProcessor extends WorkerHost {
 
         // Encrypt and save reference image to storage/biometrics/
         let newEncryptedPath: string | null = null;
+        const bioBuffer = Buffer.from(imageBase64, 'base64');
         try {
-          const bioBuffer = Buffer.from(imageBase64, 'base64');
           newEncryptedPath = await this.biometricStorage.encryptAndSave(
             studentId,
             bioBuffer,
@@ -562,6 +562,8 @@ export class AttendanceProcessor extends WorkerHost {
           this.logger.error(
             `[Job ${job.id}] ⚠️ Failed to save encrypted biometric reference image: ${(saveErr as Error).message}`,
           );
+        } finally {
+          bioBuffer.fill(0);
         }
 
         // Register face embedding in student_profile

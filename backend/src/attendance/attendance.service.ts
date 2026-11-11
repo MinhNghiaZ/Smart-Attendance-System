@@ -1258,6 +1258,10 @@ export class AttendanceService {
       throw new NotFoundException(`Attendance ${attendanceId} not found in session`);
     }
 
+    if (!attendance.note?.includes('PENDING_FACE_REVIEW')) {
+      throw new BadRequestException('Attendance record is not awaiting face review');
+    }
+
     if (
       role === 'lecturer' &&
       attendance.session.schedule?.section?.lecturerId !== lecturerId
@@ -1276,30 +1280,36 @@ export class AttendanceService {
       detail.imagePath,
     );
 
-    let rawEmbedding: number[] = [];
-    if (this.aiClient) {
-      const aiResult = await this.aiClient.verifyFace({ imageBuffer: photoBuffer });
-      rawEmbedding = aiResult.embedding;
-    }
+    try {
+      let rawEmbedding: number[] = [];
+      if (this.aiClient) {
+        const aiResult = await this.aiClient.verifyFace({ imageBuffer: photoBuffer });
+        rawEmbedding = aiResult.embedding;
+      }
 
-    let newEncryptedBioPath: string | null = null;
-    if (this.biometricStorage) {
-      newEncryptedBioPath = await this.biometricStorage.encryptAndSave(
-        studentId,
-        photoBuffer,
-      );
-    }
+      if (!rawEmbedding || rawEmbedding.length === 0) {
+        throw new BadRequestException('Could not extract face embedding from check-in photo');
+      }
 
-    if (this.faceRecognition && rawEmbedding.length > 0) {
-      await this.faceRecognition.registerStudentFace(studentId, rawEmbedding, {
-        encryptedImagePath: newEncryptedBioPath ?? undefined,
-        imageMimeType: 'image/jpeg',
-        imageSizeBytes: photoBuffer.length,
-        matrixVersion: 1,
-      });
-    }
+      let newEncryptedBioPath: string | null = null;
+      if (this.biometricStorage) {
+        newEncryptedBioPath = await this.biometricStorage.encryptAndSave(
+          studentId,
+          photoBuffer,
+        );
+      }
 
-    photoBuffer.fill(0);
+      if (this.faceRecognition && rawEmbedding.length > 0) {
+        await this.faceRecognition.registerStudentFace(studentId, rawEmbedding, {
+          encryptedImagePath: newEncryptedBioPath ?? undefined,
+          imageMimeType: 'image/jpeg',
+          imageSizeBytes: photoBuffer.length,
+          matrixVersion: 1,
+        });
+      }
+    } finally {
+      photoBuffer.fill(0);
+    }
 
     const now = new Date();
     const cleanNote = attendance.note
@@ -1388,6 +1398,10 @@ export class AttendanceService {
 
     if (!attendance || attendance.sessionId !== sessionId) {
       throw new NotFoundException(`Attendance ${attendanceId} not found in session`);
+    }
+
+    if (!attendance.note?.includes('PENDING_FACE_REVIEW')) {
+      throw new BadRequestException('Attendance record is not awaiting face review');
     }
 
     if (
