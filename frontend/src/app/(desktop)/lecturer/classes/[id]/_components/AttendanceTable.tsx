@@ -23,6 +23,9 @@ import { useTranslations } from 'next-intl';
 import ImageViewer from '@/components/ImageViewer';
 import { createEventSource } from '@/lib/realtime/event-source';
 import { useQueryClient } from '@tanstack/react-query';
+import FaceReviewQueueModal, { type FaceReviewItem } from './FaceReviewQueueModal';
+import { apiClient } from '@/lib/api-client';
+import toast from 'react-hot-toast';
 
 interface Props {
   sessionId: string;
@@ -61,6 +64,9 @@ export default function AttendanceTable({
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'idle'>('idle');
   const [recentlyUpdatedIds, setRecentlyUpdatedIds] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [faceReviewQueue, setFaceReviewQueue] = useState<FaceReviewItem[]>([]);
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+  const [reviewModalIndex, setReviewModalIndex] = useState(0);
   const queryClient = useQueryClient();
 
   // Reset selectedIds when sessionId changes
@@ -68,12 +74,28 @@ export default function AttendanceTable({
     setSelectedIds([]);
   }, [sessionId]);
 
+  // Fetch initial pending reviews on mount / when sessionId changes
+  useEffect(() => {
+    if (!sessionId) return;
+    apiClient
+      .get<FaceReviewItem[]>(`/attendance/sessions/${encodeURIComponent(sessionId)}/pending-face-reviews`)
+      .then((res) => {
+        if (res.data && res.data.length > 0) {
+          setFaceReviewQueue(res.data);
+          setIsReviewModalOpen(true);
+        }
+      })
+      .catch((err) => {
+        console.warn('[AttendanceTable] Failed to fetch pending face reviews:', err);
+      });
+  }, [sessionId]);
+
   // SSE Real-time Updates for check-ins
   useEffect(() => {
     if (!sessionId) return;
 
     const closeSse = createEventSource(`/attendance/sessions/${encodeURIComponent(sessionId)}/live`, {
-      types: ['attendance-update', 'ping'],
+      types: ['attendance-update', 'face-reregister-pending', 'ping'],
       onOpen: () => {
         setConnectionStatus('connected');
       },
@@ -81,6 +103,39 @@ export default function AttendanceTable({
         setConnectionStatus('idle');
       },
       onEvent: (message) => {
+        if (message.type === 'face-reregister-pending') {
+          const pendingData = message.data as {
+            attendanceId: string;
+            sessionId: string;
+            studentId: string;
+            studentName: string;
+            studentCode: string;
+            note?: string;
+            checkedInAt?: string;
+          };
+          if (pendingData && pendingData.attendanceId) {
+            setFaceReviewQueue((prev) => {
+              if (prev.some((item) => item.attendanceId === pendingData.attendanceId)) {
+                return prev;
+              }
+              return [
+                ...prev,
+                {
+                  attendanceId: pendingData.attendanceId,
+                  studentId: pendingData.studentId,
+                  studentName: pendingData.studentName,
+                  studentCode: pendingData.studentCode,
+                  submittedAt: pendingData.checkedInAt || new Date().toISOString(),
+                  status: 'present',
+                  hasOriginalFace: true,
+                  hasCheckInPhoto: true,
+                },
+              ];
+            });
+            setIsReviewModalOpen(true);
+            queryClient.invalidateQueries({ queryKey: ['session-attendance', sessionId] });
+          }
+        }
         if (message.type === 'attendance-update') {
           const update = message.data as {
             studentId: string;
@@ -213,6 +268,52 @@ export default function AttendanceTable({
     setSelectedIds([]);
   };
 
+  const handleApproveFaceReview = async (attendanceId: string) => {
+    try {
+      await apiClient.post(
+        `/attendance/sessions/${encodeURIComponent(sessionId)}/face-reviews/${encodeURIComponent(attendanceId)}/approve`
+      );
+      toast.success('Đã chấp thuận và cập nhật khuôn mặt mới cho sinh viên.');
+      setFaceReviewQueue((prev) => {
+        const nextQueue = prev.filter((item) => item.attendanceId !== attendanceId);
+        if (nextQueue.length === 0) {
+          setIsReviewModalOpen(false);
+          setReviewModalIndex(0);
+        } else if (reviewModalIndex >= nextQueue.length) {
+          setReviewModalIndex(Math.max(0, nextQueue.length - 1));
+        }
+        return nextQueue;
+      });
+      queryClient.invalidateQueries({ queryKey: ['session-attendance', sessionId] });
+    } catch (err: unknown) {
+      console.error('[AttendanceTable] Error approving face review:', err);
+      toast.error('Lỗi khi duyệt khuôn mặt.');
+    }
+  };
+
+  const handleRejectFaceReview = async (attendanceId: string) => {
+    try {
+      await apiClient.post(
+        `/attendance/sessions/${encodeURIComponent(sessionId)}/face-reviews/${encodeURIComponent(attendanceId)}/reject`
+      );
+      toast.error('Đã từ chối khuôn mặt và đánh vắng sinh viên.');
+      setFaceReviewQueue((prev) => {
+        const nextQueue = prev.filter((item) => item.attendanceId !== attendanceId);
+        if (nextQueue.length === 0) {
+          setIsReviewModalOpen(false);
+          setReviewModalIndex(0);
+        } else if (reviewModalIndex >= nextQueue.length) {
+          setReviewModalIndex(Math.max(0, nextQueue.length - 1));
+        }
+        return nextQueue;
+      });
+      queryClient.invalidateQueries({ queryKey: ['session-attendance', sessionId] });
+    } catch (err: unknown) {
+      console.error('[AttendanceTable] Error rejecting face review:', err);
+      toast.error('Lỗi khi từ chối khuôn mặt.');
+    }
+  };
+
   const getMethodLabel = (method: StudentAttendanceRecord['checkInMethod']) => {
     if (method === 'SELF_CHECKIN') return t('selfCheckin');
     if (method === 'MANUAL') return t('manual') || 'Manual';
@@ -227,6 +328,51 @@ export default function AttendanceTable({
 
   const getNoteBadge = (note?: string | null) => {
     if (!note) return null;
+    if (note.includes('PENDING_FACE_REVIEW')) {
+      return {
+        Icon: PiClockCountdown,
+        label: 'Chờ duyệt ảnh',
+        className: 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40 cursor-pointer animate-pulse font-extrabold',
+        onClick: (student: StudentAttendanceRecord) => {
+          const idx = faceReviewQueue.findIndex(
+            (item) => item.attendanceId === student.attendanceId || item.studentId === student.studentId
+          );
+          if (idx !== -1) {
+            setReviewModalIndex(idx);
+          } else if (student.attendanceId) {
+            setFaceReviewQueue((prev) => [
+              ...prev,
+              {
+                attendanceId: student.attendanceId!,
+                studentId: student.studentId,
+                studentName: student.name,
+                studentCode: student.mssv,
+                submittedAt: student.checkedInAt || new Date().toISOString(),
+                status: student.status,
+                hasOriginalFace: true,
+                hasCheckInPhoto: true,
+              },
+            ]);
+            setReviewModalIndex(0);
+          }
+          setIsReviewModalOpen(true);
+        },
+      };
+    }
+    if (note.includes('FACE_APPROVED')) {
+      return {
+        Icon: PiChecksBold,
+        label: 'Ảnh đã duyệt',
+        className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+      };
+    }
+    if (note.includes('FACE_REJECTED')) {
+      return {
+        Icon: PiWarningCircle,
+        label: 'Ảnh bị từ chối',
+        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
+      };
+    }
     if (note.includes('MASK_DETECTED')) {
       return {
         Icon: PiFaceMask,
@@ -369,6 +515,21 @@ export default function AttendanceTable({
                   <PiCheckCircleBold size={12} />
                   <span>{t('markAllPresent') || 'Tất cả có mặt'}</span>
                 </button>
+
+                {/* Nút mở hàng đợi duyệt ảnh khuôn mặt */}
+                {faceReviewQueue.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReviewModalIndex(0);
+                      setIsReviewModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-xs animate-pulse transition-all cursor-pointer"
+                  >
+                    <PiClockCountdown size={13} />
+                    <span>Duyệt ảnh mới ({faceReviewQueue.length})</span>
+                  </button>
+                )}
               </div>
 
               {/* Realtime Live Pulse Indicator */}
@@ -623,6 +784,22 @@ export default function AttendanceTable({
                           const badge = getNoteBadge(student.note);
                           if (!badge) return null;
                           const BadgeIcon = badge.Icon;
+                          if (badge.onClick) {
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => badge.onClick?.(student)}
+                                title={student.note || undefined}
+                                className={clsx(
+                                  'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border leading-none whitespace-nowrap cursor-pointer transition-all hover:scale-105 active:scale-95',
+                                  badge.className
+                                )}
+                              >
+                                <BadgeIcon size={13} className="shrink-0" />
+                                <span>{badge.label}</span>
+                              </button>
+                            );
+                          }
                           return (
                             <span
                               title={student.note || undefined}
@@ -684,6 +861,16 @@ export default function AttendanceTable({
       </div>
       {selectedPhoto && (
         <ImageViewer attendanceId={selectedPhoto} onClose={() => setSelectedPhoto(null)} />
+      )}
+      {isReviewModalOpen && faceReviewQueue.length > 0 && (
+        <FaceReviewQueueModal
+          queue={faceReviewQueue}
+          currentIndex={reviewModalIndex}
+          onClose={() => setIsReviewModalOpen(false)}
+          onApprove={handleApproveFaceReview}
+          onReject={handleRejectFaceReview}
+          onNavigate={(idx) => setReviewModalIndex(idx)}
+        />
       )}
     </>
   );
