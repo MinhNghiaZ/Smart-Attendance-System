@@ -1208,17 +1208,33 @@ export class AttendanceService {
       orderBy: { checkedInAt: 'desc' },
     });
 
+    const studentIds = attendances.map((a) => a.enrollment.student.userId);
+    let studentsWithFaceSet = new Set<string>();
+    if (studentIds.length > 0) {
+      const studentsWithFace = await this.prisma.$queryRaw<{ studentId: string }[]>`
+        SELECT student_id::text AS "studentId"
+        FROM student_profile
+        WHERE student_id = ANY(${studentIds}::uuid[])
+          AND face_embedding IS NOT NULL
+      `;
+      studentsWithFaceSet = new Set(studentsWithFace.map((r) => r.studentId));
+    }
+
     return attendances.map((att) => ({
       attendanceId: att.attendanceId,
       studentId: att.enrollment.student.userId,
       studentName: att.enrollment.student.fullName,
       mssv: att.enrollment.student.username,
+      studentCode: att.enrollment.student.username,
       capturedAt:
         att.attendanceDetails?.[0]?.capturedAt?.toISOString() ??
         att.checkedInAt?.toISOString() ??
         new Date().toISOString(),
+      submittedAt: att.checkedInAt?.toISOString() ?? new Date().toISOString(),
       status: att.status,
       note: att.note ?? undefined,
+      hasOriginalFace: studentsWithFaceSet.has(att.enrollment.student.userId),
+      hasCheckInPhoto: (att.attendanceDetails?.length ?? 0) > 0,
     }));
   }
 

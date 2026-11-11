@@ -45,7 +45,7 @@
     "ioredis": "^5.11.1",
     "ipaddr.js": "^2.5.0",
     "nestjs-i18n": "^10.8.5",
-    "nodemailer": "^10.2.1",
+    "nodemailer": "^10.5.0",
     "pg": "^8.22.0",
     "prisma": "^7.8.0",
     "reflect-metadata": "^0.2.2",

@@ -90,6 +90,8 @@ export default function AttendanceTable({
               mssv: code,
               submittedAt: at,
               capturedAt: at,
+              hasOriginalFace: item.hasOriginalFace ?? true,
+              hasCheckInPhoto: item.hasCheckInPhoto ?? true,
             };
           });
           setFaceReviewQueue(normalized);
