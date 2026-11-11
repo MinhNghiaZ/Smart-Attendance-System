@@ -98,7 +98,29 @@ export default function CheckinResult({
     >
       {/* Icon chính */}
       <div className="relative mb-6">
-        {isPresent ? (
+        {isPendingFaceReview ? (
+          <>
+            <motion.div
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.1, duration: 0.6 }}
+              className="absolute -inset-8 rounded-full bg-amber-100/60"
+            />
+            <motion.div
+              animate={{ scale: [1, 1.12, 1], opacity: [0.3, 0, 0.3] }}
+              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+              className="absolute -inset-8 rounded-full bg-amber-300/30"
+            />
+            <motion.div
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ delay: 0.2, type: 'spring', stiffness: 200, damping: 15 }}
+              className="relative w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-xl shadow-amber-200"
+            >
+              <PiClock className="w-12 h-12 text-white" />
+            </motion.div>
+          </>
+        ) : isPresent ? (
           <>
             <motion.div
               initial={{ scale: 0, opacity: 0 }}
@@ -255,7 +277,9 @@ export default function CheckinResult({
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.5 }}
         className={`w-full rounded-3xl p-5 border mb-6 shadow-sm ${
-          isPresent
+          isPendingFaceReview
+            ? 'bg-amber-50/70 border-amber-200/80'
+            : isPresent
             ? 'bg-emerald-50/70 border-emerald-200/80'
             : isLate
             ? 'bg-amber-50/70 border-amber-200/80'
@@ -266,59 +290,59 @@ export default function CheckinResult({
           {/* Môn học */}
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              isPresent ? 'bg-emerald-100' : isLate ? 'bg-amber-100' : 'bg-red-100'
+              isPendingFaceReview ? 'bg-amber-100' : isPresent ? 'bg-emerald-100' : isLate ? 'bg-amber-100' : 'bg-red-100'
             }`}>
-              <PiBookOpen size={18} className={isPresent ? 'text-emerald-600' : isLate ? 'text-amber-600' : 'text-red-600'} />
+              <PiBookOpen size={18} className={isPendingFaceReview ? 'text-amber-600' : isPresent ? 'text-emerald-600' : isLate ? 'text-amber-600' : 'text-red-600'} />
             </div>
             <div>
               <p className={`text-xs font-medium ${
-                isPresent ? 'text-emerald-600/70' : isLate ? 'text-amber-600/70' : 'text-red-400'
+                isPendingFaceReview ? 'text-amber-600/70' : isPresent ? 'text-emerald-600/70' : isLate ? 'text-amber-600/70' : 'text-red-400'
               }`}>{t('CheckinResult.subject')}</p>
               <p className={`text-sm font-bold ${
-                isPresent ? 'text-emerald-950' : isLate ? 'text-amber-950' : 'text-red-950'
+                isPendingFaceReview ? 'text-amber-950' : isPresent ? 'text-emerald-950' : isLate ? 'text-amber-950' : 'text-red-950'
               }`}>{result.subjectName || '—'}</p>
             </div>
           </div>
 
-          <div className={`h-px ${isPresent ? 'bg-emerald-200/60' : isLate ? 'bg-amber-200/60' : 'bg-red-200/60'}`} />
+          <div className={`h-px ${isPendingFaceReview ? 'bg-amber-200/60' : isPresent ? 'bg-emerald-200/60' : isLate ? 'bg-amber-200/60' : 'bg-red-200/60'}`} />
 
           {/* Thời gian & Ngày */}
           <div className="grid grid-cols-2 gap-3">
             <div className="flex items-center gap-2.5">
               <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                isPresent ? 'bg-emerald-100/80' : isLate ? 'bg-amber-100/80' : 'bg-red-100/80'
+                isPendingFaceReview ? 'bg-amber-100/80' : isPresent ? 'bg-emerald-100/80' : isLate ? 'bg-amber-100/80' : 'bg-red-100/80'
               }`}>
-                <PiClock size={15} className={isPresent ? 'text-emerald-600' : isLate ? 'text-amber-600' : 'text-red-600'} />
+                <PiClock size={15} className={isPendingFaceReview ? 'text-amber-600' : isPresent ? 'text-emerald-600' : isLate ? 'text-amber-600' : 'text-red-600'} />
               </div>
               <div>
                 <p className={`text-xs font-medium ${
-                  isPresent ? 'text-emerald-600/70' : isLate ? 'text-amber-600/70' : 'text-red-400'
+                  isPendingFaceReview ? 'text-amber-600/70' : isPresent ? 'text-emerald-600/70' : isLate ? 'text-amber-600/70' : 'text-red-400'
                 }`}>{t('CheckinResult.time')}</p>
                 <p className={`text-sm font-semibold ${
-                  isPresent ? 'text-emerald-700' : isLate ? 'text-amber-700' : 'text-red-600'
+                  isPendingFaceReview ? 'text-amber-700' : isPresent ? 'text-emerald-700' : isLate ? 'text-amber-700' : 'text-red-600'
                 }`}>{timestamp.time}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-2.5">
               <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                isPresent ? 'bg-emerald-100/80' : isLate ? 'bg-amber-100/80' : 'bg-red-100/80'
+                isPendingFaceReview ? 'bg-amber-100/80' : isPresent ? 'bg-emerald-100/80' : isLate ? 'bg-amber-100/80' : 'bg-red-100/80'
               }`}>
-                <PiClockCounterClockwise size={15} className={isPresent ? 'text-emerald-600' : isLate ? 'text-amber-600' : 'text-red-600'} />
+                <PiClockCounterClockwise size={15} className={isPendingFaceReview ? 'text-amber-600' : isPresent ? 'text-emerald-600' : isLate ? 'text-amber-600' : 'text-red-600'} />
               </div>
               <div>
                 <p className={`text-xs font-medium ${
-                  isPresent ? 'text-emerald-600/70' : isLate ? 'text-amber-600/70' : 'text-red-400'
+                  isPendingFaceReview ? 'text-amber-600/70' : isPresent ? 'text-emerald-600/70' : isLate ? 'text-amber-600/70' : 'text-red-400'
                 }`}>{t('CheckinResult.date')}</p>
                 <p className={`text-sm font-semibold ${
-                  isPresent ? 'text-emerald-700' : isLate ? 'text-amber-700' : 'text-red-600'
+                  isPendingFaceReview ? 'text-amber-700' : isPresent ? 'text-emerald-700' : isLate ? 'text-amber-700' : 'text-red-600'
                 }`}>{timestamp.date}</p>
               </div>
             </div>
           </div>
 
           {/* Lý do thất bại */}
-          {!isSuccess && result.failureReason && (
+          {!isSuccess && !isPendingFaceReview && result.failureReason && (
             <>
               <div className="h-px bg-red-300/30" />
               <div className="flex items-start gap-3">
@@ -369,8 +393,8 @@ export default function CheckinResult({
         transition={{ delay: 0.7 }}
         className="w-full space-y-3"
       >
-        {/* Khi bị giảng viên lock hoặc khi thành công (present/late): ẩn nút Retry */}
-        {!isSuccess && !isLocked && (
+        {/* Khi bị giảng viên lock, khi thành công (present/late), hoặc khi chờ duyệt ảnh: ẩn nút Retry */}
+        {!isSuccess && !isLocked && !isPendingFaceReview && (
           <>
             <button
               onClick={onRetry}
@@ -413,7 +437,7 @@ export default function CheckinResult({
         <Link
           href="/student/history"
           className={`flex items-center justify-center gap-2 w-full h-[52px] rounded-2xl font-bold text-[15px] transition-all duration-300 active:scale-[0.98] ${
-            isSuccess
+            isSuccess || isPendingFaceReview
               ? 'border-2 border-blue-500 text-blue-600 hover:bg-blue-50'
               : 'border border-gray-200 text-gray-500 hover:bg-gray-50'
           }`}
@@ -423,8 +447,8 @@ export default function CheckinResult({
         </Link>
       </motion.div>
 
-      {/* Confetti khi success (present hoặc late) */}
-      {isSuccess && (
+      {/* Confetti khi success (present hoặc late) và không phải pending face review */}
+      {isSuccess && !isPendingFaceReview && (
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
           {[
             { startX: -100, endX: -150, color: isLate ? 'bg-amber-400' : 'bg-emerald-400' },

@@ -107,6 +107,7 @@ matrix_*.bin
 # ==========================================
 # Utility & Scratch Scripts
 # ==========================================
+.superpowers/
 scratch/
 replace_hcmut.js
 update_i18n.js
