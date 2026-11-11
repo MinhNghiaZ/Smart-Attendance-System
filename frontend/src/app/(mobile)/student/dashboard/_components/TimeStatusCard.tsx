@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { getDayLabel, formatDate } from '../_utils';
 import { useTranslations, useLocale } from 'next-intl';
 import type { TodaySession } from '../_types';
+import type { PermissionStatusType } from './LocationPermissionCard';
 import Link from 'next/link';
 
 interface SessionStatus {
@@ -61,9 +62,15 @@ function getSessionStatus(sessions: TodaySession[], now: Date): SessionStatus | 
 
 interface TimeStatusCardProps {
   sessions: TodaySession[];
+  locationPermission?: PermissionStatusType;
+  onRequireLocationPermission?: (sessionId: string) => void;
 }
 
-export default function TimeStatusCard({ sessions }: TimeStatusCardProps) {
+export default function TimeStatusCard({
+  sessions,
+  locationPermission = 'unknown',
+  onRequireLocationPermission,
+}: TimeStatusCardProps) {
   const [now, setNow] = useState<Date>(new Date());
   const [mounted, setMounted] = useState(false);
   const language = useLocale();
@@ -185,9 +192,18 @@ export default function TimeStatusCard({ sessions }: TimeStatusCardProps) {
               );
             }
 
+            const requiresGps = activeStatus.session.validations?.gpsEnabled !== false;
+            const isGpsGranted = !requiresGps || locationPermission === 'granted';
+
             return (
               <Link
                 href={`/student/checkin/${activeStatus.session.sessionId}`}
+                onClick={(e) => {
+                  if (!isGpsGranted) {
+                    e.preventDefault();
+                    onRequireLocationPermission?.(activeStatus.session.sessionId);
+                  }
+                }}
                 className="group flex flex-col items-center gap-1.5 shrink-0 ml-3"
               >
                 <motion.div

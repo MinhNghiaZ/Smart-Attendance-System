@@ -23,7 +23,7 @@ export default function LocationGuide() {
   };
 
   return (
-    <div className="px-5 mt-6">
+    <div className="px-5 mt-3">
       {/* Trigger Button */}
       <button
         onClick={() => setIsModalOpen(true)}
