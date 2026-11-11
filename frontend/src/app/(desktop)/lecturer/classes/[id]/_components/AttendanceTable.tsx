@@ -410,7 +410,12 @@ export default function AttendanceTable({
       return {
         Icon: PiUserFocus,
         label: t('reasonLowSimilarity'),
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
+        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25 cursor-pointer hover:bg-red-500/20 transition-colors',
+        onClick: (student: StudentAttendanceRecord) => {
+          if (student.attendanceId) {
+            setSelectedPhoto(student.attendanceId);
+          }
+        },
       };
     }
     if (note.includes('FACE_NOT_FOUND')) {

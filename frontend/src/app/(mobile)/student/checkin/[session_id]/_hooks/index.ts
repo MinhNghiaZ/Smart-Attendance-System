@@ -32,6 +32,7 @@ export function useCheckin() {
   const [jobId, setJobId] = useState<string | null>(null);
   const [faceAttempts, setFaceAttempts] = useState(0);
   const [isReRegistrationMode, setIsReRegistrationMode] = useState(false);
+  const isReRegistrationRef = useRef(false);
 
   // Lưu thông tin cấu hình session để biết validation nào được bật (GPS, Network, Face)
   const sessionConfigRef = useRef<TodaySession | null>(null);
@@ -131,12 +132,16 @@ export function useCheckin() {
       ) {
         setFaceAttempts((prev) => prev + 1);
       }
+      isReRegistrationRef.current = false;
+      setIsReRegistrationMode(false);
       setCheckinResult(result);
       setCurrentStep('result');
       setIsProcessing(false);
     },
     onTimeout: () => {
       console.warn(`[Checkin] ⏱️ Timeout waiting for Job ${jobId}`);
+      isReRegistrationRef.current = false;
+      setIsReRegistrationMode(false);
       setCheckinResult({
         status: 'failed',
         failureReason: 'TIMEOUT',
@@ -159,6 +164,7 @@ export function useCheckin() {
     flowGenerationRef.current += 1;
     gpsTaskRef.current?.cancel();
     gpsTaskRef.current = null;
+    isReRegistrationRef.current = false;
   }, []);
 
   /**
@@ -224,18 +230,19 @@ export function useCheckin() {
       }
 
       try {
+        const isReReg = isReRegistrationRef.current || isReRegistrationMode;
         const res = await apiClient.post<{ jobId: string; status: string }>(
           '/attendance/check-in',
           {
             sessionId,
             imageBase64: cleanBase64,
             ...(gps ? { gpsLat: gps.latitude, gpsLng: gps.longitude } : {}),
-            ...(isReRegistrationMode ? { isReRegistration: true } : {}),
+            ...(isReReg ? { isReRegistration: true } : {}),
           },
         );
 
         const { jobId: newJobId } = res.data;
-        console.log(`[Checkin] 📨 Job queued successfully! JobId=${newJobId}. Listening for result...`);
+        console.log(`[Checkin] 📨 Job queued successfully! JobId=${newJobId}. Listening for result... (reRegistration=${isReReg})`);
         setJobId(newJobId);
       } catch (err: unknown) {
         console.error('[Checkin] ❌ Submission failed:', err);
@@ -329,7 +336,7 @@ export function useCheckin() {
         setIsProcessing(false);
       }
     },
-    [sessionId, startSilentGps, t],
+    [sessionId, startSilentGps, t, isReRegistrationMode],
   );
 
   const handleRetry = useCallback(() => {
@@ -339,6 +346,7 @@ export function useCheckin() {
     setJobId(null);
     setCheckinResult(null);
     setIsProcessing(false);
+    isReRegistrationRef.current = false;
     setIsReRegistrationMode(false);
     setCurrentStep('face');
     // Khởi động lại GPS ngầm
@@ -352,6 +360,7 @@ export function useCheckin() {
     setJobId(null);
     setCheckinResult(null);
     setIsProcessing(false);
+    isReRegistrationRef.current = true;
     setIsReRegistrationMode(true);
     setCurrentStep('face');
     // Khởi động lại GPS ngầm
