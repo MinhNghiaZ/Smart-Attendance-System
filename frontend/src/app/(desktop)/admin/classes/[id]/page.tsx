@@ -253,7 +253,9 @@ export default function ClassDetailPage() {
       {/* Table – HERO ELEMENT – fills remaining space */}
       <div className="flex-1 flex flex-col min-h-0">
         <AttendanceTable
+          sessionId={attendanceData?.session?.sessionId || selectedSessionId || undefined}
           records={attendanceData?.students || []}
+          sessionValidations={attendanceData?.session?.validations}
           pendingChanges={pendingChanges}
           isLoading={isLoadingAttendance}
           onStatusChange={handleStatusChange}

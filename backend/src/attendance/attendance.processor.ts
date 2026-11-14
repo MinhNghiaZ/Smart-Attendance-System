@@ -3,6 +3,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Job } from 'bullmq';
 import { AttendanceStatus, RecognitionResult } from '../generated/prisma/enums';
+import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { NetworkService } from '../network/network.service';
 import { GeofencingService } from '../geofencing/geofencing.service';
@@ -26,6 +27,12 @@ import {
   CHECKIN_MAX_LATE_MINUTES,
 } from './constants/attendance-queue.constants';
 import { resolveAttendanceTimeWindows } from './utils/time-window.util';
+import {
+  buildVerificationSummary,
+  type FaceVerificationStatus,
+  type SessionValidationFlags,
+  type VerificationLayerOutcome,
+} from './utils/verification-summary.util';
 import type {
   AttendanceSubmissionJobData,
   AttendanceSubmissionJobResult,
@@ -282,8 +289,46 @@ export class AttendanceProcessor extends WorkerHost {
       select: { attendanceId: true, status: true },
     });
 
+    const validations: SessionValidationFlags = {
+      networkValidationEnabled: session.networkValidationEnabled !== false,
+      gpsValidationEnabled: session.gpsValidationEnabled !== false,
+      faceValidationEnabled: session.faceValidationEnabled !== false,
+    };
+
+    let gpsFailureReason: string | undefined;
+    let gpsDistanceMetres: number | undefined;
+    let gpsAllowedRadius: number | undefined;
+
+    const toSummaryJson = (params: {
+      network: VerificationLayerOutcome;
+      gps: VerificationLayerOutcome;
+      face: VerificationLayerOutcome;
+      faceStatus: FaceVerificationStatus;
+      faceSimilarity?: number | null;
+      gpsReason?: string | null;
+      gpsDistanceMetres?: number | null;
+      failureReason?: string | null;
+    }): Prisma.InputJsonValue =>
+      buildVerificationSummary({
+        validations,
+        ...params,
+        gpsDistanceMetres:
+          params.gpsDistanceMetres ?? gpsDistanceMetres ?? null,
+      }) as unknown as Prisma.InputJsonValue;
+
+    const networkOutcome: VerificationLayerOutcome =
+      validations.networkValidationEnabled ? 'passed' : 'skipped';
+    let gpsOutcome: VerificationLayerOutcome = validations.gpsValidationEnabled
+      ? 'passed'
+      : 'skipped';
+    let faceOutcome: VerificationLayerOutcome =
+      validations.faceValidationEnabled ? 'passed' : 'skipped';
+    let faceStatus: FaceVerificationStatus = validations.faceValidationEnabled
+      ? 'matched'
+      : 'skipped';
+
     // ── Layer 1: IP Verification ──────────────────────────────────────────────
-    if (session.networkValidationEnabled !== false) {
+    if (validations.networkValidationEnabled) {
       const ipAllowed = await this.networkService.isIpAllowed(ipAddress);
       if (!ipAllowed) {
         this.logger.warn(
@@ -294,6 +339,13 @@ export class AttendanceProcessor extends WorkerHost {
           data: {
             status: AttendanceStatus.pending,
             note: `[AUTO] IP_NOT_ALLOWED: ${ipAddress}`,
+            verificationSummary: toSummaryJson({
+              network: 'failed',
+              gps: 'skipped',
+              face: 'skipped',
+              faceStatus: 'skipped',
+              failureReason: 'IP_NOT_ALLOWED',
+            }),
           },
           select: { attendanceId: true, status: true },
         });
@@ -316,13 +368,11 @@ export class AttendanceProcessor extends WorkerHost {
     }
 
     // ── Layer 2: GPS Geofencing (Soft check: evaluated without early abort) ─
-    let gpsFailureReason: string | undefined;
-    let gpsDistanceMetres: number | undefined;
-    let gpsAllowedRadius: number | undefined;
 
-    if (session.gpsValidationEnabled !== false) {
+    if (validations.gpsValidationEnabled) {
       if (gpsLat === undefined || gpsLng === undefined) {
         gpsFailureReason = 'GPS_MISSING';
+        gpsOutcome = 'warning';
         this.logger.warn(
           `[Job ${job.id}] ⚠️ Layer 2 (GPS Check): Coordinates not provided (soft check)`,
         );
@@ -335,13 +385,21 @@ export class AttendanceProcessor extends WorkerHost {
 
         if (!geoResult.isWithinRange) {
           gpsFailureReason = geoResult.failureReason ?? 'OUT_OF_RANGE';
-          gpsDistanceMetres = Number(geoResult.distanceMetres.toFixed(1));
+          gpsOutcome = 'warning';
+          gpsDistanceMetres =
+            gpsFailureReason === 'OUT_OF_RANGE' &&
+            Number.isFinite(geoResult.distanceMetres)
+              ? Number(geoResult.distanceMetres.toFixed(1))
+              : undefined;
           gpsAllowedRadius = geoResult.allowedRadiusMetres;
           this.logger.warn(
             `[Job ${job.id}] ⚠️ Layer 2 (GPS Check): ${gpsFailureReason} ` +
-              `(student distance=${gpsDistanceMetres}m > allowed radius=${gpsAllowedRadius}m)`,
+              `(student distance=${gpsDistanceMetres ?? geoResult.distanceMetres.toFixed(1)}m > allowed radius=${gpsAllowedRadius}m)`,
           );
         } else {
+          gpsDistanceMetres = Number.isFinite(geoResult.distanceMetres)
+            ? Number(geoResult.distanceMetres.toFixed(1))
+            : undefined;
           this.logger.log(
             `[Job ${job.id}] 📍 Layer 2 (GPS Check) PASSED: distance=${geoResult.distanceMetres.toFixed(1)}m (room radius: ${geoResult.allowedRadiusMetres}m)`,
           );
@@ -366,7 +424,7 @@ export class AttendanceProcessor extends WorkerHost {
 
     // ── Layer 3: Face Recognition ─────────────────────────────────────────────
     let matchedConfidence: number | undefined;
-    if (session.faceValidationEnabled !== false) {
+    if (validations.faceValidationEnabled) {
       if (!imageBase64) {
         this.logger.warn(
           `[Job ${job.id}] ❌ Layer 3 (Face Check) FAILED: face image missing`,
@@ -375,7 +433,15 @@ export class AttendanceProcessor extends WorkerHost {
           where: { attendanceId: attendance.attendanceId },
           data: {
             status: AttendanceStatus.pending,
-            note: '[AUTO] FACE_IMAGE_MISSING: image not provided',
+            note: `[AUTO] FACE_IMAGE_MISSING: image not provided${gpsFailureReason ? ` | ${gpsFailureReason}` : ''}`,
+            verificationSummary: toSummaryJson({
+              network: networkOutcome,
+              gps: gpsOutcome,
+              face: 'failed',
+              faceStatus: 'failed',
+              gpsReason: gpsFailureReason,
+              failureReason: 'FACE_IMAGE_MISSING',
+            }),
           },
           select: { attendanceId: true, status: true },
         });
@@ -497,6 +563,14 @@ export class AttendanceProcessor extends WorkerHost {
           data: {
             status: AttendanceStatus.pending,
             note: `[AUTO] ${reason}${gpsFailureReason ? ` | ${gpsFailureReason}` : ''}`,
+            verificationSummary: toSummaryJson({
+              network: networkOutcome,
+              gps: gpsOutcome,
+              face: 'failed',
+              faceStatus: 'failed',
+              gpsReason: gpsFailureReason,
+              failureReason: reason,
+            }),
           },
           select: { attendanceId: true, status: true },
         });
@@ -523,7 +597,15 @@ export class AttendanceProcessor extends WorkerHost {
             where: { attendanceId: attendance.attendanceId },
             data: {
               status: AttendanceStatus.pending,
-              note: '[AUTO] MASK_DETECTED',
+              note: `[AUTO] MASK_DETECTED${gpsFailureReason ? ` | ${gpsFailureReason}` : ''}`,
+              verificationSummary: toSummaryJson({
+                network: networkOutcome,
+                gps: gpsOutcome,
+                face: 'failed',
+                faceStatus: 'failed',
+                gpsReason: gpsFailureReason,
+                failureReason: 'MASK_DETECTED',
+              }),
             },
             select: { attendanceId: true, status: true },
           });
@@ -541,7 +623,15 @@ export class AttendanceProcessor extends WorkerHost {
             where: { attendanceId: attendance.attendanceId },
             data: {
               status: AttendanceStatus.pending,
-              note: '[AUTO] SUNGLASSES_DETECTED',
+              note: `[AUTO] SUNGLASSES_DETECTED${gpsFailureReason ? ` | ${gpsFailureReason}` : ''}`,
+              verificationSummary: toSummaryJson({
+                network: networkOutcome,
+                gps: gpsOutcome,
+                face: 'failed',
+                faceStatus: 'failed',
+                gpsReason: gpsFailureReason,
+                failureReason: 'SUNGLASSES_DETECTED',
+              }),
             },
             select: { attendanceId: true, status: true },
           });
@@ -600,6 +690,8 @@ export class AttendanceProcessor extends WorkerHost {
           ?.catch(() => {});
 
         matchedConfidence = 1.0;
+        faceOutcome = 'passed';
+        faceStatus = 'auto_registered';
 
         if (savedImagePath) {
           await this.recordAttendanceDetail(
@@ -628,7 +720,15 @@ export class AttendanceProcessor extends WorkerHost {
             where: { attendanceId: attendance.attendanceId },
             data: {
               status: AttendanceStatus.pending,
-              note: '[AUTO] MASK_DETECTED',
+              note: `[AUTO] MASK_DETECTED${gpsFailureReason ? ` | ${gpsFailureReason}` : ''}`,
+              verificationSummary: toSummaryJson({
+                network: networkOutcome,
+                gps: gpsOutcome,
+                face: 'failed',
+                faceStatus: 'failed',
+                gpsReason: gpsFailureReason,
+                failureReason: 'MASK_DETECTED',
+              }),
             },
             select: { attendanceId: true, status: true },
           });
@@ -646,7 +746,15 @@ export class AttendanceProcessor extends WorkerHost {
             where: { attendanceId: attendance.attendanceId },
             data: {
               status: AttendanceStatus.pending,
-              note: '[AUTO] SUNGLASSES_DETECTED',
+              note: `[AUTO] SUNGLASSES_DETECTED${gpsFailureReason ? ` | ${gpsFailureReason}` : ''}`,
+              verificationSummary: toSummaryJson({
+                network: networkOutcome,
+                gps: gpsOutcome,
+                face: 'failed',
+                faceStatus: 'failed',
+                gpsReason: gpsFailureReason,
+                failureReason: 'SUNGLASSES_DETECTED',
+              }),
             },
             select: { attendanceId: true, status: true },
           });
@@ -658,6 +766,8 @@ export class AttendanceProcessor extends WorkerHost {
         }
 
         matchedConfidence = 1.0;
+        faceOutcome = 'pending_review';
+        faceStatus = 'pending_review';
 
         if (savedImagePath) {
           await this.recordAttendanceDetail(
@@ -721,6 +831,15 @@ export class AttendanceProcessor extends WorkerHost {
             data: {
               status: AttendanceStatus.pending,
               note: `[AUTO] ${effectiveFailureReason}${gpsFailureReason ? ` | ${gpsFailureReason}` : ''} (similarity: ${faceResult.similarity?.toFixed(4)})`,
+              verificationSummary: toSummaryJson({
+                network: networkOutcome,
+                gps: gpsOutcome,
+                face: 'failed',
+                faceStatus: 'failed',
+                faceSimilarity: faceResult.similarity ?? null,
+                gpsReason: gpsFailureReason,
+                failureReason: effectiveFailureReason,
+              }),
             },
             select: { attendanceId: true, status: true },
           });
@@ -739,6 +858,8 @@ export class AttendanceProcessor extends WorkerHost {
         }
 
         matchedConfidence = faceResult.similarity ?? 1.0;
+        faceOutcome = 'passed';
+        faceStatus = 'matched';
 
         this.logger.log(
           `[Job ${job.id}] ✅ Layer 3b (Face Recognition) MATCHED: similarity=${(Number(faceResult.similarity) * 100).toFixed(2)}% >= threshold=${(Number(faceResult.minConfidenceThreshold) * 100).toFixed(1)}%`,
@@ -821,6 +942,17 @@ export class AttendanceProcessor extends WorkerHost {
       data: {
         status: finalStatus,
         ...(timeNote ? { note: timeNote } : {}),
+        verificationSummary: toSummaryJson({
+          network: networkOutcome,
+          gps: gpsOutcome,
+          face: faceOutcome,
+          faceStatus,
+          faceSimilarity:
+            faceStatus === 'matched' ? (matchedConfidence ?? null) : null,
+          gpsReason: gpsFailureReason,
+          failureReason:
+            finalStatus === AttendanceStatus.absent ? 'LATE_EXCEEDED' : null,
+        }),
       },
       select: { attendanceId: true, status: true },
     });

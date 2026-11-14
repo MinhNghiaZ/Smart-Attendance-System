@@ -1,4 +1,46 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import type {
+  FaceVerificationStatus,
+  VerificationLayerOutcome,
+} from '../utils/verification-summary.util';
+
+export class VerificationLayersDto {
+  @ApiProperty({
+    enum: ['passed', 'warning', 'failed', 'pending_review', 'skipped'],
+  })
+  network!: VerificationLayerOutcome;
+  @ApiProperty({
+    enum: ['passed', 'warning', 'failed', 'pending_review', 'skipped'],
+  })
+  gps!: VerificationLayerOutcome;
+  @ApiProperty({
+    enum: ['passed', 'warning', 'failed', 'pending_review', 'skipped'],
+  })
+  face!: VerificationLayerOutcome;
+}
+
+export class VerificationSummaryDto {
+  @ApiProperty() passedSteps!: number;
+  @ApiProperty() totalSteps!: number;
+  @ApiProperty({ type: VerificationLayersDto })
+  layers!: VerificationLayersDto;
+  @ApiProperty({
+    enum: [
+      'matched',
+      'auto_registered',
+      'pending_review',
+      'approved',
+      'rejected',
+      'failed',
+      'skipped',
+    ],
+  })
+  faceStatus!: FaceVerificationStatus;
+  @ApiPropertyOptional({ nullable: true }) faceSimilarity!: number | null;
+  @ApiPropertyOptional({ nullable: true }) gpsReason!: string | null;
+  @ApiPropertyOptional({ nullable: true }) gpsDistanceMetres?: number | null;
+  @ApiPropertyOptional({ nullable: true }) failureReason!: string | null;
+}
 
 export class SessionInfoDto {
   @ApiProperty() sessionId!: string;
@@ -50,6 +92,10 @@ export class StudentAttendanceRecordDto {
   checkedInAt!: string | null;
   @ApiPropertyOptional({ nullable: true }) note!: string | null;
   @ApiPropertyOptional({ nullable: true }) confidence!: number | null;
+  @ApiPropertyOptional() hasPhoto?: boolean;
+  @ApiPropertyOptional({ nullable: true }) recognitionResult?: string | null;
+  @ApiPropertyOptional({ type: VerificationSummaryDto, nullable: true })
+  verificationSummary?: VerificationSummaryDto | null;
   @ApiPropertyOptional({ nullable: true }) deviceInfo!: string | null;
   @ApiPropertyOptional({ nullable: true }) ipAddress!: string | null;
   @ApiProperty({

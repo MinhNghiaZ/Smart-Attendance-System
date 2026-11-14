@@ -118,6 +118,37 @@ export interface AttendanceSummary {
   pendingCount: number;
 }
 
+export type VerificationLayerOutcome =
+  | 'passed'
+  | 'warning'
+  | 'failed'
+  | 'pending_review'
+  | 'skipped';
+
+export type FaceVerificationStatus =
+  | 'matched'
+  | 'auto_registered'
+  | 'pending_review'
+  | 'approved'
+  | 'rejected'
+  | 'failed'
+  | 'skipped';
+
+export interface VerificationSummary {
+  passedSteps: number;
+  totalSteps: number;
+  layers: {
+    network: VerificationLayerOutcome;
+    gps: VerificationLayerOutcome;
+    face: VerificationLayerOutcome;
+  };
+  faceStatus: FaceVerificationStatus;
+  faceSimilarity: number | null;
+  gpsReason: string | null;
+  gpsDistanceMetres?: number | null;
+  failureReason: string | null;
+}
+
 export interface StudentAttendanceRecord {
   enrollmentId: string;
   studentId: string;
@@ -132,6 +163,9 @@ export interface StudentAttendanceRecord {
   checkedInAt: string | null;
   note: string | null;
   confidence: number | null;
+  hasPhoto?: boolean;
+  recognitionResult?: string | null;
+  verificationSummary?: VerificationSummary | null;
   deviceInfo: string | null;
   ipAddress: string | null;
   isOverridden: boolean;

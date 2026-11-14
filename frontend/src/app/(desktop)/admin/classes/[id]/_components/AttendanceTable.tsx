@@ -1,31 +1,41 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import clsx from 'clsx';
 import {
   PiUsers,
   PiMagnifyingGlass,
   PiTrash,
-  PiFaceMask,
-  PiSunglasses,
-  PiUserFocus,
-  PiMapPin,
-  PiWifiSlash,
   PiClockCountdown,
-  PiShieldWarning,
-  PiWarningCircle,
-  PiUsersThree,
 } from 'react-icons/pi';
 import type { AttendanceStatus } from '../_types';
 import { useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
 import { useUnenrollStudent } from '@/lib/api/hooks/classes';
-import type { StudentAttendanceRecord } from '@/lib/api/hooks/attendance';
+import type {
+  SessionInfo,
+  StudentAttendanceRecord,
+  SessionAttendanceDetailResponse,
+} from '@/lib/api/hooks/attendance';
 import ConfirmModal from '@/app/(desktop)/admin/_components/ConfirmModal';
+import ImageViewer from '@/components/ImageViewer';
+import FaceReviewQueueModal, {
+  type FaceReviewItem,
+} from '@/app/(desktop)/lecturer/classes/[id]/_components/FaceReviewQueueModal';
+import AttendanceMethodBadges from '@/components/attendance/AttendanceMethodBadges';
+import {
+  isPendingFaceReviewRecord,
+  sortStudentsWithPendingReviewFirst,
+} from '@/components/attendance/attendanceBadges';
+import { apiClient } from '@/lib/api-client';
 import toast from 'react-hot-toast';
 
 interface Props {
+  sessionId?: string;
   /** Real attendance records from GET /attendance/sessions/:sessionId */
   records: StudentAttendanceRecord[];
+  /** Session validation toggles from GET /attendance/sessions/:sessionId */
+  sessionValidations?: SessionInfo['validations'];
   /** Pending local overrides (studentId → new status) */
   pendingChanges: Record<string, AttendanceStatus>;
   /** Callback when admin clicks a status button */
@@ -45,7 +55,9 @@ const STATUS_OPTIONS: { value: AttendanceStatus; labelKey: string; color: string
 ];
 
 export default function AttendanceTable({
+  sessionId,
   records,
+  sessionValidations,
   pendingChanges,
   onStatusChange,
   searchQuery,
@@ -55,120 +67,211 @@ export default function AttendanceTable({
   isLoading,
 }: Props) {
   const t = useTranslations('Admin.AttendanceTable');
+  const queryClient = useQueryClient();
   const [unenrollTarget, setUnenrollTarget] = useState<StudentAttendanceRecord | null>(null);
+  const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  const [faceReviewQueue, setFaceReviewQueue] = useState<FaceReviewItem[]>([]);
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+  const [reviewModalIndex, setReviewModalIndex] = useState(0);
 
   const unenrollMutation = useUnenrollStudent();
 
-  const filteredRecords = records.filter((rec) => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      rec.mssv.toLowerCase().includes(q) ||
-      rec.name.toLowerCase().includes(q) ||
-      rec.email.toLowerCase().includes(q)
+  useEffect(() => {
+    if (!sessionId) {
+      setFaceReviewQueue([]);
+      return;
+    }
+    apiClient
+      .get<FaceReviewItem[]>(`/attendance/sessions/${encodeURIComponent(sessionId)}/pending-face-reviews`)
+      .then((res) => {
+        if (res.data && res.data.length > 0) {
+          const normalized = res.data.map((item) => {
+            const code = item.studentCode || item.mssv || '';
+            const at = item.submittedAt || item.capturedAt || new Date().toISOString();
+            return {
+              ...item,
+              studentCode: code,
+              mssv: code,
+              submittedAt: at,
+              capturedAt: at,
+              hasOriginalFace: item.hasOriginalFace ?? true,
+              hasCheckInPhoto: item.hasCheckInPhoto ?? true,
+            };
+          });
+          setFaceReviewQueue(normalized);
+        } else {
+          setFaceReviewQueue([]);
+        }
+      })
+      .catch(() => {
+        setFaceReviewQueue([]);
+      });
+  }, [sessionId]);
+
+  const filteredRecords = sortStudentsWithPendingReviewFirst(
+    records.filter((rec) => {
+      if (!searchQuery) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        rec.mssv.toLowerCase().includes(q) ||
+        rec.name.toLowerCase().includes(q) ||
+        rec.email.toLowerCase().includes(q)
+      );
+    })
+  );
+
+  const handleOpenFaceReviewForStudent = (student: StudentAttendanceRecord) => {
+    const idx = faceReviewQueue.findIndex(
+      (item) => item.attendanceId === student.attendanceId || item.studentId === student.studentId
     );
-  });
-
-  const getMethodLabel = (method: string | null) => {
-    if (method === 'SELF_CHECKIN') return t('selfCheckin');
-    if (method === 'MANUAL') return t('manual');
-    return '—';
+    if (idx !== -1) {
+      setReviewModalIndex(idx);
+    } else if (student.attendanceId) {
+      const fallbackItem: FaceReviewItem = {
+        attendanceId: student.attendanceId,
+        studentId: student.studentId,
+        studentName: student.name,
+        studentCode: student.mssv,
+        mssv: student.mssv,
+        submittedAt: student.checkedInAt || new Date().toISOString(),
+        capturedAt: student.checkedInAt || new Date().toISOString(),
+        status: student.status,
+        hasOriginalFace: true,
+        hasCheckInPhoto: true,
+      };
+      setFaceReviewQueue((prev) => [...prev, fallbackItem]);
+      setReviewModalIndex(faceReviewQueue.length);
+    }
+    setIsReviewModalOpen(true);
   };
 
-  const getMethodColor = (method: string | null) => {
-    if (method === 'SELF_CHECKIN') return 'bg-teal-500/10 text-teal-600 border-teal-500/20';
-    if (method === 'MANUAL') return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
-    return 'bg-surface-input text-text-muted border-surface-border';
+  const handleApproveFaceReview = async (attendanceId: string) => {
+    if (!sessionId) return;
+    try {
+      const res = await apiClient.post<{ newStatus?: 'present' | 'late'; studentId?: string }>(
+        `/attendance/sessions/${encodeURIComponent(sessionId)}/face-reviews/${encodeURIComponent(attendanceId)}/approve`
+      );
+      const nextStatus: 'present' | 'late' = res.data?.newStatus || 'present';
+      toast.success(t('faceReviewApproveSuccess'));
+      setFaceReviewQueue((prev) => {
+        const nextQueue = prev.filter((item) => item.attendanceId !== attendanceId);
+        if (nextQueue.length === 0) {
+          setIsReviewModalOpen(false);
+          setReviewModalIndex(0);
+        } else if (reviewModalIndex >= nextQueue.length) {
+          setReviewModalIndex(Math.max(0, nextQueue.length - 1));
+        }
+        return nextQueue;
+      });
+      const updateCachedSession = (
+        oldData: SessionAttendanceDetailResponse | undefined
+      ): SessionAttendanceDetailResponse | undefined => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          students: oldData.students.map((s) => {
+            if (s.attendanceId !== attendanceId) return s;
+            const nextNote = s.note?.includes('PENDING_FACE_REVIEW')
+              ? s.note.replace('PENDING_FACE_REVIEW', 'FACE_APPROVED')
+              : s.note;
+            const prevSummary = s.verificationSummary;
+            return {
+              ...s,
+              status: nextStatus,
+              note: nextNote,
+              verificationSummary: prevSummary
+                ? {
+                    ...prevSummary,
+                    faceStatus: 'approved' as const,
+                    passedSteps: Math.min(prevSummary.totalSteps, prevSummary.passedSteps + 1),
+                    layers: {
+                      ...prevSummary.layers,
+                      face: 'passed' as const,
+                    },
+                  }
+                : prevSummary,
+            };
+          }),
+        };
+      };
+      queryClient.setQueryData<SessionAttendanceDetailResponse>(
+        ['session-attendance', sessionId],
+        updateCachedSession
+      );
+      queryClient.setQueryData<SessionAttendanceDetailResponse>(
+        ['admin', 'session-attendance', sessionId],
+        updateCachedSession
+      );
+      queryClient.invalidateQueries({ queryKey: ['session-attendance', sessionId] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'session-attendance', sessionId] });
+    } catch (err: unknown) {
+      console.error('[AdminAttendanceTable] Error approving face review:', err);
+      toast.error(t('faceReviewApproveError'));
+    }
   };
 
-  const getNoteBadge = (note?: string | null) => {
-    if (!note) return null;
-    if (note.includes('MASK_DETECTED')) {
-      return {
-        Icon: PiFaceMask,
-        label: t('reasonMaskDetected'),
-        className: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25',
+  const handleRejectFaceReview = async (attendanceId: string) => {
+    if (!sessionId) return;
+    try {
+      await apiClient.post(
+        `/attendance/sessions/${encodeURIComponent(sessionId)}/face-reviews/${encodeURIComponent(attendanceId)}/reject`
+      );
+      toast.error(t('faceReviewRejectSuccess'));
+      setFaceReviewQueue((prev) => {
+        const nextQueue = prev.filter((item) => item.attendanceId !== attendanceId);
+        if (nextQueue.length === 0) {
+          setIsReviewModalOpen(false);
+          setReviewModalIndex(0);
+        } else if (reviewModalIndex >= nextQueue.length) {
+          setReviewModalIndex(Math.max(0, nextQueue.length - 1));
+        }
+        return nextQueue;
+      });
+      const updateCachedSession = (
+        oldData: SessionAttendanceDetailResponse | undefined
+      ): SessionAttendanceDetailResponse | undefined => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          students: oldData.students.map((s) => {
+            if (s.attendanceId !== attendanceId) return s;
+            const nextNote = s.note?.includes('PENDING_FACE_REVIEW')
+              ? s.note.replace('PENDING_FACE_REVIEW', 'FACE_REJECTED')
+              : s.note;
+            const prevSummary = s.verificationSummary;
+            return {
+              ...s,
+              status: 'absent' as const,
+              note: nextNote,
+              verificationSummary: prevSummary
+                ? {
+                    ...prevSummary,
+                    faceStatus: 'rejected' as const,
+                    failureReason: 'FACE_REJECTED',
+                    layers: {
+                      ...prevSummary.layers,
+                      face: 'failed' as const,
+                    },
+                  }
+                : prevSummary,
+            };
+          }),
+        };
       };
+      queryClient.setQueryData<SessionAttendanceDetailResponse>(
+        ['session-attendance', sessionId],
+        updateCachedSession
+      );
+      queryClient.setQueryData<SessionAttendanceDetailResponse>(
+        ['admin', 'session-attendance', sessionId],
+        updateCachedSession
+      );
+      queryClient.invalidateQueries({ queryKey: ['session-attendance', sessionId] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'session-attendance', sessionId] });
+    } catch (err: unknown) {
+      console.error('[AdminAttendanceTable] Error rejecting face review:', err);
+      toast.error(t('faceReviewRejectError'));
     }
-    if (note.includes('SUNGLASSES_DETECTED')) {
-      return {
-        Icon: PiSunglasses,
-        label: t('reasonSunglassesDetected'),
-        className: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25',
-      };
-    }
-    if (note.includes('LOW_SIMILARITY') || note.includes('FACE_RECOGNITION_BELOW_THRESHOLD')) {
-      return {
-        Icon: PiUserFocus,
-        label: t('reasonLowSimilarity'),
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
-      };
-    }
-    if (note.includes('FACE_NOT_FOUND')) {
-      return {
-        Icon: PiWarningCircle,
-        label: t('reasonFaceNotFound'),
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
-      };
-    }
-    if (note.includes('MULTIPLE_FACES')) {
-      return {
-        Icon: PiUsersThree,
-        label: t('reasonMultipleFaces'),
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
-      };
-    }
-    if (note.includes('LIVENESS_FAILED')) {
-      return {
-        Icon: PiShieldWarning,
-        label: t('reasonLivenessFailed'),
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
-      };
-    }
-    if (note.includes('OUT_OF_RANGE')) {
-      return {
-        Icon: PiMapPin,
-        label: t('reasonOutOfRange'),
-        className: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/25',
-      };
-    }
-    if (note.includes('GPS_MISSING')) {
-      return {
-        Icon: PiMapPin,
-        label: t('reasonGpsMissing'),
-        className: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/25',
-      };
-    }
-    if (note.includes('IP_NOT_ALLOWED')) {
-      return {
-        Icon: PiWifiSlash,
-        label: t('reasonIpNotAllowed'),
-        className: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25',
-      };
-    }
-    if (note.includes('NOT_REGISTERED')) {
-      return {
-        Icon: PiWarningCircle,
-        label: t('reasonNotRegistered'),
-        className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
-      };
-    }
-    if (note.includes('LATE_EXCEEDED')) {
-      return {
-        Icon: PiClockCountdown,
-        label: t('reasonLateExceeded'),
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
-      };
-    }
-    if (note.includes('LATE')) {
-      const m = note.match(/\+(\d+)m/)?.[1] || '15';
-      return {
-        Icon: PiClockCountdown,
-        label: t('reasonLate', { minutes: m }),
-        className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
-      };
-    }
-    return null;
   };
 
   const formatTime = (iso: string | null) => {
@@ -290,56 +393,50 @@ export default function AttendanceTable({
                     </span>
                   </td>
                   <td className="px-4 py-4">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className={clsx(
-                        "px-2.5 py-1 rounded-md text-[11px] font-bold border",
-                        getMethodColor(rec.checkInMethod)
-                      )}>
-                        {getMethodLabel(rec.checkInMethod)}
-                      </span>
-                      {(() => {
-                        const badge = getNoteBadge(rec.note);
-                        if (!badge) return null;
-                        const BadgeIcon = badge.Icon;
-                        return (
-                          <span
-                            title={rec.note || undefined}
-                            className={clsx(
-                              "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold border whitespace-nowrap",
-                              badge.className
-                            )}
-                          >
-                            <BadgeIcon size={13} className="shrink-0" />
-                            <span>{badge.label}</span>
-                          </span>
-                        );
-                      })()}
-                    </div>
+                    <AttendanceMethodBadges
+                      record={rec}
+                      sessionValidations={sessionValidations}
+                      selfCheckinTone="teal"
+                      onPhotoClick={setSelectedPhoto}
+                      photoButtonLabel={t('photo')}
+                      onFaceReviewClick={handleOpenFaceReviewForStudent}
+                    />
                   </td>
                   <td className="px-4 py-4">
                     <div className="flex items-center justify-center gap-1.5">
-                      {STATUS_OPTIONS.map((opt) => {
-                        const isActive = currentStatus === opt.value;
-                        return (
-                          <button
-                            key={opt.value}
-                            onClick={() => onStatusChange(rec.studentId, opt.value, currentStatus)}
-                            className={clsx(
-                              "px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold trans-all cursor-pointer border",
-                              isActive
-                                ? "text-white scale-105"
-                                : "bg-surface-input text-text-muted border-surface-border hover:scale-105"
-                            )}
-                            style={isActive ? {
-                              background: opt.color,
-                              borderColor: opt.color,
-                              boxShadow: `0 0 12px ${opt.glowColor}`,
-                            } : undefined}
-                          >
-                            {t(opt.labelKey)}
-                          </button>
-                        );
-                      })}
+                      {isPendingFaceReviewRecord(rec) ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenFaceReviewForStudent(rec)}
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-xs border border-amber-400/40 cursor-pointer transition-all hover:scale-105 active:scale-95 animate-pulse whitespace-nowrap"
+                        >
+                          <PiClockCountdown size={14} className="shrink-0" />
+                          <span>{t('pendingFaceReviewBtn')}</span>
+                        </button>
+                      ) : (
+                        STATUS_OPTIONS.map((opt) => {
+                          const isActive = currentStatus === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              onClick={() => onStatusChange(rec.studentId, opt.value, currentStatus)}
+                              className={clsx(
+                                "px-3 py-1.5 rounded-[10px] text-[11px] font-extrabold trans-all cursor-pointer border",
+                                isActive
+                                  ? "text-white scale-105"
+                                  : "bg-surface-input text-text-muted border-surface-border hover:scale-105"
+                              )}
+                              style={isActive ? {
+                                background: opt.color,
+                                borderColor: opt.color,
+                                boxShadow: `0 0 12px ${opt.glowColor}`,
+                              } : undefined}
+                            >
+                              {t(opt.labelKey)}
+                            </button>
+                          );
+                        })
+                      )}
                     </div>
                   </td>
                   {sectionId && (
@@ -378,6 +475,24 @@ export default function AttendanceTable({
         onConfirm={handleUnenroll}
         onCancel={() => setUnenrollTarget(null)}
       />
+
+      {selectedPhoto && (
+        <ImageViewer
+          attendanceId={selectedPhoto}
+          onClose={() => setSelectedPhoto(null)}
+        />
+      )}
+
+      {isReviewModalOpen && faceReviewQueue.length > 0 && (
+        <FaceReviewQueueModal
+          queue={faceReviewQueue}
+          currentIndex={reviewModalIndex}
+          onClose={() => setIsReviewModalOpen(false)}
+          onNavigate={setReviewModalIndex}
+          onApprove={handleApproveFaceReview}
+          onReject={handleRejectFaceReview}
+        />
+      )}
     </div>
   );
 }

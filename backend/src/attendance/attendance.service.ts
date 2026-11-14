@@ -9,6 +9,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { Queue } from 'bullmq';
+import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { AiServiceClient } from '../ai-client/ai-client.service';
@@ -56,6 +57,10 @@ import {
   resolveAttendanceTimeWindows,
   validateTimeWindows,
 } from './utils/time-window.util';
+import {
+  buildVerificationSummary,
+  resolveVerificationSummary,
+} from './utils/verification-summary.util';
 
 @Injectable()
 export class AttendanceService {
@@ -557,13 +562,16 @@ export class AttendanceService {
             checkInMethod: true,
             checkedInAt: true,
             note: true,
+            verificationSummary: true,
             updatedBy: true,
             updatedAt: true,
             attendanceDetails: {
               orderBy: { capturedAt: 'desc' },
               take: 1,
               select: {
+                imagePath: true,
                 confidence: true,
+                recognitionResult: true,
                 deviceInfo: true,
                 ipAddress: true,
               },
@@ -583,10 +591,72 @@ export class AttendanceService {
         })
       : enrollments;
 
+    const validations = {
+      networkValidationEnabled: session.networkValidationEnabled ?? true,
+      gpsValidationEnabled: session.gpsValidationEnabled ?? true,
+      faceValidationEnabled: session.faceValidationEnabled ?? true,
+    };
+
+    const distanceByAttendanceId = new Map<string, number>();
+    const needsDistanceFallback =
+      validations.gpsValidationEnabled &&
+      typeof this.prisma.$queryRaw === 'function' &&
+      filteredEnrollments.some((e) => {
+        const att = e.attendances[0];
+        if (!att || att.checkInMethod !== 'SELF_CHECKIN') return false;
+        if (!att.attendanceDetails?.length) return false;
+        const stored = att.verificationSummary as
+          | { gpsDistanceMetres?: unknown }
+          | null
+          | undefined;
+        return stored?.gpsDistanceMetres == null;
+      });
+
+    if (needsDistanceFallback) {
+      const distanceRows = await this.prisma.$queryRaw<
+        Array<{ attendanceId: string; distanceMetres: number }>
+      >`
+        SELECT DISTINCT ON (ad.attendance_id)
+          ad.attendance_id::text AS "attendanceId",
+          ROUND(ST_Distance(r.location, ad.student_location)::numeric, 1)::double precision AS "distanceMetres"
+        FROM attendance_details ad
+        JOIN attendance a ON a.attendance_id = ad.attendance_id
+        JOIN class_session cs ON cs.session_id = a.session_id
+        JOIN section_schedule ss ON ss.schedule_id = cs.schedule_id
+        JOIN room r ON r.room_id = ss.room_id
+        WHERE a.session_id = ${sessionId}::uuid
+          AND r.location IS NOT NULL
+          AND ad.student_location IS NOT NULL
+          AND NOT (
+            ST_X(ad.student_location::geometry) = 0
+            AND ST_Y(ad.student_location::geometry) = 0
+          )
+          AND COALESCE(ad.device_info, '') NOT LIKE '%GPS_NOT_REQUIRED%'
+          AND COALESCE(a.note, '') NOT LIKE '%GPS_MISSING%'
+        ORDER BY ad.attendance_id, ad.captured_at DESC
+      `;
+      if (Array.isArray(distanceRows)) {
+        for (const row of distanceRows) {
+          const dist = Number(row.distanceMetres);
+          if (Number.isFinite(dist) && dist >= 0) {
+            distanceByAttendanceId.set(row.attendanceId, dist);
+          }
+        }
+      }
+    }
+
     // 5. Build student records
     const students = filteredEnrollments.map((e) => {
       const att = e.attendances[0] ?? null;
       const detail = att?.attendanceDetails?.[0] ?? null;
+      const detailWithDistance = detail
+        ? {
+            ...detail,
+            gpsDistanceMetres: att
+              ? (distanceByAttendanceId.get(att.attendanceId) ?? null)
+              : null,
+          }
+        : null;
       return {
         enrollmentId: e.enrollmentId,
         studentId: e.student.userId,
@@ -601,6 +671,13 @@ export class AttendanceService {
         checkedInAt: att?.checkedInAt?.toISOString() ?? null,
         note: att?.note ?? null,
         confidence: detail?.confidence ?? null,
+        hasPhoto: Boolean(detail?.imagePath),
+        recognitionResult: detail?.recognitionResult ?? null,
+        verificationSummary: resolveVerificationSummary(
+          att,
+          detailWithDistance,
+          validations,
+        ),
         deviceInfo: detail?.deviceInfo ?? null,
         ipAddress: detail?.ipAddress ?? null,
         isOverridden: att?.checkInMethod === 'MANUAL' || att?.updatedBy != null,
@@ -1263,6 +1340,9 @@ export class AttendanceService {
         },
         session: {
           select: {
+            networkValidationEnabled: true,
+            gpsValidationEnabled: true,
+            faceValidationEnabled: true,
             schedule: {
               select: { section: { select: { lecturerId: true } } },
             },
@@ -1352,13 +1432,44 @@ export class AttendanceService {
       : '[AUTO] FACE_APPROVED';
 
     const newStatus =
-      attendance.status === 'absent' ? 'present' : attendance.status;
+      attendance.status === 'absent' || attendance.status === 'pending'
+        ? attendance.note?.includes('LATE') &&
+          !attendance.note?.includes('LATE_EXCEEDED')
+          ? 'late'
+          : 'present'
+        : attendance.status;
+
+    const sessionValidations = {
+      networkValidationEnabled:
+        attendance.session.networkValidationEnabled ?? true,
+      gpsValidationEnabled: attendance.session.gpsValidationEnabled ?? true,
+      faceValidationEnabled: attendance.session.faceValidationEnabled ?? true,
+    };
+    const priorSummary = resolveVerificationSummary(
+      attendance,
+      detail,
+      sessionValidations,
+    );
+    const updatedSummary = buildVerificationSummary({
+      validations: sessionValidations,
+      network:
+        priorSummary?.layers.network ??
+        (sessionValidations.networkValidationEnabled ? 'passed' : 'skipped'),
+      gps:
+        priorSummary?.layers.gps ??
+        (sessionValidations.gpsValidationEnabled ? 'passed' : 'skipped'),
+      face: 'passed',
+      faceStatus: 'approved',
+      gpsReason: priorSummary?.gpsReason ?? null,
+      gpsDistanceMetres: priorSummary?.gpsDistanceMetres ?? null,
+    });
 
     await this.prisma.attendance.update({
       where: { attendanceId },
       data: {
         status: newStatus,
         note: cleanNote,
+        verificationSummary: updatedSummary as unknown as Prisma.InputJsonValue,
         updatedBy: lecturerId,
         updatedAt: now,
       },
@@ -1430,10 +1541,17 @@ export class AttendanceService {
         },
         session: {
           select: {
+            networkValidationEnabled: true,
+            gpsValidationEnabled: true,
+            faceValidationEnabled: true,
             schedule: {
               select: { section: { select: { lecturerId: true } } },
             },
           },
+        },
+        attendanceDetails: {
+          orderBy: { capturedAt: 'desc' },
+          take: 1,
         },
       },
     });
@@ -1463,11 +1581,39 @@ export class AttendanceService {
       ? attendance.note.replace('PENDING_FACE_REVIEW', 'FACE_REJECTED')
       : '[AUTO] FACE_REJECTED';
 
+    const sessionValidations = {
+      networkValidationEnabled:
+        attendance.session.networkValidationEnabled ?? true,
+      gpsValidationEnabled: attendance.session.gpsValidationEnabled ?? true,
+      faceValidationEnabled: attendance.session.faceValidationEnabled ?? true,
+    };
+    const detail = attendance.attendanceDetails?.[0] ?? null;
+    const priorSummary = resolveVerificationSummary(
+      attendance,
+      detail,
+      sessionValidations,
+    );
+    const updatedSummary = buildVerificationSummary({
+      validations: sessionValidations,
+      network:
+        priorSummary?.layers.network ??
+        (sessionValidations.networkValidationEnabled ? 'passed' : 'skipped'),
+      gps:
+        priorSummary?.layers.gps ??
+        (sessionValidations.gpsValidationEnabled ? 'passed' : 'skipped'),
+      face: 'failed',
+      faceStatus: 'rejected',
+      gpsReason: priorSummary?.gpsReason ?? null,
+      gpsDistanceMetres: priorSummary?.gpsDistanceMetres ?? null,
+      failureReason: 'FACE_REJECTED',
+    });
+
     await this.prisma.attendance.update({
       where: { attendanceId },
       data: {
         status: 'absent',
         note: cleanNote,
+        verificationSummary: updatedSummary as unknown as Prisma.InputJsonValue,
         updatedBy: lecturerId,
         updatedAt: now,
       },

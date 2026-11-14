@@ -424,6 +424,10 @@ describe('AttendanceService', () => {
         },
       ]);
 
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { attendanceId: ATTENDANCE_ID, distanceMetres: 24.5 },
+      ]);
+
       const result = await service.getSessionAttendance(
         SESSION_ID,
         {},
@@ -437,6 +441,16 @@ describe('AttendanceService', () => {
       expect(result.students.length).toBe(1);
       expect(result.students[0].confidence).toBe(0.95);
       expect(result.students[0].ipAddress).toBe('172.16.1.100');
+      expect(result.students[0].verificationSummary).toEqual({
+        passedSteps: 3,
+        totalSteps: 3,
+        layers: { network: 'passed', gps: 'passed', face: 'passed' },
+        faceStatus: 'matched',
+        faceSimilarity: 0.95,
+        gpsReason: null,
+        gpsDistanceMetres: 24.5,
+        failureReason: null,
+      });
     });
 
     it('should throw ForbiddenException if lecturer does not own the session', async () => {
@@ -910,7 +924,11 @@ describe('AttendanceService', () => {
       ]);
       mockPrisma.$queryRaw.mockResolvedValue([{ studentId: STUDENT_ID }]);
 
-      const result = await service.getPendingFaceReviews(SESSION_ID, LECTURER_ID, 'lecturer');
+      const result = await service.getPendingFaceReviews(
+        SESSION_ID,
+        LECTURER_ID,
+        'lecturer',
+      );
       expect(result).toHaveLength(1);
       expect(result[0].attendanceId).toBe(ATTENDANCE_ID);
       expect(result[0].studentCode).toBe('210001');
@@ -941,7 +959,11 @@ describe('AttendanceService', () => {
       ]);
       mockPrisma.$queryRaw.mockResolvedValue([]);
 
-      const result = await service.getPendingFaceReviews(SESSION_ID, LECTURER_ID, 'lecturer');
+      const result = await service.getPendingFaceReviews(
+        SESSION_ID,
+        LECTURER_ID,
+        'lecturer',
+      );
       expect(result).toHaveLength(1);
       expect(result[0].hasOriginalFace).toBe(false);
       expect(result[0].hasCheckInPhoto).toBe(false);
@@ -955,6 +977,117 @@ describe('AttendanceService', () => {
       await expect(
         service.getPendingFaceReviews(SESSION_ID, LECTURER_ID, 'lecturer'),
       ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  // ── approveFaceReview & rejectFaceReview ─────────────────────────────────
+
+  describe('approveFaceReview & rejectFaceReview', () => {
+    it('should transition pending/absent attendance to present on approveFaceReview', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue({
+        attendanceId: ATTENDANCE_ID,
+        sessionId: SESSION_ID,
+        status: 'pending',
+        note: '[AUTO] PENDING_FACE_REVIEW',
+        session: {
+          faceValidationEnabled: true,
+          gpsValidationEnabled: true,
+          ipValidationEnabled: true,
+          schedule: { section: { lecturerId: LECTURER_ID } },
+        },
+        enrollment: { student: { userId: STUDENT_ID } },
+        attendanceDetails: [
+          {
+            imagePath: 'encrypted/photo.bin',
+            confidenceScore: 0.91,
+            gpsDistanceMetres: 19.5,
+          },
+        ],
+      });
+      mockAttendanceStorage.decryptAttendancePhoto.mockResolvedValue(
+        Buffer.from('fake-jpeg'),
+      );
+      (service as any).aiClient = {
+        verifyFace: jest.fn().mockResolvedValue({
+          embedding: new Array(512).fill(0.1),
+        }),
+      };
+      mockPrisma.attendance.update.mockResolvedValue({});
+
+      const result = await service.approveFaceReview(
+        SESSION_ID,
+        ATTENDANCE_ID,
+        LECTURER_ID,
+        'lecturer',
+      );
+      expect(result).toMatchObject({
+        success: true,
+        attendanceId: ATTENDANCE_ID,
+        newStatus: 'present',
+      });
+      expect(mockPrisma.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { attendanceId: ATTENDANCE_ID },
+          data: expect.objectContaining({
+            note: '[AUTO] FACE_APPROVED',
+            status: 'present',
+            verificationSummary: expect.objectContaining({
+              faceStatus: 'approved',
+              passedSteps: 3,
+              totalSteps: 3,
+            }),
+          }),
+        }),
+      );
+    });
+
+    it('should preserve gpsDistanceMetres and confidenceScore on rejectFaceReview', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue({
+        attendanceId: ATTENDANCE_ID,
+        sessionId: SESSION_ID,
+        status: 'present',
+        checkInMethod: 'SELF_CHECKIN',
+        note: '[AUTO] PENDING_FACE_REVIEW | OUT_OF_RANGE (19.5m)',
+        session: {
+          faceValidationEnabled: true,
+          gpsValidationEnabled: true,
+          ipValidationEnabled: true,
+          schedule: { section: { lecturerId: LECTURER_ID } },
+        },
+        enrollment: { student: { userId: STUDENT_ID } },
+        attendanceDetails: [
+          {
+            confidenceScore: 0.55,
+          },
+        ],
+      });
+      mockPrisma.attendance.update.mockResolvedValue({});
+
+      const result = await service.rejectFaceReview(
+        SESSION_ID,
+        ATTENDANCE_ID,
+        LECTURER_ID,
+        'lecturer',
+      );
+      expect(result).toMatchObject({
+        success: true,
+        attendanceId: ATTENDANCE_ID,
+        newStatus: 'absent',
+      });
+      expect(mockPrisma.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { attendanceId: ATTENDANCE_ID },
+          data: expect.objectContaining({
+            status: 'absent',
+            note: '[AUTO] FACE_REJECTED | OUT_OF_RANGE (19.5m)',
+            verificationSummary: expect.objectContaining({
+              faceStatus: 'rejected',
+              gpsDistanceMetres: 19.5,
+              failureReason: 'FACE_REJECTED',
+            }),
+          }),
+        }),
+      );
     });
   });
 });

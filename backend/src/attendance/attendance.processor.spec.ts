@@ -465,6 +465,13 @@ describe('AttendanceProcessor', () => {
         expect.objectContaining({
           data: expect.objectContaining({
             note: expect.stringContaining('FIRST_TIME_AUTO_REGISTER'),
+            verificationSummary: expect.objectContaining({
+              passedSteps: 3,
+              totalSteps: 3,
+              faceStatus: 'auto_registered',
+              faceSimilarity: null,
+              gpsDistanceMetres: 10,
+            }),
           }),
         }),
       );
@@ -501,6 +508,15 @@ describe('AttendanceProcessor', () => {
         expect.objectContaining({
           data: expect.objectContaining({
             note: expect.stringContaining('OUT_OF_RANGE'),
+            verificationSummary: expect.objectContaining({
+              passedSteps: 2,
+              totalSteps: 3,
+              layers: { network: 'passed', gps: 'warning', face: 'passed' },
+              faceStatus: 'matched',
+              faceSimilarity: 0.92,
+              gpsReason: 'OUT_OF_RANGE',
+              gpsDistanceMetres: 120,
+            }),
           }),
         }),
       );
@@ -574,7 +590,15 @@ describe('AttendanceProcessor', () => {
       );
       expect(prismaService.attendance.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: { status: AttendanceStatus.present },
+          data: expect.objectContaining({
+            status: AttendanceStatus.present,
+            verificationSummary: expect.objectContaining({
+              passedSteps: 3,
+              totalSteps: 3,
+              faceStatus: 'matched',
+              faceSimilarity: 0.99,
+            }),
+          }),
         }),
       );
     });
@@ -616,7 +640,15 @@ describe('AttendanceProcessor', () => {
       expect(result.status).toBe(AttendanceStatus.present);
       expect(prismaService.attendance.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: { status: AttendanceStatus.present },
+          data: expect.objectContaining({
+            status: AttendanceStatus.present,
+            verificationSummary: expect.objectContaining({
+              passedSteps: 3,
+              totalSteps: 3,
+              faceStatus: 'matched',
+              faceSimilarity: 0.99,
+            }),
+          }),
         }),
       );
     });

@@ -388,6 +388,7 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
           <AttendanceTable
             sessionId={selectedSessionId!}
             students={attendanceData.students}
+            sessionValidations={activeSession?.validations}
             onStatusChange={handleStatusChange}
             onBatchStatusChange={handleBatchStatusChange}
             searchQuery={searchQuery}

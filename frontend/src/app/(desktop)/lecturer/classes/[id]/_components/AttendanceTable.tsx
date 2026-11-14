@@ -4,32 +4,33 @@ import clsx from 'clsx';
 import {
   PiUsers,
   PiMagnifyingGlass,
-  PiImageDuotone,
   PiBroadcast,
-  PiFaceMask,
-  PiSunglasses,
-  PiUserFocus,
-  PiMapPin,
-  PiWifiSlash,
   PiClockCountdown,
-  PiShieldWarning,
-  PiWarningCircle,
-  PiUsersThree,
   PiChecksBold,
   PiCheckCircleBold,
 } from 'react-icons/pi';
-import type { StudentAttendanceRecord, SessionAttendanceDetailResponse } from '@/lib/api/hooks/attendance';
+import type {
+  SessionInfo,
+  StudentAttendanceRecord,
+  SessionAttendanceDetailResponse,
+} from '@/lib/api/hooks/attendance';
 import { useTranslations } from 'next-intl';
 import ImageViewer from '@/components/ImageViewer';
 import { createEventSource } from '@/lib/realtime/event-source';
 import { useQueryClient } from '@tanstack/react-query';
 import FaceReviewQueueModal, { type FaceReviewItem } from './FaceReviewQueueModal';
+import AttendanceMethodBadges from '@/components/attendance/AttendanceMethodBadges';
+import {
+  isPendingFaceReviewRecord,
+  sortStudentsWithPendingReviewFirst,
+} from '@/components/attendance/attendanceBadges';
 import { apiClient } from '@/lib/api-client';
 import toast from 'react-hot-toast';
 
 interface Props {
   sessionId: string;
   students: StudentAttendanceRecord[];
+  sessionValidations?: SessionInfo['validations'];
   onStatusChange: (studentId: string, status: 'present' | 'late' | 'absent' | 'excused') => void;
   onBatchStatusChange?: (studentIds: string[], status: 'present' | 'late' | 'absent' | 'excused') => void;
   searchQuery: string;
@@ -51,6 +52,7 @@ const STATUS_OPTIONS: {
 export default function AttendanceTable({
   sessionId,
   students,
+  sessionValidations,
   onStatusChange,
   onBatchStatusChange,
   searchQuery,
@@ -95,7 +97,6 @@ export default function AttendanceTable({
             };
           });
           setFaceReviewQueue(normalized);
-          setIsReviewModalOpen(true);
         }
       })
       .catch((err) => {
@@ -237,16 +238,18 @@ export default function AttendanceTable({
     return c;
   }, [students]);
 
-  const filteredStudents = students.filter((student) => {
-    if (statusFilter !== 'all' && student.status !== statusFilter) return false;
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      student.mssv.toLowerCase().includes(q) ||
-      student.name.toLowerCase().includes(q) ||
-      student.email.toLowerCase().includes(q)
-    );
-  });
+  const filteredStudents = sortStudentsWithPendingReviewFirst(
+    students.filter((student) => {
+      if (statusFilter !== 'all' && student.status !== statusFilter) return false;
+      if (!searchQuery) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        student.mssv.toLowerCase().includes(q) ||
+        student.name.toLowerCase().includes(q) ||
+        student.email.toLowerCase().includes(q)
+      );
+    })
+  );
 
   const filteredStudentIds = useMemo(() => filteredStudents.map((s) => s.studentId), [filteredStudents]);
 
@@ -289,10 +292,11 @@ export default function AttendanceTable({
 
   const handleApproveFaceReview = async (attendanceId: string) => {
     try {
-      await apiClient.post(
+      const res = await apiClient.post<{ newStatus?: 'present' | 'late'; studentId?: string }>(
         `/attendance/sessions/${encodeURIComponent(sessionId)}/face-reviews/${encodeURIComponent(attendanceId)}/approve`
       );
-      toast.success('Đã chấp thuận và cập nhật khuôn mặt mới cho sinh viên.');
+      const nextStatus: 'present' | 'late' = res.data?.newStatus || 'present';
+      toast.success(t('faceReviewApproveSuccess'));
       setFaceReviewQueue((prev) => {
         const nextQueue = prev.filter((item) => item.attendanceId !== attendanceId);
         if (nextQueue.length === 0) {
@@ -303,10 +307,42 @@ export default function AttendanceTable({
         }
         return nextQueue;
       });
+      queryClient.setQueryData<SessionAttendanceDetailResponse>(
+        ['session-attendance', sessionId],
+        (oldData) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            students: oldData.students.map((s) => {
+              if (s.attendanceId !== attendanceId) return s;
+              const nextNote = s.note?.includes('PENDING_FACE_REVIEW')
+                ? s.note.replace('PENDING_FACE_REVIEW', 'FACE_APPROVED')
+                : s.note;
+              const prevSummary = s.verificationSummary;
+              return {
+                ...s,
+                status: nextStatus,
+                note: nextNote,
+                verificationSummary: prevSummary
+                  ? {
+                      ...prevSummary,
+                      faceStatus: 'approved' as const,
+                      passedSteps: Math.min(prevSummary.totalSteps, prevSummary.passedSteps + 1),
+                      layers: {
+                        ...prevSummary.layers,
+                        face: 'passed' as const,
+                      },
+                    }
+                  : prevSummary,
+              };
+            }),
+          };
+        }
+      );
       queryClient.invalidateQueries({ queryKey: ['session-attendance', sessionId] });
     } catch (err: unknown) {
       console.error('[AttendanceTable] Error approving face review:', err);
-      toast.error('Lỗi khi duyệt khuôn mặt.');
+      toast.error(t('faceReviewApproveError'));
     }
   };
 
@@ -315,7 +351,7 @@ export default function AttendanceTable({
       await apiClient.post(
         `/attendance/sessions/${encodeURIComponent(sessionId)}/face-reviews/${encodeURIComponent(attendanceId)}/reject`
       );
-      toast.error('Đã từ chối khuôn mặt và đánh vắng sinh viên.');
+      toast.error(t('faceReviewRejectSuccess'));
       setFaceReviewQueue((prev) => {
         const nextQueue = prev.filter((item) => item.attendanceId !== attendanceId);
         if (nextQueue.length === 0) {
@@ -326,163 +362,68 @@ export default function AttendanceTable({
         }
         return nextQueue;
       });
+      queryClient.setQueryData<SessionAttendanceDetailResponse>(
+        ['session-attendance', sessionId],
+        (oldData) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            students: oldData.students.map((s) => {
+              if (s.attendanceId !== attendanceId) return s;
+              const nextNote = s.note?.includes('PENDING_FACE_REVIEW')
+                ? s.note.replace('PENDING_FACE_REVIEW', 'FACE_REJECTED')
+                : s.note;
+              const prevSummary = s.verificationSummary;
+              return {
+                ...s,
+                status: 'absent' as const,
+                note: nextNote,
+                verificationSummary: prevSummary
+                  ? {
+                      ...prevSummary,
+                      faceStatus: 'rejected' as const,
+                      failureReason: 'FACE_REJECTED',
+                      layers: {
+                        ...prevSummary.layers,
+                        face: 'failed' as const,
+                      },
+                    }
+                  : prevSummary,
+              };
+            }),
+          };
+        }
+      );
       queryClient.invalidateQueries({ queryKey: ['session-attendance', sessionId] });
     } catch (err: unknown) {
       console.error('[AttendanceTable] Error rejecting face review:', err);
-      toast.error('Lỗi khi từ chối khuôn mặt.');
+      toast.error(t('faceReviewRejectError'));
     }
   };
 
-  const getMethodLabel = (method: StudentAttendanceRecord['checkInMethod']) => {
-    if (method === 'SELF_CHECKIN') return t('selfCheckin');
-    if (method === 'MANUAL') return t('manual') || 'Manual';
-    return '—';
-  };
-
-  const getMethodColor = (method: StudentAttendanceRecord['checkInMethod']) => {
-    if (method === 'SELF_CHECKIN') return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
-    if (method === 'MANUAL') return 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
-    return 'bg-surface-input text-text-muted border-surface-border';
-  };
-
-  const getNoteBadge = (note?: string | null) => {
-    if (!note) return null;
-    if (note.includes('PENDING_FACE_REVIEW')) {
-      return {
-        Icon: PiClockCountdown,
-        label: 'Chờ duyệt ảnh',
-        className: 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border-amber-500/40 cursor-pointer animate-pulse font-extrabold',
-        onClick: (student: StudentAttendanceRecord) => {
-          const idx = faceReviewQueue.findIndex(
-            (item) => item.attendanceId === student.attendanceId || item.studentId === student.studentId
-          );
-          if (idx !== -1) {
-            setReviewModalIndex(idx);
-          } else if (student.attendanceId) {
-            setFaceReviewQueue((prev) => [
-              ...prev,
-              {
-                attendanceId: student.attendanceId!,
-                studentId: student.studentId,
-                studentName: student.name,
-                studentCode: student.mssv,
-                submittedAt: student.checkedInAt || new Date().toISOString(),
-                status: student.status,
-                hasOriginalFace: true,
-                hasCheckInPhoto: true,
-              },
-            ]);
-            setReviewModalIndex(0);
-          }
-          setIsReviewModalOpen(true);
+  const handleOpenFaceReviewForStudent = (student: StudentAttendanceRecord) => {
+    const idx = faceReviewQueue.findIndex(
+      (item) => item.attendanceId === student.attendanceId || item.studentId === student.studentId
+    );
+    if (idx !== -1) {
+      setReviewModalIndex(idx);
+    } else if (student.attendanceId) {
+      setFaceReviewQueue((prev) => [
+        ...prev,
+        {
+          attendanceId: student.attendanceId!,
+          studentId: student.studentId,
+          studentName: student.name,
+          studentCode: student.mssv,
+          submittedAt: student.checkedInAt || new Date().toISOString(),
+          status: student.status,
+          hasOriginalFace: true,
+          hasCheckInPhoto: true,
         },
-      };
+      ]);
+      setReviewModalIndex(0);
     }
-    if (note.includes('FACE_APPROVED')) {
-      return {
-        Icon: PiChecksBold,
-        label: 'Ảnh đã duyệt',
-        className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
-      };
-    }
-    if (note.includes('FACE_REJECTED')) {
-      return {
-        Icon: PiWarningCircle,
-        label: 'Ảnh bị từ chối',
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
-      };
-    }
-    if (note.includes('MASK_DETECTED')) {
-      return {
-        Icon: PiFaceMask,
-        label: t('reasonMaskDetected'),
-        className: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25',
-      };
-    }
-    if (note.includes('SUNGLASSES_DETECTED')) {
-      return {
-        Icon: PiSunglasses,
-        label: t('reasonSunglassesDetected'),
-        className: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25',
-      };
-    }
-    if (note.includes('LOW_SIMILARITY') || note.includes('FACE_RECOGNITION_BELOW_THRESHOLD')) {
-      return {
-        Icon: PiUserFocus,
-        label: t('reasonLowSimilarity'),
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25 cursor-pointer hover:bg-red-500/20 transition-colors',
-        onClick: (student: StudentAttendanceRecord) => {
-          if (student.attendanceId) {
-            setSelectedPhoto(student.attendanceId);
-          }
-        },
-      };
-    }
-    if (note.includes('FACE_NOT_FOUND')) {
-      return {
-        Icon: PiWarningCircle,
-        label: t('reasonFaceNotFound'),
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
-      };
-    }
-    if (note.includes('MULTIPLE_FACES')) {
-      return {
-        Icon: PiUsersThree,
-        label: t('reasonMultipleFaces'),
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
-      };
-    }
-    if (note.includes('LIVENESS_FAILED')) {
-      return {
-        Icon: PiShieldWarning,
-        label: t('reasonLivenessFailed'),
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
-      };
-    }
-    if (note.includes('OUT_OF_RANGE')) {
-      return {
-        Icon: PiMapPin,
-        label: t('reasonOutOfRange'),
-        className: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/25',
-      };
-    }
-    if (note.includes('GPS_MISSING')) {
-      return {
-        Icon: PiMapPin,
-        label: t('reasonGpsMissing'),
-        className: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/25',
-      };
-    }
-    if (note.includes('IP_NOT_ALLOWED')) {
-      return {
-        Icon: PiWifiSlash,
-        label: t('reasonIpNotAllowed'),
-        className: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25',
-      };
-    }
-    if (note.includes('NOT_REGISTERED')) {
-      return {
-        Icon: PiWarningCircle,
-        label: t('reasonNotRegistered'),
-        className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
-      };
-    }
-    if (note.includes('LATE_EXCEEDED')) {
-      return {
-        Icon: PiClockCountdown,
-        label: t('reasonLateExceeded'),
-        className: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/25',
-      };
-    }
-    if (note.includes('LATE')) {
-      const m = note.match(/\+(\d+)m/)?.[1] || '15';
-      return {
-        Icon: PiClockCountdown,
-        label: t('reasonLate', { minutes: m }),
-        className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
-      };
-    }
-    return null;
+    setIsReviewModalOpen(true);
   };
 
   const filterTabs = [
@@ -551,7 +492,7 @@ export default function AttendanceTable({
                     className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-xs animate-pulse transition-all cursor-pointer"
                   >
                     <PiClockCountdown size={13} />
-                    <span>Duyệt ảnh mới ({faceReviewQueue.length})</span>
+                    <span>{t('reviewNewPhotosBtn', { count: faceReviewQueue.length })}</span>
                   </button>
                 )}
               </div>
@@ -717,8 +658,6 @@ export default function AttendanceTable({
             <tbody>
               {filteredStudents.map((student, idx) => {
                 const currentStatus = student.status;
-                const showPhotoBtn =
-                  student.checkInMethod === 'SELF_CHECKIN' && student.attendanceId;
                 const isRecentlyUpdated = recentlyUpdatedIds.includes(student.studentId);
                 const isSelected = selectedIds.includes(student.studentId);
 
@@ -787,86 +726,55 @@ export default function AttendanceTable({
                       </span>
                     </td>
                     <td className="px-3.5 py-1.5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span
-                          className={clsx(
-                            'px-2 py-0.5 rounded-md text-[11px] font-bold border leading-none',
-                            getMethodColor(student.checkInMethod)
-                          )}
-                        >
-                          {getMethodLabel(student.checkInMethod)}
-                        </span>
-                        {showPhotoBtn && (
-                          <button
-                            onClick={() => setSelectedPhoto(student.attendanceId!)}
-                            className="text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20 hover:bg-blue-500/20 flex items-center gap-1 trans-all cursor-pointer active:scale-95 leading-none"
-                          >
-                            <PiImageDuotone /> {tDetail('photo')}
-                          </button>
-                        )}
-                        {(() => {
-                          const badge = getNoteBadge(student.note);
-                          if (!badge) return null;
-                          const BadgeIcon = badge.Icon;
-                          if (badge.onClick) {
-                            return (
-                              <button
-                                type="button"
-                                onClick={() => badge.onClick?.(student)}
-                                title={student.note || undefined}
-                                className={clsx(
-                                  'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border leading-none whitespace-nowrap cursor-pointer transition-all hover:scale-105 active:scale-95',
-                                  badge.className
-                                )}
-                              >
-                                <BadgeIcon size={13} className="shrink-0" />
-                                <span>{badge.label}</span>
-                              </button>
-                            );
-                          }
-                          return (
-                            <span
-                              title={student.note || undefined}
-                              className={clsx(
-                                'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border leading-none whitespace-nowrap',
-                                badge.className
-                              )}
-                            >
-                              <BadgeIcon size={13} className="shrink-0" />
-                              <span>{badge.label}</span>
-                            </span>
-                          );
-                        })()}
-                      </div>
+                      <AttendanceMethodBadges
+                        record={student}
+                        sessionValidations={sessionValidations}
+                        compact
+                        selfCheckinTone="amber"
+                        onPhotoClick={setSelectedPhoto}
+                        photoButtonLabel={tDetail('photo')}
+                        onFaceReviewClick={handleOpenFaceReviewForStudent}
+                      />
                     </td>
                     <td className="px-3.5 py-1.5">
                       <div className="flex items-center justify-center gap-1.5 flex-nowrap">
-                        {STATUS_OPTIONS.map((opt) => {
-                          const isActive = currentStatus === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              onClick={() => onStatusChange(student.studentId, opt.value)}
-                              className={clsx(
-                                'px-2.5 py-1 rounded-lg text-[11px] font-extrabold trans-all cursor-pointer border whitespace-nowrap',
-                                isActive
-                                  ? 'text-white scale-105'
-                                  : 'bg-surface-input text-text-muted border-surface-border hover:scale-105 hover:bg-surface-card-hover'
-                              )}
-                              style={
-                                isActive
-                                  ? {
-                                      background: opt.color,
-                                      borderColor: opt.color,
-                                      boxShadow: `0 0 10px ${opt.glowColor}`,
-                                    }
-                                  : undefined
-                              }
-                            >
-                              {t(opt.value)}
-                            </button>
-                          );
-                        })}
+                        {isPendingFaceReviewRecord(student) ? (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenFaceReviewForStudent(student)}
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-xs border border-amber-400/40 cursor-pointer transition-all hover:scale-105 active:scale-95 animate-pulse whitespace-nowrap"
+                          >
+                            <PiClockCountdown size={14} className="shrink-0" />
+                            <span>{t('pendingFaceReviewBtn')}</span>
+                          </button>
+                        ) : (
+                          STATUS_OPTIONS.map((opt) => {
+                            const isActive = currentStatus === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                onClick={() => onStatusChange(student.studentId, opt.value)}
+                                className={clsx(
+                                  'px-2.5 py-1 rounded-lg text-[11px] font-extrabold trans-all cursor-pointer border whitespace-nowrap',
+                                  isActive
+                                    ? 'text-white scale-105'
+                                    : 'bg-surface-input text-text-muted border-surface-border hover:scale-105 hover:bg-surface-card-hover'
+                                )}
+                                style={
+                                  isActive
+                                    ? {
+                                        background: opt.color,
+                                        borderColor: opt.color,
+                                        boxShadow: `0 0 10px ${opt.glowColor}`,
+                                      }
+                                    : undefined
+                                }
+                              >
+                                {t(opt.value)}
+                              </button>
+                            );
+                          })
+                        )}
                       </div>
                     </td>
                   </tr>

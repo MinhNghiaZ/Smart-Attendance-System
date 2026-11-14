@@ -378,9 +378,10 @@ model Attendance {
   updatedAt     DateTime?        @default(now()) @db.Timestamptz(6) @map("updated_at")
   checkedInAt   DateTime?        @db.Timestamptz(6) @map("checked_in_at")
   status        AttendanceStatus @default(pending)
-  checkInMethod CheckInMethod?   @map("check_in_method")
-  note          String?          @db.VarChar(255)
-  createdAt     DateTime?        @default(now()) @db.Timestamptz(6) @map("created_at")
+  checkInMethod       CheckInMethod?   @map("check_in_method")
+  note                String?          @db.VarChar(255)
+  verificationSummary Json?            @map("verification_summary")
+  createdAt           DateTime?        @default(now()) @db.Timestamptz(6) @map("created_at")
 
   enrollment        Enrollment          @relation(fields: [enrollmentId], references: [enrollmentId], onDelete: Cascade)
   session           ClassSession        @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)

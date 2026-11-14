@@ -59,6 +59,7 @@ export type AttendanceCountAggregateOutputType = {
   status: number
   checkInMethod: number
   note: number
+  verificationSummary: number
   createdAt: number
   _all: number
 }
@@ -100,6 +101,7 @@ export type AttendanceCountAggregateInputType = {
   status?: true
   checkInMethod?: true
   note?: true
+  verificationSummary?: true
   createdAt?: true
   _all?: true
 }
@@ -186,6 +188,7 @@ export type AttendanceGroupByOutputType = {
   status: $Enums.AttendanceStatus
   checkInMethod: $Enums.CheckInMethod | null
   note: string | null
+  verificationSummary: runtime.JsonValue | null
   createdAt: Date | null
   _count: AttendanceCountAggregateOutputType | null
   _min: AttendanceMinAggregateOutputType | null
@@ -220,6 +223,7 @@ export type AttendanceWhereInput = {
   status?: Prisma.EnumAttendanceStatusFilter<"Attendance"> | $Enums.AttendanceStatus
   checkInMethod?: Prisma.EnumCheckInMethodNullableFilter<"Attendance"> | $Enums.CheckInMethod | null
   note?: Prisma.StringNullableFilter<"Attendance"> | string | null
+  verificationSummary?: Prisma.JsonNullableFilter<"Attendance">
   createdAt?: Prisma.DateTimeNullableFilter<"Attendance"> | Date | string | null
   enrollment?: Prisma.XOR<Prisma.EnrollmentScalarRelationFilter, Prisma.EnrollmentWhereInput>
   session?: Prisma.XOR<Prisma.ClassSessionScalarRelationFilter, Prisma.ClassSessionWhereInput>
@@ -238,6 +242,7 @@ export type AttendanceOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   checkInMethod?: Prisma.SortOrderInput | Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
+  verificationSummary?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
   enrollment?: Prisma.EnrollmentOrderByWithRelationInput
   session?: Prisma.ClassSessionOrderByWithRelationInput
@@ -260,6 +265,7 @@ export type AttendanceWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.EnumAttendanceStatusFilter<"Attendance"> | $Enums.AttendanceStatus
   checkInMethod?: Prisma.EnumCheckInMethodNullableFilter<"Attendance"> | $Enums.CheckInMethod | null
   note?: Prisma.StringNullableFilter<"Attendance"> | string | null
+  verificationSummary?: Prisma.JsonNullableFilter<"Attendance">
   createdAt?: Prisma.DateTimeNullableFilter<"Attendance"> | Date | string | null
   enrollment?: Prisma.XOR<Prisma.EnrollmentScalarRelationFilter, Prisma.EnrollmentWhereInput>
   session?: Prisma.XOR<Prisma.ClassSessionScalarRelationFilter, Prisma.ClassSessionWhereInput>
@@ -278,6 +284,7 @@ export type AttendanceOrderByWithAggregationInput = {
   status?: Prisma.SortOrder
   checkInMethod?: Prisma.SortOrderInput | Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
+  verificationSummary?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.AttendanceCountOrderByAggregateInput
   _max?: Prisma.AttendanceMaxOrderByAggregateInput
@@ -297,6 +304,7 @@ export type AttendanceScalarWhereWithAggregatesInput = {
   status?: Prisma.EnumAttendanceStatusWithAggregatesFilter<"Attendance"> | $Enums.AttendanceStatus
   checkInMethod?: Prisma.EnumCheckInMethodNullableWithAggregatesFilter<"Attendance"> | $Enums.CheckInMethod | null
   note?: Prisma.StringNullableWithAggregatesFilter<"Attendance"> | string | null
+  verificationSummary?: Prisma.JsonNullableWithAggregatesFilter<"Attendance">
   createdAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Attendance"> | Date | string | null
 }
 
@@ -307,6 +315,7 @@ export type AttendanceCreateInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   enrollment: Prisma.EnrollmentCreateNestedOneWithoutAttendancesInput
   session: Prisma.ClassSessionCreateNestedOneWithoutAttendancesInput
@@ -325,6 +334,7 @@ export type AttendanceUncheckedCreateInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   attendanceDetails?: Prisma.AttendanceDetailUncheckedCreateNestedManyWithoutAttendanceInput
   disputes?: Prisma.AttendanceDisputeUncheckedCreateNestedManyWithoutAttendanceInput
@@ -337,6 +347,7 @@ export type AttendanceUpdateInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   enrollment?: Prisma.EnrollmentUpdateOneRequiredWithoutAttendancesNestedInput
   session?: Prisma.ClassSessionUpdateOneRequiredWithoutAttendancesNestedInput
@@ -355,6 +366,7 @@ export type AttendanceUncheckedUpdateInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceDetails?: Prisma.AttendanceDetailUncheckedUpdateManyWithoutAttendanceNestedInput
   disputes?: Prisma.AttendanceDisputeUncheckedUpdateManyWithoutAttendanceNestedInput
@@ -370,6 +382,7 @@ export type AttendanceCreateManyInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
 }
 
@@ -380,6 +393,7 @@ export type AttendanceUpdateManyMutationInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -393,6 +407,7 @@ export type AttendanceUncheckedUpdateManyInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -421,6 +436,7 @@ export type AttendanceCountOrderByAggregateInput = {
   status?: Prisma.SortOrder
   checkInMethod?: Prisma.SortOrder
   note?: Prisma.SortOrder
+  verificationSummary?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -618,6 +634,7 @@ export type AttendanceCreateWithoutUpdaterInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   enrollment: Prisma.EnrollmentCreateNestedOneWithoutAttendancesInput
   session: Prisma.ClassSessionCreateNestedOneWithoutAttendancesInput
@@ -634,6 +651,7 @@ export type AttendanceUncheckedCreateWithoutUpdaterInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   attendanceDetails?: Prisma.AttendanceDetailUncheckedCreateNestedManyWithoutAttendanceInput
   disputes?: Prisma.AttendanceDisputeUncheckedCreateNestedManyWithoutAttendanceInput
@@ -678,6 +696,7 @@ export type AttendanceScalarWhereInput = {
   status?: Prisma.EnumAttendanceStatusFilter<"Attendance"> | $Enums.AttendanceStatus
   checkInMethod?: Prisma.EnumCheckInMethodNullableFilter<"Attendance"> | $Enums.CheckInMethod | null
   note?: Prisma.StringNullableFilter<"Attendance"> | string | null
+  verificationSummary?: Prisma.JsonNullableFilter<"Attendance">
   createdAt?: Prisma.DateTimeNullableFilter<"Attendance"> | Date | string | null
 }
 
@@ -688,6 +707,7 @@ export type AttendanceCreateWithoutEnrollmentInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   session: Prisma.ClassSessionCreateNestedOneWithoutAttendancesInput
   updater?: Prisma.UserCreateNestedOneWithoutUpdatedAttendancesInput
@@ -704,6 +724,7 @@ export type AttendanceUncheckedCreateWithoutEnrollmentInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   attendanceDetails?: Prisma.AttendanceDetailUncheckedCreateNestedManyWithoutAttendanceInput
   disputes?: Prisma.AttendanceDisputeUncheckedCreateNestedManyWithoutAttendanceInput
@@ -742,6 +763,7 @@ export type AttendanceCreateWithoutSessionInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   enrollment: Prisma.EnrollmentCreateNestedOneWithoutAttendancesInput
   updater?: Prisma.UserCreateNestedOneWithoutUpdatedAttendancesInput
@@ -758,6 +780,7 @@ export type AttendanceUncheckedCreateWithoutSessionInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   attendanceDetails?: Prisma.AttendanceDetailUncheckedCreateNestedManyWithoutAttendanceInput
   disputes?: Prisma.AttendanceDisputeUncheckedCreateNestedManyWithoutAttendanceInput
@@ -796,6 +819,7 @@ export type AttendanceCreateWithoutAttendanceDetailsInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   enrollment: Prisma.EnrollmentCreateNestedOneWithoutAttendancesInput
   session: Prisma.ClassSessionCreateNestedOneWithoutAttendancesInput
@@ -813,6 +837,7 @@ export type AttendanceUncheckedCreateWithoutAttendanceDetailsInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   disputes?: Prisma.AttendanceDisputeUncheckedCreateNestedManyWithoutAttendanceInput
 }
@@ -840,6 +865,7 @@ export type AttendanceUpdateWithoutAttendanceDetailsInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   enrollment?: Prisma.EnrollmentUpdateOneRequiredWithoutAttendancesNestedInput
   session?: Prisma.ClassSessionUpdateOneRequiredWithoutAttendancesNestedInput
@@ -857,6 +883,7 @@ export type AttendanceUncheckedUpdateWithoutAttendanceDetailsInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   disputes?: Prisma.AttendanceDisputeUncheckedUpdateManyWithoutAttendanceNestedInput
 }
@@ -868,6 +895,7 @@ export type AttendanceCreateWithoutDisputesInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   enrollment: Prisma.EnrollmentCreateNestedOneWithoutAttendancesInput
   session: Prisma.ClassSessionCreateNestedOneWithoutAttendancesInput
@@ -885,6 +913,7 @@ export type AttendanceUncheckedCreateWithoutDisputesInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
   attendanceDetails?: Prisma.AttendanceDetailUncheckedCreateNestedManyWithoutAttendanceInput
 }
@@ -912,6 +941,7 @@ export type AttendanceUpdateWithoutDisputesInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   enrollment?: Prisma.EnrollmentUpdateOneRequiredWithoutAttendancesNestedInput
   session?: Prisma.ClassSessionUpdateOneRequiredWithoutAttendancesNestedInput
@@ -929,6 +959,7 @@ export type AttendanceUncheckedUpdateWithoutDisputesInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceDetails?: Prisma.AttendanceDetailUncheckedUpdateManyWithoutAttendanceNestedInput
 }
@@ -942,6 +973,7 @@ export type AttendanceCreateManyUpdaterInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
 }
 
@@ -952,6 +984,7 @@ export type AttendanceUpdateWithoutUpdaterInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   enrollment?: Prisma.EnrollmentUpdateOneRequiredWithoutAttendancesNestedInput
   session?: Prisma.ClassSessionUpdateOneRequiredWithoutAttendancesNestedInput
@@ -968,6 +1001,7 @@ export type AttendanceUncheckedUpdateWithoutUpdaterInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceDetails?: Prisma.AttendanceDetailUncheckedUpdateManyWithoutAttendanceNestedInput
   disputes?: Prisma.AttendanceDisputeUncheckedUpdateManyWithoutAttendanceNestedInput
@@ -982,6 +1016,7 @@ export type AttendanceUncheckedUpdateManyWithoutUpdaterInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -994,6 +1029,7 @@ export type AttendanceCreateManyEnrollmentInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
 }
 
@@ -1004,6 +1040,7 @@ export type AttendanceUpdateWithoutEnrollmentInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   session?: Prisma.ClassSessionUpdateOneRequiredWithoutAttendancesNestedInput
   updater?: Prisma.UserUpdateOneWithoutUpdatedAttendancesNestedInput
@@ -1020,6 +1057,7 @@ export type AttendanceUncheckedUpdateWithoutEnrollmentInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceDetails?: Prisma.AttendanceDetailUncheckedUpdateManyWithoutAttendanceNestedInput
   disputes?: Prisma.AttendanceDisputeUncheckedUpdateManyWithoutAttendanceNestedInput
@@ -1034,6 +1072,7 @@ export type AttendanceUncheckedUpdateManyWithoutEnrollmentInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -1046,6 +1085,7 @@ export type AttendanceCreateManySessionInput = {
   status?: $Enums.AttendanceStatus
   checkInMethod?: $Enums.CheckInMethod | null
   note?: string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string | null
 }
 
@@ -1056,6 +1096,7 @@ export type AttendanceUpdateWithoutSessionInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   enrollment?: Prisma.EnrollmentUpdateOneRequiredWithoutAttendancesNestedInput
   updater?: Prisma.UserUpdateOneWithoutUpdatedAttendancesNestedInput
@@ -1072,6 +1113,7 @@ export type AttendanceUncheckedUpdateWithoutSessionInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceDetails?: Prisma.AttendanceDetailUncheckedUpdateManyWithoutAttendanceNestedInput
   disputes?: Prisma.AttendanceDisputeUncheckedUpdateManyWithoutAttendanceNestedInput
@@ -1086,6 +1128,7 @@ export type AttendanceUncheckedUpdateManyWithoutSessionInput = {
   status?: Prisma.EnumAttendanceStatusFieldUpdateOperationsInput | $Enums.AttendanceStatus
   checkInMethod?: Prisma.NullableEnumCheckInMethodFieldUpdateOperationsInput | $Enums.CheckInMethod | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationSummary?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -1139,6 +1182,7 @@ export type AttendanceSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   status?: boolean
   checkInMethod?: boolean
   note?: boolean
+  verificationSummary?: boolean
   createdAt?: boolean
   enrollment?: boolean | Prisma.EnrollmentDefaultArgs<ExtArgs>
   session?: boolean | Prisma.ClassSessionDefaultArgs<ExtArgs>
@@ -1158,6 +1202,7 @@ export type AttendanceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   status?: boolean
   checkInMethod?: boolean
   note?: boolean
+  verificationSummary?: boolean
   createdAt?: boolean
   enrollment?: boolean | Prisma.EnrollmentDefaultArgs<ExtArgs>
   session?: boolean | Prisma.ClassSessionDefaultArgs<ExtArgs>
@@ -1174,6 +1219,7 @@ export type AttendanceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   status?: boolean
   checkInMethod?: boolean
   note?: boolean
+  verificationSummary?: boolean
   createdAt?: boolean
   enrollment?: boolean | Prisma.EnrollmentDefaultArgs<ExtArgs>
   session?: boolean | Prisma.ClassSessionDefaultArgs<ExtArgs>
@@ -1190,10 +1236,11 @@ export type AttendanceSelectScalar = {
   status?: boolean
   checkInMethod?: boolean
   note?: boolean
+  verificationSummary?: boolean
   createdAt?: boolean
 }
 
-export type AttendanceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"attendanceId" | "enrollmentId" | "sessionId" | "updatedBy" | "updatedAt" | "checkedInAt" | "status" | "checkInMethod" | "note" | "createdAt", ExtArgs["result"]["attendance"]>
+export type AttendanceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"attendanceId" | "enrollmentId" | "sessionId" | "updatedBy" | "updatedAt" | "checkedInAt" | "status" | "checkInMethod" | "note" | "verificationSummary" | "createdAt", ExtArgs["result"]["attendance"]>
 export type AttendanceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   enrollment?: boolean | Prisma.EnrollmentDefaultArgs<ExtArgs>
   session?: boolean | Prisma.ClassSessionDefaultArgs<ExtArgs>
@@ -1232,6 +1279,7 @@ export type $AttendancePayload<ExtArgs extends runtime.Types.Extensions.Internal
     status: $Enums.AttendanceStatus
     checkInMethod: $Enums.CheckInMethod | null
     note: string | null
+    verificationSummary: runtime.JsonValue | null
     createdAt: Date | null
   }, ExtArgs["result"]["attendance"]>
   composites: {}
@@ -1670,6 +1718,7 @@ export interface AttendanceFieldRefs {
   readonly status: Prisma.FieldRef<"Attendance", 'AttendanceStatus'>
   readonly checkInMethod: Prisma.FieldRef<"Attendance", 'CheckInMethod'>
   readonly note: Prisma.FieldRef<"Attendance", 'String'>
+  readonly verificationSummary: Prisma.FieldRef<"Attendance", 'Json'>
   readonly createdAt: Prisma.FieldRef<"Attendance", 'DateTime'>
 }
     

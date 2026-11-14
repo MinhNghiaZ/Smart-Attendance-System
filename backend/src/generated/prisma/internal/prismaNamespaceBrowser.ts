@@ -268,6 +268,7 @@ export const AttendanceScalarFieldEnum = {
   status: 'status',
   checkInMethod: 'checkInMethod',
   note: 'note',
+  verificationSummary: 'verificationSummary',
   createdAt: 'createdAt'
 } as const
 
