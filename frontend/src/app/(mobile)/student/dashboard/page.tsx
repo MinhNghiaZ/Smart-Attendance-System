@@ -1,13 +1,8 @@
 "use client";
 
-import { useState, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import DashboardHeader from './_components/DashboardHeader';
 import TimeStatusCard from './_components/TimeStatusCard';
-import LocationPermissionCard, {
-  type PermissionStatusType,
-  type LocationPermissionCardHandle,
-} from './_components/LocationPermissionCard';
+import LocationPermissionCard from './_components/LocationPermissionCard';
 import LocationGuide from './_components/LocationGuide';
 import TodaySchedule from './_components/TodaySchedule';
 import AtRiskCourses from './_components/AtRiskCourses';
@@ -18,24 +13,10 @@ import { useStudentStats } from '@/lib/api/hooks/dashboard';
 import { useTranslations } from 'next-intl';
 
 export default function StudentDashboardPage() {
-  const router = useRouter();
   const t = useTranslations('Common');
   const { data: user } = useCurrentUser();
   const { data: sessions = [] } = useTodaySessions();
   const { data: stats } = useStudentStats();
-
-  const locationCardRef = useRef<LocationPermissionCardHandle>(null);
-  const [locationPermission, setLocationPermission] =
-    useState<PermissionStatusType>('unknown');
-
-  const handleRequireLocationPermission = useCallback(
-    (sessionId: string) => {
-      locationCardRef.current?.requestPermissionAndContinue(() => {
-        router.push(`/student/checkin/${sessionId}`);
-      });
-    },
-    [router],
-  );
 
   const studentUser = {
     full_name: user?.fullName || t('student'),
@@ -51,17 +32,10 @@ export default function StudentDashboardPage() {
       <DashboardHeader user={studentUser as any} />
 
       {/* Floating time & status card (overlaps header) */}
-      <TimeStatusCard
-        sessions={sessions}
-        locationPermission={locationPermission}
-        onRequireLocationPermission={handleRequireLocationPermission}
-      />
+      <TimeStatusCard sessions={sessions} />
 
       {/* Location access permission & check right below check-in card */}
-      <LocationPermissionCard
-        ref={locationCardRef}
-        onPermissionChange={setLocationPermission}
-      />
+      <LocationPermissionCard />
 
       {/* At Risk Courses Warnings */}
       <AtRiskCourses courses={stats?.atRiskCourses || []} />

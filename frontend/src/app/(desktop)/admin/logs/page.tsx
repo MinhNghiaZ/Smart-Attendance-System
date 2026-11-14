@@ -31,63 +31,11 @@ import {
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import {
-  useAuditLogs,
+  useAuditLogs, getTranslatedAuditActionLabel,
   type ActivityCategory,
   type ActivityMethod,
   type AuditLogItem,
 } from '@/lib/api/hooks/audit-logs';
-
-const KNOWN_ACTION_TYPES = new Set([
-  'AUTH_LOGIN',
-  'AUTH_LOGIN_FAILED',
-  'AUTH_LOGOUT',
-  'PASSWORD_CHANGE',
-  'PASSWORD_RESET',
-  'ATTENDANCE_CHECKIN',
-  'ATTENDANCE_CHECKIN_FAILED',
-  'ATTENDANCE_MANUAL',
-  'ATTENDANCE_OVERRIDE',
-  'ATTENDANCE_BATCH_OVERRIDE',
-  'SESSION_CONTROLS_UPDATE',
-  'SESSION_START',
-  'SESSION_RESCHEDULE',
-  'SESSION_CANCEL',
-  'SESSION_MAKEUP_CREATE',
-  'BIOMETRIC_REGISTER',
-  'BIOMETRIC_DELETE',
-  'USER_CREATE',
-  'STUDENT_ACCOUNT_CREATE',
-  'USER_UPDATE',
-  'USER_DEACTIVATE',
-  'USER_REACTIVATE',
-  'USER_DELETE',
-  'CLASS_SECTION_CREATE',
-  'CLASS_SECTION_UPDATE',
-  'CLASS_SECTION_DELETE',
-  'ENROLLMENT_BATCH_ADD',
-  'STUDENT_IMPORT_EXCEL',
-  'ENROLLMENT_REMOVE',
-  'STUDENT_ENROLLED',
-  'LECTURER_SECTION_ASSIGNED',
-  'ROOM_CREATE',
-  'ROOM_UPDATE',
-  'ROOM_DELETE',
-  'NETWORK_CREATE',
-  'NETWORK_UPDATE',
-  'NETWORK_DELETE',
-  'SUBJECT_CREATE',
-  'SUBJECT_UPDATE',
-  'SUBJECT_DELETE',
-  'SEMESTER_CREATE',
-  'SEMESTER_UPDATE',
-  'SEMESTER_DELETE',
-  'SECTION_SCHEDULE_CREATE',
-  'SECTION_SCHEDULE_UPDATE',
-  'SECTION_SCHEDULE_DELETE',
-  'CLASS_SESSION_GENERATE',
-  'CONFIG_UPDATE',
-  'ACCOUNT_INITIALIZED',
-]);
 
 export default function AdminActivityLogsPage() {
   const t = useTranslations('Admin.LogsPage');
@@ -153,19 +101,7 @@ export default function AdminActivityLogsPage() {
     totalPages: 1,
   };
 
-  const getTranslatedActionLabel = (item: AuditLogItem) => {
-    const rawKey =
-      item.status === 'failed' && item.actionType === 'AUTH_LOGIN'
-        ? 'AUTH_LOGIN_FAILED'
-        : item.status === 'failed' && item.actionType === 'ATTENDANCE_CHECKIN'
-          ? 'ATTENDANCE_CHECKIN_FAILED'
-          : item.actionType;
-
-    if (KNOWN_ACTION_TYPES.has(rawKey)) {
-      return t(`actions.${rawKey}` as Parameters<typeof t>[0]);
-    }
-    return item.actionLabel;
-  };
+  const getTranslatedActionLabel = (item: { actionType: string; actionLabel: string }) => getTranslatedAuditActionLabel(item, t);
 
   const formatTimestamp = (iso: string) => {
     const d = new Date(iso);

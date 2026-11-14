@@ -114,7 +114,7 @@ export default function ForgotPasswordPage() {
           }
         },
         onError: (err: any) => {
-          toast.error(err?.response?.data?.message || err?.message || "Có lỗi xảy ra");
+          toast.error(err?.response?.data?.message || err?.message || (language === "en" ? "An error occurred" : "Có lỗi xảy ra"));
         },
       }
     );
@@ -134,7 +134,7 @@ export default function ForgotPasswordPage() {
           saveCooldownState(cooldownSec, res?.tempToken);
         },
         onError: (err: any) => {
-          toast.error(err?.response?.data?.message || err?.message || "Có lỗi xảy ra");
+          toast.error(err?.response?.data?.message || err?.message || (language === "en" ? "An error occurred" : "Có lỗi xảy ra"));
         },
       }
     );
@@ -169,7 +169,7 @@ export default function ForgotPasswordPage() {
           router.push("/login");
         },
         onError: (err: any) => {
-          toast.error(err?.response?.data?.message || err?.message || "Mã OTP không chính xác");
+          toast.error(err?.response?.data?.message || err?.message || (language === "en" ? "Invalid OTP code" : "Mã OTP không chính xác"));
         },
       }
     );
@@ -319,7 +319,7 @@ export default function ForgotPasswordPage() {
                   className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 transition-colors font-semibold mb-4 cursor-pointer"
                 >
                   <PiArrowLeft className="w-4 h-4" />
-                  <span>Đổi tài khoản khác</span>
+                  <span>{language === "en" ? "Change account" : "Đổi tài khoản khác"}</span>
                 </button>
 
                 <h2 className="text-2xl font-bold text-slate-900 font-heading">
@@ -340,7 +340,7 @@ export default function ForgotPasswordPage() {
                 {/* OTP Input */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Mã xác thực OTP (6 số)
+                    {language === "en" ? "Verification Code (6-digit OTP)" : "Mã xác thực OTP (6 số)"}
                   </label>
                   <input
                     type="text"
@@ -421,8 +421,8 @@ export default function ForgotPasswordPage() {
                     className="text-xs text-blue-600 hover:text-blue-700 font-semibold disabled:text-slate-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
                     {cooldown > 0
-                      ? `Gửi lại mã sau ${cooldown}s`
-                      : "Chưa nhận được mã? Gửi lại"}
+                      ? (language === "en" ? `Resend code in ${cooldown}s` : `Gửi lại mã sau ${cooldown}s`)
+                      : (language === "en" ? "Didn't receive a code? Resend" : "Chưa nhận được mã? Gửi lại")}
                   </button>
                 </div>
               </form>

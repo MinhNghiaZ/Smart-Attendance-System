@@ -6,7 +6,7 @@ export interface CameraErrorDetail {
 
 export function parseCameraError(error: string | DOMException, lang: 'vi' | 'en' = 'vi'): CameraErrorDetail {
   let errorName = '';
-  
+
   if (typeof error === 'string') {
     errorName = error;
   } else if (error && error.name) {
@@ -19,67 +19,67 @@ export function parseCameraError(error: string | DOMException, lang: 'vi' | 'en'
     case 'NotAllowedError':
     case 'PermissionDeniedError':
       return {
-        title: isVi ? 'Chưa cấp quyền Camera' : 'Camera Permission Denied',
+        title: isVi ? 'Chưa cấp quyền camera' : 'Camera Access Denied',
         description: isVi
-          ? 'Bạn đã từ chối quyền hoặc trình duyệt đang chặn máy ảnh. Vui lòng vào Cài đặt (hoặc bấm biểu tượng ổ khóa) để cho phép quyền Camera.'
-          : 'You have denied access or the browser is blocking the camera. Please go to Settings (or click the lock icon) to allow camera permission.',
+          ? 'Trình duyệt đang chặn quyền truy cập camera. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ hoặc vào Cài đặt để cho phép.'
+          : 'Camera access is blocked by your browser. Click the lock icon in the address bar or open Settings to allow camera access.',
         iconType: 'permission',
       };
-      
+
     case 'NotFoundError':
     case 'DevicesNotFoundError':
       return {
-        title: isVi ? 'Không tìm thấy Camera' : 'Camera Not Found',
+        title: isVi ? 'Không tìm thấy camera' : 'No Camera Found',
         description: isVi
-          ? 'Hệ thống không tìm thấy máy ảnh trên thiết bị này. Vui lòng kiểm tra lại thiết bị hoặc kết nối của webcam.'
-          : 'No camera detected on this device. Please verify your device settings or webcam connection.',
+          ? 'Không tìm thấy camera trên thiết bị này. Hãy kiểm tra lại kết nối camera hoặc thử trên thiết bị khác.'
+          : 'No camera was found on this device. Please check your camera connection or try another device.',
         iconType: 'hardware',
       };
-      
+
     case 'NotReadableError':
     case 'TrackStartError':
       return {
-        title: isVi ? 'Camera đang bị chiếm dụng' : 'Camera Already in Use',
+        title: isVi ? 'Camera đang bận' : 'Camera in Use',
         description: isVi
-          ? 'Máy ảnh đang được sử dụng bởi ứng dụng khác (Zalo, Meet, Gọi điện...). Vui lòng tắt các ứng dụng đó và thử lại.'
-          : 'The camera is currently used by another application. Please close those apps and try again.',
+          ? 'Camera đang được ứng dụng khác sử dụng (Zalo, Meet, cuộc gọi...). Hãy đóng ứng dụng đó rồi thử lại.'
+          : 'Your camera is being used by another app. Close other apps using the camera and try again.',
         iconType: 'busy',
       };
-      
+
     case 'OverconstrainedError':
     case 'ConstraintNotSatisfiedError':
       return {
-        title: isVi ? 'Thông số không hỗ trợ' : 'Constraints Not Supported',
+        title: isVi ? 'Độ phân giải không tương thích' : 'Unsupported Camera Resolution',
         description: isVi
-          ? 'Độ phân giải yêu cầu không được thiết bị này hỗ trợ.'
-          : 'The requested camera resolution is not supported by this device.',
+          ? 'Camera của thiết bị không hỗ trợ cấu hình hình ảnh hiện tại.'
+          : 'Your device camera does not support the required video settings.',
         iconType: 'hardware',
       };
-      
+
     case 'SecurityError':
       return {
-        title: isVi ? 'Lỗi bảo mật trình duyệt' : 'Browser Security Error',
+        title: isVi ? 'Yêu cầu kết nối an toàn (HTTPS)' : 'HTTPS Required for Camera',
         description: isVi
-          ? 'Tính năng Camera bị vô hiệu hoá. Yêu cầu kết nối HTTPS an toàn.'
-          : 'Camera access is disabled. An HTTPS secure connection is required.',
+          ? 'Trình duyệt chỉ cho phép mở camera trên kết nối HTTPS an toàn.'
+          : 'Your browser requires a secure HTTPS connection to access the camera.',
         iconType: 'permission',
       };
-      
+
     case 'AbortError':
       return {
-        title: isVi ? 'Lỗi máy ảnh cục bộ' : 'Local Camera Error',
+        title: isVi ? 'Mất kết nối camera' : 'Camera Connection Interrupted',
         description: isVi
-          ? 'Hệ điều hành không thể duy trì kết nối với máy ảnh. Vui lòng khởi động lại trình duyệt.'
-          : 'The operating system lost connection to the camera. Please restart your browser.',
+          ? 'Kết nối với camera bị gián đoạn. Hãy tải lại trang hoặc khởi động lại trình duyệt.'
+          : 'Connection to the camera was interrupted. Please reload the page or restart your browser.',
         iconType: 'hardware',
       };
-      
+
     default:
       return {
-        title: isVi ? 'Lỗi không xác định' : 'Unknown Camera Error',
+        title: isVi ? 'Không thể mở camera' : 'Camera Error',
         description: isVi
-          ? `Máy ảnh gặp sự cố bất ngờ. (${errorName || 'Unknown Error'})`
-          : `An unexpected camera error occurred. (${errorName || 'Unknown Error'})`,
+          ? `Không thể khởi động camera (${errorName || 'Lỗi không xác định'}). Hãy tải lại trang và thử lại.`
+          : `Could not start the camera (${errorName || 'Unknown error'}). Please reload the page and try again.`,
         iconType: 'unknown',
       };
   }

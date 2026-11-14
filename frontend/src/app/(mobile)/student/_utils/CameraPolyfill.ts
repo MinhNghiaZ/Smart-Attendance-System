@@ -37,7 +37,7 @@ export class CameraPolyfill {
     }
 
     // No camera API available
-    throw new Error('Camera API không được hỗ trợ trên browser này');
+    throw new Error('Trình duyệt này không hỗ trợ truy cập máy ảnh.');
   }
 
   // Get environment diagnostics
@@ -61,11 +61,11 @@ export class CameraPolyfill {
     let recommendation = '';
     
     if (!modernAPI && !legacyAPI) {
-      recommendation = 'Browser không hỗ trợ camera. Vui lòng cập nhật browser.';
+      recommendation = 'Trình duyệt không hỗ trợ camera. Vui lòng cập nhật trình duyệt mới nhất.';
     } else if (!isHTTPS && !isLocalhost) {
       recommendation = 'Cần HTTPS để sử dụng camera. Truy cập qua https:// hoặc localhost.';
     } else if (!modernAPI && legacyAPI) {
-      recommendation = 'Browser cũ được phát hiện. Khuyến khích cập nhật browser.';
+      recommendation = 'Phát hiện trình duyệt phiên bản cũ. Vui lòng cập nhật trình duyệt để ổn định hơn.';
     } else {
       recommendation = 'Môi trường hỗ trợ camera.';
     }
@@ -102,7 +102,7 @@ export class CameraPolyfill {
       return {
         state: 'unknown',
         canRequest: true,
-        message: 'Permission API không có sẵn, sẽ thử request camera'
+        message: 'Trình duyệt không hỗ trợ kiểm tra quyền trước, sẽ yêu cầu quyền trực tiếp khi mở máy ảnh.'
       };
     } catch (error) {
       return {

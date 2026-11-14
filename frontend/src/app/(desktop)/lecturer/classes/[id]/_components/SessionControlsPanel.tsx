@@ -176,7 +176,7 @@ export default function SessionControlsPanel({ session }: SessionControlsPanelPr
           type="button"
           disabled={!isEditable}
           onClick={() => setIsTimeModalOpen(true)}
-          title={`Khung giờ điểm danh: Mở -${session.timeWindows?.earlyBufferMinutes ?? 10}m | Đúng giờ +${session.timeWindows?.gracePeriodMinutes ?? 15}m | Trễ tối đa +${session.timeWindows?.maxLateMinutes ?? 30}m`}
+          title={locale === 'vi' ? `Khung giờ điểm danh: Mở -${session.timeWindows?.earlyBufferMinutes ?? 10}p | Đúng giờ +${session.timeWindows?.gracePeriodMinutes ?? 15}p | Trễ tối đa +${session.timeWindows?.maxLateMinutes ?? 30}p` : `Check-in windows: Open -${session.timeWindows?.earlyBufferMinutes ?? 10}m | On-time +${session.timeWindows?.gracePeriodMinutes ?? 15}m | Max late +${session.timeWindows?.maxLateMinutes ?? 30}m`}
           className={clsx(
             'inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold transition-all',
             'bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/35',

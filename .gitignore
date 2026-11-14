@@ -111,6 +111,12 @@ matrix_*.bin
 scratch/
 replace_hcmut.js
 update_i18n.js
+Antigravity_*.md
+backend/smokeTest/
+backend/check_db.*
+backend/test_users.ts
+backend/update_db_emails.js
+backend/verify.ts
 
 # ==========================================
 # Ignored AI Skills

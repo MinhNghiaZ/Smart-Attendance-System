@@ -1,8 +1,6 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { PiWarning, PiArrowClockwise, PiHouse } from 'react-icons/pi';
+import { useEffect, useState } from "react";
 
 export default function GlobalError({
   error,
@@ -11,71 +9,76 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [lang, setLang] = useState<"vi" | "en">("vi");
+
   useEffect(() => {
-    // Log the error to an error reporting service
-    console.error('Global Error Boundary caught:', error);
+    console.error("[GlobalError]", error);
+    try {
+      const match = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=(vi|en)/);
+      if (match?.[1] === "en") {
+        setLang("en");
+      }
+    } catch {
+      // Ignore cookie read error
+    }
   }, [error]);
 
+  const isEn = lang === "en";
+
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-gradient-to-br from-[#fef2f2] to-[#fee2e2] flex items-center justify-center p-6 font-sans">
-        <div className="w-full max-w-md text-center">
-          {/* Animated Error Icon */}
-          <div className="relative mx-auto mb-8 w-28 h-28">
-            {/* Outer pulse effect */}
-            <div className="absolute inset-0 rounded-full bg-red-200/50 animate-ping" />
-            <div className="relative w-28 h-28 rounded-full bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shadow-xl shadow-red-200/50">
-              <PiWarning className="w-14 h-14 text-white" />
-            </div>
+    <html lang={lang}>
+      <body className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 font-sans">
+        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center shadow-2xl">
+          <div className="w-16 h-16 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-center mx-auto mb-6">
+            <svg
+              className="w-8 h-8 text-red-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
+              />
+            </svg>
           </div>
 
-          {/* Error Code */}
-          <p className="text-sm font-bold text-red-600 tracking-widest uppercase mb-2">
-            500 — Application Error
-          </p>
+          <span className="inline-block px-3 py-1 rounded-full bg-red-500/10 text-red-400 text-xs font-bold tracking-wider uppercase mb-3">
+            {isEn ? "500 — System Error" : "500 — Lỗi hệ thống"}
+          </span>
 
-          {/* Title */}
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">
-            Đã xảy ra sự cố hệ thống
+          <h1 className="text-2xl font-bold text-white mb-2">
+            {isEn ? "Something went wrong" : "Đã xảy ra sự cố hệ thống"}
           </h1>
 
-          {/* Description */}
-          <p className="text-gray-600 text-sm leading-relaxed mb-8 max-w-sm mx-auto">
-            Ứng dụng gặp lỗi không mong muốn. Vui lòng tải lại trang hoặc quay lại trang chủ.
+          <p className="text-sm text-slate-400 mb-6 leading-relaxed">
+            {isEn
+              ? "An unexpected error occurred while processing your request. Please try again or return to the home page."
+              : "Ứng dụng gặp lỗi không mong muốn trong quá trình xử lý. Vui lòng thử tải lại trang hoặc quay về trang chủ."}
           </p>
 
-          {/* Error Stack/Message details in developer mode */}
-          {process.env.NODE_ENV === 'development' && (
-            <div className="mb-6 p-4 bg-red-950 text-red-200 rounded-xl text-left text-xs overflow-auto max-h-40 font-mono">
-              <p className="font-bold">{error.name}: {error.message}</p>
-              {error.stack && <pre className="mt-2 whitespace-pre-wrap">{error.stack}</pre>}
-            </div>
+          {error?.digest && (
+            <p className="text-xs font-mono text-slate-500 bg-slate-950 rounded-lg py-2 px-3 mb-6 border border-slate-800">
+              {isEn ? "Error ID" : "Mã lỗi"}: {error.digest}
+            </p>
           )}
 
-          {/* Action Buttons */}
-          <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row gap-3">
             <button
               onClick={() => reset()}
-              className="flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-red-600 to-rose-600 text-white font-semibold rounded-2xl shadow-lg shadow-red-500/25 hover:shadow-xl hover:shadow-red-500/35 active:scale-[0.98] transition-all duration-200 text-sm cursor-pointer"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors cursor-pointer"
             >
-              <PiArrowClockwise className="w-4 h-4" />
-              Thử lại
+              {isEn ? "Try again" : "Thử lại"}
             </button>
-
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/"
-              className="flex items-center justify-center gap-2 w-full py-3.5 bg-white border border-gray-200 text-gray-700 font-medium rounded-2xl hover:bg-gray-50 hover:border-gray-300 active:scale-[0.98] transition-all duration-200 text-sm shadow-sm cursor-pointer"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition-colors"
             >
-              <PiHouse className="w-4 h-4" />
-              Về trang chủ
+              {isEn ? "Back to home" : "Về trang chủ"}
             </a>
           </div>
-
-          {/* Help text */}
-          <p className="mt-8 text-xs text-gray-400">
-            Nếu sự cố tiếp tục xảy ra, vui lòng thông báo cho bộ phận kỹ thuật.
-          </p>
         </div>
       </body>
     </html>

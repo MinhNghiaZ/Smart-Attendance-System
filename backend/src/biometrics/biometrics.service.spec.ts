@@ -216,7 +216,7 @@ describe('BiometricsService', () => {
         encryptedImagePath: null,
       });
       mockAiClient.verifyFace.mockRejectedValue(
-        new MultipleFacesDetectedException(2),
+        new MultipleFacesDetectedException(),
       );
 
       try {
@@ -295,7 +295,7 @@ describe('BiometricsService', () => {
         encryptedImagePath: null,
       });
       mockAiClient.verifyFace.mockRejectedValue(
-        new AiServiceUnavailableException('Connection refused'),
+        new AiServiceUnavailableException(),
       );
 
       await expect(

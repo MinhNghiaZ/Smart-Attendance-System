@@ -139,12 +139,12 @@ export class AttendanceService {
 
         if (diff < -windows.earlyBufferMinutes) {
           throw new BadRequestException(
-            `SESSION_NOT_STARTED: Buổi học chưa mở điểm danh. Cổng điểm danh chỉ mở từ ${windows.earlyBufferMinutes} phút trước giờ bắt đầu.`,
+            `SESSION_NOT_STARTED: Chưa đến giờ điểm danh. Hệ thống mở điểm danh từ ${windows.earlyBufferMinutes} phút trước giờ học.`,
           );
         }
         if (diff > windows.maxLateMinutes) {
           throw new BadRequestException(
-            'CHECKIN_EXPIRED: Đã hết giờ điểm danh tự động của buổi học. Vui lòng liên hệ giảng viên nếu có lý do chính đáng.',
+            'CHECKIN_EXPIRED: Đã hết thời gian tự điểm danh. Vui lòng báo giảng viên để được hỗ trợ.',
           );
         }
       }
@@ -165,7 +165,7 @@ export class AttendanceService {
         `Student ${studentId} attempted to override MANUAL-locked attendance for session ${dto.sessionId}`,
       );
       throw new ConflictException(
-        'LOCKED_BY_MANUAL: Kết quả điểm danh đã được giảng viên ghi nhận thủ công. Vui lòng liên hệ giảng viên nếu có khiếu nại.',
+        'LOCKED_BY_MANUAL: Giảng viên đã ghi nhận điểm danh thủ công. Vui lòng liên hệ giảng viên nếu cần điều chỉnh.',
       );
     }
 
@@ -191,13 +191,13 @@ export class AttendanceService {
       `;
       if (!profileRows || profileRows.length === 0) {
         throw new BadRequestException(
-          'INVALID_RE_REGISTRATION: Sinh viên chưa có dữ liệu khuôn mặt gốc để yêu cầu đăng ký lại.',
+          'INVALID_RE_REGISTRATION: Bạn chưa đăng ký khuôn mặt lần đầu.',
         );
       }
 
       if (!existingAttendance) {
         throw new BadRequestException(
-          'INVALID_RE_REGISTRATION: Bạn cần thử quét khuôn mặt trước khi yêu cầu đăng ký lại.',
+          'INVALID_RE_REGISTRATION: Vui lòng thử quét khuôn mặt trước khi gửi ảnh mới.',
         );
       }
     }

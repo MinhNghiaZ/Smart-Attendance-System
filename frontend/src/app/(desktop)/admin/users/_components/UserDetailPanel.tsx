@@ -20,7 +20,7 @@ import {
 import clsx from 'clsx';
 import type { User } from '@/lib/types/api';
 import { useClasses } from '@/lib/api/hooks/classes';
-import { useAuditLogs, type ActivityCategory } from '@/lib/api/hooks/audit-logs';
+import { useAuditLogs, getTranslatedAuditActionLabel, KNOWN_AUDIT_ACTION_TYPES, type ActivityCategory } from '@/lib/api/hooks/audit-logs';
 import { useTranslations } from 'next-intl';
 import ConfirmModal from '../../_components/ConfirmModal';
 import { useUpdateUser, useUpdateUserStatus, useResetPassword, useDeleteUser } from '@/lib/api/hooks/users';
@@ -255,58 +255,6 @@ function TabSubjects({ user }: { user: User }) {
   );
 }
 
-const KNOWN_ACTION_TYPES = new Set([
-  'AUTH_LOGIN',
-  'AUTH_LOGIN_FAILED',
-  'AUTH_LOGOUT',
-  'PASSWORD_CHANGE',
-  'PASSWORD_RESET',
-  'ATTENDANCE_CHECKIN',
-  'ATTENDANCE_CHECKIN_FAILED',
-  'ATTENDANCE_MANUAL',
-  'ATTENDANCE_OVERRIDE',
-  'ATTENDANCE_BATCH_OVERRIDE',
-  'SESSION_CONTROLS_UPDATE',
-  'SESSION_START',
-  'SESSION_RESCHEDULE',
-  'SESSION_CANCEL',
-  'SESSION_MAKEUP_CREATE',
-  'BIOMETRIC_REGISTER',
-  'BIOMETRIC_DELETE',
-  'USER_CREATE',
-  'STUDENT_ACCOUNT_CREATE',
-  'USER_UPDATE',
-  'USER_DEACTIVATE',
-  'USER_REACTIVATE',
-  'USER_DELETE',
-  'CLASS_SECTION_CREATE',
-  'CLASS_SECTION_UPDATE',
-  'CLASS_SECTION_DELETE',
-  'ENROLLMENT_BATCH_ADD',
-  'STUDENT_IMPORT_EXCEL',
-  'ENROLLMENT_REMOVE',
-  'STUDENT_ENROLLED',
-  'LECTURER_SECTION_ASSIGNED',
-  'ROOM_CREATE',
-  'ROOM_UPDATE',
-  'ROOM_DELETE',
-  'NETWORK_CREATE',
-  'NETWORK_UPDATE',
-  'NETWORK_DELETE',
-  'SUBJECT_CREATE',
-  'SUBJECT_UPDATE',
-  'SUBJECT_DELETE',
-  'SEMESTER_CREATE',
-  'SEMESTER_UPDATE',
-  'SEMESTER_DELETE',
-  'SECTION_SCHEDULE_CREATE',
-  'SECTION_SCHEDULE_UPDATE',
-  'SECTION_SCHEDULE_DELETE',
-  'CLASS_SESSION_GENERATE',
-  'CONFIG_UPDATE',
-  'ACCOUNT_INITIALIZED',
-]);
-
 /* ─── Tab: Lịch sử hoạt động của riêng người dùng ─── */
 function TabHistory({ user, onClose }: { user: User; onClose: () => void }) {
   const t = useTranslations('Admin.UserDetailPanel');
@@ -343,7 +291,7 @@ function TabHistory({ user, onClose }: { user: User; onClose: () => void }) {
         : status === 'failed' && actionType === 'ATTENDANCE_CHECKIN'
           ? 'ATTENDANCE_CHECKIN_FAILED'
           : actionType;
-    if (KNOWN_ACTION_TYPES.has(rawKey)) {
+    if (KNOWN_AUDIT_ACTION_TYPES.has(rawKey)) {
       return tLogs(`actions.${rawKey}` as Parameters<typeof tLogs>[0]);
     }
     return fallback;

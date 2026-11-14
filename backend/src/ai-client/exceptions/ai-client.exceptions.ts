@@ -55,7 +55,7 @@ export class MaskDetectedException extends HttpException {
         code: 'MASK_DETECTED',
         errorCode: 'MASK_DETECTED',
         message:
-          'Phát hiện đeo khẩu trang. Vui lòng tháo khẩu trang trước khi thực hiện.',
+          'Phát hiện khẩu trang. Vui lòng tháo khẩu trang trước khi chụp ảnh.',
         details: { maskScore },
       },
       HttpStatus.BAD_REQUEST,
@@ -82,7 +82,7 @@ export class SunglassesDetectedException extends HttpException {
         code: 'SUNGLASSES_DETECTED',
         errorCode: 'SUNGLASSES_DETECTED',
         message:
-          'Phát hiện đeo kính râm. Vui lòng tháo kính râm trước khi thực hiện.',
+          'Phát hiện kính râm. Vui lòng tháo kính râm trước khi chụp ảnh.',
         details: { sunglassesScore },
       },
       HttpStatus.BAD_REQUEST,

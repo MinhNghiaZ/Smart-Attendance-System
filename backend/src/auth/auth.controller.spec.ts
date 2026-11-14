@@ -43,7 +43,7 @@ describe('AuthController', () => {
       headers: { 'user-agent': 'Chrome/120' },
     } as any;
     const res = {} as any;
-    const dto = { accessToken: 'google-token' };
+    const dto = { token: 'google-token' };
 
     await controller.googleLogin(req, dto, res);
     expect(mockAuthService.googleLogin).toHaveBeenCalledWith(

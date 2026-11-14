@@ -146,12 +146,12 @@ export class AuditLogsService {
       case 'ATTENDANCE_CHECKIN': {
         const conf =
           typeof payload.confidence === 'number'
-            ? ` • Độ khớp AI: ${(payload.confidence * 100).toFixed(1)}%`
+            ? ` • Độ khớp: ${(payload.confidence * 100).toFixed(1)}%`
             : '';
         const attStatus = String(payload.attendanceStatus ?? '').toLowerCase();
         const statusText =
           attStatus === 'late'
-            ? 'Đi muộn'
+            ? 'Đi trễ'
             : attStatus === 'present'
               ? 'Có mặt'
               : status === 'success'
@@ -164,10 +164,10 @@ export class AuditLogsService {
         return {
           actionLabel:
             status === 'success'
-              ? `Điểm danh AI thành công (${statusText})`
+              ? `Tự điểm danh thành công (${statusText})`
               : failureReason === 'MASK_DETECTED'
                 ? 'Điểm danh thất bại (Đeo khẩu trang)'
-                : 'Điểm danh AI thất bại',
+                : 'Tự điểm danh thất bại',
           detail:
             status === 'success'
               ? `Điểm danh tự động môn ${subjectStr || 'học phần'}${roomStr}${conf}`
@@ -179,7 +179,7 @@ export class AuditLogsService {
         const next = String(payload.newStatus ?? 'present');
         const reason = payload.reason ? ` • Lý do: "${payload.reason}"` : '';
         return {
-          actionLabel: 'Ghi đè điểm danh thủ công',
+          actionLabel: 'Cập nhật điểm danh thủ công',
           detail: `Chuyển trạng thái từ [${prev.toUpperCase()}] sang [${next.toUpperCase()}]${subjectStr ? ` • Môn ${subjectStr}` : ''}${reason}`,
         };
       }
@@ -228,15 +228,15 @@ export class AuditLogsService {
             ? ` (Liveness: ${(payload.livenessScore * 100).toFixed(1)}%)`
             : '';
         return {
-          actionLabel: 'Đăng ký khuôn mặt sinh trắc học',
-          detail: `Trích xuất vector ArcFace 512 chiều & mã hóa ảnh gốc AES-256-GCM${liveness}`,
+          actionLabel: 'Đăng ký khuôn mặt',
+          detail: `Đã lưu mẫu khuôn mặt đăng ký mới${liveness}`,
         };
       }
       case 'BIOMETRIC_DELETE':
         return {
           actionLabel: 'Xóa dữ liệu khuôn mặt',
           detail:
-            'Đã xóa vector sinh trắc học và tập tin ảnh mã hóa khỏi hệ thống',
+            'Đã xóa dữ liệu khuôn mặt đã đăng ký',
         };
       case 'AUTH_LOGIN': {
         const loginMethod =
@@ -253,7 +253,7 @@ export class AuditLogsService {
       case 'AUTH_LOGOUT':
         return {
           actionLabel: 'Đăng xuất hệ thống',
-          detail: 'Kết thúc phiên làm việc và thu hồi Refresh Token',
+          detail: 'Đã đăng xuất khỏi hệ thống',
         };
       case 'PASSWORD_CHANGE':
         return {
@@ -326,7 +326,7 @@ export class AuditLogsService {
             : upper.includes('UPDATE')
               ? 'Cập nhật tọa độ/phòng học'
               : 'Xóa phòng học',
-          detail: `Quản lý cấu hình phòng học & bán kính Geofencing GPS`,
+          detail: `Cập nhật thông tin phòng học và bán kính điểm danh`,
         };
       case 'NETWORK_CREATE':
       case 'NETWORK_UPDATE':
@@ -646,12 +646,12 @@ export class AuditLogsService {
       const isSuccess = att.status === 'present' || att.status === 'late';
       const conf = detailRow?.confidence ?? null;
       const confStr =
-        conf !== null ? ` • Độ khớp AI: ${(conf * 100).toFixed(1)}%` : '';
+        conf !== null ? ` • Độ khớp: ${(conf * 100).toFixed(1)}%` : '';
       const statusVi =
         att.status === 'present'
           ? 'Có mặt'
           : att.status === 'late'
-            ? 'Đi muộn'
+            ? 'Đi trễ'
             : att.status === 'excused'
               ? 'Có phép'
               : 'Chưa hoàn tất';
@@ -661,8 +661,8 @@ export class AuditLogsService {
           ? `Điểm danh thủ công cho SV ${student.fullName}`
           : `Được điểm danh thủ công (${statusVi})`
         : isSuccess
-          ? `Điểm danh AI thành công (${statusVi})`
-          : 'Điểm danh AI thất bại';
+          ? `Tự điểm danh thành công (${statusVi})`
+          : 'Tự điểm danh thất bại';
 
       const detailText = isManual
         ? `Ghi nhận trạng thái [${statusVi}] cho môn ${subjectCode || ''}${subjectName ? ` (${subjectName})` : ''}${roomName ? ` — Phòng ${roomName}` : ''}${att.note ? ` • Ghi chú: ${att.note}` : ''}`
@@ -762,9 +762,9 @@ export class AuditLogsService {
           actor: actorDto,
           category: 'face',
           actionType: 'BIOMETRIC_REGISTER',
-          actionLabel: 'Đăng ký khuôn mặt sinh trắc học',
+          actionLabel: 'Đăng ký khuôn mặt',
           detail:
-            'Đã đăng ký mẫu khuôn mặt chuẩn (ArcFace 512-dim, mã hóa AES-256-GCM)',
+            'Đã đăng ký mẫu khuôn mặt',
           method: 'SELF_CHECKIN',
           deviceInfo: 'Mobile / PWA',
           ipAddress: '172.16.1.20',

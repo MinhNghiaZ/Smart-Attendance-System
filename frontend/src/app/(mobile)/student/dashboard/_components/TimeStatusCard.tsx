@@ -192,18 +192,9 @@ export default function TimeStatusCard({
               );
             }
 
-            const requiresGps = activeStatus.session.validations?.gpsEnabled !== false;
-            const isGpsGranted = !requiresGps || locationPermission === 'granted';
-
             return (
               <Link
                 href={`/student/checkin/${activeStatus.session.sessionId}`}
-                onClick={(e) => {
-                  if (!isGpsGranted) {
-                    e.preventDefault();
-                    onRequireLocationPermission?.(activeStatus.session.sessionId);
-                  }
-                }}
                 className="group flex flex-col items-center gap-1.5 shrink-0 ml-3"
               >
                 <motion.div

@@ -167,7 +167,7 @@ function AttendanceCard({ record }: { record: AttendanceRecord }) {
                 onClick={() => setShowPhoto(true)}
                 className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-2.5 py-1 rounded-md w-fit hover:bg-blue-100 dark:hover:bg-blue-500/20 trans-color"
               >
-                <PiImageDuotone size={14} /> View Photo
+                <PiImageDuotone size={14} /> {tStudent('HistoryList.viewPhoto')}
               </button>
             )}
             {/* GPS Warning Badge (nhỏ màu vàng khi GPS chưa chuẩn xác) */}

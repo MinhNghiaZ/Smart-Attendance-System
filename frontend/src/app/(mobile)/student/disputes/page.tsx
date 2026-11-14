@@ -314,7 +314,7 @@ export default function StudentDisputesPage() {
                   {/* Footer Card */}
                   <div className="flex items-center justify-between text-[11px] text-text-muted pt-1 border-t border-surface-border/40">
                     <span>
-                      {t('submittedAt')}: {dispute.submittedAt || new Date(dispute.createdAt).toLocaleDateString('vi-VN')}
+                      {t('submittedAt')}: {dispute.submittedAt || new Date(dispute.createdAt).toLocaleDateString(locale === 'en' ? 'en-US' : 'vi-VN')}
                     </span>
                     {dispute.evidenceUrl && (
                       <a
@@ -323,7 +323,7 @@ export default function StudentDisputesPage() {
                         rel="noreferrer"
                         className="text-blue-600 hover:underline font-medium text-[11px]"
                       >
-                        {t('uploadEvidence')} ↗
+                        {t('viewEvidence')} ↗
                       </a>
                     )}
                   </div>

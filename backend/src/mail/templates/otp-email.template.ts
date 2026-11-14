@@ -35,7 +35,7 @@ export function renderOtpEmailHtml(options: OtpEmailOptions): string {
 
   const systemSubtitle = isEn
     ? 'Smart Biometric Attendance System'
-    : 'Hệ Thống Điểm Danh Sinh Trắc Học Thông Minh';
+    : 'Hệ thống Điểm danh Thông minh EIU';
 
   const greeting = isEn
     ? `Dear ${recipientName || 'User'},`
@@ -57,7 +57,7 @@ export function renderOtpEmailHtml(options: OtpEmailOptions): string {
 
   const footerCopyright = isEn
     ? `© ${new Date().getFullYear()} Eastern International University (EIU). All rights reserved.`
-    : `© ${new Date().getFullYear()} Trường Đại học Quốc tế Miền Đông (EIU). Toàn quyền bảo lưu.`;
+    : `© ${new Date().getFullYear()} Trường Đại học Quốc tế Miền Đông (EIU). Bảo lưu mọi quyền.`;
 
   const footerAuto = isEn
     ? 'This is an automated email. Please do not reply to this message.'
