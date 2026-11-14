@@ -30,6 +30,69 @@ const EMPTY_RESULT: FaceDetectionResult = {
   status: 'none',
 };
 
+/**
+ * Đánh giá vị trí & khoảng cách khuôn mặt trên khung hình video.
+ *
+ * Lưu ý quan trọng:
+ * - BoundingBox của MediaPipe BlazeFace (short-range) chỉ bao quanh vùng mặt trong
+ *   (từ chân mày đến cằm), nhỏ hơn ~1.35x so với toàn bộ phần đầu mà InsightFace SCRFD
+ *   cần nhận diện ở Backend.
+ * - Do đó nếu faceRatio > 0.52 (tức toàn bộ đầu đã chiếm >70-75% khung hình) hoặc
+ *   mép trên/dưới bị sát viền khi mặt lớn (faceRatio >= 0.40), cần báo 'too_close'
+ *   để tránh trường hợp vượt qua Frontend nhưng bị Backend trả về NO_FACE_DETECTED.
+ */
+export function evaluateFacePosition(
+  boundingBox: BoundingBox,
+  videoW: number,
+  videoH: number
+): FaceStatus {
+  if (!videoW || !videoH) return 'none';
+
+  let { originX, originY, width, height } = boundingBox;
+  if (width > 0 && width <= 1.0 && videoW > 10) {
+    originX *= videoW;
+    originY *= videoH;
+    width *= videoW;
+    height *= videoH;
+  }
+
+  const faceSize = Math.max(width, height);
+  const minEdge = Math.min(videoW, videoH);
+  const faceRatio = faceSize / minEdge;
+
+  if (faceRatio > 0.52) {
+    return 'too_close';
+  }
+  if (faceRatio < 0.25) {
+    return 'too_far';
+  }
+
+  // Kiểm tra tràn viền trán / cằm / hai bên má (đặc biệt phần trán nằm trên originY)
+  const nearEdge =
+    originY < videoH * 0.08 ||
+    originY + height > videoH * 0.92 ||
+    originX < videoW * 0.06 ||
+    originX + width > videoW * 0.94;
+
+  if (nearEdge) {
+    return faceRatio >= 0.40 ? 'too_close' : 'not_centered';
+  }
+
+  const centerX = originX + width / 2;
+  const centerY = originY + height / 2;
+
+  if (
+    centerX < videoW * 0.2 ||
+    centerX > videoW * 0.8 ||
+    centerY < videoH * 0.2 ||
+    centerY > videoH * 0.8
+  ) {
+    return 'not_centered';
+  }
+
+  return 'good';
+}
+
 export function useMediaPipeFace(
   onAutoCapture?: (boundingBox: BoundingBox) => void,
   autoCaptureEnabled: boolean = false
@@ -141,33 +204,7 @@ export function useMediaPipeFace(
         let status: FaceStatus = 'none';
 
         if (confidence >= MIN_DETECTION_CONFIDENCE && boundingBox) {
-          const videoW = video.videoWidth;
-          const videoH = video.videoHeight;
-          const { originX, originY, width, height } = boundingBox;
-          
-          const faceSize = Math.max(width, height);
-          const minEdge = Math.min(videoW, videoH);
-          const faceRatio = faceSize / minEdge;
-
-          // Adjusted thresholds for 480x640:
-          // faceRatio > 0.65 means face is taking up >65% of screen width, too close!
-          // faceRatio < 0.25 means face is taking up <25% of screen width, too far!
-          if (faceRatio > 0.65) {
-            status = 'too_close';
-          } else if (faceRatio < 0.25) {
-            status = 'too_far';
-          } else {
-            // Check if face is roughly centered (center of face should be in the middle 50% of the screen)
-            const centerX = originX + width / 2;
-            const centerY = originY + height / 2;
-            
-            if (centerX < videoW * 0.2 || centerX > videoW * 0.8 || 
-                centerY < videoH * 0.2 || centerY > videoH * 0.8) {
-              status = 'not_centered';
-            } else {
-              status = 'good';
-            }
-          }
+          status = evaluateFacePosition(boundingBox, video.videoWidth, video.videoHeight);
 
           // Auto-capture logic: only capture if status is 'good'
           if (autoCaptureEnabled && onAutoCapture && !autoCaptureFiredRef.current && status === 'good') {

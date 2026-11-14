@@ -61,6 +61,7 @@ export default function FaceVerifyStep({
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const countdownValueRef = useRef<number>(3);
   const lastBoundingBoxRef = useRef<BoundingBox | null>(null);
+  const lastFaceStatusRef = useRef<FaceStatus>('none');
 
   const currentStepInfo = VERIFY_STEPS[0];
 
@@ -134,10 +135,12 @@ export default function FaceVerifyStep({
       if (!video || video.readyState < 2) return;
 
       const result = detectFace(video);
+      const nextStatus: FaceStatus = result.status || 'none';
+      lastFaceStatusRef.current = nextStatus;
       setFacePresent(result.faceDetected);
-      setFaceStatus(result.status || 'none');
+      setFaceStatus(nextStatus);
       setConfidence(result.confidence);
-      if (result.boundingBox) {
+      if (result.boundingBox && nextStatus === 'good') {
         lastBoundingBoxRef.current = result.boundingBox;
       }
     }, 200); // MediaPipe nhanh → check 200ms (5fps)
@@ -241,7 +244,16 @@ export default function FaceVerifyStep({
 
   const captureAndUpload = async () => {
     if (!videoRef.current) return;
-    
+
+    // Chốt chặn race-condition ở giây cuối: nếu người dùng vừa rướn mặt quá gần / lệch khung,
+    // hủy chụp và yêu cầu giữ lại vị trí chuẩn.
+    if (lastFaceStatusRef.current !== 'good') {
+      setDetectionStatus('lost');
+      setCountdown(null);
+      countdownValueRef.current = 3;
+      return;
+    }
+
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     
     setIsUploading(true);
