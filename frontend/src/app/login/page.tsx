@@ -10,7 +10,6 @@ import {
   PiLock,
   PiEye,
   PiEyeSlash,
-  PiGoogleLogo,
   PiArrowRight,
   PiArrowLeft,
 } from "react-icons/pi";
@@ -318,16 +317,40 @@ function LoginForm() {
       </div>
 
       {/* ===== RIGHT / MOBILE COLUMN (FORM CONTAINER) ===== */}
-      <div className="w-full lg:w-1/2 xl:w-[48%] flex flex-col justify-between min-h-dvh bg-white relative">
+      <div className="w-full lg:w-1/2 xl:w-[48%] flex flex-col justify-start lg:justify-between min-h-dvh bg-white relative">
         {/* Mobile top gradient */}
-        <div className="relative h-[38vh] min-h-[260px] shrink-0 bg-gradient-to-br from-[#2563eb] via-[#3b82f6] to-[#1d4ed8] overflow-hidden lg:hidden">
-          <div className="relative z-10 flex flex-col items-center justify-center h-full px-6 text-center text-white">
-            <div className="w-20 h-20 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-xl mb-4">
-              <PiScanSmiley className="w-11 h-11 text-white" />
+        <div className="relative h-[28vh] min-h-[175px] max-h-[240px] shrink-0 flex flex-col items-center justify-center bg-gradient-to-br from-[#2563eb] via-[#1d4ed8] to-[#1e3a8a] overflow-hidden lg:hidden">
+          {/* Ambient glow circles */}
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div className="absolute w-48 h-48 rounded-full bg-white/10 -top-16 -left-12 blur-xl" />
+            <div className="absolute w-40 h-40 rounded-full bg-blue-300/10 bottom-4 -right-10 blur-lg" />
+          </div>
+
+          <div className="relative z-10 flex flex-col items-center justify-center px-6 text-center text-white -mt-2">
+            <div className="relative mb-2.5">
+              <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/25 shadow-xl shadow-blue-950/30">
+                <PiScanSmiley className="w-9 h-9 sm:w-10 sm:h-10 text-white" />
+              </div>
+              <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-lg bg-emerald-500 flex items-center justify-center shadow-md shadow-emerald-600/40 border border-white/40">
+                <PiShieldCheck className="w-3.5 h-3.5 text-white" />
+              </div>
             </div>
-            <h1 className="text-2xl font-extrabold text-white tracking-wider font-heading uppercase">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-wider font-heading uppercase">
               {t("loginTitle")}
             </h1>
+            <p className="text-[11px] sm:text-xs text-blue-100/85 font-medium mt-0.5">
+              {t("loginSubtitle")}
+            </p>
+          </div>
+
+          {/* City skyline silhouette (synced from desktop hero) */}
+          <div className="absolute bottom-0 left-0 right-0 h-12 pointer-events-none opacity-35">
+            <svg viewBox="0 0 480 80" fill="none" preserveAspectRatio="none" className="w-full h-full">
+              <path
+                d="M0 80 V50 H15 V30 H25 V50 H40 V35 H50 V20 H55 V10 H60 V20 H65 V35 H80 V50 H95 V40 H110 V50 H125 V25 H135 V15 H140 V25 H150 V50 H165 V45 H175 V30 H180 V18 H185 V30 H190 V45 H200 V50 H215 V40 H225 V28 H230 V15 H235 V8 H240 V15 H245 V28 H250 V40 H260 V50 H275 V35 H290 V50 H305 V42 H315 V30 H320 V22 H325 V30 H330 V42 H340 V50 H355 V38 H365 V25 H375 V50 H390 V45 H400 V32 H405 V20 H410 V32 H415 V45 H425 V50 H440 V40 H450 V50 H465 V45 H480 V80 Z"
+                fill="rgba(255,255,255,0.45)"
+              />
+            </svg>
           </div>
         </div>
 
@@ -336,7 +359,7 @@ function LoginForm() {
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="flex-1 flex flex-col justify-center px-6 sm:px-12 md:px-16 lg:px-14 xl:px-20 py-8 lg:py-12 max-w-md mx-auto w-full"
+          className="lg:flex-1 flex flex-col justify-center px-6 sm:px-12 md:px-16 lg:px-14 xl:px-20 pt-6 pb-4 sm:py-8 lg:py-12 max-w-md mx-auto w-full"
         >
           {is2FA ? (
             /* ===== 2FA OTP CHALLENGE FORM ===== */
@@ -430,7 +453,54 @@ function LoginForm() {
                 <p className="text-xs text-slate-500 mt-1">{t("desktopInstruction")}</p>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+                {/* Google Login Button */}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => loginWithGoogle()}
+                    disabled={isPending || isGoogleApiLoading}
+                    className="w-full py-3 sm:py-3.5 bg-blue-50/70 hover:bg-blue-50 border-2 border-blue-500 hover:border-blue-600 text-blue-700 font-bold rounded-2xl shadow-[0_6px_20px_rgb(37,99,235,0.16)] hover:shadow-[0_8px_25px_rgb(37,99,235,0.24)] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 text-sm flex items-center justify-center gap-2.5 cursor-pointer"
+                  >
+                    {isGoogleApiLoading ? (
+                      <motion.div
+                        className="w-5 h-5 border-2 border-blue-300 border-t-blue-600 rounded-full"
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                      />
+                    ) : (
+                      <span className="w-6 h-6 rounded-full bg-white flex items-center justify-center shadow-xs shrink-0">
+                        <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                            fill="#4285F4"
+                          />
+                          <path
+                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                            fill="#34A853"
+                          />
+                          <path
+                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                            fill="#FBBC05"
+                          />
+                          <path
+                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                            fill="#EA4335"
+                          />
+                        </svg>
+                      </span>
+                    )}
+                    <span>{t("googleLogin")}</span>
+                  </button>
+                </div>
+
+                {/* Divider */}
+                <div className="flex items-center gap-3 py-0.5">
+                  <div className="flex-1 h-px bg-gray-200" />
+                  <span className="text-xs text-gray-400 whitespace-nowrap">{t("orLoginWith")}</span>
+                  <div className="flex-1 h-px bg-gray-200" />
+                </div>
+
                 {/* Username Input */}
                 <motion.div
                   initial={{ x: -10, opacity: 1 }}
@@ -456,7 +526,7 @@ function LoginForm() {
                         if (errors.username) setErrors((prev) => ({ ...prev, username: undefined }));
                       }}
                       placeholder={t("usernamePlaceholder")}
-                      className={`w-full pl-12 pr-4 py-3.5 bg-slate-50/70 backdrop-blur-sm border rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:bg-white transition-all duration-300 text-sm shadow-inner hover:bg-slate-50 ${
+                      className={`w-full pl-12 pr-4 py-3 sm:py-3.5 bg-slate-50/70 backdrop-blur-sm border rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:bg-white transition-all duration-300 text-sm shadow-inner hover:bg-slate-50 ${
                         errors.username
                           ? "border-red-500 focus:ring-red-500/20 focus:border-red-500"
                           : "border-slate-200 focus:ring-blue-500/20 focus:border-blue-500 hover:border-slate-300"
@@ -493,7 +563,7 @@ function LoginForm() {
                         if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
                       }}
                       placeholder={t("passwordPlaceholder")}
-                      className={`w-full pl-12 pr-12 py-3.5 bg-slate-50/70 backdrop-blur-sm border rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:bg-white transition-all duration-300 text-sm shadow-inner hover:bg-slate-50 ${
+                      className={`w-full pl-12 pr-12 py-3 sm:py-3.5 bg-slate-50/70 backdrop-blur-sm border rounded-2xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-4 focus:bg-white transition-all duration-300 text-sm shadow-inner hover:bg-slate-50 ${
                         errors.password
                           ? "border-red-500 focus:ring-red-500/20 focus:border-red-500"
                           : "border-slate-200 focus:ring-blue-500/20 focus:border-blue-500 hover:border-slate-300"
@@ -513,7 +583,7 @@ function LoginForm() {
                 </motion.div>
 
                 {/* Remember / Forgot password */}
-                <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center justify-between pt-0.5">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
@@ -533,7 +603,7 @@ function LoginForm() {
                 </div>
 
                 {/* Login Button */}
-                <div className="pt-1">
+                <div className="pt-0.5">
                   <button
                     type="submit"
                     disabled={isPending || isGoogleApiLoading}
@@ -553,34 +623,6 @@ function LoginForm() {
                         <PiArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
                       </>
                     )}
-                  </button>
-                </div>
-
-                {/* Divider */}
-                <div className="flex items-center gap-3 py-1">
-                  <div className="flex-1 h-px bg-gray-200" />
-                  <span className="text-xs text-gray-400 whitespace-nowrap">{t("orLoginWith")}</span>
-                  <div className="flex-1 h-px bg-gray-200" />
-                </div>
-
-                {/* Google Login Button */}
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => loginWithGoogle()}
-                    disabled={isPending || isGoogleApiLoading}
-                    className="w-full py-3 sm:py-3.5 bg-white border border-gray-200 hover:border-gray-300 text-gray-700 font-medium rounded-2xl shadow-xs hover:shadow-sm active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 text-sm flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    {isGoogleApiLoading ? (
-                      <motion.div
-                        className="w-5 h-5 border-2 border-gray-300 border-t-gray-600 rounded-full"
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                      />
-                    ) : (
-                      <PiGoogleLogo className="w-5 h-5 text-blue-500" />
-                    )}
-                    <span>{t("googleLogin")}</span>
                   </button>
                 </div>
               </form>

@@ -53,23 +53,33 @@ export class AuthService {
   private async generateTokens(
     userId: string,
     roleName: string,
+    options?: {
+      loginMethod?: 'PASSWORD' | 'GOOGLE';
+      rememberMe?: boolean;
+    },
   ): Promise<{
     accessToken: string;
     refreshToken: string;
     atExp: number;
     rtExp: number;
+    atTtlSeconds: number;
+    rtTtlSeconds: number;
   }> {
     const atJti = randomUUID();
     const rtJti = randomUUID();
     const now = Math.floor(Date.now() / 1000);
+    const isGoogle = options?.loginMethod === 'GOOGLE';
+    const rememberMe = isGoogle ? true : Boolean(options?.rememberMe);
 
-    const atExpiresIn = this.configService.get<string>(
-      'jwt.accessExpiresIn',
-      '15m',
+    const atExpiresIn = (
+      isGoogle
+        ? this.configService.get<string>('jwt.googleAccessExpiresIn', '24h')
+        : this.configService.get<string>('jwt.accessExpiresIn', '15m')
     ) as StringValue;
-    const rtExpiresIn = this.configService.get<string>(
-      'jwt.refreshExpiresIn',
-      '7d',
+    const rtExpiresIn = (
+      isGoogle
+        ? this.configService.get<string>('jwt.googleRefreshExpiresIn', '90d')
+        : this.configService.get<string>('jwt.refreshExpiresIn', '7d')
     ) as StringValue;
 
     const [accessToken, refreshToken] = await Promise.all([
@@ -85,7 +95,12 @@ export class AuthService {
         },
       ),
       this.jwtService.signAsync(
-        { sub: userId, jti: rtJti },
+        {
+          sub: userId,
+          jti: rtJti,
+          authMethod: isGoogle ? 'GOOGLE' : 'PASSWORD',
+          rememberMe,
+        },
         {
           secret: this.configService.get<string>('jwt.refreshSecret'),
           expiresIn: rtExpiresIn,
@@ -93,62 +108,57 @@ export class AuthService {
       ),
     ]);
 
-    // Compute expiry timestamps for cookie maxAge without re-decoding tokens.
-    const AT_TTL_S = 15 * 60;
-    const RT_TTL_S = 7 * 24 * 60 * 60;
+    const AT_TTL_S = isGoogle ? 24 * 60 * 60 : 15 * 60;
+    const RT_TTL_S = isGoogle ? 90 * 24 * 60 * 60 : 7 * 24 * 60 * 60;
     return {
       accessToken,
       refreshToken,
       atExp: now + AT_TTL_S,
       rtExp: now + RT_TTL_S,
+      atTtlSeconds: AT_TTL_S,
+      rtTtlSeconds: RT_TTL_S,
     };
   }
 
   /**
    * Set both auth cookies on the response.
-   * - access_token  — path /, 15 min
-   * - refresh_token — path /auth/refresh only, 7 days
-   *
-   * The `Secure` flag is set only when NODE_ENV === 'production'. This means:
-   * - In development (HTTP on localhost) the flag is omitted so browsers accept the cookie.
-   * - In production the flag is mandatory: ensure your reverse proxy (nginx, ALB, Caddy)
-   *   sends `X-Forwarded-Proto: https` and that NODE_ENV is set to 'production' in the
-   *   container / process environment. Without the Secure flag the cookie is transmitted
-   *   over plain HTTP and can be stolen by a network observer.
-   *
-   * PRODUCTION NOTE: SameSite=Strict blocks cross-origin form-submissions but does NOT
-   * protect against subdomain takeover attacks. Ensure the cookie Domain attribute is
-   * not set (defaults to the exact origin hostname) when deploying across subdomains.
+   * - Standard login: access_token (15m), refresh_token (7d if rememberMe, else session cookie)
+   * - Google login:   access_token (24h), refresh_token (90d persistent)
    */
   private setAuthCookies(
     res: Response,
     accessToken: string,
     refreshToken: string,
     rememberMe: boolean = false,
+    loginMethod: 'PASSWORD' | 'GOOGLE' = 'PASSWORD',
   ): void {
     const isProduction =
       this.configService.get<string>('NODE_ENV') === 'production';
+    const isGoogle = loginMethod === 'GOOGLE';
     const cookieBase = {
       httpOnly: true,
       secure: isProduction,
       sameSite: 'lax' as const, // 'lax' cho phép cookie được gửi khi chuyển trang trên trình duyệt điện thoại
     };
 
-    // Access token is always short-lived
+    const atMaxAgeMs = isGoogle ? 24 * 60 * 60 * 1000 : 15 * 60 * 1000;
+    const rtMaxAgeMs = isGoogle
+      ? 90 * 24 * 60 * 60 * 1000
+      : 7 * 24 * 60 * 60 * 1000;
+
     res.cookie('access_token', accessToken, {
       ...cookieBase,
-      maxAge: 15 * 60 * 1000,
+      maxAge: atMaxAgeMs,
       path: '/',
     });
 
-    // Refresh token is persistent if rememberMe is true, else it's a session cookie
     const refreshTokenOptions: any = {
       ...cookieBase,
       path: '/',
     };
 
-    if (rememberMe) {
-      refreshTokenOptions.maxAge = 7 * 24 * 60 * 60 * 1000;
+    if (rememberMe || isGoogle) {
+      refreshTokenOptions.maxAge = rtMaxAgeMs;
     }
 
     res.cookie('refresh_token', refreshToken, refreshTokenOptions);
@@ -186,17 +196,18 @@ export class AuthService {
     loginMethod: 'PASSWORD' | 'GOOGLE' = 'PASSWORD',
   ): Promise<void> {
     // 4. Generate tokens.
-    const { accessToken, refreshToken } = await this.generateTokens(
-      user.userId,
-      user.role.roleName,
-    );
+    const { accessToken, refreshToken, rtTtlSeconds } =
+      await this.generateTokens(user.userId, user.role.roleName, {
+        loginMethod,
+        rememberMe,
+      });
 
     // 5. Store RT fingerprint in Redis (fail-closed per OD-1 Option A).
     try {
       await this.storeRefreshFingerprint(
         user.userId,
         refreshToken,
-        7 * 24 * 60 * 60,
+        rtTtlSeconds,
       );
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
@@ -209,7 +220,13 @@ export class AuthService {
     }
 
     // 6. Set cookies.
-    this.setAuthCookies(res, accessToken, refreshToken, rememberMe);
+    this.setAuthCookies(
+      res,
+      accessToken,
+      refreshToken,
+      rememberMe,
+      loginMethod,
+    );
 
     // 7. Check if student has registered face data
     let hasRegisteredFace: boolean | undefined = undefined;
@@ -811,11 +828,18 @@ export class AuthService {
     }
 
     // 1. Verify RT signature.
-    let rtPayload: { sub: string; jti: string };
+    let rtPayload: {
+      sub: string;
+      jti: string;
+      authMethod?: 'PASSWORD' | 'GOOGLE';
+      rememberMe?: boolean;
+    };
     try {
       rtPayload = await this.jwtService.verifyAsync<{
         sub: string;
         jti: string;
+        authMethod?: 'PASSWORD' | 'GOOGLE';
+        rememberMe?: boolean;
       }>(refreshToken, {
         secret: this.configService.get<string>('jwt.refreshSecret'),
       });
@@ -824,6 +848,10 @@ export class AuthService {
     }
 
     const { sub: userId } = rtPayload;
+    const loginMethod: 'PASSWORD' | 'GOOGLE' =
+      rtPayload.authMethod === 'GOOGLE' ? 'GOOGLE' : 'PASSWORD';
+    const rememberMe =
+      loginMethod === 'GOOGLE' ? true : Boolean(rtPayload.rememberMe);
 
     // 2. Compute incoming RT fingerprint.
     const incomingFingerprint = createHash('sha256')
@@ -852,15 +880,21 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    // 6. Generate new token pair (rotation).
-    const { accessToken: newAt, refreshToken: newRt } =
-      await this.generateTokens(user.userId, user.role.roleName);
+    // 6. Generate new token pair (rotation), preserving loginMethod and rememberMe.
+    const {
+      accessToken: newAt,
+      refreshToken: newRt,
+      rtTtlSeconds,
+    } = await this.generateTokens(user.userId, user.role.roleName, {
+      loginMethod,
+      rememberMe,
+    });
 
     // 7. Overwrite fingerprint with new RT.
-    await this.storeRefreshFingerprint(user.userId, newRt, 7 * 24 * 60 * 60);
+    await this.storeRefreshFingerprint(user.userId, newRt, rtTtlSeconds);
 
-    // 8. Set new cookies.
-    this.setAuthCookies(res, newAt, newRt);
+    // 8. Set new cookies with preserved persistence.
+    this.setAuthCookies(res, newAt, newRt, rememberMe, loginMethod);
 
     res.json({ message: 'Token refreshed' });
   }

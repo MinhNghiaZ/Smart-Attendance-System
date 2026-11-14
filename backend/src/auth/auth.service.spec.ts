@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
+import axios from 'axios';
 import { createHash } from 'crypto';
 import { AuthService } from './auth.service';
 import { MailService } from '../mail/mail.service';
@@ -475,6 +476,94 @@ describe('AuthService', () => {
         expect.objectContaining({ message: 'Login successful', role: 'admin' }),
       );
       expect(res.cookie).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  // ── googleLogin() & 90-day token persistence ───────────────────────────────
+
+  describe('googleLogin() & 90-day token persistence', () => {
+    const NINETY_DAYS_S = 90 * 24 * 60 * 60;
+    const NINETY_DAYS_MS = NINETY_DAYS_S * 1000;
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+    it('googleLogin issues 90-day refresh token, 90-day Redis fingerprint, and 90-day cookie maxAge', async () => {
+      jest.spyOn(axios, 'get').mockResolvedValueOnce({
+        data: {
+          email: 'student.test@eiu.edu.vn',
+          picture: 'https://example.com/avatar.jpg',
+        },
+      } as any);
+
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        ...MOCK_USER,
+        email: 'student.test@eiu.edu.vn',
+        avatarUrl: 'https://example.com/existing.jpg',
+        role: { roleName: 'student' },
+      });
+      (prisma as any).$queryRaw = jest
+        .fn()
+        .mockResolvedValue([{ has_face_data: true }]);
+
+      const res = buildRes();
+      await service.googleLogin({ token: 'google-oauth-token' }, res);
+
+      expect(jwtService.signAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sub: MOCK_USER.userId,
+          authMethod: 'GOOGLE',
+          rememberMe: true,
+        }),
+        expect.objectContaining({
+          expiresIn: '90d',
+        }),
+      );
+
+      expect(redis.set).toHaveBeenCalledWith(
+        `rt_fingerprint:${MOCK_USER.userId}`,
+        expect.any(String),
+        NINETY_DAYS_S,
+      );
+
+      expect(res.cookie).toHaveBeenCalledWith(
+        'access_token',
+        'signed-token',
+        expect.objectContaining({ maxAge: ONE_DAY_MS }),
+      );
+      expect(res.cookie).toHaveBeenCalledWith(
+        'refresh_token',
+        'signed-token',
+        expect.objectContaining({ maxAge: NINETY_DAYS_MS }),
+      );
+    });
+
+    it('refresh() preserves 90-day TTL and cookie maxAge when refreshing a GOOGLE session', async () => {
+      const rt = 'valid-google-refresh-token';
+      const fingerprint = createHash('sha256').update(rt).digest('hex');
+
+      (jwtService as unknown as { verifyAsync: jest.Mock }).verifyAsync = jest
+        .fn()
+        .mockResolvedValue({
+          sub: 'user-uuid-1',
+          jti: 'rt-jti',
+          authMethod: 'GOOGLE',
+          rememberMe: true,
+        });
+      redis.get.mockResolvedValue(fingerprint);
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(MOCK_USER);
+
+      const res = buildRes();
+      await service.refresh(rt, res);
+
+      expect(redis.set).toHaveBeenCalledWith(
+        'rt_fingerprint:user-uuid-1',
+        expect.any(String),
+        NINETY_DAYS_S,
+      );
+      expect(res.cookie).toHaveBeenCalledWith(
+        'refresh_token',
+        'signed-token',
+        expect.objectContaining({ maxAge: NINETY_DAYS_MS }),
+      );
     });
   });
 
