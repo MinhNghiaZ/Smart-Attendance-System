@@ -1,8 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
-import { evaluateFacePosition } from '@/lib/api/hooks/useMediaPipeFace';
+import { evaluateFacePosition, selectPrimaryDetection } from '@/lib/api/hooks/useMediaPipeFace';
 import { cropFaceToSquare } from '@/lib/utils/imageCrop';
 
 describe('Close-up Face Edge Case (Frontend -> Backend NO_FACE_DETECTED prevention)', () => {
+  describe('selectPrimaryDetection (classroom background classmate filter)', () => {
+    it('selects the foreground student face with largest area even if a small background face has higher confidence', () => {
+      const smallBackgroundClassmate = {
+        categories: [{ score: 0.96, index: 0, categoryName: '', displayName: '' }],
+        boundingBox: { originX: 350, originY: 80, width: 65, height: 65, angle: 0 },
+        keypoints: [],
+      };
+      const foregroundStudent = {
+        categories: [{ score: 0.88, index: 0, categoryName: '', displayName: '' }],
+        boundingBox: { originX: 140, originY: 190, width: 200, height: 200, angle: 0 },
+        keypoints: [],
+      };
+
+      const selected = selectPrimaryDetection([smallBackgroundClassmate, foregroundStudent]);
+      expect(selected).toBe(foregroundStudent);
+    });
+  });
+
   describe('evaluateFacePosition', () => {
     it('marks faceRatio between 0.53 and 0.65 as too_close (previously slipped through as good)', () => {
       // 290px on a 480x640 video -> faceRatio = 290/480 = 0.604

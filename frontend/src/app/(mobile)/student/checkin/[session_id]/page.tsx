@@ -22,6 +22,7 @@ const FaceVerifyStep = dynamic(() => import('./_components/FaceVerifyStep'), {
 
 export default function CheckinPage() {
   const t = useTranslations('Common');
+  const tStudent = useTranslations('Student');
   const [showGpsGuide, setShowGpsGuide] = useState(false);
   const {
     currentStep,
@@ -54,10 +55,10 @@ export default function CheckinPage() {
                 {isReRegistrationMode && (
                   <div className="mx-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
                     <p className="font-bold flex items-center gap-1.5">
-                      📸 Chế độ đăng ký lại khuôn mặt
+                      {tStudent('CheckinResult.reRegisterBannerTitle')}
                     </p>
                     <p className="mt-0.5 text-amber-700">
-                      Vui lòng nhìn thẳng vào camera rõ nét. Ảnh mới sẽ được gửi đến giảng viên để đối chiếu và duyệt.
+                      {tStudent('CheckinResult.reRegisterBannerDesc')}
                     </p>
                   </div>
                 )}

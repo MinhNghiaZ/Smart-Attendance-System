@@ -5,6 +5,7 @@ import {
   FaceDetector,
   FilesetResolver,
   BoundingBox,
+  Detection,
 } from '@mediapipe/tasks-vision';
 import { useTranslations } from 'next-intl';
 
@@ -91,6 +92,28 @@ export function evaluateFacePosition(
   }
 
   return 'good';
+}
+
+/**
+ * Khi trong lớp học có nhiều người (sinh viên đang điểm danh ở tiền cảnh và bạn học
+ * ngồi bàn sau lọt vào góc khung hình), ưu tiên chọn khuôn mặt có diện tích lớn nhất
+ * trong số các detection đạt ngưỡng tin cậy thay vì chọn theo score đơn thuần.
+ */
+export function selectPrimaryDetection(detections: Detection[]): Detection {
+  const confident = detections.filter(
+    (d) => (d.categories?.[0]?.score ?? 0) >= MIN_DETECTION_CONFIDENCE && d.boundingBox
+  );
+  const candidates = confident.length > 0 ? confident : detections;
+  return candidates.reduce((a, b) => {
+    const areaA = (a.boundingBox?.width ?? 0) * (a.boundingBox?.height ?? 0);
+    const areaB = (b.boundingBox?.width ?? 0) * (b.boundingBox?.height ?? 0);
+    if (areaA !== areaB) {
+      return areaA >= areaB ? a : b;
+    }
+    const confA = a.categories?.[0]?.score ?? 0;
+    const confB = b.categories?.[0]?.score ?? 0;
+    return confA >= confB ? a : b;
+  });
 }
 
 export function useMediaPipeFace(
@@ -193,11 +216,7 @@ export function useMediaPipeFace(
           return EMPTY_RESULT;
         }
 
-        const best = detections.reduce((a, b) => {
-          const confA = a.categories?.[0]?.score ?? 0;
-          const confB = b.categories?.[0]?.score ?? 0;
-          return confA >= confB ? a : b;
-        });
+        const best = selectPrimaryDetection(detections);
 
         const confidence = best.categories?.[0]?.score ?? 0;
         const boundingBox = best.boundingBox;

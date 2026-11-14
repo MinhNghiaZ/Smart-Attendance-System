@@ -14,7 +14,7 @@ import { CameraPolyfill } from '../../_utils/CameraPolyfill';
 import { checkForVirtualCamera, type VirtualCameraCheckResult } from '../../_utils/VirtualCameraGuard';
 import { useTranslations, useLocale } from 'next-intl';
 
-import { useMediaPipeFace, type FaceStatus } from '@/lib/api/hooks/useMediaPipeFace';
+import { useMediaPipeFace, evaluateFacePosition, type FaceStatus } from '@/lib/api/hooks/useMediaPipeFace';
 import { cropFaceToSquare } from '@/lib/utils/imageCrop';
 import { BoundingBox } from '@mediapipe/tasks-vision';
 
@@ -51,11 +51,15 @@ export default function CameraFrame({
   
   // Handler khi MediaPipe xác định khuôn mặt đã ổn định đủ thời gian
   const handleAutoCapture = useCallback((boundingBox: BoundingBox) => {
-    if (!videoRef.current || autoCapturing) return;
+    const video = videoRef.current;
+    if (!video || autoCapturing) return;
+    if (evaluateFacePosition(boundingBox, video.videoWidth, video.videoHeight) !== 'good') {
+      return;
+    }
     setAutoCapturing(true);
     
     // Cắt khuôn mặt với padding 1.0 (100%) theo chuẩn của InsightFace
-    const imageSrc = cropFaceToSquare(videoRef.current, boundingBox, 1.0, true);
+    const imageSrc = cropFaceToSquare(video, boundingBox, 1.0, true);
     onCapture(imageSrc);
     
     // Reset state auto-capturing sau khi onCapture hoàn thành (có thể isCapturing sẽ chặn UI rồi)

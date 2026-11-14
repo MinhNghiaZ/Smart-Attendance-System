@@ -195,7 +195,7 @@ export default function CheckinResult({
           isPendingFaceReview ? 'text-amber-950' : isPresent ? 'text-emerald-950' : isLate ? 'text-amber-950' : isLocked ? 'text-amber-900' : isFailed ? 'text-amber-950' : 'text-red-950'
         }`}>
           {isPendingFaceReview
-            ? 'Có mặt (Tạm tính)'
+            ? t('CheckinResult.pendingReviewTitle')
             : isPresent
             ? t('CheckinResult.titlePresent')
             : isLate
@@ -210,7 +210,7 @@ export default function CheckinResult({
           isPendingFaceReview ? 'text-amber-700/80' : isPresent ? 'text-emerald-700/80' : isLate ? 'text-amber-700/80' : isLocked ? 'text-amber-700/80' : isFailed ? 'text-amber-700/80' : 'text-red-700/80'
         }`}>
           {isPendingFaceReview
-            ? 'Ảnh mới đang được gửi cho giảng viên đối chiếu. Bạn có thể an tâm vào lớp học.'
+            ? t('CheckinResult.pendingReviewSubtitle')
             : isPresent
             ? t('CheckinResult.subtitlePresent')
             : isLate
@@ -235,10 +235,10 @@ export default function CheckinResult({
             <PiClock className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
             <div>
               <p className="text-sm font-bold text-amber-900">
-                Đang chờ giảng viên duyệt ảnh
+                {t('CheckinResult.pendingReviewBoxTitle')}
               </p>
               <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
-                Ảnh khuôn mặt mới của bạn đã được ghi nhận và gửi đến giảng viên để đối chiếu. Kết quả tạm tính là Có mặt, bạn có thể an tâm vào lớp học.
+                {t('CheckinResult.pendingReviewBoxDesc')}
               </p>
             </div>
           </div>
@@ -256,7 +256,7 @@ export default function CheckinResult({
           <div className="flex items-center gap-2.5 min-w-0">
             <PiNavigationArrow className="w-4 h-4 text-amber-600 shrink-0" />
             <p className="text-xs font-semibold text-amber-900 truncate">
-              ⚠️ Vị trí GPS chưa chuẩn xác (IP & Khuôn mặt đã Đạt)
+              {t('CheckinResult.gpsSoftWarning')}
             </p>
           </div>
           {onOpenGpsGuide && (
@@ -265,7 +265,7 @@ export default function CheckinResult({
               onClick={onOpenGpsGuide}
               className="text-xs font-bold text-blue-600 hover:text-blue-700 hover:underline shrink-0 ml-2"
             >
-              Xem cách bật
+              {t('CheckinResult.gpsSoftWarningBtn')}
             </button>
           )}
         </motion.div>
@@ -413,10 +413,10 @@ export default function CheckinResult({
                   className="flex items-center justify-center gap-2 w-full h-[52px] rounded-2xl bg-amber-600 text-white font-bold text-[15px] transition-all duration-300 hover:bg-amber-700 active:scale-[0.98] shadow-lg shadow-amber-200"
                 >
                   <PiScanSmiley size={20} />
-                  Đăng ký lại khuôn mặt
+                  {t('CheckinResult.reRegisterBtn')}
                 </button>
                 <p className="text-center text-[12px] text-gray-500 leading-normal px-2">
-                  Nếu quét mặt nhiều lần không khớp, bạn có thể đăng ký lại ảnh để gửi giảng viên xét duyệt.
+                  {t('CheckinResult.reRegisterHint')}
                 </p>
               </div>
             )}
@@ -428,7 +428,7 @@ export default function CheckinResult({
                 onClick={onOpenGpsGuide}
                 className="text-xs text-blue-600 hover:text-blue-700 hover:underline font-semibold block text-center w-full py-1"
               >
-                Vị trí chưa chính xác? Xem hướng dẫn cài đặt GPS
+                {t('CheckinResult.gpsSetupGuideLink')}
               </button>
             )}
           </>

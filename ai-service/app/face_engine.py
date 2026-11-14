@@ -65,6 +65,30 @@ def detect_faces(image_bytes: bytes) -> list[dict]:
     return results
 
 
+def _face_area(face) -> float:
+    b = face.bbox
+    return max(1.0, float(b[2] - b[0]) * float(b[3] - b[1]))
+
+
+def _filter_dominant_foreground_face(faces: list) -> list:
+    """
+    In a crowded classroom, a classmate sitting at a desk behind the student may
+    appear small in the corner of the frame. If the foreground face's bounding-box
+    area is at least 2.5x larger than the second-largest face, keep only the
+    dominant foreground face so the student is not falsely rejected with
+    MULTIPLE_FACES_DETECTED. If two faces are of comparable size (<2.5x ratio),
+    preserve all faces so MULTIPLE_FACES_DETECTED is still raised.
+    """
+    if len(faces) <= 1:
+        return faces
+    sorted_faces = sorted(faces, key=_face_area, reverse=True)
+    primary_area = _face_area(sorted_faces[0])
+    secondary_area = _face_area(sorted_faces[1])
+    if primary_area >= secondary_area * 2.5:
+        return [sorted_faces[0]]
+    return sorted_faces
+
+
 def detect_faces_with_image(image_bytes: bytes) -> tuple[np.ndarray, list[dict]]:
     """
     Detect all faces in an image — returns BOTH the raw BGR image and face data.
@@ -72,14 +96,15 @@ def detect_faces_with_image(image_bytes: bytes) -> tuple[np.ndarray, list[dict]]
     This is needed by the anti-spoof engine, which requires the full-frame
     image (not just embeddings) to crop faces with a wider context scale.
 
-    Handles the close-up face edge case in two ways:
-      1. If SCRFD finds 0 faces on the raw image (because a close-up face fills
-         >80% of the frame with no head/background boundary), retries once with
+    Handles classroom & mobile camera edge cases:
+      1. Close-up face (>80% of frame) where SCRFD returns 0 faces: retries with
          a 30% BORDER_REPLICATE margin around the frame.
-      2. If SCRFD finds a face that occupies >58% of the frame (or touches the
-         frame border), pads the frame with a 25% BORDER_REPLICATE margin and
-         shifts the bbox/keypoints accordingly so MiniFASNetV2 (scale=2.7)
-         has sufficient context.
+      2. Sideways/rotated mobile frame (90°/270°) when still 0 faces: retries
+         rotated orientations so landscape captures do not fail with NO_FACE.
+      3. Classroom background classmate: filters out small background faces when
+         the primary foreground face is >= 2.5x larger in area.
+      4. Moderately close face (>58% of frame or near border): pads with 25%
+         BORDER_REPLICATE so MiniFASNetV2 (scale=2.7) has full context.
 
     Returns: (cv2_image, [{"bbox": ..., "embedding": ..., "det_score": ..., "kps": ...}])
     """
@@ -98,7 +123,27 @@ def detect_faces_with_image(image_bytes: bytes) -> tuple[np.ndarray, list[dict]]
         if padded_faces:
             img = padded_img
             faces = padded_faces
-    elif len(faces) == 1 and img.size > 0:
+        else:
+            for rot_code in (cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE):
+                rot_img = cv2.rotate(img, rot_code)
+                rot_faces = engine.get(rot_img)
+                if not rot_faces:
+                    rh, rw = rot_img.shape[:2]
+                    r_pad_y, r_pad_x = max(16, int(rh * 0.30)), max(16, int(rw * 0.30))
+                    rot_padded = cv2.copyMakeBorder(
+                        rot_img, r_pad_y, r_pad_y, r_pad_x, r_pad_x, cv2.BORDER_REPLICATE
+                    )
+                    rot_faces = engine.get(rot_padded)
+                    if rot_faces:
+                        rot_img = rot_padded
+                if rot_faces:
+                    img = rot_img
+                    faces = rot_faces
+                    break
+
+    faces = _filter_dominant_foreground_face(faces)
+
+    if len(faces) == 1 and img.size > 0:
         h, w = img.shape[:2]
         b = faces[0].bbox
         bw = float(b[2] - b[0])
