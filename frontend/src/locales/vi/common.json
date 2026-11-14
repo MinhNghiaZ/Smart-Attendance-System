@@ -504,7 +504,10 @@
       "faceReviewPrev": "Trước",
       "faceReviewNext": "Tiếp",
       "faceReviewRejectBtn": "Không khớp (Đánh vắng)",
-      "faceReviewApproveBtn": "Chấp thuận & Cập nhật"
+      "faceReviewApproveBtn": "Chấp thuận & Cập nhật",
+      "pending": "Chưa điểm danh",
+      "verificationSteps": "Bước xác thực",
+      "verificationDetails": "Chi tiết xác thực"
     },
     "adminHeaderSearch": "Tìm lớp học phần, sinh viên...",
     "adminHeaderProfileRole": "Quản trị viên",

@@ -21,6 +21,10 @@ import ImportStudentsModal from '../../students/_components/ImportStudentsModal'
 
 import { useClassDetails, useClassSessions } from '@/lib/api/hooks/classes';
 import { useSessionAttendance, useBatchOverrideAttendance } from '@/lib/api/hooks/attendance';
+import {
+  formatAttendanceRecordForExport,
+  isPendingFaceReviewRecord,
+} from '@/components/attendance/attendanceBadges';
 
 function formatScheduleTime(val?: string) {
   if (!val) return '--:--';
@@ -31,6 +35,7 @@ function formatScheduleTime(val?: string) {
 export default function LecturerClassDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations('Lecturer');
   const tClass = useTranslations('Admin.ClassDetails');
+  const tTable = useTranslations('Admin.AttendanceTable');
   const locale = useLocale();
   const unwrappedParams = use(params);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -162,7 +167,7 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
         locale === 'vi' ? 'Bảng điểm danh' : 'Attendance Roster'
       );
 
-      sheet.mergeCells('A1:F1');
+      sheet.mergeCells('A1:I1');
       const titleCell = sheet.getCell('A1');
       titleCell.value =
         locale === 'vi'
@@ -194,47 +199,73 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
         attendanceData.session.room,
         locale === 'vi' ? 'Tỷ lệ có mặt:' : 'Attendance Rate:',
         `${rate}%`,
+        locale === 'vi' ? 'Có mặt / Trễ / Vắng:' : 'Present / Late / Absent:',
+        `${attendanceData.summary.presentCount} / ${attendanceData.summary.lateCount} / ${attendanceData.summary.absentCount}`,
       ]);
       sheet.addRow([]);
 
       const headerRow = sheet.addRow(
         locale === 'vi'
-          ? ['STT', 'MSSV', 'Họ và tên', 'Email', 'Trạng thái', 'Giờ điểm danh']
-          : ['#', 'Student ID', 'Full Name', 'Email', 'Status', 'Check-in Time']
+          ? [
+              'STT',
+              'MSSV',
+              'Họ và tên',
+              'Email',
+              'Giờ điểm danh',
+              'Phương thức',
+              'Bước xác thực',
+              'Chi tiết xác thực (Badges)',
+              'Trạng thái',
+            ]
+          : [
+              '#',
+              'Student ID',
+              'Full Name',
+              'Email',
+              'Check-in Time',
+              'Method',
+              'Verification Steps',
+              'Verification Details (Badges)',
+              'Status',
+            ]
       );
       headerRow.font = { bold: true };
 
-      const statusLabels: Record<string, string> =
-        locale === 'vi'
-          ? {
-              present: 'Có mặt',
-              late: 'Đi trễ',
-              absent: 'Vắng mặt',
-              excused: 'Vắng có phép',
-              pending: 'Chưa điểm danh',
-            }
-          : {
-              present: 'Present',
-              late: 'Late',
-              absent: 'Absent',
-              excused: 'Excused absence',
-              pending: 'Pending',
-            };
-
       attendanceData.students.forEach((stu, index) => {
-        sheet.addRow([
+        const exported = formatAttendanceRecordForExport(
+          stu,
+          attendanceData.session.validations,
+          (key, values) => tTable(key as any, values as any),
+        );
+        const row = sheet.addRow([
           index + 1,
           stu.mssv,
           stu.name,
           stu.email,
-          statusLabels[stu.status] || stu.status,
           stu.checkedInAt
             ? new Date(stu.checkedInAt).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
               })
             : '—',
+          exported.methodLabel,
+          exported.stepsLabel,
+          exported.badgesSummary,
+          exported.statusLabel,
         ]);
+
+        const statusCell = row.getCell(9);
+        if (isPendingFaceReviewRecord(stu)) {
+          statusCell.font = { bold: true, color: { argb: 'FFD97706' } };
+        } else if (stu.status === 'present') {
+          statusCell.font = { bold: true, color: { argb: 'FF059669' } };
+        } else if (stu.status === 'late') {
+          statusCell.font = { bold: true, color: { argb: 'FFD97706' } };
+        } else if (stu.status === 'absent') {
+          statusCell.font = { bold: true, color: { argb: 'FFDC2626' } };
+        } else if (stu.status === 'excused') {
+          statusCell.font = { bold: true, color: { argb: 'FF2563EB' } };
+        }
       });
 
       sheet.columns = [
@@ -242,8 +273,11 @@ export default function LecturerClassDetailPage({ params }: { params: Promise<{ 
         { width: 16 },
         { width: 28 },
         { width: 30 },
+        { width: 16 },
         { width: 18 },
         { width: 16 },
+        { width: 42 },
+        { width: 22 },
       ];
 
       const buffer = await workbook.xlsx.writeBuffer();

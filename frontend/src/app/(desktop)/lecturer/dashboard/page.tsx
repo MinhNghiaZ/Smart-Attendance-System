@@ -64,6 +64,18 @@ export default function LecturerDashboard() {
       headerRow.font = { bold: true };
 
       for (const cls of todayClasses || []) {
+        const localizedStatus =
+          cls.status === 'ongoing'
+            ? language === 'vi'
+              ? 'Đang diễn ra'
+              : 'Ongoing'
+            : cls.status === 'completed'
+              ? language === 'vi'
+                ? 'Đã kết thúc'
+                : 'Completed'
+              : language === 'vi'
+                ? 'Sắp diễn ra'
+                : 'Upcoming';
         sheet.addRow([
           cls.courseCode,
           cls.courseName,
@@ -71,7 +83,7 @@ export default function LecturerDashboard() {
           cls.timeRange,
           cls.attendanceRatio,
           `${cls.progressPercentage}%`,
-          cls.status,
+          localizedStatus,
         ]);
       }
 

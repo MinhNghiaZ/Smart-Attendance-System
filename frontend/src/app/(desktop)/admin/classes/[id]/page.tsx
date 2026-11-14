@@ -239,6 +239,7 @@ export default function ClassDetailPage() {
             selectedSessionId={selectedSessionId}
             summary={attendanceData?.summary}
             records={attendanceData?.students || []}
+            sessionValidations={attendanceData?.session?.validations}
             enrolledStudents={studentsData?.data || []}
             classInfo={{
               code: details?.subject?.code || classId,

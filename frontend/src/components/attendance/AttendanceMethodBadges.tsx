@@ -28,6 +28,7 @@ import type {
 } from '@/lib/api/hooks/attendance';
 import {
   computeAttendanceMethodBadges,
+  FACE_NOTE_BADGE_KEYS,
   type AttendanceNoteBadgeModel,
   type BadgeIconKey,
   type BadgeTone,
@@ -79,18 +80,6 @@ const OUTCOME_LABEL_KEY: Record<VerificationLayerOutcome, string> = {
   pending_review: 'layerPendingReview',
   skipped: 'layerSkipped',
 };
-
-const FACE_NOTE_BADGE_KEYS = new Set<string>([
-  'MASK_DETECTED',
-  'SUNGLASSES_DETECTED',
-  'LOW_SIMILARITY',
-  'FACE_NOT_FOUND',
-  'MULTIPLE_FACES',
-  'LIVENESS_FAILED',
-  'FACE_IMAGE_MISSING',
-  'NOT_REGISTERED',
-  'AI_ERROR',
-]);
 
 export default function AttendanceMethodBadges({
   record,

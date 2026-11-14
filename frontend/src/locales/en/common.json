@@ -504,7 +504,10 @@
       "faceReviewPrev": "Previous",
       "faceReviewNext": "Next",
       "faceReviewRejectBtn": "Mismatch (Mark absent)",
-      "faceReviewApproveBtn": "Approve & Update"
+      "faceReviewApproveBtn": "Approve & Update",
+      "pending": "Not checked in",
+      "verificationSteps": "Verification Steps",
+      "verificationDetails": "Verification Details"
     },
     "adminHeaderSearch": "Search course sections or students...",
     "adminHeaderProfileRole": "Administrator",

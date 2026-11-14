@@ -1,10 +1,18 @@
 "use client";
 import { useState } from 'react';
 import { PiCheckCircle, PiWarning, PiXCircle, PiX, PiCalendarBlank, PiCalendar, PiCalendarDots } from 'react-icons/pi';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ClassSession } from '../_types';
-import type { AttendanceSummary, StudentAttendanceRecord } from '@/lib/api/hooks/attendance';
+import type {
+  AttendanceSummary,
+  SessionInfo,
+  StudentAttendanceRecord,
+} from '@/lib/api/hooks/attendance';
 import type { EnrolledStudentItem } from '@/lib/api/hooks/classes';
+import {
+  formatAttendanceRecordForExport,
+  isPendingFaceReviewRecord,
+} from '@/components/attendance/attendanceBadges';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 
@@ -13,6 +21,7 @@ interface Props {
   selectedSessionId?: string | null;
   summary?: AttendanceSummary;
   records?: StudentAttendanceRecord[];
+  sessionValidations?: SessionInfo['validations'];
   enrolledStudents?: EnrolledStudentItem[];
   classInfo?: {
     code: string;
@@ -125,12 +134,13 @@ export default function AttendanceReport({
   selectedSessionId,
   summary,
   records = [],
+  sessionValidations,
   enrolledStudents = [],
   classInfo,
 }: Props) {
   const t = useTranslations('Admin.AttendanceReport');
   const tTable = useTranslations('Admin.AttendanceTable');
-  const locale = useLocale();
+  const tClass = useTranslations('Admin.ClassDetails');
   const [exportModal, setExportModal] = useState<'excel' | 'pdf' | null>(null);
 
   const selectedSession =
@@ -218,13 +228,20 @@ export default function AttendanceReport({
           { header: tTable('student'), key: 'name', width: 28 },
           { header: 'Email', key: 'email', width: 30 },
           { header: tTable('time'), key: 'time', width: 16 },
-          { header: tTable('method'), key: 'method', width: 16 },
-          { header: tTable('attendance'), key: 'status', width: 18 },
+          { header: tTable('method'), key: 'method', width: 18 },
+          { header: tTable('verificationSteps'), key: 'steps', width: 16 },
+          { header: tTable('verificationDetails'), key: 'details', width: 42 },
+          { header: tTable('attendance'), key: 'status', width: 22 },
         ];
         studentSheet.getRow(1).font = { bold: true };
 
         records.forEach((rec, idx) => {
-          studentSheet.addRow({
+          const exported = formatAttendanceRecordForExport(
+            rec,
+            sessionValidations,
+            (key, values) => tTable(key as any, values as any),
+          );
+          const row = studentSheet.addRow({
             idx: idx + 1,
             mssv: rec.mssv,
             name: rec.name && rec.name !== 'Unknown' ? rec.name : rec.mssv,
@@ -237,9 +254,24 @@ export default function AttendanceReport({
                   hour12: false,
                 })
               : '—',
-            method: rec.checkInMethod === 'SELF_CHECKIN' ? tTable('selfCheckin') : rec.checkInMethod === 'MANUAL' ? tTable('manual') : '—',
-            status: tTable(rec.status),
+            method: exported.methodLabel,
+            steps: exported.stepsLabel,
+            details: exported.badgesSummary,
+            status: exported.statusLabel,
           });
+
+          const statusCell = row.getCell('status');
+          if (isPendingFaceReviewRecord(rec)) {
+            statusCell.font = { bold: true, color: { argb: 'FFD97706' } };
+          } else if (rec.status === 'present') {
+            statusCell.font = { bold: true, color: { argb: 'FF059669' } };
+          } else if (rec.status === 'late') {
+            statusCell.font = { bold: true, color: { argb: 'FFD97706' } };
+          } else if (rec.status === 'absent') {
+            statusCell.font = { bold: true, color: { argb: 'FFDC2626' } };
+          } else if (rec.status === 'excused') {
+            statusCell.font = { bold: true, color: { argb: 'FF2563EB' } };
+          }
         });
 
         // Sheet 2: Sessions Summary for Range
@@ -261,7 +293,7 @@ export default function AttendanceReport({
           sessionsSheet.addRow({
             idx: idx + 1,
             date: s.date,
-            day: s.dayOfWeek,
+            day: tClass(`day_${s.dayOfWeek}` as any) || s.dayOfWeek,
             time: `${s.startTime?.slice(0, 5) || ''} - ${s.endTime?.slice(0, 5) || ''}`,
             room: s.room || '—',
             present: s.presentCount,
@@ -323,8 +355,17 @@ export default function AttendanceReport({
     if (!printWin) return;
 
     const studentRowsHtml = records
-      .map(
-        (rec, idx) => `
+      .map((rec, idx) => {
+        const exported = formatAttendanceRecordForExport(
+          rec,
+          sessionValidations,
+          (key, values) => tTable(key as any, values as any),
+        );
+        const methodWithSteps =
+          exported.stepsLabel !== '—'
+            ? `${exported.methodLabel} (${exported.stepsLabel})`
+            : exported.methodLabel;
+        return `
         <tr>
           <td style="text-align:center">${idx + 1}</td>
           <td>${rec.mssv}</td>
@@ -340,10 +381,11 @@ export default function AttendanceReport({
                 })
               : '—'
           }</td>
-          <td>${rec.checkInMethod === 'SELF_CHECKIN' ? tTable('selfCheckin') : rec.checkInMethod === 'MANUAL' ? tTable('manual') : '—'}</td>
-          <td><b>${tTable(rec.status)}</b></td>
-        </tr>`
-      )
+          <td>${methodWithSteps}</td>
+          <td>${exported.badgesSummary}</td>
+          <td><b>${exported.statusLabel}</b></td>
+        </tr>`;
+      })
       .join('');
 
     printWin.document.write(`
@@ -374,6 +416,7 @@ export default function AttendanceReport({
                 <th>Email</th>
                 <th>${tTable('time')}</th>
                 <th>${tTable('method')}</th>
+                <th>${tTable('verificationDetails')}</th>
                 <th>${tTable('attendance')}</th>
               </tr>
             </thead>

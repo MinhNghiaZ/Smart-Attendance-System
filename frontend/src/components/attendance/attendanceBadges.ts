@@ -630,3 +630,76 @@ export function computeAttendanceMethodBadges(
     noteBadges,
   };
 }
+
+export const FACE_NOTE_BADGE_KEYS = new Set<string>([
+  'MASK_DETECTED',
+  'SUNGLASSES_DETECTED',
+  'LOW_SIMILARITY',
+  'FACE_NOT_FOUND',
+  'MULTIPLE_FACES',
+  'LIVENESS_FAILED',
+  'FACE_IMAGE_MISSING',
+  'NOT_REGISTERED',
+  'AI_ERROR',
+]);
+
+export interface ExportedAttendanceRowInfo {
+  methodLabel: string;
+  stepsLabel: string;
+  badgesSummary: string;
+  statusLabel: string;
+}
+
+export function formatAttendanceRecordForExport(
+  record: StudentAttendanceRecord,
+  sessionValidations: SessionInfo['validations'] | undefined,
+  tTable: (key: string, values?: Record<string, string | number>) => string,
+): ExportedAttendanceRowInfo {
+  const { stepBadge, faceBadge, gpsBadge, noteBadges } =
+    computeAttendanceMethodBadges(record, sessionValidations);
+
+  const methodLabel =
+    record.checkInMethod === 'SELF_CHECKIN'
+      ? tTable('selfCheckin')
+      : record.checkInMethod === 'MANUAL'
+        ? tTable('manual')
+        : '—';
+
+  const stepsLabel = stepBadge
+    ? tTable('stepsCount', {
+        passed: stepBadge.passed,
+        total: stepBadge.total,
+      })
+    : '—';
+
+  const faceFailureBadges = noteBadges.filter((b) =>
+    FACE_NOTE_BADGE_KEYS.has(b.key),
+  );
+  const nonFaceNoteBadges = noteBadges.filter(
+    (b) => !FACE_NOTE_BADGE_KEYS.has(b.key),
+  );
+
+  const orderedBadges: AttendanceNoteBadgeModel[] = [
+    ...(faceBadge ? [faceBadge] : []),
+    ...faceFailureBadges,
+    ...(gpsBadge ? [gpsBadge] : []),
+    ...nonFaceNoteBadges,
+  ];
+
+  const badgeTexts = orderedBadges.map((b) =>
+    tTable(b.labelKey, b.labelParams),
+  );
+
+  const badgesSummary = badgeTexts.length > 0 ? badgeTexts.join(' • ') : '—';
+
+  const statusLabel = isPendingFaceReviewRecord(record)
+    ? tTable('pendingFaceReviewBtn')
+    : tTable(record.status);
+
+  return {
+    methodLabel,
+    stepsLabel,
+    badgesSummary,
+    statusLabel,
+  };
+}
