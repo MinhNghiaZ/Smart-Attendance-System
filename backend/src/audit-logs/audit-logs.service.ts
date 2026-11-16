@@ -235,8 +235,7 @@ export class AuditLogsService {
       case 'BIOMETRIC_DELETE':
         return {
           actionLabel: 'Xóa dữ liệu khuôn mặt',
-          detail:
-            'Đã xóa dữ liệu khuôn mặt đã đăng ký',
+          detail: 'Đã xóa dữ liệu khuôn mặt đã đăng ký',
         };
       case 'AUTH_LOGIN': {
         const loginMethod =
@@ -763,8 +762,7 @@ export class AuditLogsService {
           category: 'face',
           actionType: 'BIOMETRIC_REGISTER',
           actionLabel: 'Đăng ký khuôn mặt',
-          detail:
-            'Đã đăng ký mẫu khuôn mặt',
+          detail: 'Đã đăng ký mẫu khuôn mặt',
           method: 'SELF_CHECKIN',
           deviceInfo: 'Mobile / PWA',
           ipAddress: '172.16.1.20',

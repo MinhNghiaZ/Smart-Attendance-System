@@ -315,7 +315,11 @@ describe('verification-summary.util', () => {
           checkInMethod: 'SELF_CHECKIN',
           note: '[AUTO] LATE_EXCEEDED (+35m > 30m)',
         },
-        { confidence: 0.93, recognitionResult: 'success', gpsDistanceMetres: 38.2 },
+        {
+          confidence: 0.93,
+          recognitionResult: 'success',
+          gpsDistanceMetres: 38.2,
+        },
         allEnabled,
       );
 

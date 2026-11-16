@@ -34,7 +34,7 @@ export function useCurrentUser() {
   return useQuery({
     queryKey: ['currentUser'],
     queryFn: async () => {
-      const response = await apiClient.get<User>('/auth/me', { skipAuthRedirect: true });
+      const response = await apiClient.get<User>('/auth/me');
       return response.data;
     },
     staleTime: 5 * 60 * 1000,

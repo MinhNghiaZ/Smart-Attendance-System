@@ -70,15 +70,26 @@ export class AuthService {
     const now = Math.floor(Date.now() / 1000);
     const isGoogle = options?.loginMethod === 'GOOGLE';
     const rememberMe = isGoogle ? true : Boolean(options?.rememberMe);
+    const isLongLived = rememberMe || isGoogle;
 
     const atExpiresIn = (
-      isGoogle
-        ? this.configService.get<string>('jwt.googleAccessExpiresIn', '24h')
+      isLongLived
+        ? this.configService.get<string>(
+            isGoogle
+              ? 'jwt.googleAccessExpiresIn'
+              : 'jwt.rememberAccessExpiresIn',
+            '24h',
+          )
         : this.configService.get<string>('jwt.accessExpiresIn', '15m')
     ) as StringValue;
     const rtExpiresIn = (
-      isGoogle
-        ? this.configService.get<string>('jwt.googleRefreshExpiresIn', '90d')
+      isLongLived
+        ? this.configService.get<string>(
+            isGoogle
+              ? 'jwt.googleRefreshExpiresIn'
+              : 'jwt.rememberRefreshExpiresIn',
+            '180d',
+          )
         : this.configService.get<string>('jwt.refreshExpiresIn', '7d')
     ) as StringValue;
 
@@ -108,8 +119,8 @@ export class AuthService {
       ),
     ]);
 
-    const AT_TTL_S = isGoogle ? 24 * 60 * 60 : 15 * 60;
-    const RT_TTL_S = isGoogle ? 90 * 24 * 60 * 60 : 7 * 24 * 60 * 60;
+    const AT_TTL_S = isLongLived ? 24 * 60 * 60 : 15 * 60;
+    const RT_TTL_S = isLongLived ? 180 * 24 * 60 * 60 : 7 * 24 * 60 * 60;
     return {
       accessToken,
       refreshToken,
@@ -122,8 +133,8 @@ export class AuthService {
 
   /**
    * Set both auth cookies on the response.
-   * - Standard login: access_token (15m), refresh_token (7d if rememberMe, else session cookie)
-   * - Google login:   access_token (24h), refresh_token (90d persistent)
+   * - Standard login: access_token (15m), refresh_token (7d session cookie)
+   * - Long-lived login (rememberMe or Google): access_token (24h), refresh_token (180d persistent ~ 6 months)
    */
   private setAuthCookies(
     res: Response,
@@ -135,15 +146,16 @@ export class AuthService {
     const isProduction =
       this.configService.get<string>('NODE_ENV') === 'production';
     const isGoogle = loginMethod === 'GOOGLE';
+    const isLongLived = rememberMe || isGoogle;
     const cookieBase = {
       httpOnly: true,
       secure: isProduction,
       sameSite: 'lax' as const, // 'lax' cho phép cookie được gửi khi chuyển trang trên trình duyệt điện thoại
     };
 
-    const atMaxAgeMs = isGoogle ? 24 * 60 * 60 * 1000 : 15 * 60 * 1000;
-    const rtMaxAgeMs = isGoogle
-      ? 90 * 24 * 60 * 60 * 1000
+    const atMaxAgeMs = isLongLived ? 24 * 60 * 60 * 1000 : 15 * 60 * 1000;
+    const rtMaxAgeMs = isLongLived
+      ? 180 * 24 * 60 * 60 * 1000
       : 7 * 24 * 60 * 60 * 1000;
 
     res.cookie('access_token', accessToken, {
@@ -157,7 +169,7 @@ export class AuthService {
       path: '/',
     };
 
-    if (rememberMe || isGoogle) {
+    if (isLongLived) {
       refreshTokenOptions.maxAge = rtMaxAgeMs;
     }
 

@@ -94,18 +94,23 @@ axiosInstance.interceptors.response.use(
       const { status, data } = error.response;
       apiError = parseApiError(status, data as Record<string, unknown>);
 
+      const isAuthEndpoint =
+        originalConfig?.url?.includes('/auth/refresh') ||
+        originalConfig?.url?.includes('/auth/login') ||
+        originalConfig?.url?.includes('/auth/google') ||
+        originalConfig?.url?.includes('/auth/verify-2fa') ||
+        originalConfig?.url?.includes('/auth/reset-password');
+
       // ── Silent Token Refresh (Production Pattern) ────────────────────────
       // Điều kiện để thử refresh:
       //   1. Status là 401 (hết hạn hoặc không hợp lệ)
       //   2. Không phải request đã được đánh dấu retry (tránh vòng lặp vô tận)
-      //   3. Không bị đánh dấu skipAuthRedirect (ví dụ: chính request login)
-      //   4. Không phải endpoint /auth/refresh (tránh refresh gọi lại chính nó)
+      //   3. Không phải các endpoint auth khởi tạo (/login, /google, /verify-2fa, /refresh)
       if (
         status === 401 &&
         !originalConfig?._retry &&
-        !originalConfig?.skipAuthRedirect &&
-        typeof window !== 'undefined' &&
-        !originalConfig?.url?.includes('/auth/refresh')
+        !isAuthEndpoint &&
+        typeof window !== 'undefined'
       ) {
         // Nếu đang có một lần refresh diễn ra rồi → đứng chờ trong queue
         if (isRefreshing) {
@@ -133,8 +138,10 @@ axiosInstance.interceptors.response.use(
           // Refresh thất bại (RT hết hạn, bị revoke…) → reject toàn bộ queue
           drainQueue(refreshError);
 
-          // Chỉ đến đây mới thực sự redirect về /login
-          window.location.href = '/login';
+          // Chỉ chuyển hướng về /login khi không có skipAuthRedirect
+          if (!originalConfig?.skipAuthRedirect) {
+            window.location.href = '/login';
+          }
           return Promise.reject(refreshError);
         } finally {
           isRefreshing = false;

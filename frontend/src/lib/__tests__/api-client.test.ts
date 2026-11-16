@@ -178,5 +178,16 @@ describe('API Client Wrapper & Interceptors (api-client.ts)', () => {
       }),
     ).rejects.toThrow('Refresh expired');
     expect(window.location.href).toBe('/login');
+
+    // 3. Silent refresh runs even when skipAuthRedirect is true, and on failure avoids window.location redirect
+    window.location.href = 'http://localhost:3000/custom-stay';
+    vi.mocked(axios.post).mockRejectedValueOnce(new Error('Refresh expired for custom route'));
+    await expect(
+      hoisted.responseErrorInterceptor!({
+        response: { status: 401, data: {} },
+        config: { url: '/custom-route', skipAuthRedirect: true },
+      }),
+    ).rejects.toThrow('Refresh expired for custom route');
+    expect(window.location.href).toBe('http://localhost:3000/custom-stay');
   });
 });

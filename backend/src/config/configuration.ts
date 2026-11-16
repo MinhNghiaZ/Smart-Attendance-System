@@ -8,6 +8,12 @@ export default () => ({
     refreshSecret: process.env.JWT_REFRESH_SECRET,
     accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m',
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? '7d',
+    rememberAccessExpiresIn:
+      process.env.JWT_REMEMBER_ACCESS_EXPIRES_IN ?? '24h',
+    rememberRefreshExpiresIn:
+      process.env.JWT_REMEMBER_REFRESH_EXPIRES_IN ?? '180d',
+    googleAccessExpiresIn: process.env.JWT_GOOGLE_ACCESS_EXPIRES_IN ?? '24h',
+    googleRefreshExpiresIn: process.env.JWT_GOOGLE_REFRESH_EXPIRES_IN ?? '180d',
   },
   redis: {
     host: process.env.REDIS_HOST ?? 'localhost',

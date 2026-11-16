@@ -479,20 +479,59 @@ describe('AuthService', () => {
     });
   });
 
-  // ── googleLogin() & 90-day token persistence ───────────────────────────────
+  // ── Long-lived token persistence (rememberMe & Google) ───────────────────────
 
-  describe('googleLogin() & 90-day token persistence', () => {
-    const NINETY_DAYS_S = 90 * 24 * 60 * 60;
-    const NINETY_DAYS_MS = NINETY_DAYS_S * 1000;
+  describe('Long-lived token persistence (rememberMe & Google)', () => {
+    const ONE_HUNDRED_EIGHTY_DAYS_S = 180 * 24 * 60 * 60;
+    const ONE_HUNDRED_EIGHTY_DAYS_MS = ONE_HUNDRED_EIGHTY_DAYS_S * 1000;
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-    it('googleLogin issues 90-day refresh token, 90-day Redis fingerprint, and 90-day cookie maxAge', async () => {
+    it('login with rememberMe=true issues 180-day refresh token, 180-day Redis fingerprint, and 180-day cookie maxAge', async () => {
+      (prisma.user.findFirst as jest.Mock).mockResolvedValue(MOCK_USER);
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+      const res = buildRes();
+
+      await service.login(
+        { username: 'admin', password: 'SeedPass@2025', rememberMe: true },
+        res,
+      );
+
+      expect(jwtService.signAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sub: MOCK_USER.userId,
+          authMethod: 'PASSWORD',
+          rememberMe: true,
+        }),
+        expect.objectContaining({
+          expiresIn: '180d',
+        }),
+      );
+
+      expect(redis.set).toHaveBeenCalledWith(
+        `rt_fingerprint:${MOCK_USER.userId}`,
+        expect.any(String),
+        ONE_HUNDRED_EIGHTY_DAYS_S,
+      );
+
+      expect(res.cookie).toHaveBeenCalledWith(
+        'access_token',
+        'signed-token',
+        expect.objectContaining({ maxAge: ONE_DAY_MS }),
+      );
+      expect(res.cookie).toHaveBeenCalledWith(
+        'refresh_token',
+        'signed-token',
+        expect.objectContaining({ maxAge: ONE_HUNDRED_EIGHTY_DAYS_MS }),
+      );
+    });
+
+    it('googleLogin issues 180-day refresh token, 180-day Redis fingerprint, and 180-day cookie maxAge', async () => {
       jest.spyOn(axios, 'get').mockResolvedValueOnce({
         data: {
           email: 'student.test@eiu.edu.vn',
           picture: 'https://example.com/avatar.jpg',
         },
-      } as any);
+      });
 
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         ...MOCK_USER,
@@ -514,14 +553,14 @@ describe('AuthService', () => {
           rememberMe: true,
         }),
         expect.objectContaining({
-          expiresIn: '90d',
+          expiresIn: '180d',
         }),
       );
 
       expect(redis.set).toHaveBeenCalledWith(
         `rt_fingerprint:${MOCK_USER.userId}`,
         expect.any(String),
-        NINETY_DAYS_S,
+        ONE_HUNDRED_EIGHTY_DAYS_S,
       );
 
       expect(res.cookie).toHaveBeenCalledWith(
@@ -532,11 +571,11 @@ describe('AuthService', () => {
       expect(res.cookie).toHaveBeenCalledWith(
         'refresh_token',
         'signed-token',
-        expect.objectContaining({ maxAge: NINETY_DAYS_MS }),
+        expect.objectContaining({ maxAge: ONE_HUNDRED_EIGHTY_DAYS_MS }),
       );
     });
 
-    it('refresh() preserves 90-day TTL and cookie maxAge when refreshing a GOOGLE session', async () => {
+    it('refresh() preserves 180-day TTL and cookie maxAge when refreshing a rememberMe or GOOGLE session', async () => {
       const rt = 'valid-google-refresh-token';
       const fingerprint = createHash('sha256').update(rt).digest('hex');
 
@@ -557,12 +596,12 @@ describe('AuthService', () => {
       expect(redis.set).toHaveBeenCalledWith(
         'rt_fingerprint:user-uuid-1',
         expect.any(String),
-        NINETY_DAYS_S,
+        ONE_HUNDRED_EIGHTY_DAYS_S,
       );
       expect(res.cookie).toHaveBeenCalledWith(
         'refresh_token',
         'signed-token',
-        expect.objectContaining({ maxAge: NINETY_DAYS_MS }),
+        expect.objectContaining({ maxAge: ONE_HUNDRED_EIGHTY_DAYS_MS }),
       );
     });
   });
