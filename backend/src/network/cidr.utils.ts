@@ -8,6 +8,50 @@ export function isValidCidr(cidr: string): boolean {
 }
 
 /**
+ * True when `input` is either a valid CIDR string or a valid bare IP address (IPv4 or IPv6).
+ */
+export function isValidIpOrCidr(input: string): boolean {
+  if (typeof input !== 'string') return false;
+  const trimmed = input.trim();
+  if (!trimmed) return false;
+  return ipaddr.isValidCIDR(trimmed) || ipaddr.isValid(trimmed);
+}
+
+/**
+ * Normalizes input to a standard CIDR string.
+ * - If already a valid CIDR, returns it trimmed.
+ * - If a bare IPv4 address, appends `/32`.
+ * - If a bare IPv6 address, appends `/128`.
+ * - If an IPv4-mapped IPv6 address (e.g. `::ffff:192.168.1.1`), normalizes to IPv4 and appends `/32`.
+ * - If invalid, returns the original input.
+ */
+export function normalizeToCidr(input: string): string {
+  if (typeof input !== 'string') return input;
+  const trimmed = input.trim();
+  if (ipaddr.isValidCIDR(trimmed)) {
+    return trimmed;
+  }
+  if (ipaddr.isValid(trimmed)) {
+    try {
+      const parsed = ipaddr.parse(trimmed);
+      if (parsed.kind() === 'ipv4') {
+        return `${trimmed}/32`;
+      }
+      if (parsed.kind() === 'ipv6') {
+        const v6 = parsed as ipaddr.IPv6;
+        if (v6.isIPv4MappedAddress()) {
+          return `${v6.toIPv4Address().toString()}/32`;
+        }
+        return `${trimmed}/128`;
+      }
+    } catch {
+      return trimmed;
+    }
+  }
+  return trimmed;
+}
+
+/**
  * True when `ip` falls within `cidr`.
  * Malformed IPs/CIDRs and cross-family comparisons (IPv6 vs IPv4 range)
  * return false rather than throwing, so callers can safely iterate a list.

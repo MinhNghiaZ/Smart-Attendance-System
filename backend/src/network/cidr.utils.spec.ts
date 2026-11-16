@@ -1,4 +1,4 @@
-import { ipInCidr, isValidCidr } from './cidr.utils';
+import { ipInCidr, isValidCidr, isValidIpOrCidr, normalizeToCidr } from './cidr.utils';
 
 describe('cidr.utils', () => {
   describe('isValidCidr()', () => {
@@ -16,6 +16,67 @@ describe('cidr.utils', () => {
 
     it('rejects an out-of-range prefix length', () => {
       expect(isValidCidr('172.16.0.0/99')).toBe(false);
+    });
+  });
+
+  describe('isValidIpOrCidr()', () => {
+    it('accepts a bare IPv4 address', () => {
+      expect(isValidIpOrCidr('192.168.1.1')).toBe(true);
+    });
+
+    it('accepts a bare IPv6 address', () => {
+      expect(isValidIpOrCidr('2001:db8::1')).toBe(true);
+    });
+
+    it('accepts a valid IPv4 CIDR', () => {
+      expect(isValidIpOrCidr('172.16.0.0/12')).toBe(true);
+    });
+
+    it('accepts a valid IPv6 CIDR', () => {
+      expect(isValidIpOrCidr('2001:db8::/64')).toBe(true);
+    });
+
+    it('accepts IPv4-mapped IPv6 address', () => {
+      expect(isValidIpOrCidr('::ffff:192.168.1.1')).toBe(true);
+    });
+
+    it('rejects invalid IP or CIDR strings', () => {
+      expect(isValidIpOrCidr('not-an-ip')).toBe(false);
+      expect(isValidIpOrCidr('999.999.999.999')).toBe(false);
+      expect(isValidIpOrCidr('192.168.1.1/35')).toBe(false);
+      expect(isValidIpOrCidr('')).toBe(false);
+      expect(isValidIpOrCidr(null as any)).toBe(false);
+    });
+  });
+
+  describe('normalizeToCidr()', () => {
+    it('normalizes bare IPv4 to /32', () => {
+      expect(normalizeToCidr('192.168.1.1')).toBe('192.168.1.1/32');
+    });
+
+    it('normalizes bare IPv6 to /128', () => {
+      expect(normalizeToCidr('2001:db8::1')).toBe('2001:db8::1/128');
+    });
+
+    it('leaves valid IPv4 CIDR unchanged', () => {
+      expect(normalizeToCidr('172.16.0.0/12')).toBe('172.16.0.0/12');
+    });
+
+    it('leaves valid IPv6 CIDR unchanged', () => {
+      expect(normalizeToCidr('2001:db8::/64')).toBe('2001:db8::/64');
+    });
+
+    it('unpacks IPv4-mapped IPv6 and appends /32', () => {
+      expect(normalizeToCidr('::ffff:192.168.1.1')).toBe('192.168.1.1/32');
+    });
+
+    it('trims whitespace before normalizing', () => {
+      expect(normalizeToCidr('  10.0.0.1  ')).toBe('10.0.0.1/32');
+      expect(normalizeToCidr('  10.0.0.0/8  ')).toBe('10.0.0.0/8');
+    });
+
+    it('returns original input if invalid', () => {
+      expect(normalizeToCidr('invalid-ip')).toBe('invalid-ip');
     });
   });
 
