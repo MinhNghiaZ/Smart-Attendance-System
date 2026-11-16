@@ -6,7 +6,6 @@ import { motion } from 'framer-motion';
 import { getDayLabel, formatDate } from '../_utils';
 import { useTranslations, useLocale } from 'next-intl';
 import type { TodaySession } from '../_types';
-import type { PermissionStatusType } from './LocationPermissionCard';
 import Link from 'next/link';
 
 interface SessionStatus {
@@ -62,14 +61,10 @@ function getSessionStatus(sessions: TodaySession[], now: Date): SessionStatus | 
 
 interface TimeStatusCardProps {
   sessions: TodaySession[];
-  locationPermission?: PermissionStatusType;
-  onRequireLocationPermission?: (sessionId: string) => void;
 }
 
 export default function TimeStatusCard({
   sessions,
-  locationPermission = 'unknown',
-  onRequireLocationPermission,
 }: TimeStatusCardProps) {
   const [now, setNow] = useState<Date>(new Date());
   const [mounted, setMounted] = useState(false);

@@ -2,7 +2,6 @@
 
 import DashboardHeader from './_components/DashboardHeader';
 import TimeStatusCard from './_components/TimeStatusCard';
-import LocationPermissionCard from './_components/LocationPermissionCard';
 import LocationGuide from './_components/LocationGuide';
 import TodaySchedule from './_components/TodaySchedule';
 import AtRiskCourses from './_components/AtRiskCourses';
@@ -34,13 +33,10 @@ export default function StudentDashboardPage() {
       {/* Floating time & status card (overlaps header) */}
       <TimeStatusCard sessions={sessions} />
 
-      {/* Location access permission & check right below check-in card */}
-      <LocationPermissionCard />
-
       {/* At Risk Courses Warnings */}
       <AtRiskCourses courses={stats?.atRiskCourses || []} />
 
-      {/* Location Guide (Replaced Quick Actions) */}
+      {/* Location Guide (Quick Guide Modal Trigger) */}
       <LocationGuide />
 
       {/* Today's schedule */}
