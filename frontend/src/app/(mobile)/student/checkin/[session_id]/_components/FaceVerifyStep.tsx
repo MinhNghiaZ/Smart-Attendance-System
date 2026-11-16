@@ -62,6 +62,7 @@ export default function FaceVerifyStep({
   const countdownValueRef = useRef<number>(3);
   const lastBoundingBoxRef = useRef<BoundingBox | null>(null);
   const lastFaceStatusRef = useRef<FaceStatus>('none');
+  const isMountedRef = useRef<boolean>(true);
 
   const currentStepInfo = VERIFY_STEPS[0];
 
@@ -77,8 +78,17 @@ export default function FaceVerifyStep({
         audio: false
       });
 
+      if (!isMountedRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+
       // ⚠️ SECURITY: Kiểm tra virtual camera TRƯỚC khi cho phép sử dụng
       const vcCheck = await checkForVirtualCamera(stream);
+      if (!isMountedRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       if (vcCheck.isVirtual) {
         // Dừng stream ngay lập tức
         stream.getTracks().forEach(track => track.stop());
@@ -91,28 +101,35 @@ export default function FaceVerifyStep({
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         videoRef.current.onloadedmetadata = () => {
+          if (!isMountedRef.current) return;
           videoRef.current?.play().then(() => {
+            if (!isMountedRef.current) return;
             setIsCameraReady(true);
             setDetectionStatus(isModelLoaded ? 'scanning' : 'loading_model');
           }).catch(err => {
+            if (!isMountedRef.current) return;
             setCameraError(parseCameraError(err, language as 'vi' | 'en'));
             setDetectionStatus('idle');
           });
         };
       }
     } catch (err: any) {
+      if (!isMountedRef.current) return;
       setCameraError(parseCameraError(err, language as 'vi' | 'en'));
       setDetectionStatus('idle');
     }
   }, [isModelLoaded, language]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     if (isModelLoaded) {
       startCamera();
     }
     return () => {
+      isMountedRef.current = false;
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
       }
       if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
       if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);

@@ -179,7 +179,17 @@ describe('AiServiceClient', () => {
     );
     await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
       SunglassesDetectedException,
-  FaceNotFrontalException,
+    );
+  });
+
+  it('throws FaceNotFrontalException on HTTP 400 / FACE_NOT_FRONTAL', async () => {
+    (httpService.post as jest.Mock).mockReturnValue(
+      throwError(() =>
+        mockAxiosError(400, { error_code: 'FACE_NOT_FRONTAL' }),
+      ),
+    );
+    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
+      FaceNotFrontalException,
     );
   });
 
