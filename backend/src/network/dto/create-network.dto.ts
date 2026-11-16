@@ -7,7 +7,7 @@ import {
   MinLength,
   Validate,
 } from 'class-validator';
-import { isValidCidr } from '../cidr.utils';
+import { isValidIpOrCidr } from '../cidr.utils';
 import {
   ValidatorConstraint,
   ValidatorConstraintInterface,
@@ -15,19 +15,24 @@ import {
 } from 'class-validator';
 
 /**
- * Custom class-validator constraint to validate CIDR notation.
+ * Custom class-validator constraint to validate IP or CIDR notation.
  */
-@ValidatorConstraint({ name: 'isCidr', async: false })
-export class IsCidrConstraint implements ValidatorConstraintInterface {
+@ValidatorConstraint({ name: 'isIpOrCidr', async: false })
+export class IsIpOrCidrConstraint implements ValidatorConstraintInterface {
   validate(value: unknown, _args: ValidationArguments): boolean {
     if (typeof value !== 'string') return false;
-    return isValidCidr(value);
+    return isValidIpOrCidr(value);
   }
 
   defaultMessage(_args: ValidationArguments): string {
-    return 'ipAddress must be a valid CIDR notation (e.g. "172.16.0.0/12" or "10.0.0.1/32")';
+    return 'ipAddress must be a valid IP address or CIDR notation (e.g. "192.168.1.1" or "172.16.0.0/12")';
   }
 }
+
+/**
+ * Backward compatibility alias for IsIpOrCidrConstraint.
+ */
+export const IsCidrConstraint = IsIpOrCidrConstraint;
 
 /**
  * CreateNetworkDto — validated request body for POST /networks (Admin).
@@ -44,10 +49,11 @@ export class CreateNetworkDto {
 
   @ApiProperty({
     example: '172.16.0.0/12',
-    description: 'CIDR notation (IPv4 or IPv6). Use /32 for a single IP.',
+    description:
+      'CIDR notation or bare IP (e.g. "172.16.0.0/12" or "192.168.1.1"). Bare IPs default to /32 (IPv4) or /128 (IPv6).',
   })
   @IsString()
-  @Validate(IsCidrConstraint)
+  @Validate(IsIpOrCidrConstraint)
   ipAddress!: string;
 
   @ApiPropertyOptional({

@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { ipInCidr, isValidCidr } from './cidr.utils';
+import { ipInCidr, isValidCidr, normalizeToCidr } from './cidr.utils';
 import {
   NETWORK_CACHE_KEY,
   NETWORK_CACHE_TTL_SECONDS,
@@ -78,13 +78,15 @@ export class NetworkService {
     dto: CreateNetworkDto,
     adminId: string,
   ): Promise<NetworkResponseDto> {
+    const normalizedIp = normalizeToCidr(dto.ipAddress);
+
     // Unique constraint on ipAddress — return 409 cleanly
     const existing = await this.prisma.allowedNetwork.findUnique({
-      where: { ipAddress: dto.ipAddress },
+      where: { ipAddress: normalizedIp },
     });
     if (existing) {
       throw new ConflictException(
-        `A network with IP/CIDR '${dto.ipAddress}' already exists.`,
+        `A network with IP/CIDR '${normalizedIp}' already exists.`,
       );
     }
 
@@ -92,7 +94,7 @@ export class NetworkService {
       const created = await tx.allowedNetwork.create({
         data: {
           networkName: dto.networkName,
-          ipAddress: dto.ipAddress,
+          ipAddress: normalizedIp,
           description: dto.description ?? null,
           isActive: dto.isActive ?? true,
           createdBy: adminId,
@@ -108,7 +110,7 @@ export class NetworkService {
           payloadDetails: {
             networkId: created.networkId,
             networkName: dto.networkName,
-            ipAddress: dto.ipAddress,
+            ipAddress: normalizedIp,
           },
         },
       });
@@ -118,7 +120,7 @@ export class NetworkService {
 
     await this.invalidateCache();
     this.logger.log(
-      `Admin ${adminId} created network ${network.networkId} (${dto.ipAddress})`,
+      `Admin ${adminId} created network ${network.networkId} (${normalizedIp})`,
     );
     return this.mapNetwork(network);
   }
@@ -195,14 +197,17 @@ export class NetworkService {
       throw new NotFoundException(`Network ${networkId} not found.`);
     }
 
+    const normalizedIp =
+      dto.ipAddress !== undefined ? normalizeToCidr(dto.ipAddress) : undefined;
+
     // Unique conflict check if changing ipAddress
-    if (dto.ipAddress !== undefined && dto.ipAddress !== existing.ipAddress) {
+    if (normalizedIp !== undefined && normalizedIp !== existing.ipAddress) {
       const conflict = await this.prisma.allowedNetwork.findUnique({
-        where: { ipAddress: dto.ipAddress },
+        where: { ipAddress: normalizedIp },
       });
       if (conflict) {
         throw new ConflictException(
-          `A network with IP/CIDR '${dto.ipAddress}' already exists.`,
+          `A network with IP/CIDR '${normalizedIp}' already exists.`,
         );
       }
     }
@@ -214,7 +219,7 @@ export class NetworkService {
           ...(dto.networkName !== undefined && {
             networkName: dto.networkName,
           }),
-          ...(dto.ipAddress !== undefined && { ipAddress: dto.ipAddress }),
+          ...(normalizedIp !== undefined && { ipAddress: normalizedIp }),
           ...(dto.description !== undefined && {
             description: dto.description,
           }),

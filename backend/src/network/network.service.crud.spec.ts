@@ -81,6 +81,83 @@ describe('NetworkService — Admin CRUD', () => {
         ConflictException,
       );
     });
+
+    it('should normalize bare IPv4 to /32 on createNetwork', async () => {
+      const bareDto: CreateNetworkDto = {
+        networkName: 'Gateway IP',
+        ipAddress: '192.168.1.50',
+      };
+      mockPrisma.allowedNetwork.findUnique.mockResolvedValue(null);
+      mockPrisma.$transaction.mockImplementation((fn: any) =>
+        fn({
+          allowedNetwork: {
+            create: jest.fn().mockImplementation((args: any) => ({
+              networkId: 'net-bare-v4',
+              ...args.data,
+              createdAt: null,
+              updatedAt: null,
+            })),
+          },
+          auditLog: { create: jest.fn() },
+        }),
+      );
+      mockRedis.del.mockResolvedValue(1);
+
+      const result = await service.createNetwork(bareDto, 'admin-uuid');
+
+      expect(mockPrisma.allowedNetwork.findUnique).toHaveBeenCalledWith({
+        where: { ipAddress: '192.168.1.50/32' },
+      });
+      expect(result.ipAddress).toBe('192.168.1.50/32');
+    });
+
+    it('should normalize bare IPv6 to /128 on createNetwork', async () => {
+      const bareV6Dto: CreateNetworkDto = {
+        networkName: 'Server IPv6',
+        ipAddress: '2001:db8::1',
+      };
+      mockPrisma.allowedNetwork.findUnique.mockResolvedValue(null);
+      mockPrisma.$transaction.mockImplementation((fn: any) =>
+        fn({
+          allowedNetwork: {
+            create: jest.fn().mockImplementation((args: any) => ({
+              networkId: 'net-bare-v6',
+              ...args.data,
+              createdAt: null,
+              updatedAt: null,
+            })),
+          },
+          auditLog: { create: jest.fn() },
+        }),
+      );
+      mockRedis.del.mockResolvedValue(1);
+
+      const result = await service.createNetwork(bareV6Dto, 'admin-uuid');
+
+      expect(mockPrisma.allowedNetwork.findUnique).toHaveBeenCalledWith({
+        where: { ipAddress: '2001:db8::1/128' },
+      });
+      expect(result.ipAddress).toBe('2001:db8::1/128');
+    });
+
+    it('should detect duplicate when creating bare IP that exists as /32', async () => {
+      const bareDto: CreateNetworkDto = {
+        networkName: 'Duplicate Check',
+        ipAddress: '192.168.1.50',
+      };
+      mockPrisma.allowedNetwork.findUnique.mockImplementation(
+        ({ where }: any) => {
+          if (where.ipAddress === '192.168.1.50/32') {
+            return Promise.resolve({ networkId: 'net-existing' });
+          }
+          return Promise.resolve(null);
+        },
+      );
+
+      await expect(
+        service.createNetwork(bareDto, 'admin-uuid'),
+      ).rejects.toThrow(ConflictException);
+    });
   });
 
   // ── getNetworkById ──────────────────────────────────────────────────────────
@@ -105,6 +182,47 @@ describe('NetworkService — Admin CRUD', () => {
       await expect(service.getNetworkById('missing')).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  // ── updateNetwork ───────────────────────────────────────────────────────────
+
+  describe('updateNetwork', () => {
+    it('should normalize bare IPv4 to /32 when updating ipAddress', async () => {
+      mockPrisma.allowedNetwork.findUnique
+        .mockResolvedValueOnce({
+          networkId: 'net-1',
+          networkName: 'Old Name',
+          ipAddress: '10.0.0.0/8',
+        }) // initial find
+        .mockResolvedValueOnce(null); // conflict check for 192.168.1.99/32
+
+      mockPrisma.$transaction.mockImplementation((fn: any) =>
+        fn({
+          allowedNetwork: {
+            update: jest.fn().mockImplementation((args: any) => ({
+              networkId: 'net-1',
+              networkName: 'Old Name',
+              ...args.data,
+              createdAt: null,
+              updatedAt: null,
+            })),
+          },
+          auditLog: { create: jest.fn() },
+        }),
+      );
+      mockRedis.del.mockResolvedValue(1);
+
+      const result = await service.updateNetwork(
+        'net-1',
+        { ipAddress: '192.168.1.99' },
+        'admin-uuid',
+      );
+
+      expect(mockPrisma.allowedNetwork.findUnique).toHaveBeenNthCalledWith(2, {
+        where: { ipAddress: '192.168.1.99/32' },
+      });
+      expect(result.ipAddress).toBe('192.168.1.99/32');
     });
   });
 
