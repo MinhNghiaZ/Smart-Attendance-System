@@ -23,13 +23,16 @@ const FaceVerifyStep = dynamic(() => import('./_components/FaceVerifyStep'), {
 export default function CheckinPage() {
   const t = useTranslations('Common');
   const tStudent = useTranslations('Student');
-  const [showGpsGuide, setShowGpsGuide] = useState(false);
+  const [isDismissed, setIsDismissed] = useState(false);
+  const [manualShowGpsGuide, setManualShowGpsGuide] = useState(false);
+
   const {
     currentStep,
     checkinResult,
     isProcessing,
     faceAttempts,
     isReRegistrationMode,
+    isGpsPermissionDenied,
     handleFaceCapture,
     handleRetry,
     handleStartReRegistration,
@@ -40,6 +43,21 @@ export default function CheckinPage() {
   useEffect(() => {
     startSilentGps();
   }, [startSilentGps]);
+
+  // Tự động mở modal khi bị khóa quyền (code === 1), trừ khi người dùng đã chủ động đóng
+  const showGpsGuide = manualShowGpsGuide || (isGpsPermissionDenied && !isDismissed);
+
+  const onRetryWithReset = () => {
+    setIsDismissed(false);
+    setManualShowGpsGuide(false);
+    handleRetry();
+  };
+
+  const onStartReRegWithReset = () => {
+    setIsDismissed(false);
+    setManualShowGpsGuide(false);
+    handleStartReRegistration();
+  };
 
   return (
     <div className="min-h-dvh bg-[#f0f6ff] flex flex-col pb-6">
@@ -79,10 +97,13 @@ export default function CheckinPage() {
               <CheckinResult
                 key="result-step"
                 result={checkinResult}
-                onRetry={handleRetry}
-                onStartReRegistration={handleStartReRegistration}
+                onRetry={onRetryWithReset}
+                onStartReRegistration={onStartReRegWithReset}
                 faceAttempts={faceAttempts}
-                onOpenGpsGuide={() => setShowGpsGuide(true)}
+                onOpenGpsGuide={() => {
+                  setIsDismissed(false);
+                  setManualShowGpsGuide(true);
+                }}
               />
             )}
           </AnimatePresence>
@@ -92,7 +113,10 @@ export default function CheckinPage() {
       {/* Modal hướng dẫn bật GPS chính xác */}
       <LocationGuideModal
         isOpen={showGpsGuide}
-        onClose={() => setShowGpsGuide(false)}
+        onClose={() => {
+          setIsDismissed(true);
+          setManualShowGpsGuide(false);
+        }}
       />
     </div>
   );

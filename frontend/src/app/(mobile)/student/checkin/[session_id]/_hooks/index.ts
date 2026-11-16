@@ -32,6 +32,7 @@ export function useCheckin() {
   const [jobId, setJobId] = useState<string | null>(null);
   const [faceAttempts, setFaceAttempts] = useState(0);
   const [isReRegistrationMode, setIsReRegistrationMode] = useState(false);
+  const [isGpsPermissionDenied, setIsGpsPermissionDenied] = useState(false);
   const isReRegistrationRef = useRef(false);
 
   // Lưu thông tin cấu hình session để biết validation nào được bật (GPS, Network, Face)
@@ -155,7 +156,14 @@ export function useCheckin() {
 
   const startSilentGps = useCallback(() => {
     if (!gpsTaskRef.current) {
-      gpsTaskRef.current = acquireGps(typeof navigator === 'undefined' ? undefined : navigator.geolocation);
+      const task = acquireGps(typeof navigator === 'undefined' ? undefined : navigator.geolocation);
+      gpsTaskRef.current = task;
+      task.promise.then((outcome) => {
+        if (outcome && 'code' in outcome && outcome.code === 1) {
+          console.warn('[Checkin] ⚠️ GPS permission denied (code === 1)');
+          setIsGpsPermissionDenied(true);
+        }
+      });
     }
     return gpsTaskRef.current.promise;
   }, []);
@@ -224,6 +232,9 @@ export function useCheckin() {
           gps = outcome.data;
         } else if (outcome && 'reason' in outcome) {
           if (outcome.reason === 'GPS_CANCELLED') return;
+          if (outcome.code === 1) {
+            setIsGpsPermissionDenied(true);
+          }
           console.warn('[Checkin] ⚠️ GPS acquisition warning:', outcome.reason);
           // Không return fail sớm: vẫn cho phép gửi lên để server kiểm tra IP + Face.
         }
@@ -343,6 +354,7 @@ export function useCheckin() {
     flowGenerationRef.current += 1;
     gpsTaskRef.current?.cancel();
     gpsTaskRef.current = null;
+    setIsGpsPermissionDenied(false);
     setJobId(null);
     setCheckinResult(null);
     setIsProcessing(false);
@@ -357,6 +369,7 @@ export function useCheckin() {
     flowGenerationRef.current += 1;
     gpsTaskRef.current?.cancel();
     gpsTaskRef.current = null;
+    setIsGpsPermissionDenied(false);
     setJobId(null);
     setCheckinResult(null);
     setIsProcessing(false);
@@ -374,6 +387,7 @@ export function useCheckin() {
     isProcessing,
     faceAttempts,
     isReRegistrationMode,
+    isGpsPermissionDenied,
     handleFaceCapture,
     handleRetry,
     handleStartReRegistration,
