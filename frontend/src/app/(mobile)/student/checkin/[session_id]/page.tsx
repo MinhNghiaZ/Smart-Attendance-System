@@ -80,12 +80,26 @@ export default function CheckinPage() {
                     </p>
                   </div>
                 )}
-                <FaceVerifyStep
-                  key="face-step"
-                  onVerify={handleFaceCapture}
-                  onReset={() => {}}
-                  isProcessing={isProcessing}
-                />
+                {showGpsGuide ? (
+                  <div className="mx-4 h-[360px] rounded-2xl bg-white border border-blue-100 flex flex-col items-center justify-center p-6 text-center shadow-sm">
+                    <div className="w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center mb-3">
+                      <PiSpinner className="animate-spin text-2xl text-blue-600" />
+                    </div>
+                    <p className="text-sm font-semibold text-gray-800">
+                      {tStudent('waitingGpsPermission')}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1 max-w-[260px]">
+                      {tStudent('waitingGpsPermissionDesc')}
+                    </p>
+                  </div>
+                ) : (
+                  <FaceVerifyStep
+                    key="face-step"
+                    onVerify={handleFaceCapture}
+                    onReset={() => {}}
+                    isProcessing={isProcessing}
+                  />
+                )}
               </div>
             )}
 
@@ -116,6 +130,7 @@ export default function CheckinPage() {
         onClose={() => {
           setIsDismissed(true);
           setManualShowGpsGuide(false);
+          startSilentGps({ force: true });
         }}
       />
     </div>

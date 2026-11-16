@@ -1364,6 +1364,8 @@
     "detected": "Thiết bị:",
     "virtualCameraBlockedDesc": "Vui lòng tắt phần mềm camera ảo và dùng camera thật.",
     "retry": "Thử lại",
+    "waitingGpsPermission": "Đang kiểm tra quyền vị trí...",
+    "waitingGpsPermissionDesc": "Vui lòng xem hướng dẫn để bật định vị trước khi mở máy ảnh.",
     "faceLookStraight": "Vui lòng nhìn thẳng vào camera và giữ đầu ngay ngắn.",
     "faceGuideCircle": "Đưa khuôn mặt vào khung tròn",
     "faceTooClose": "Đứng xa camera hơn một chút",

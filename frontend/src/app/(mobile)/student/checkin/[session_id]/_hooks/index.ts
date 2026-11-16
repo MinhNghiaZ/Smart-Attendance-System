@@ -154,7 +154,11 @@ export function useCheckin() {
     },
   });
 
-  const startSilentGps = useCallback(() => {
+  const startSilentGps = useCallback((options?: { force?: boolean }) => {
+    if (options?.force && gpsTaskRef.current) {
+      gpsTaskRef.current.cancel();
+      gpsTaskRef.current = null;
+    }
     if (!gpsTaskRef.current) {
       const task = acquireGps(typeof navigator === 'undefined' ? undefined : navigator.geolocation);
       gpsTaskRef.current = task;
@@ -162,6 +166,9 @@ export function useCheckin() {
         if (outcome && 'code' in outcome && outcome.code === 1) {
           console.warn('[Checkin] ⚠️ GPS permission denied (code === 1)');
           setIsGpsPermissionDenied(true);
+        } else if (outcome && 'data' in outcome) {
+          console.log('[Checkin] 📍 GPS acquired successfully:', outcome.data);
+          setIsGpsPermissionDenied(false);
         }
       });
     }

@@ -1363,6 +1363,8 @@
     "detected": "Device:",
     "virtualCameraBlockedDesc": "Please disable virtual camera software and use a physical camera.",
     "retry": "Retry",
+    "waitingGpsPermission": "Checking location permission...",
+    "waitingGpsPermissionDesc": "Please follow the instructions to enable location before opening the camera.",
     "faceLookStraight": "Please look straight at the camera and keep your head upright.",
     "faceGuideCircle": "Position your face in the circle",
     "faceTooClose": "Move slightly further away",
