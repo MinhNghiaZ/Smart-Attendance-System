@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   computeAttendanceMethodBadges,
+  formatAttendanceRecordForExport,
   isPendingFaceReviewRecord,
   sortStudentsWithPendingReviewFirst,
 } from '../attendanceBadges';
@@ -357,5 +358,79 @@ describe('computeAttendanceMethodBadges', () => {
       's-present',
       's-approved',
     ]);
+  });
+});
+
+describe('stale verification notes', () => {
+  const summary = {
+    passedSteps: 3, totalSteps: 3,
+    layers: { network: 'passed', gps: 'passed', face: 'passed' },
+    faceStatus: 'matched', faceSimilarity: 0.75,
+    gpsReason: null, failureReason: null,
+  } as const;
+
+  it.each([
+    'LOW_SIMILARITY', 'FACE_RECOGNITION_BELOW_THRESHOLD',
+    'MASK_DETECTED', 'IP_NOT_ALLOWED', 'OUT_OF_RANGE', 'GPS_MISSING',
+  ])('ignores stale %s after a successful retry', (code) => {
+    const result = computeAttendanceMethodBadges(makeRecord({
+      note: code, verificationSummary: summary,
+    }));
+    expect(result.faceBadge?.key).toBe('FACE_MATCHED');
+    expect(result.noteBadges).toEqual([]);
+  });
+
+  it('does not reopen review from a stale note after approval', () => {
+    const record = makeRecord({
+      note: 'PENDING_FACE_REVIEW | LOW_SIMILARITY',
+      verificationSummary: { ...summary, faceStatus: 'approved' },
+    });
+    expect(isPendingFaceReviewRecord(record)).toBe(false);
+    expect(computeAttendanceMethodBadges(record).noteBadges).toEqual([]);
+  });
+
+
+  it('keeps exports consistent with the displayed badges', () => {
+    const exported = formatAttendanceRecordForExport(makeRecord({
+      note: 'LOW_SIMILARITY | OUT_OF_RANGE | LATE (+18m)',
+      verificationSummary: summary,
+    }), undefined, (key) => key);
+    expect(exported.badgesSummary).toBe('faceMatchedWithScore • gpsPassed');
+    expect(exported.statusLabel).toBe('present');
+  });
+
+  it.each(['approved', 'pending_review', 'rejected', 'auto_registered', 'skipped'] as const)(
+    'does not show old face failures for %s',
+    (faceStatus) => {
+      const result = computeAttendanceMethodBadges(makeRecord({
+        note: 'LOW_SIMILARITY | MASK_DETECTED',
+        verificationSummary: { ...summary, faceStatus },
+      }));
+      expect(result.noteBadges).toEqual([]);
+    },
+  );
+
+  it('suppresses failures for disabled legacy verification layers', () => {
+    const result = computeAttendanceMethodBadges(makeRecord({
+      note: 'LOW_SIMILARITY | GPS_MISSING',
+    }), {
+      networkValidationEnabled: true,
+      gpsValidationEnabled: false,
+      faceValidationEnabled: false,
+    });
+    expect(result.noteBadges).toEqual([]);
+    expect(result.stepBadge?.passed).toBe(1);
+  });
+
+  it('uses the current failure reason instead of a previous failure', () => {
+    const result = computeAttendanceMethodBadges(makeRecord({
+      status: 'pending', note: 'MASK_DETECTED',
+      verificationSummary: {
+        ...summary, passedSteps: 2,
+        layers: { ...summary.layers, face: 'failed' },
+        faceStatus: 'failed', failureReason: 'LOW_SIMILARITY',
+      },
+    }));
+    expect(result.noteBadges.map(b => b.key)).toEqual(['LOW_SIMILARITY']);
   });
 });

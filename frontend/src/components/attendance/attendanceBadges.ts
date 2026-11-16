@@ -104,10 +104,10 @@ function extractDistanceFromNote(note: string): number | null {
 export function isPendingFaceReviewRecord(
   record: Pick<StudentAttendanceRecord, 'note' | 'verificationSummary'>,
 ): boolean {
-  return (
-    record.verificationSummary?.faceStatus === 'pending_review' ||
-    Boolean(record.note?.includes('PENDING_FACE_REVIEW'))
-  );
+  if (record.verificationSummary) {
+    return record.verificationSummary.faceStatus === 'pending_review';
+  }
+  return Boolean(record.note?.includes('PENDING_FACE_REVIEW'));
 }
 
 export function sortStudentsWithPendingReviewFirst<
@@ -516,13 +516,40 @@ export function computeAttendanceMethodBadges(
     .filter(Boolean)
     .join(' | ');
 
+  // Persisted outcomes describe the current attempt. Notes may still contain
+  // historical errors, so only use them as verification evidence for legacy rows.
+  const sourceForReason = (code: string): string => {
+    if (!summary) return combinedSource;
+    if ((FACE_FAILURE_CODES as readonly string[]).includes(code)) {
+      if (summary.faceStatus !== 'failed') return '';
+      return record.verificationSummary
+        ? summary.failureReason ?? ''
+        : combinedSource;
+    }
+    if ((GPS_WARNING_CODES as readonly string[]).includes(code)) {
+      if (summary.layers.gps !== 'warning' && summary.layers.gps !== 'failed') return '';
+      return record.verificationSummary
+        ? summary.gpsReason ?? ''
+        : combinedSource;
+    }
+    if (code === 'IP_NOT_ALLOWED') {
+      return summary.layers.network === 'failed'
+        ? summary.failureReason ?? ''
+        : '';
+    }
+    if (code === 'LATE_EXCEEDED' && record.verificationSummary) {
+      return summary.failureReason ?? '';
+    }
+    return combinedSource;
+  };
+
   const noteBadges: AttendanceNoteBadgeModel[] = [];
   const seenKeys = new Set<string>();
 
   if (combinedSource) {
     const isFaceMismatch =
-      combinedSource.includes('LOW_SIMILARITY') ||
-      combinedSource.includes('FACE_RECOGNITION_BELOW_THRESHOLD');
+      sourceForReason('LOW_SIMILARITY').includes('LOW_SIMILARITY') ||
+      sourceForReason('FACE_RECOGNITION_BELOW_THRESHOLD').includes('FACE_RECOGNITION_BELOW_THRESHOLD');
 
     // Insert static rules; place LOW_SIMILARITY right after sunglasses if matched
     for (const rule of STATIC_NOTE_RULES) {
@@ -554,7 +581,7 @@ export function computeAttendanceMethodBadges(
         );
       }
 
-      if (rule.matches(combinedSource) && !seenKeys.has(rule.key)) {
+      if (rule.matches(sourceForReason(rule.key)) && !seenKeys.has(rule.key)) {
         seenKeys.add(rule.key);
         const distance =
           rule.key === 'OUT_OF_RANGE'
@@ -618,7 +645,7 @@ export function computeAttendanceMethodBadges(
     }
 
     // Check LATE (+Xm) only if LATE_EXCEEDED wasn't matched
-    if (!seenKeys.has('LATE_EXCEEDED') && /\bLATE\b/.test(combinedSource)) {
+    if (record.status === 'late' && !seenKeys.has('LATE_EXCEEDED') && /\bLATE\b/.test(combinedSource)) {
       const m = combinedSource.match(/\+(\d+)m/)?.[1] || '15';
       noteBadges.push({
         key: 'LATE',

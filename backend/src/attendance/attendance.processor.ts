@@ -944,7 +944,8 @@ export class AttendanceProcessor extends WorkerHost {
       where: { attendanceId: attendance.attendanceId },
       data: {
         status: finalStatus,
-        ...(timeNote ? { note: timeNote } : {}),
+        // Replace the previous attempt's note even when this attempt has no warning.
+        note: timeNote ?? null,
         verificationSummary: toSummaryJson({
           network: networkOutcome,
           gps: gpsOutcome,

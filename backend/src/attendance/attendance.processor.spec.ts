@@ -449,6 +449,12 @@ describe('AttendanceProcessor', () => {
 
       expect(result.status).toBe(AttendanceStatus.present);
       expect(result.failureReason).toBeUndefined();
+      // A successful retry must clear any failure note from the previous attempt.
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ note: null }),
+        }),
+      );
     });
 
     it('should auto-register face and mark PRESENT when student has no faceEmbedding in DB and IP passes', async () => {
