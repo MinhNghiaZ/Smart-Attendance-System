@@ -51,15 +51,15 @@ export class NetworkController {
   @ApiOperation({
     summary: '[Admin] Add a new allowed network',
     description:
-      'Creates an allowed network CIDR entry. The ipAddress must be a valid CIDR ' +
-      '(e.g. "172.16.0.0/12" or "10.0.0.1/32"). Invalidates the Redis CIDR cache on success.',
+      'Creates an allowed network entry. Accepts CIDR notation or bare IP (e.g. "172.16.0.0/12" or "192.168.1.1"). ' +
+      'Bare IPs default to /32 (IPv4) or /128 (IPv6). Invalidates the Redis CIDR cache on success.',
   })
   @ApiResponse({
     status: 201,
     description: 'Network created',
     type: NetworkResponseDto,
   })
-  @ApiResponse({ status: 400, description: 'Invalid CIDR format' })
+  @ApiResponse({ status: 400, description: 'Invalid IP or CIDR format' })
   @ApiResponse({ status: 409, description: 'IP/CIDR already exists' })
   @Post()
   @HttpCode(HttpStatus.CREATED)

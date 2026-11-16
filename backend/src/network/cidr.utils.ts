@@ -35,14 +35,14 @@ export function normalizeToCidr(input: string): string {
     try {
       const parsed = ipaddr.parse(trimmed);
       if (parsed.kind() === 'ipv4') {
-        return `${trimmed}/32`;
+        return `${parsed.toString()}/32`;
       }
       if (parsed.kind() === 'ipv6') {
         const v6 = parsed as ipaddr.IPv6;
         if (v6.isIPv4MappedAddress()) {
           return `${v6.toIPv4Address().toString()}/32`;
         }
-        return `${trimmed}/128`;
+        return `${v6.toString()}/128`;
       }
     } catch {
       return trimmed;

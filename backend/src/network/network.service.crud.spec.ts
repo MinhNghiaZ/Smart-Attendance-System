@@ -224,6 +224,61 @@ describe('NetworkService — Admin CRUD', () => {
       });
       expect(result.ipAddress).toBe('192.168.1.99/32');
     });
+
+    it('should throw ConflictException when updating to an IP that already exists on another network', async () => {
+      mockPrisma.allowedNetwork.findUnique
+        .mockResolvedValueOnce({
+          networkId: 'net-1',
+          networkName: 'Current Network',
+          ipAddress: '10.0.0.0/8',
+        }) // initial find
+        .mockResolvedValueOnce({
+          networkId: 'net-other',
+          ipAddress: '192.168.1.99/32',
+        }); // conflict found
+
+      await expect(
+        service.updateNetwork(
+          'net-1',
+          { ipAddress: '192.168.1.99' },
+          'admin-uuid',
+        ),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('should not throw ConflictException when updating with bare equivalent of its own existing IP', async () => {
+      mockPrisma.allowedNetwork.findUnique.mockResolvedValueOnce({
+        networkId: 'net-1',
+        networkName: 'Current Network',
+        ipAddress: '192.168.1.50/32',
+      }); // initial find
+
+      mockPrisma.$transaction.mockImplementation((fn: any) =>
+        fn({
+          allowedNetwork: {
+            update: jest.fn().mockImplementation((args: any) => ({
+              networkId: 'net-1',
+              networkName: 'Current Network',
+              ...args.data,
+              createdAt: null,
+              updatedAt: null,
+            })),
+          },
+          auditLog: { create: jest.fn() },
+        }),
+      );
+      mockRedis.del.mockResolvedValue(1);
+
+      const result = await service.updateNetwork(
+        'net-1',
+        { ipAddress: '192.168.1.50' },
+        'admin-uuid',
+      );
+
+      // Conflict query should not be called because normalizedIp === existing.ipAddress
+      expect(mockPrisma.allowedNetwork.findUnique).toHaveBeenCalledTimes(1);
+      expect(result.ipAddress).toBe('192.168.1.50/32');
+    });
   });
 
   // ── deleteNetwork ───────────────────────────────────────────────────────────

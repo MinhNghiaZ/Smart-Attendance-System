@@ -75,6 +75,11 @@ describe('cidr.utils', () => {
       expect(normalizeToCidr('::ffff:192.168.1.1')).toBe('192.168.1.1/32');
     });
 
+    it('canonicalizes uppercase and zero-padded IPv6 addresses', () => {
+      expect(normalizeToCidr('2001:DB8::1')).toBe('2001:db8::1/128');
+      expect(normalizeToCidr('2001:0db8::0001')).toBe('2001:db8::1/128');
+    });
+
     it('trims whitespace before normalizing', () => {
       expect(normalizeToCidr('  10.0.0.1  ')).toBe('10.0.0.1/32');
       expect(normalizeToCidr('  10.0.0.0/8  ')).toBe('10.0.0.0/8');
