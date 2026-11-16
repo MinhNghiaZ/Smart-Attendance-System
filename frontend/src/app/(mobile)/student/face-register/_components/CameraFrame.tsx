@@ -207,7 +207,7 @@ export default function CameraFrame({
                     ? t("faceTooClose") 
                     : faceStatus === 'too_far'
                       ? t("faceTooFar")
-                      : t("faceNotCentered")}
+                      : faceStatus === 'not_facing_camera' ? t("faceLookStraight") : t("faceNotCentered")}
               </span>
             </div>
           )}
@@ -305,6 +305,8 @@ export default function CameraFrame({
                     ? t("faceTooClose")
                     : faceStatus === 'too_far'
                       ? t("faceTooFar")
+                      : faceStatus === 'not_facing_camera'
+                        ? t('faceLookStraight')
                       : faceStatus === 'not_centered'
                         ? t("faceNotCentered")
                         : t("keepFaceStill")}

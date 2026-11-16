@@ -11,6 +11,7 @@ import {
   MultipleFacesDetectedException,
   MaskDetectedException,
   SunglassesDetectedException,
+  FaceNotFrontalException,
   NoFaceDetectedException,
 } from './exceptions/ai-client.exceptions';
 
@@ -140,6 +141,13 @@ describe('AiServiceClient', () => {
 
   // ── 4xx non-retryable errors ────────────────────────────────────────────────
 
+  it('preserves FACE_NOT_FRONTAL as a non-retryable validation error', async () => {
+    (httpService.post as jest.Mock).mockReturnValue(
+      throwError(() => mockAxiosError(400, { error_code: 'FACE_NOT_FRONTAL' })),
+    );
+    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(FaceNotFrontalException);
+  });
+
   it('throws NoFaceDetectedException on HTTP 400 / NO_FACE_DETECTED', async () => {
     (httpService.post as jest.Mock).mockReturnValue(
       throwError(() => mockAxiosError(400, { error_code: 'NO_FACE_DETECTED' })),
@@ -171,6 +179,7 @@ describe('AiServiceClient', () => {
     );
     await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
       SunglassesDetectedException,
+  FaceNotFrontalException,
     );
   });
 

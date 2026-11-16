@@ -14,6 +14,7 @@ import {
   AiServiceUnavailableException,
   MaskDetectedException,
   SunglassesDetectedException,
+  FaceNotFrontalException,
 } from '../ai-client/exceptions/ai-client.exceptions';
 import { AttendanceStatus } from '../generated/prisma/enums';
 
@@ -295,6 +296,29 @@ describe('AttendanceProcessor', () => {
       expect(prismaService.attendance.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ status: AttendanceStatus.pending }),
+        }),
+      );
+    });
+
+    it('should fail Layer 3a with FACE_NOT_FRONTAL if AI service rejects with FaceNotFrontalException', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({
+        isWithinRange: true,
+        distanceMetres: 10,
+      } as any);
+      aiClient.verifyFace.mockRejectedValue(
+        new FaceNotFrontalException(),
+      );
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.failureReason).toBe('FACE_NOT_FRONTAL');
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: AttendanceStatus.pending,
+            note: expect.stringContaining('FACE_NOT_FRONTAL'),
+          }),
         }),
       );
     });

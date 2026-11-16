@@ -74,6 +74,7 @@ const GPS_WARNING_CODES = [
 const FACE_FAILURE_CODES = [
   'FACE_IMAGE_MISSING',
   'FACE_NOT_FOUND',
+  'FACE_NOT_FRONTAL',
   'MULTIPLE_FACES',
   'MASK_DETECTED',
   'SUNGLASSES_DETECTED',
@@ -248,6 +249,13 @@ const STATIC_NOTE_RULES: StaticBadgeRule[] = [
     labelKey: 'reasonSunglassesDetected',
     tone: 'purple',
     icon: 'sunglasses',
+  },
+  {
+    key: 'FACE_NOT_FRONTAL',
+    matches: (t) => t.includes('FACE_NOT_FRONTAL'),
+    labelKey: 'reasonFaceNotFrontal',
+    tone: 'red',
+    icon: 'warning',
   },
   {
     key: 'FACE_NOT_FOUND',
@@ -636,6 +644,7 @@ export const FACE_NOTE_BADGE_KEYS = new Set<string>([
   'SUNGLASSES_DETECTED',
   'LOW_SIMILARITY',
   'FACE_NOT_FOUND',
+  'FACE_NOT_FRONTAL',
   'MULTIPLE_FACES',
   'LIVENESS_FAILED',
   'FACE_IMAGE_MISSING',

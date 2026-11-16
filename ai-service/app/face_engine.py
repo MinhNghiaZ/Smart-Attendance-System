@@ -175,7 +175,7 @@ def detect_faces_with_image(image_bytes: bytes) -> tuple[np.ndarray, list[dict]]
             "bbox": face.bbox.astype(int).tolist(),
             "det_score": float(face.det_score),
             "embedding": face.normed_embedding,
-            "kps": kps.astype(int).tolist() if kps is not None else None,
+            "kps": kps.astype(float).tolist() if kps is not None else None,
         })
     return img, results
 
