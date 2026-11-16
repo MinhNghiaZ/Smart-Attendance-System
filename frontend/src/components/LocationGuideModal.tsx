@@ -59,6 +59,7 @@ export default function LocationGuideModal({
               <button
                 type="button"
                 onClick={handleClose}
+                aria-label={locale === 'en' ? 'Close' : 'Đóng'}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-input text-text-muted hover:bg-surface-card-hover transition-colors cursor-pointer"
               >
                 <PiX className="h-4 w-4" />
@@ -116,7 +117,7 @@ export default function LocationGuideModal({
 
                   return (
                     <div
-                      key={index}
+                      key={`${activePlatform}-step-${index + 1}`}
                       className="rounded-xl bg-surface-card shadow-sm border border-surface-border overflow-hidden"
                     >
                       {/* Step header (locked, non-collapsible) */}
