@@ -6,10 +6,19 @@ import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { useUpdateNetwork } from '@/lib/api/hooks/network';
 
+interface NetworkItem {
+  networkId?: string;
+  id?: string;
+  networkName?: string;
+  ipAddress?: string;
+  description?: string | null;
+  isActive?: boolean;
+}
+
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  network: any;
+  network: NetworkItem | null;
 }
 
 export default function EditNetworkModal({ isOpen, onClose, network }: Props) {
@@ -24,6 +33,7 @@ export default function EditNetworkModal({ isOpen, onClose, network }: Props) {
 
   useEffect(() => {
     if (network && isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setNetworkName(network.networkName || '');
       setIpAddress(network.ipAddress || '');
       setDescription(network.description || '');
@@ -37,7 +47,7 @@ export default function EditNetworkModal({ isOpen, onClose, network }: Props) {
     e.preventDefault();
     try {
       await updateNetworkMutation.mutateAsync({
-        networkId: network.networkId || network.id,
+        networkId: network.networkId || network.id || '',
         data: {
           networkName: networkName.trim(),
           ipAddress: ipAddress.trim(),
@@ -47,11 +57,12 @@ export default function EditNetworkModal({ isOpen, onClose, network }: Props) {
       });
       toast.success(t('success'));
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: { message?: string }; message?: string } }; message?: string };
       toast.error(
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        err.message ||
+        e.response?.data?.error?.message ||
+        e.response?.data?.message ||
+        e.message ||
         t('error')
       );
     }
@@ -105,9 +116,11 @@ export default function EditNetworkModal({ isOpen, onClose, network }: Props) {
                     required
                     value={ipAddress}
                     onChange={(e) => setIpAddress(e.target.value)}
-                    className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all"
+                    placeholder={t('ipAddressPlaceholder')}
+                    className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all font-mono"
                   />
                 </div>
+                <p className="text-xs text-text-muted mt-1.5">{t('ipAddressHint')}</p>
               </div>
 
               <div>

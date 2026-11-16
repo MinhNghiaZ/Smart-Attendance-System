@@ -39,11 +39,12 @@ export default function AddNetworkModal({ isOpen, onClose }: Props) {
       setIpAddress('');
       setDescription('');
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: { message?: string }; message?: string } }; message?: string };
       toast.error(
-        err.response?.data?.error?.message ||
-        err.response?.data?.message ||
-        err.message ||
+        e.response?.data?.error?.message ||
+        e.response?.data?.message ||
+        e.message ||
         t('createError')
       );
     }
@@ -101,6 +102,7 @@ export default function AddNetworkModal({ isOpen, onClose }: Props) {
                     className="w-full bg-surface-input border border-surface-border rounded-xl pl-11 pr-4 py-3 text-sm text-text-primary outline-none focus:border-accent trans-all font-mono"
                   />
                 </div>
+                <p className="text-xs text-text-muted mt-1.5">{t('ipAddressHint')}</p>
               </div>
 
               <div>
