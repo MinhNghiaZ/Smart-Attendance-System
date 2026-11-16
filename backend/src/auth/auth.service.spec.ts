@@ -96,7 +96,7 @@ describe('AuthService', () => {
                 const map: Record<string, string> = {
                   'jwt.secret': 'test-access-secret-min-32-chars-aaaa',
                   'jwt.refreshSecret': 'test-refresh-secret-min-32-chars-bbbb',
-                  'jwt.accessExpiresIn': '15m',
+                  'jwt.accessExpiresIn': '24h',
                   'jwt.refreshExpiresIn': '7d',
                   'auth.enable2FA': 'true',
                   NODE_ENV: 'test',

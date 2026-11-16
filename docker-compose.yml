@@ -124,8 +124,8 @@ services:
     container_name: attendance-frontend
     restart: unless-stopped
     environment:
-      # BACKEND_URL is baked in at build time (see Dockerfile ENV BACKEND_URL).
-      # NEXT_PUBLIC_* vars are used client-side and must be set before build.
+      # BACKEND_URL points to the backend service inside Docker network.
+      - BACKEND_URL=http://backend:3001
       - NEXT_PUBLIC_API_URL=/api
       - NEXT_PUBLIC_REALTIME_MODE=real
       - NEXT_PUBLIC_GOOGLE_CLIENT_ID=${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}

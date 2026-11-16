@@ -80,7 +80,7 @@ export class AuthService {
               : 'jwt.rememberAccessExpiresIn',
             '24h',
           )
-        : this.configService.get<string>('jwt.accessExpiresIn', '15m')
+        : this.configService.get<string>('jwt.accessExpiresIn', '24h')
     ) as StringValue;
     const rtExpiresIn = (
       isLongLived
@@ -119,7 +119,7 @@ export class AuthService {
       ),
     ]);
 
-    const AT_TTL_S = isLongLived ? 24 * 60 * 60 : 15 * 60;
+    const AT_TTL_S = 24 * 60 * 60;
     const RT_TTL_S = isLongLived ? 180 * 24 * 60 * 60 : 7 * 24 * 60 * 60;
     return {
       accessToken,
@@ -133,7 +133,7 @@ export class AuthService {
 
   /**
    * Set both auth cookies on the response.
-   * - Standard login: access_token (15m), refresh_token (7d session cookie)
+   * - Standard login: access_token (24h), refresh_token (7d session cookie)
    * - Long-lived login (rememberMe or Google): access_token (24h), refresh_token (180d persistent ~ 6 months)
    */
   private setAuthCookies(
@@ -153,7 +153,7 @@ export class AuthService {
       sameSite: 'lax' as const, // 'lax' cho phép cookie được gửi khi chuyển trang trên trình duyệt điện thoại
     };
 
-    const atMaxAgeMs = isLongLived ? 24 * 60 * 60 * 1000 : 15 * 60 * 1000;
+    const atMaxAgeMs = 24 * 60 * 60 * 1000;
     const rtMaxAgeMs = isLongLived
       ? 180 * 24 * 60 * 60 * 1000
       : 7 * 24 * 60 * 60 * 1000;

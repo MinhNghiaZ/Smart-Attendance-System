@@ -34,7 +34,7 @@ import { MailModule } from '../mail/mail.module';
           // duration strings by EnvironmentVariables in env.validation.ts.
           expiresIn: configService.get<string>(
             'jwt.accessExpiresIn',
-            '15m',
+            '24h',
           ) as StringValue,
         },
         global: true,

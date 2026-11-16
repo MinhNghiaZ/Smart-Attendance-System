@@ -1,6 +1,10 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 
-const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:3001';
+const BACKEND_URL =
+  process.env.BACKEND_URL ||
+  (process.env.NODE_ENV === 'production'
+    ? 'http://backend:3001'
+    : 'http://localhost:3001');
 
 /**
  * POST /api/auth/refresh
