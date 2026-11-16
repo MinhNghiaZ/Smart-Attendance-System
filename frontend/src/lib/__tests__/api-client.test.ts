@@ -189,5 +189,17 @@ describe('API Client Wrapper & Interceptors (api-client.ts)', () => {
       }),
     ).rejects.toThrow('Refresh expired for custom route');
     expect(window.location.href).toBe('http://localhost:3000/custom-stay');
+
+    // 4. Does not redirect or reload when already on /login (prevents infinite reload loops)
+    window.location.href = 'http://localhost:3000/login';
+    (window.location as any).pathname = '/login';
+    vi.mocked(axios.post).mockRejectedValueOnce(new Error('Refresh expired on login page'));
+    await expect(
+      hoisted.responseErrorInterceptor!({
+        response: { status: 401, data: {} },
+        config: { url: '/auth/me' },
+      }),
+    ).rejects.toThrow('Refresh expired on login page');
+    expect(window.location.href).toBe('http://localhost:3000/login');
   });
 });

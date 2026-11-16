@@ -138,8 +138,17 @@ axiosInstance.interceptors.response.use(
           // Refresh thất bại (RT hết hạn, bị revoke…) → reject toàn bộ queue
           drainQueue(refreshError);
 
-          // Chỉ chuyển hướng về /login khi không có skipAuthRedirect
-          if (!originalConfig?.skipAuthRedirect) {
+          // Chỉ chuyển hướng về /login khi không có skipAuthRedirect VÀ không đang ở trang /login
+          const currentPath =
+            typeof window !== 'undefined'
+              ? (window.location.pathname ?? (window.location.href ? new URL(window.location.href, 'http://localhost').pathname : ''))
+              : '';
+
+          if (
+            !originalConfig?.skipAuthRedirect &&
+            typeof window !== 'undefined' &&
+            !currentPath.startsWith('/login')
+          ) {
             window.location.href = '/login';
           }
           return Promise.reject(refreshError);
@@ -149,7 +158,17 @@ axiosInstance.interceptors.response.use(
       }
 
       // 403 → redirect trang unauthorized (không cần refresh)
-      if (status === 403 && !originalConfig?.skipAuthRedirect && typeof window !== 'undefined') {
+      const currentPath403 =
+        typeof window !== 'undefined'
+          ? (window.location.pathname ?? (window.location.href ? new URL(window.location.href, 'http://localhost').pathname : ''))
+          : '';
+
+      if (
+        status === 403 &&
+        !originalConfig?.skipAuthRedirect &&
+        typeof window !== 'undefined' &&
+        !currentPath403.startsWith('/unauthorized')
+      ) {
         window.location.href = '/unauthorized';
       }
     } else if (error.code === 'ECONNABORTED') {

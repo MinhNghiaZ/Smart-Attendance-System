@@ -24,9 +24,7 @@ import {
   useGoogleLoginMutation,
   useVerify2FA,
   useResend2FA,
-  useCurrentUser,
 } from "@/lib/api/hooks/auth";
-import { getDashboardPath, isValidUserRole } from "@/lib/utils/auth-redirect";
 
 function LoginForm() {
   const router = useRouter();
@@ -54,21 +52,6 @@ function LoginForm() {
   const { mutate: verify2FA, isPending: isVerifying2FA } = useVerify2FA();
   const { mutate: resend2FA, isPending: isResending2FA } = useResend2FA();
   const { mutate: googleLoginApi, isPending: isGoogleApiLoading } = useGoogleLoginMutation();
-  const { data: currentUser } = useCurrentUser();
-
-  // Tự động chuyển tiếp nếu người dùng đã có phiên đăng nhập hợp lệ (ví dụ: sau khi silent refresh thành công)
-  useEffect(() => {
-    if (currentUser?.role) {
-      const rawRole =
-        typeof currentUser.role === 'string'
-          ? currentUser.role
-          : (currentUser.role as any)?.roleName;
-
-      if (isValidUserRole(rawRole)) {
-        router.replace(getDashboardPath(rawRole));
-      }
-    }
-  }, [currentUser, router]);
 
   // Cooldown countdown timer
   useEffect(() => {
