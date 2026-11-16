@@ -247,13 +247,16 @@ export default function FaceVerifyStep({
 
     // Chốt chặn race-condition ở giây cuối: nếu người dùng vừa rướn mặt quá gần / lệch khung,
     // hủy chụp và yêu cầu giữ lại vị trí chuẩn.
-    if (lastFaceStatusRef.current !== 'good') {
+    const currentFace = detectFace(videoRef.current);
+    lastFaceStatusRef.current = currentFace.status;
+    if (currentFace.status !== 'good') {
       setDetectionStatus('lost');
       setCountdown(null);
       countdownValueRef.current = 3;
       return;
     }
 
+    lastBoundingBoxRef.current = currentFace.boundingBox ?? null;
     if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     
     setIsUploading(true);
@@ -419,7 +422,7 @@ export default function FaceVerifyStep({
                     ? t("faceTooClose")
                     : faceStatus === 'too_far'
                       ? t("faceTooFar")
-                      : t("faceNotCentered")}
+                      : faceStatus === 'not_facing_camera' ? t("faceLookStraight") : t("faceNotCentered")}
               </span>
             </div>
           )}

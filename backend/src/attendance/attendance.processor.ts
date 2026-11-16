@@ -14,6 +14,7 @@ import {
   MultipleFacesDetectedException,
   MaskDetectedException,
   SunglassesDetectedException,
+  FaceNotFrontalException,
   LivenessFailedException,
 } from '../ai-client/exceptions/ai-client.exceptions';
 import { FaceRecognitionService } from '../face-recognition/face-recognition.service';
@@ -514,6 +515,8 @@ export class AttendanceProcessor extends WorkerHost {
           err?.constructor?.name === 'NoFaceDetectedException'
         ) {
           reason = 'FACE_NOT_FOUND';
+        } else if (err instanceof FaceNotFrontalException) {
+          reason = 'FACE_NOT_FRONTAL';
         } else if (
           err instanceof MultipleFacesDetectedException ||
           err?.constructor?.name === 'MultipleFacesDetectedException'

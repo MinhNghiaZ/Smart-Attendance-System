@@ -100,3 +100,12 @@ export class AiServiceUnavailableException extends Error {
     this.name = 'AiServiceUnavailableException';
   }
 }
+
+/** Non-retryable image quality failure; shared by registration and check-in. */
+export class FaceNotFrontalException extends HttpException {
+  constructor() {
+    super({ code: 'FACE_NOT_FRONTAL', errorCode: 'FACE_NOT_FRONTAL',
+      message: 'Vui lòng nhìn thẳng vào camera và giữ đầu ngay ngắn.',
+    }, HttpStatus.BAD_REQUEST);
+  }
+}

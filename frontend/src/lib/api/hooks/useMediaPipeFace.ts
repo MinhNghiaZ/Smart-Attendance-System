@@ -8,6 +8,7 @@ import {
   Detection,
 } from '@mediapipe/tasks-vision';
 import { useTranslations } from 'next-intl';
+import { isFacingCamera } from '@/lib/utils/faceOrientation';
 
 const WASM_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm';
 const MODEL_URL =
@@ -16,7 +17,7 @@ const MODEL_URL =
 const MIN_DETECTION_CONFIDENCE = 0.5;
 const AUTO_CAPTURE_DURATION_MS = 1500; // 1.5 seconds
 
-export type FaceStatus = 'good' | 'too_close' | 'too_far' | 'not_centered' | 'none';
+export type FaceStatus = 'good' | 'too_close' | 'too_far' | 'not_centered' | 'not_facing_camera' | 'none';
 
 export interface FaceDetectionResult {
   faceDetected: boolean;
@@ -224,6 +225,12 @@ export function useMediaPipeFace(
 
         if (confidence >= MIN_DETECTION_CONFIDENCE && boundingBox) {
           status = evaluateFacePosition(boundingBox, video.videoWidth, video.videoHeight);
+          if (status === 'good' && !isFacingCamera((best.keypoints ?? []).map(p => ({
+            x: p.x * video.videoWidth,
+            y: p.y * video.videoHeight,
+          })))) {
+            status = 'not_facing_camera';
+          }
 
           // Auto-capture logic: only capture if status is 'good'
           if (autoCaptureEnabled && onAutoCapture && !autoCaptureFiredRef.current && status === 'good') {

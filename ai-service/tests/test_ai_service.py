@@ -100,6 +100,17 @@ class TestAiServiceEndpoints(unittest.TestCase):
 
     # ── 2. Canonical POST /api/faces/verify ───────────────────────────────────
 
+    def test_verify_rejects_non_frontal_before_inference(self):
+        for kps in (None, [[100, 100], [200, 100], [185, 150], [125, 190], [175, 190]]):
+            with self.subTest(kps=kps), patch.object(
+                face_engine, "detect_faces_with_image",
+                return_value=(np.zeros((320, 320, 3), dtype=np.uint8), [{"kps": kps}]),
+            ), patch.object(antispoof_engine, "predict") as fas:
+                response = self.client.post("/api/faces/verify", files={"file": ("face.jpg", _make_jpeg_bytes(), "image/jpeg")})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["detail"]["error_code"], "FACE_NOT_FRONTAL")
+                fas.assert_not_called()
+
     def test_verify_success_live_face(self):
         """200 OK: Single live face without mask or sunglasses returns 512-d embedding."""
         dummy_img = np.full((320, 320, 3), 180, dtype=np.uint8)
@@ -109,6 +120,7 @@ class TestAiServiceEndpoints(unittest.TestCase):
                 "bbox": [60, 60, 260, 260],
                 "det_score": 0.9912,
                 "embedding": emb,
+                "kps": [[110, 120], [190, 120], [150, 160], [120, 200], [180, 200]],
             }
         ]
 
@@ -191,7 +203,7 @@ class TestAiServiceEndpoints(unittest.TestCase):
         """400 Bad Request: Returns error_code SUNGLASSES_DETECTED when dark eye occlusion found."""
         dummy_img = np.zeros((320, 320, 3), dtype=np.uint8)
         one_face = [
-            {"bbox": [50, 50, 250, 250], "det_score": 0.98, "embedding": _make_unit_embedding(3)}
+            {"bbox": [50, 50, 250, 250], "det_score": 0.98, "embedding": _make_unit_embedding(3), "kps": [[110, 120], [190, 120], [150, 160], [120, 200], [180, 200]]}
         ]
         with (
             patch.object(
@@ -227,7 +239,7 @@ class TestAiServiceEndpoints(unittest.TestCase):
         """400 Bad Request: When FAS fails AND mask_score >= 0.70, returns MASK_DETECTED (400)."""
         dummy_img = np.zeros((320, 320, 3), dtype=np.uint8)
         one_face = [
-            {"bbox": [50, 50, 250, 250], "det_score": 0.98, "embedding": _make_unit_embedding(4)}
+            {"bbox": [50, 50, 250, 250], "det_score": 0.98, "embedding": _make_unit_embedding(4), "kps": [[110, 120], [190, 120], [150, 160], [120, 200], [180, 200]]}
         ]
         with (
             patch.object(
@@ -263,7 +275,7 @@ class TestAiServiceEndpoints(unittest.TestCase):
         """403 Forbidden: Returns error_code SPOOF_DETECTED when anti-spoof fails without mask."""
         dummy_img = np.zeros((320, 320, 3), dtype=np.uint8)
         one_face = [
-            {"bbox": [50, 50, 250, 250], "det_score": 0.98, "embedding": _make_unit_embedding(5)}
+            {"bbox": [50, 50, 250, 250], "det_score": 0.98, "embedding": _make_unit_embedding(5), "kps": [[110, 120], [190, 120], [150, 160], [120, 200], [180, 200]]}
         ]
         with (
             patch.object(

@@ -67,7 +67,9 @@ export function useFaceRegister() {
       const errorCode = err?.code || err?.errorCode;
       const errorMsg = err?.message || t('cameraNetworkError');
       let displayMsg = errorMsg;
-      if (errorCode === 'LIVENESS_FAILED') {
+      if (errorCode === 'FACE_NOT_FRONTAL') {
+        displayMsg = t('faceLookStraight');
+      } else if (errorCode === 'LIVENESS_FAILED') {
         displayMsg = t('livenessCheckFailed');
       } else if (errorCode === 'NO_FACE_DETECTED') {
         displayMsg = t('faceNotFound');

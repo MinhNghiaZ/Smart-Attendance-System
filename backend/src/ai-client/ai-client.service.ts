@@ -16,6 +16,7 @@ import {
   LivenessFailedException,
   MaskDetectedException,
   SunglassesDetectedException,
+  FaceNotFrontalException,
   MultipleFacesDetectedException,
   NoFaceDetectedException,
 } from './exceptions/ai-client.exceptions';
@@ -158,6 +159,7 @@ export class AiServiceClient {
 
         // ── 4xx — non-retryable validation failures ───────────────────────
         if (status === 400) {
+          if (errorCode === 'FACE_NOT_FRONTAL') throw new FaceNotFrontalException();
           if (errorCode === 'MULTIPLE_FACES_DETECTED') {
             throw new MultipleFacesDetectedException();
           }

@@ -24,6 +24,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from app import antispoof_engine, config, face_engine, mask_engine, occlusion_engine
 from app.schemas import BBox, VerifyResponse
+from app.face_orientation import is_facing_camera
 
 logger = logging.getLogger("ai_service")
 
@@ -73,6 +74,11 @@ async def verify_face(
         )
 
     best_face = faces[0]
+    if not is_facing_camera(best_face.get("kps")):
+        raise HTTPException(
+            status_code=400,
+            detail={"message": "Please look straight at the camera", "error_code": "FACE_NOT_FRONTAL"},
+        )
     b = best_face["bbox"]
     det_score = best_face.get("det_score", 0.0)
     bbox = BBox(x1=int(b[0]), y1=int(b[1]), x2=int(b[2]), y2=int(b[3]))
