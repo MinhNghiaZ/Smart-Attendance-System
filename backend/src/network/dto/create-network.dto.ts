@@ -11,7 +11,6 @@ import { isValidIpOrCidr } from '../cidr.utils';
 import {
   ValidatorConstraint,
   ValidatorConstraintInterface,
-  ValidationArguments,
 } from 'class-validator';
 
 /**
@@ -19,12 +18,12 @@ import {
  */
 @ValidatorConstraint({ name: 'isIpOrCidr', async: false })
 export class IsIpOrCidrConstraint implements ValidatorConstraintInterface {
-  validate(value: unknown, _args: ValidationArguments): boolean {
+  validate(value: unknown): boolean {
     if (typeof value !== 'string') return false;
     return isValidIpOrCidr(value);
   }
 
-  defaultMessage(_args: ValidationArguments): string {
+  defaultMessage(): string {
     return 'ipAddress must be a valid IP address or CIDR notation (e.g. "192.168.1.1" or "172.16.0.0/12")';
   }
 }

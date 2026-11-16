@@ -1,4 +1,9 @@
-import { ipInCidr, isValidCidr, isValidIpOrCidr, normalizeToCidr } from './cidr.utils';
+import {
+  ipInCidr,
+  isValidCidr,
+  isValidIpOrCidr,
+  normalizeToCidr,
+} from './cidr.utils';
 
 describe('cidr.utils', () => {
   describe('isValidCidr()', () => {
