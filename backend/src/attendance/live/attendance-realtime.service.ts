@@ -248,6 +248,7 @@ export class AttendanceRealtimeService
       failureReason: envelope.failureReason,
       attendanceId: envelope.attendanceId || undefined,
       note: envelope.note,
+      verificationSummary: envelope.verificationSummary,
     };
   }
 

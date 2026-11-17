@@ -1,3 +1,5 @@
+import type { VerificationSummary } from '@/lib/api/hooks/attendance';
+
 // Luồng: face → submitting (polling) → result
 export type CheckinStep = 'face' | 'submitting' | 'result';
 
@@ -15,6 +17,7 @@ export interface SessionInfo {
  * Frontend nhận qua polling GET /attendance/jobs/:jobId/status
  */
 export interface CheckinResult {
+  verificationSummary?: Omit<VerificationSummary, 'gpsDistanceMetres'>;
   /** present = điểm danh thành công, late = đi trễ nhưng được ghi nhận,
    *  absent = thất bại 1 trong 3 lớp, locked = giảng viên đã khóa, failed = lỗi hệ thống */
   status: 'present' | 'late' | 'absent' | 'locked' | 'failed';

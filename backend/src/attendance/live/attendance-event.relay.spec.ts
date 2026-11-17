@@ -39,6 +39,31 @@ describe('AttendanceEventRelay', () => {
       returnvalue: { attendanceId: 'att-1', status: 'present' },
     });
 
+  it('preserves layer outcomes in the Redis event', async () => {
+    const verificationSummary = {
+      passedSteps: 1,
+      totalSteps: 3,
+      layers: { network: 'passed', gps: 'warning', face: 'failed' },
+      faceStatus: 'failed',
+      faceSimilarity: null,
+      gpsReason: 'OUT_OF_RANGE',
+      failureReason: 'LOW_SIMILARITY',
+    };
+    queue.getJob.mockResolvedValue({
+      name: 'submit-attendance',
+      data: { studentId: 's', sessionId: 'c' },
+      returnvalue: {
+        attendanceId: 'a',
+        status: 'pending',
+        verificationSummary,
+      },
+    });
+    await relay.onCompleted({ jobId: 'j' });
+    expect(JSON.parse(publish.mock.calls[0][1]).verificationSummary).toEqual(
+      verificationSummary,
+    );
+  });
+
   it('publishes a present envelope on completed', async () => {
     queue.getJob.mockImplementation(completedJob);
     await relay['onCompleted']({ jobId: 'stu-1-sess-1' });

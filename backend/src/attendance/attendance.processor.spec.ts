@@ -29,6 +29,39 @@ describe('AttendanceProcessor', () => {
   let biometricStorage: any;
   let configService: any;
 
+  it('returns the same verification snapshot without location distance', async () => {
+    const summary = {
+      passedSteps: 1,
+      totalSteps: 3,
+      layers: { network: 'passed', gps: 'warning', face: 'failed' },
+      faceStatus: 'failed',
+      faceSimilarity: 0.2,
+      gpsReason: 'OUT_OF_RANGE',
+      gpsDistanceMetres: 99,
+      failureReason: 'LOW_SIMILARITY',
+    };
+    jest
+      .spyOn(processor as any, 'processSubmission')
+      .mockImplementation(async (...args: any[]) => {
+        args[1](summary);
+        return {
+          attendanceId: 'a1',
+          status: 'pending',
+          failureReason: 'LOW_SIMILARITY',
+        };
+      });
+    const result = await processor.process({} as any);
+    expect(result).toMatchObject({
+      verificationSummary: {
+        passedSteps: 1,
+        totalSteps: 3,
+        gpsReason: 'OUT_OF_RANGE',
+        layers: summary.layers,
+      },
+    });
+    expect(result.verificationSummary).not.toHaveProperty('gpsDistanceMetres');
+  });
+
   beforeEach(async () => {
     // Mock the dependencies
     prismaService = {
@@ -258,6 +291,15 @@ describe('AttendanceProcessor', () => {
 
       expect(geofencingService.isStudentInRoomRange).toHaveBeenCalled();
       expect(result.failureReason).toBe('LOW_SIMILARITY');
+      expect(result.verificationSummary).toMatchObject({
+        passedSteps: 1,
+        totalSteps: 3,
+        layers: { network: 'passed', gps: 'warning', face: 'failed' },
+        gpsReason: 'OUT_OF_RANGE',
+      });
+      expect(result.verificationSummary).not.toHaveProperty(
+        'gpsDistanceMetres',
+      );
     });
 
     it('should throw AiServiceUnavailableException for 5xx errors (retryable)', async () => {
@@ -306,9 +348,7 @@ describe('AttendanceProcessor', () => {
         isWithinRange: true,
         distanceMetres: 10,
       } as any);
-      aiClient.verifyFace.mockRejectedValue(
-        new FaceNotFrontalException(),
-      );
+      aiClient.verifyFace.mockRejectedValue(new FaceNotFrontalException());
 
       const result = await processor.process(mockJob(defaultJobData));
 

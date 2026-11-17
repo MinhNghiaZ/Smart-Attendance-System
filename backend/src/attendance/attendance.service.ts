@@ -278,6 +278,7 @@ export class AttendanceService {
         failureReason: result.failureReason,
         attendanceId: result.attendanceId,
         note: result.note,
+        verificationSummary: result.verificationSummary,
       };
     }
 

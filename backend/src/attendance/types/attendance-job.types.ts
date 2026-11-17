@@ -1,3 +1,5 @@
+import type { VerificationSummary } from '../utils/verification-summary.util';
+
 export type AttendanceCheckInMethod = 'SELF_CHECKIN' | 'MANUAL';
 
 export interface AttendanceSubmissionJobData {
@@ -24,6 +26,7 @@ export interface AttendanceSubmissionJobData {
 }
 
 export interface AttendanceSubmissionJobResult {
+  verificationSummary?: Omit<VerificationSummary, 'gpsDistanceMetres'>;
   attendanceId: string;
   status: 'pending' | 'present' | 'absent' | 'late' | 'excused';
   /** Populated when status !== 'present' */
@@ -40,6 +43,7 @@ export interface AttendanceQueuedResponse {
 // ── Job polling types ──────────────────────────────────────────────────────
 
 export interface JobStatusResponse {
+  verificationSummary?: Omit<VerificationSummary, 'gpsDistanceMetres'>;
   jobId: string;
   /** processing: worker chưa xong | present/late/absent: xong | failed: hệ thống lỗi */
   status: 'processing' | 'present' | 'late' | 'absent' | 'failed';

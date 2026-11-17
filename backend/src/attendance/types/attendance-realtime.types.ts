@@ -1,3 +1,5 @@
+import type { VerificationSummary } from '../utils/verification-summary.util';
+
 export const ATTENDANCE_EVENTS_CHANNEL = 'smart-attendance:attendance:events';
 export const ATTENDANCE_EVENTS_VERSION = 1;
 
@@ -9,6 +11,7 @@ export type AttendanceRealtimeStatus =
 
 /** Wire contract between AttendanceEventRelay (publisher) and the hub. */
 export interface AttendanceRealtimeEnvelope {
+  verificationSummary?: Omit<VerificationSummary, 'gpsDistanceMetres'>;
   eventType: 'attendance-update';
   version: typeof ATTENDANCE_EVENTS_VERSION;
   publishedAt: string;
@@ -32,6 +35,7 @@ export type CheckinResultStatus =
 
 /** Mirrors the existing JobStatusResponse shape so the student UI is unchanged. */
 export interface CheckinResultEventData {
+  verificationSummary?: Omit<VerificationSummary, 'gpsDistanceMetres'>;
   jobId: string;
   status: CheckinResultStatus;
   attendanceStatus?: string;

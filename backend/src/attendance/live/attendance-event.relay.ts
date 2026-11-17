@@ -65,6 +65,7 @@ export class AttendanceEventRelay extends QueueEventsHost {
       checkInMethod: job.data.checkInMethod,
       checkedInAt: new Date().toISOString(),
       note: result.note,
+      verificationSummary: result.verificationSummary,
     });
   }
 

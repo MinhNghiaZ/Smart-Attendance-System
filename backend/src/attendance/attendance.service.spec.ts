@@ -303,6 +303,29 @@ describe('AttendanceService', () => {
   // ── getJobStatus ───────────────────────────────────────────────────────────
 
   describe('getJobStatus', () => {
+    it('forwards verification outcomes in polling responses', async () => {
+      const verificationSummary = {
+        passedSteps: 1,
+        totalSteps: 3,
+        layers: { network: 'passed', gps: 'warning', face: 'failed' },
+        faceStatus: 'failed',
+        faceSimilarity: null,
+        gpsReason: 'OUT_OF_RANGE',
+        failureReason: 'LOW_SIMILARITY',
+      };
+      mockQueue.getJob.mockResolvedValue({
+        getState: jest.fn().mockResolvedValue('completed'),
+        returnvalue: {
+          status: 'pending',
+          attendanceId: ATTENDANCE_ID,
+          verificationSummary,
+        },
+      });
+      const result = await service.getJobStatus('job-summary');
+      expect(result.status).toBe('absent');
+      expect(result.verificationSummary).toEqual(verificationSummary);
+    });
+
     it('should return present status when job succeeds with present', async () => {
       mockQueue.getJob.mockResolvedValue({
         getState: jest.fn().mockResolvedValue('completed'),

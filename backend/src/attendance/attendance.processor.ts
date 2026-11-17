@@ -31,6 +31,7 @@ import { resolveAttendanceTimeWindows } from './utils/time-window.util';
 import {
   buildVerificationSummary,
   type FaceVerificationStatus,
+  type VerificationSummary,
   type SessionValidationFlags,
   type VerificationLayerOutcome,
 } from './utils/verification-summary.util';
@@ -80,6 +81,26 @@ export class AttendanceProcessor extends WorkerHost {
 
   async process(
     job: Job<AttendanceSubmissionJobData, AttendanceSubmissionJobResult>,
+  ): Promise<AttendanceSubmissionJobResult> {
+    let verificationSummary: AttendanceSubmissionJobResult['verificationSummary'];
+    const result = await this.processSubmission(job, (summary) => {
+      // Keep this attempt's snapshot; never expose distance/location metadata.
+      verificationSummary = {
+        passedSteps: summary.passedSteps,
+        totalSteps: summary.totalSteps,
+        layers: summary.layers,
+        faceStatus: summary.faceStatus,
+        faceSimilarity: summary.faceSimilarity,
+        gpsReason: summary.gpsReason,
+        failureReason: summary.failureReason,
+      };
+    });
+    return verificationSummary ? { ...result, verificationSummary } : result;
+  }
+
+  private async processSubmission(
+    job: Job<AttendanceSubmissionJobData, AttendanceSubmissionJobResult>,
+    captureSummary: (summary: VerificationSummary) => void,
   ): Promise<AttendanceSubmissionJobResult> {
     if (job.name !== ATTENDANCE_SUBMIT_JOB_NAME) {
       throw new NotFoundException(`Unsupported attendance job: ${job.name}`);
@@ -309,13 +330,16 @@ export class AttendanceProcessor extends WorkerHost {
       gpsReason?: string | null;
       gpsDistanceMetres?: number | null;
       failureReason?: string | null;
-    }): Prisma.InputJsonValue =>
-      buildVerificationSummary({
+    }): Prisma.InputJsonValue => {
+      const summary = buildVerificationSummary({
         validations,
         ...params,
         gpsDistanceMetres:
           params.gpsDistanceMetres ?? gpsDistanceMetres ?? null,
-      }) as unknown as Prisma.InputJsonValue;
+      });
+      captureSummary(summary);
+      return summary as unknown as Prisma.InputJsonValue;
+    };
 
     const networkOutcome: VerificationLayerOutcome =
       validations.networkValidationEnabled ? 'passed' : 'skipped';

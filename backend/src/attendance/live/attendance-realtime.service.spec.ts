@@ -109,8 +109,18 @@ describe('AttendanceRealtimeService', () => {
     });
     const pending = collect(service.jobEvents('stu-1-sess-1'), 1);
     await new Promise((r) => setTimeout(r, 10));
-    emitEnvelope();
+    const verificationSummary = {
+      passedSteps: 1,
+      totalSteps: 3,
+      layers: { network: 'passed', gps: 'warning', face: 'failed' },
+      faceStatus: 'failed',
+      faceSimilarity: null,
+      gpsReason: 'OUT_OF_RANGE',
+      failureReason: 'LOW_SIMILARITY',
+    } as const;
+    emitEnvelope({ verificationSummary });
     const events = await pending;
+    expect(events[0].data.verificationSummary).toEqual(verificationSummary);
     expect(events[0].data).toMatchObject({
       jobId: 'stu-1-sess-1',
       status: 'present',

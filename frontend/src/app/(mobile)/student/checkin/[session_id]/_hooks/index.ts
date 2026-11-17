@@ -4,7 +4,6 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import type { CheckinStep, CheckinResult } from '../_types';
 import { acquireGps, GPS_TIMEOUT_MS } from '@/lib/gps';
 import { apiClient } from '@/lib/api-client';
-import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
 import { useCheckinResult } from './useCheckinResult';
@@ -25,6 +24,7 @@ export function useCheckin() {
   const params = useParams<{ session_id: string }>();
   const sessionId = params?.session_id ?? '';
 
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [currentStep, setCurrentStep] = useState<CheckinStep>('face');
   const [checkinResult, setCheckinResult] = useState<CheckinResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -196,10 +196,11 @@ export function useCheckin() {
   const handleFaceCapture = useCallback(
     async (imageBase64: string, capturedSubjectName?: string) => {
       if (!sessionId) {
-        toast.error(t('sessionNotFound'));
+        setSubmissionError(t('sessionNotFound'));
         return;
       }
 
+      setSubmissionError(null);
       const generation = flowGenerationRef.current;
       setIsProcessing(true);
       setSubjectName(capturedSubjectName);
@@ -296,7 +297,8 @@ export function useCheckin() {
 
         if (status === 400) {
           if (rawMessage.includes('INVALID_RE_REGISTRATION')) {
-            toast.error(rawMessage.replace('INVALID_RE_REGISTRATION: ', ''));
+            setSubmissionError(t('checkinInline.invalidRegistration'));
+            isReRegistrationRef.current = false;
             setIsReRegistrationMode(false);
             setCurrentStep('face');
             setIsProcessing(false);
@@ -348,8 +350,7 @@ export function useCheckin() {
           }
         }
 
-        const msg = errorObj?.message ?? t('submitError');
-        toast.error(msg);
+        setSubmissionError(t('checkinInline.submitError'));
         setCurrentStep('face');
         setIsProcessing(false);
       }
@@ -364,6 +365,7 @@ export function useCheckin() {
     setIsGpsPermissionDenied(false);
     setJobId(null);
     setCheckinResult(null);
+    setSubmissionError(null);
     setIsProcessing(false);
     isReRegistrationRef.current = false;
     setIsReRegistrationMode(false);
@@ -379,6 +381,7 @@ export function useCheckin() {
     setIsGpsPermissionDenied(false);
     setJobId(null);
     setCheckinResult(null);
+    setSubmissionError(null);
     setIsProcessing(false);
     isReRegistrationRef.current = true;
     setIsReRegistrationMode(true);
@@ -388,6 +391,7 @@ export function useCheckin() {
   }, [startSilentGps]);
 
   return {
+    submissionError,
     currentStep,
     checkinResult,
     subjectName,

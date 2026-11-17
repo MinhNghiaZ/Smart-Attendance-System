@@ -27,6 +27,7 @@ export default function CheckinPage() {
   const [manualShowGpsGuide, setManualShowGpsGuide] = useState(false);
 
   const {
+    submissionError,
     currentStep,
     checkinResult,
     isProcessing,
@@ -96,7 +97,8 @@ export default function CheckinPage() {
                   <FaceVerifyStep
                     key="face-step"
                     onVerify={handleFaceCapture}
-                    onReset={() => {}}
+                    onReset={onRetryWithReset}
+                    submissionError={submissionError}
                     isProcessing={isProcessing}
                   />
                 )}

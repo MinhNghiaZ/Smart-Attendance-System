@@ -10,6 +10,7 @@ const POLL_TIMEOUT_MS = 45_000;
 const SSE_FALLBACK_DELAY_MS = 4000;
 
 interface CheckinResultEventData {
+  verificationSummary?: CheckinResult['verificationSummary'];
   jobId: string;
   status: 'processing' | 'present' | 'late' | 'absent' | 'failed';
   attendanceStatus?: string;
@@ -56,6 +57,7 @@ export function useCheckinResult({
         subjectName,
         checkedInAt: new Date().toISOString(),
         note: data.note,
+        verificationSummary: data.verificationSummary,
       });
     };
 

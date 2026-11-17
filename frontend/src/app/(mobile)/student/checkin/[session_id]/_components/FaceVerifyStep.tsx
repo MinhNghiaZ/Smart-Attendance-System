@@ -18,13 +18,14 @@ import { checkForVirtualCamera, type VirtualCameraCheckResult } from '../../../_
 import { useMediaPipeFace, type FaceStatus } from '@/lib/api/hooks/useMediaPipeFace';
 import { cropFaceToSquare } from '@/lib/utils/imageCrop';
 import { BoundingBox } from '@mediapipe/tasks-vision';
-import toast from 'react-hot-toast';
+import CheckinInlineError from './CheckinInlineError';
 import { useTranslations, useLocale } from 'next-intl';
 
 interface FaceVerifyStepProps {
   onVerify: (imageBase64: string) => void;
   onReset: () => void;
   isProcessing: boolean;
+  submissionError?: string | null;
 }
 
 // detectFacePresence() đã được thay thế bằng MediaPipe FaceDetector (useFaceDetection hook)
@@ -37,6 +38,7 @@ export default function FaceVerifyStep({
   onVerify,
   onReset,
   isProcessing,
+  submissionError,
 }: FaceVerifyStepProps) {
   const t = useTranslations('Student');
   const language = useLocale();
@@ -48,6 +50,8 @@ export default function FaceVerifyStep({
   // MediaPipe face detection hook
   const { detectFace, isModelLoaded, modelError, modelProgress } = useMediaPipeFace();
   
+  const [captureError, setCaptureError] = useState<string | null>(null);
+  const inlineError = submissionError || captureError;
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<CameraErrorDetail | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -145,7 +149,7 @@ export default function FaceVerifyStep({
 
   // Vòng lặp phát hiện khuôn mặt bằng MediaPipe
   useEffect(() => {
-    if (!isCameraReady || !isModelLoaded || isVerified || isFailed || isUploading || isProcessing || cameraError) return;
+    if (!isCameraReady || !isModelLoaded || isVerified || isFailed || isUploading || isProcessing || cameraError || inlineError) return;
 
     detectionIntervalRef.current = setInterval(() => {
       const video = videoRef.current;
@@ -165,13 +169,16 @@ export default function FaceVerifyStep({
     return () => {
       if (detectionIntervalRef.current) clearInterval(detectionIntervalRef.current);
     };
-  }, [isCameraReady, isModelLoaded, isVerified, isFailed, isUploading, isProcessing, cameraError, detectFace]);
+  }, [isCameraReady, isModelLoaded, isVerified, isFailed, isUploading, isProcessing, cameraError, inlineError, detectFace]);
 
   const [faceStatus, setFaceStatus] = useState<FaceStatus>('none');
 
   // Điều khiển đếm ngược chụp ảnh tự động dựa trên hiện diện khuôn mặt
   useEffect(() => {
-    if (!isCameraReady || isVerified || isFailed || isUploading || isProcessing) return;
+    if (!isCameraReady || isVerified || isFailed || isUploading || isProcessing || inlineError) {
+      if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
+      return;
+    }
 
     if (facePresent && faceStatus === 'good') {
       if (detectionStatus === 'idle' || detectionStatus === 'scanning' || detectionStatus === 'loading_model' || detectionStatus === 'lost') {
@@ -187,7 +194,7 @@ export default function FaceVerifyStep({
         countdownValueRef.current = 3;
       }
     }
-  }, [facePresent, faceStatus, isCameraReady, isVerified, isFailed, isUploading, isProcessing, detectionStatus]);
+  }, [facePresent, faceStatus, isCameraReady, isVerified, isFailed, isUploading, isProcessing, inlineError, detectionStatus]);
 
   const startCountdown = useCallback(() => {
     if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
@@ -233,6 +240,10 @@ export default function FaceVerifyStep({
   }, []);
 
   const handleRetryCamera = () => {
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+    setCaptureError(null);
+    if (submissionError) onReset();
     setCameraError(null);
     setIsCameraReady(false);
     setDetectionStatus('idle');
@@ -279,28 +290,32 @@ export default function FaceVerifyStep({
     setIsUploading(true);
 
     let imageSrc: string | null = null;
-    
-    // Cắt 1:1 nếu có boundingBox, ngược lại chụp full
-    if (lastBoundingBoxRef.current) {
-      console.log('[FaceVerify Camera] 📸 Cropping face 1:1 from boundingBox:', lastBoundingBoxRef.current);
-      imageSrc = cropFaceToSquare(videoRef.current, lastBoundingBoxRef.current, 1.0, true);
-    }
-    
-    // Fallback nếu không có box hoặc lỗi cắt
-    if (!imageSrc) {
-      console.warn('[FaceVerify Camera] ⚠️ No boundingBox, capturing full video frame');
-      const canvas = document.createElement('canvas');
-      canvas.width = videoRef.current.videoWidth;
-      canvas.height = videoRef.current.videoHeight;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-        imageSrc = canvas.toDataURL('image/jpeg', 0.8);
+    try {
+
+      // Cắt 1:1 nếu có boundingBox, ngược lại chụp full
+      if (lastBoundingBoxRef.current) {
+        console.log('[FaceVerify Camera] 📸 Cropping face 1:1 from boundingBox:', lastBoundingBoxRef.current);
+        imageSrc = cropFaceToSquare(videoRef.current, lastBoundingBoxRef.current, 1.0, true);
       }
+
+      // Fallback nếu không có box hoặc lỗi cắt
+      if (!imageSrc) {
+        console.warn('[FaceVerify Camera] ⚠️ No boundingBox, capturing full video frame');
+        const canvas = document.createElement('canvas');
+        canvas.width = videoRef.current.videoWidth;
+        canvas.height = videoRef.current.videoHeight;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.translate(canvas.width, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+          imageSrc = canvas.toDataURL('image/jpeg', 0.8);
+        }
+      }
+
+    } catch (error) {
+      console.error('[FaceVerify Camera] Capture failed:', error);
     }
-    
     if (imageSrc) {
       console.log('[FaceVerify Camera] ✅ Image captured! Base64 Length:', imageSrc.length);
       // Dừng camera ngay lập tức để tiết kiệm tài nguyên và tắt đèn báo
@@ -313,8 +328,9 @@ export default function FaceVerifyStep({
       onVerify(imageSrc);
     } else {
       console.error('[FaceVerify Camera] ❌ Failed to capture image from video');
-      toast.error(t('cameraCaptureError'));
-      restartDetection();
+      setCaptureError(t('cameraCaptureError'));
+      setIsUploading(false);
+      setCountdown(null);
     }
   };
 
@@ -381,6 +397,7 @@ export default function FaceVerifyStep({
         </p>
       </div>
 
+      {inlineError && <CheckinInlineError message={inlineError} onRetry={handleRetryCamera} />}
       {/* Face scan frame */}
       <div className="relative mb-5 w-full flex justify-center">
         <div className={`relative w-[280px] h-[340px] rounded-[2.5rem] overflow-hidden bg-gray-950 shadow-2xl transition-all duration-700 ring-4 ${
