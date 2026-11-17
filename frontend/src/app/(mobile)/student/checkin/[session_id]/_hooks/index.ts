@@ -225,7 +225,7 @@ export function useCheckin() {
         });
       }
 
-      // Await the same acquisition deadline; never submit missing required GPS.
+      // Await the acquisition deadline; GPS failures are soft warnings evaluated by the server.
       const isGpsRequired = sessionConfigRef.current?.validations?.gpsEnabled ?? true;
       // Refresh a completed fix if the user spent a long time on the camera step.
       if (gpsTaskRef.current && Date.now() - gpsTaskRef.current.startedAt > GPS_TIMEOUT_MS) {

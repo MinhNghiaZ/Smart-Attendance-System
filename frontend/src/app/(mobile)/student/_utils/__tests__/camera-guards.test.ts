@@ -112,68 +112,68 @@ describe('Student Camera Security & Polyfill Utilities', () => {
         {
           err: 'NotAllowedError',
           icon: 'permission',
-          viTitle: 'Chưa cấp quyền Camera',
-          enTitle: 'Camera Permission Denied',
+          viTitle: 'Chưa cấp quyền camera',
+          enTitle: 'Camera Access Denied',
         },
         {
           err: new DOMException('Denied', 'PermissionDeniedError'),
           icon: 'permission',
-          viTitle: 'Chưa cấp quyền Camera',
-          enTitle: 'Camera Permission Denied',
+          viTitle: 'Chưa cấp quyền camera',
+          enTitle: 'Camera Access Denied',
         },
         {
           err: 'NotFoundError',
           icon: 'hardware',
-          viTitle: 'Không tìm thấy Camera',
-          enTitle: 'Camera Not Found',
+          viTitle: 'Không tìm thấy camera',
+          enTitle: 'No Camera Found',
         },
         {
           err: 'DevicesNotFoundError',
           icon: 'hardware',
-          viTitle: 'Không tìm thấy Camera',
-          enTitle: 'Camera Not Found',
+          viTitle: 'Không tìm thấy camera',
+          enTitle: 'No Camera Found',
         },
         {
           err: 'NotReadableError',
           icon: 'busy',
-          viTitle: 'Camera đang bị chiếm dụng',
-          enTitle: 'Camera Already in Use',
+          viTitle: 'Camera đang bận',
+          enTitle: 'Camera in Use',
         },
         {
           err: 'TrackStartError',
           icon: 'busy',
-          viTitle: 'Camera đang bị chiếm dụng',
-          enTitle: 'Camera Already in Use',
+          viTitle: 'Camera đang bận',
+          enTitle: 'Camera in Use',
         },
         {
           err: 'OverconstrainedError',
           icon: 'hardware',
-          viTitle: 'Thông số không hỗ trợ',
-          enTitle: 'Constraints Not Supported',
+          viTitle: 'Độ phân giải không tương thích',
+          enTitle: 'Unsupported Camera Resolution',
         },
         {
           err: 'ConstraintNotSatisfiedError',
           icon: 'hardware',
-          viTitle: 'Thông số không hỗ trợ',
-          enTitle: 'Constraints Not Supported',
+          viTitle: 'Độ phân giải không tương thích',
+          enTitle: 'Unsupported Camera Resolution',
         },
         {
           err: 'SecurityError',
           icon: 'permission',
-          viTitle: 'Lỗi bảo mật trình duyệt',
-          enTitle: 'Browser Security Error',
+          viTitle: 'Yêu cầu kết nối an toàn (HTTPS)',
+          enTitle: 'HTTPS Required for Camera',
         },
         {
           err: 'AbortError',
           icon: 'hardware',
-          viTitle: 'Lỗi máy ảnh cục bộ',
-          enTitle: 'Local Camera Error',
+          viTitle: 'Mất kết nối camera',
+          enTitle: 'Camera Connection Interrupted',
         },
         {
           err: 'WeirdHardwareFault',
           icon: 'unknown',
-          viTitle: 'Lỗi không xác định',
-          enTitle: 'Unknown Camera Error',
+          viTitle: 'Không thể mở camera',
+          enTitle: 'Camera Error',
         },
       ];
 
@@ -185,6 +185,9 @@ describe('Student Camera Security & Polyfill Utilities', () => {
         const enRes = parseCameraError(c.err, 'en');
         expect(enRes.iconType).toBe(c.icon);
         expect(enRes.title).toBe(c.enTitle);
+        expect(viRes.description.length).toBeGreaterThan(20);
+        expect(enRes.description.length).toBeGreaterThan(20);
+        expect(viRes.description).not.toBe(enRes.description);
       }
     });
   });
@@ -230,7 +233,7 @@ describe('Student Camera Security & Polyfill Utilities', () => {
       expect(CameraPolyfill.isModernAPIAvailable()).toBe(false);
       expect(CameraPolyfill.isLegacyAPIAvailable()).toBe(false);
       await expect(CameraPolyfill.getUserMedia({ video: true })).rejects.toThrow(
-        'Camera API không được hỗ trợ',
+        'Trình duyệt này không hỗ trợ truy cập máy ảnh.',
       );
     });
   });

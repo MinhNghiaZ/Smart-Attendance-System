@@ -17,7 +17,13 @@ describe('Zod Validators & Boundary Schemas (validators.ts)', () => {
       expect(res.success).toBe(true);
     });
 
-    it('rejects empty, too short (<3), or too long (>50) usernames and short (<6) passwords', () => {
+    it('accepts identifier boundaries including email and passwords of six characters', () => {
+      for (const username of ['abc', 'a'.repeat(100), 'student@eiu.edu.vn']) {
+        expect(loginSchema.safeParse({ username, password: '123456' }).success).toBe(true);
+      }
+    });
+
+    it('rejects empty, too short (<3), or too long (>100) usernames and short (<6) passwords', () => {
       expect(loginSchema.safeParse({ username: '', password: '123456' }).success).toBe(
         false,
       );
@@ -25,7 +31,7 @@ describe('Zod Validators & Boundary Schemas (validators.ts)', () => {
         false,
       );
       expect(
-        loginSchema.safeParse({ username: 'a'.repeat(51), password: '123456' }).success,
+        loginSchema.safeParse({ username: 'a'.repeat(101), password: '123456' }).success,
       ).toBe(false);
       expect(loginSchema.safeParse({ username: 'admin', password: '123' }).success).toBe(
         false,
