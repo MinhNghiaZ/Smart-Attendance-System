@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import FaceComparison from './FaceComparison';
 import clsx from 'clsx';
 import type { IconType } from 'react-icons';
 import {
@@ -37,6 +39,7 @@ interface AttendanceMethodBadgesProps {
   record: StudentAttendanceRecord;
   sessionValidations?: SessionInfo['validations'];
   compact?: boolean;
+  compareMismatch?: boolean;
   selfCheckinTone?: 'teal' | 'amber';
   onPhotoClick?: (attendanceId: string) => void;
   photoButtonLabel?: string;
@@ -83,11 +86,13 @@ export default function AttendanceMethodBadges({
   record,
   sessionValidations,
   compact = false,
+  compareMismatch = false,
   selfCheckinTone = 'teal',
   onPhotoClick,
   photoButtonLabel,
   onFaceReviewClick,
 }: AttendanceMethodBadgesProps) {
+  const [comparisonOpen, setComparisonOpen] = useState(false);
   const t = useTranslations('Admin.AttendanceTable');
   const { summary, stepBadge, faceBadge, gpsBadge, noteBadges } =
     computeAttendanceMethodBadges(record, sessionValidations);
@@ -163,7 +168,7 @@ export default function AttendanceMethodBadges({
           key={badge.key}
           type="button"
           onClick={() => onFaceReviewClick?.(record)}
-          title={record.note || undefined}
+          title={label}
           className={clsx(
             'inline-flex items-center gap-1 rounded-md text-[11px] font-bold border whitespace-nowrap cursor-pointer transition-all hover:scale-105 active:scale-95',
             paddingClass,
@@ -182,8 +187,11 @@ export default function AttendanceMethodBadges({
         <button
           key={badge.key}
           type="button"
-          onClick={() => onPhotoClick?.(record.attendanceId!)}
-          title={record.note || undefined}
+          onClick={() => {
+            if (compareMismatch && badge.key === 'LOW_SIMILARITY') setComparisonOpen(true);
+            else onPhotoClick?.(record.attendanceId!);
+          }}
+          title={label}
           className={clsx(
             'inline-flex items-center gap-1 rounded-md text-[11px] font-bold border whitespace-nowrap cursor-pointer hover:bg-red-500/20 transition-colors',
             paddingClass,
@@ -199,7 +207,7 @@ export default function AttendanceMethodBadges({
     return (
       <span
         key={badge.key}
-        title={record.note || undefined}
+        title={label}
         className={clsx(
           'inline-flex items-center gap-1 rounded-md text-[11px] font-bold border whitespace-nowrap',
           paddingClass,
@@ -267,6 +275,10 @@ export default function AttendanceMethodBadges({
       {faceFailureBadges.map((badge) => renderBadge(badge))}
       {gpsBadge && renderBadge(gpsBadge)}
       {nonFaceNoteBadges.map((badge) => renderBadge(badge))}
+      {comparisonOpen && record.attendanceId && (
+        <FaceComparison studentId={record.studentId} attendanceId={record.attendanceId}
+          name={record.name} score={summary?.faceSimilarity} onClose={() => setComparisonOpen(false)} />
+      )}
     </div>
   );
 }

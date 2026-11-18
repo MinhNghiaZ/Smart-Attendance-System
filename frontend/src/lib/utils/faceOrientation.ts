@@ -12,13 +12,13 @@ export function isFacingCamera(points: readonly Point[]): boolean {
   const dx = right.x - left.x;
   const dy = right.y - left.y;
   const span = Math.hypot(dx, dy);
-  if (span < 1 || Math.abs(dy) / span > 0.26) return false;
+  if (span < 1 || Math.abs(dy) / span > 0.36) return false;
   const cx = (left.x + right.x) / 2;
   const cy = (left.y + right.y) / 2;
   const horizontal = (p: Point) => ((p.x - cx) * dx + (p.y - cy) * dy) / (span * span);
   const vertical = (p: Point) => (-(p.x - cx) * dy + (p.y - cy) * dx) / (span * span);
   const mouthHeight = vertical(mouth);
   const noseRatio = vertical(nose) / mouthHeight;
-  return Math.abs(horizontal(nose)) <= 0.18 && Math.abs(horizontal(mouth)) <= 0.2
-    && mouthHeight >= 0.45 && mouthHeight <= 1.5 && noseRatio >= 0.3 && noseRatio <= 0.8;
+  return Math.abs(horizontal(nose)) <= 0.34 && Math.abs(horizontal(mouth)) <= 0.34
+    && mouthHeight >= 0.45 && mouthHeight <= 1.5 && noseRatio >= 0.18 && noseRatio <= 0.90;
 }

@@ -8,6 +8,9 @@ class TestFaceOrientation(unittest.TestCase):
         self.assertTrue(is_facing_camera(points))
         self.assertTrue(is_facing_camera([[600 - x * 2, y * 2] for x, y in points]))
 
+    def test_slight_turn(self):
+        self.assertTrue(is_facing_camera([[100, 100], [200, 100], [182, 150], [125, 190], [175, 190]]))
+
     def test_turns_and_pitch(self):
         for nose in ([115, 150], [185, 150], [150, 105], [150, 185]):
             with self.subTest(nose=nose):

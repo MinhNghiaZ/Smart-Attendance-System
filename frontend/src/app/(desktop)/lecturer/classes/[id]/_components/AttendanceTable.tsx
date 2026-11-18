@@ -746,6 +746,7 @@ export default function AttendanceTable({
                     </td>
                     <td className="px-3.5 py-1.5">
                       <AttendanceMethodBadges
+                        compareMismatch
                         record={student}
                         sessionValidations={sessionValidations}
                         compact

@@ -23,7 +23,7 @@ DATA_DIR = BASE_DIR / "data"
 # Anti-Spoofing settings
 # ──────────────────────────────────────────────
 FAS_MODEL_PATH: Path = BASE_DIR / "models" / "MiniFASNetV2.onnx"
-FAS_THRESHOLD: float = float(os.getenv("FAS_THRESHOLD", "0.6"))
+FAS_THRESHOLD: float = float(os.getenv("FAS_THRESHOLD", "0.45"))
 FAS_CROP_SCALE: float = 2.7
 FAS_INPUT_SIZE: tuple[int, int] = (80, 80)
 FAS_ENABLED: bool = os.getenv("FAS_ENABLED", "true").lower() == "true"

@@ -7,6 +7,9 @@ describe('frontal face gate', () => {
     expect(isFacingCamera(front)).toBe(true);
     expect(isFacingCamera(front.map(p => ({ x: 600 - p.x * 2, y: p.y * 2 })))).toBe(true);
   });
+  it('accepts a slight turn', () => {
+    expect(isFacingCamera(front.map((p, i) => i === 2 ? { ...p, x: 182 } : p))).toBe(true);
+  });
   it.each([115, 185])('rejects a centered bounding box with nose turned to %s', x => {
     expect(isFacingCamera(front.map((p, i) => i === 2 ? { ...p, x } : p))).toBe(false);
   });
