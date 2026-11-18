@@ -1,3 +1,5 @@
+> Cập nhật 2026-11-18: Kiểm tra kính râm đã được gỡ khỏi hệ thống. Các mô tả/kết quả về kính râm bên dưới là dữ liệu lịch sử, không còn là yêu cầu hoặc hành vi hiện tại.
+
 # Real-World Deployment UX Refinements Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

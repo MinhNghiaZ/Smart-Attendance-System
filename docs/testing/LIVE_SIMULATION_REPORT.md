@@ -1,3 +1,5 @@
+> Cập nhật 2026-11-18: Kiểm tra kính râm đã được gỡ khỏi hệ thống. Các mô tả/kết quả về kính râm bên dưới là dữ liệu lịch sử, không còn là yêu cầu hoặc hành vi hiện tại.
+
 # Báo Cáo Kiểm Thử Thực Tế Quy Mô Lớn (600 Khuôn Mặt Độc Lập / 600 Tài Khoản / 4 Lớp Học Phần)
 
 > **Tóm tắt thực thi (Zero Shortcuts — 100% Full AI):** Đã tải **1.098 ảnh chân dung người thật khác nhau** từ tập dữ liệu công khai (`CelebA` + `RandomUser`), khởi tạo trực tiếp **4 môn/lớp học phần (`CS_SIM_2026_01` .. `CS_SIM_2026_04`)** đang diễn ra (Phòng `B4-201`, Giảng viên `Nguyễn Văn An` / `lec_nguyen`), tạo **600 tài khoản sinh viên (`sim_stu_0001` .. `sim_stu_0600`)**, đăng ký sinh trắc học độc lập **600/600 khuôn mặt khác nhau** qua `POST /biometrics/register` và thực thi đợt điểm danh **100% Full AI (`faceValidationEnabled = true` xuyên suốt)** cho toàn bộ **600 sinh viên** trong tổng chu trình **6 phút 56.0 giây (`416.01s`)** (kèm `22.37s` tải bộ ảnh mẫu).

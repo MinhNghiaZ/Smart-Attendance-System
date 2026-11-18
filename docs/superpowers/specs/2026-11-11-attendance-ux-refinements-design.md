@@ -1,3 +1,5 @@
+> Cập nhật 2026-11-18: Kiểm tra kính râm đã được gỡ khỏi hệ thống. Các mô tả/kết quả về kính râm bên dưới là dữ liệu lịch sử, không còn là yêu cầu hoặc hành vi hiện tại.
+
 # Design Document: Real-World Deployment UX Refinements (Smart Attendance System)
 
 **Date:** 2026-11-11  

@@ -10,7 +10,6 @@ import {
   LivenessFailedException,
   MultipleFacesDetectedException,
   MaskDetectedException,
-  SunglassesDetectedException,
   FaceNotFrontalException,
   NoFaceDetectedException,
 } from './exceptions/ai-client.exceptions';
@@ -168,19 +167,6 @@ describe('AiServiceClient', () => {
     );
   });
 
-  it('throws SunglassesDetectedException on HTTP 400 / SUNGLASSES_DETECTED', async () => {
-    (httpService.post as jest.Mock).mockReturnValue(
-      throwError(() =>
-        mockAxiosError(400, {
-          error_code: 'SUNGLASSES_DETECTED',
-          sunglasses_score: 0.98,
-        }),
-      ),
-    );
-    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(
-      SunglassesDetectedException,
-    );
-  });
 
   it('throws FaceNotFrontalException on HTTP 400 / FACE_NOT_FRONTAL', async () => {
     (httpService.post as jest.Mock).mockReturnValue(

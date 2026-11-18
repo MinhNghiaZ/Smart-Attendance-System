@@ -3,7 +3,7 @@
  *
  * ZERO SHORTCUTS:
  *  1. Uses 600 completely distinct real human face images downloaded from public datasets
- *     (CelebA + RandomUser portraits) + real Masked faces + real Sunglasses faces.
+ *     (CelebA + RandomUser portraits) + real Masked faces.
  *  2. Registers ALL 600 student accounts (`sim_stu_0001` .. `sim_stu_0600`) individually via
  *     HTTP `POST /biometrics/register` (`multipart/form-data`) -> FastAPI `/api/faces/verify`
  *     -> 512-d ArcFace + Secret Orthogonal Matrix -> AES-256-GCM -> PostgreSQL `pgvector`.
@@ -20,7 +20,6 @@ import { performance } from 'node:perf_hooks';
 const API_URL = process.env.API_URL || 'http://localhost:3001';
 const CANDIDATES_DIR = path.resolve('.tmp/faces_600/candidates');
 const MASKED_DIR = path.resolve('.tmp/faces_600/masked');
-const SUNGLASSES_DIR = path.resolve('.tmp/faces_600/sunglasses');
 const REPORT_OUT = path.resolve('.tmp/faces_600/simulation-results.json');
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -190,7 +189,7 @@ async function main() {
   console.log('🚀 SMART ATTENDANCE — 100% GENUINE 600-FACE / 600-ACCOUNT FULL AI SIMULATION');
   console.log('================================================================================');
 
-  // ── PHASE 0: Load Candidate Pool (1,100+ distinct real portraits + mask + sunglasses) ──
+  // ── PHASE 0: Load Candidate Pool (1,100+ distinct real portraits + mask) ──
   const p0Start = performance.now();
   const candidatePool = [];
   if (fs.existsSync(CANDIDATES_DIR)) {
@@ -210,15 +209,10 @@ async function main() {
     .sort()
     .map((f) => ({ name: f, buf: fs.readFileSync(path.join(MASKED_DIR, f)) }));
 
-  const sunglassesFaces = fs
-    .readdirSync(SUNGLASSES_DIR)
-    .filter((f) => f.endsWith('.jpg'))
-    .sort()
-    .map((f) => ({ name: f, buf: fs.readFileSync(path.join(SUNGLASSES_DIR, f)) }));
 
   phaseTimings.phase0_loadDatasetMs = Math.round(performance.now() - p0Start);
   console.log(
-    `📸 Loaded Candidate Pool: ${candidatePool.length} distinct portrait files, ${maskFaces.length} masked faces, ${sunglassesFaces.length} base sunglasses faces (${phaseTimings.phase0_loadDatasetMs}ms)`
+    `📸 Loaded Candidate Pool: ${candidatePool.length} distinct portrait files, ${maskFaces.length} masked faces (${phaseTimings.phase0_loadDatasetMs}ms)`
   );
   if (candidatePool.length < 750) {
     throw new Error(`Need at least 750 candidate portraits to guarantee 600 clean faces, found ${candidatePool.length}`);
@@ -423,7 +417,6 @@ async function main() {
   console.log('\n[Phase 3] Testing Biometric Registration Gate & Registering 600 DISTINCT Faces via POST /biometrics/register...');
   const registrationGateReport = {
     maskedAttempts: [],
-    sunglassesAttempts: [],
     sampleBareSuccesses: [],
     naturalDatasetRejections: {},
     totalHttpRegisterCalls: 0,
@@ -448,27 +441,6 @@ async function main() {
     });
     console.log(
       `   😷 [Register Mask Test #${i + 1}] ${stu.username} (${mask.name}) -> HTTP ${res.status} | code=${res.body?.error?.details?.errorCode} | maskScore=${res.body?.error?.details?.maskScore} (${res.latencyMs}ms)`
-    );
-  }
-
-  // 3B. Test registering with Sunglasses (Mắt kính đen) on 4 accounts -> MUST REJECT (400 SUNGLASSES_DETECTED)
-  for (let i = 0; i < 4; i++) {
-    const stu = studentAccounts[10 + i];
-    const sg = sunglassesFaces[i % sunglassesFaces.length];
-    const res = await registerFaceHttp(stu.cookie, `10.19.1.${i + 1}`, sg.buf, sg.name);
-    registrationGateReport.totalHttpRegisterCalls++;
-    registerLatencies.push(res.latencyMs);
-    registrationGateReport.sunglassesAttempts.push({
-      username: stu.username,
-      image: sg.name,
-      status: res.status,
-      errorCode: res.body?.error?.details?.errorCode || res.body?.error?.code,
-      sunglassesScore: res.body?.error?.details?.sunglassesScore,
-      message: res.body?.error?.message,
-      latencyMs: res.latencyMs,
-    });
-    console.log(
-      `   🕶️ [Register Sunglasses Test #${i + 1}] ${stu.username} (${sg.name}) -> HTTP ${res.status} | code=${res.body?.error?.details?.errorCode} | sunglassesScore=${res.body?.error?.details?.sunglassesScore} (${res.latencyMs}ms)`
     );
   }
 
@@ -514,10 +486,6 @@ async function main() {
         const errCode = res.body?.error?.details?.errorCode || res.body?.error?.code || `HTTP_${res.status}`;
         registrationGateReport.naturalDatasetRejections[errCode] =
           (registrationGateReport.naturalDatasetRejections[errCode] || 0) + 1;
-        // If AI detected sunglasses on this celebrity photo, save it to sunglassesFaces pool for Step 4!
-        if (errCode === 'SUNGLASSES_DETECTED' && sunglassesFaces.length < 25) {
-          sunglassesFaces.push(cand);
-        }
       }
     }
   });
@@ -624,8 +592,8 @@ async function main() {
     checkInHttpLatencies.push(res.latencyMs);
   });
 
-  // 4C-2: Wearing Face Mask (MASK_DETECTED) -> localIdx 106..109 (16 students)
-  const maskedCheckInStudents = studentAccounts.filter((s) => s.localIdx >= 106 && s.localIdx <= 109);
+  // 4C-2: Wearing Face Mask (MASK_DETECTED) -> localIdx 106..114 (36 students)
+  const maskedCheckInStudents = studentAccounts.filter((s) => s.localIdx >= 106 && s.localIdx <= 114);
   console.log(`   😷 [4C-2] Submitting ${maskedCheckInStudents.length} MASKED Check-ins (khẩu trang)...`);
   await runPool(maskedCheckInStudents, 15, async (stu) => {
     const mask = maskFaces[stu.index % maskFaces.length];
@@ -636,22 +604,6 @@ async function main() {
       gpsLat: 10.7722,
       gpsLng: 106.658,
       imageBuffer: mask.buf,
-    });
-    checkInHttpLatencies.push(res.latencyMs);
-  });
-
-  // 4C-3: Wearing Sunglasses (SUNGLASSES_DETECTED) -> localIdx 110..114 (20 students)
-  const sunglassesCheckInStudents = studentAccounts.filter((s) => s.localIdx >= 110 && s.localIdx <= 114);
-  console.log(`   🕶️ [4C-3] Submitting ${sunglassesCheckInStudents.length} SUNGLASSES Check-ins (mắt kính đen, pool=${sunglassesFaces.length})...`);
-  await runPool(sunglassesCheckInStudents, 15, async (stu) => {
-    const sg = sunglassesFaces[stu.index % sunglassesFaces.length];
-    const res = await submitCheckInHttp({
-      cookie: stu.cookie,
-      ip: stu.ip,
-      sessionId: sessionIds[stu.sectionIdx],
-      gpsLat: 10.7722,
-      gpsLng: 106.658,
-      imageBuffer: sg.buf,
     });
     checkInHttpLatencies.push(res.latencyMs);
   });
@@ -779,7 +731,6 @@ async function main() {
       COUNT(*) FILTER (WHERE a.status = 'excused') AS excused_cnt,
       COUNT(*) FILTER (WHERE a.status = 'pending' AND a.note LIKE '[AUTO] LOW_SIMILARITY%') AS wrong_face_cnt,
       COUNT(*) FILTER (WHERE a.status = 'pending' AND a.note LIKE '[AUTO] MASK_DETECTED%') AS mask_cnt,
-      COUNT(*) FILTER (WHERE a.status = 'pending' AND a.note LIKE '[AUTO] SUNGLASSES_DETECTED%') AS sunglasses_cnt,
       COUNT(*) FILTER (WHERE a.status = 'pending' AND a.note LIKE '[AUTO] OUT_OF_RANGE%') AS gps_fail_cnt,
       COUNT(*) FILTER (WHERE a.status = 'pending' AND a.note LIKE '[AUTO] IP_NOT_ALLOWED%') AS ip_fail_cnt
     FROM class_session s
@@ -794,7 +745,7 @@ async function main() {
     .split('\n')
     .filter(Boolean)
     .map((line) => {
-      const [code, sectionId, sessionId, present, late, absent, excused, wrongFace, mask, sunglasses, gpsFail, ipFail] =
+      const [code, sectionId, sessionId, present, late, absent, excused, wrongFace, mask, gpsFail, ipFail] =
         line.split('|');
       return {
         code,
@@ -806,7 +757,6 @@ async function main() {
         excused: Number(excused),
         wrongFace: Number(wrongFace),
         mask: Number(mask),
-        sunglasses: Number(sunglasses),
         gpsFail: Number(gpsFail),
         ipFail: Number(ipFail),
       };

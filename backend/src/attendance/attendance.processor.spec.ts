@@ -13,7 +13,6 @@ import { ATTENDANCE_SUBMIT_JOB_NAME } from './constants/attendance-queue.constan
 import {
   AiServiceUnavailableException,
   MaskDetectedException,
-  SunglassesDetectedException,
   FaceNotFrontalException,
 } from '../ai-client/exceptions/ai-client.exceptions';
 import { AttendanceStatus } from '../generated/prisma/enums';
@@ -115,7 +114,7 @@ describe('AttendanceProcessor', () => {
 
     configService = {
       get: jest.fn((key: string, fallback: unknown) => {
-        if (key === 'maskDetection.checkInThreshold') return 0.7;
+        if (key === 'maskDetection.checkInThreshold') return 0.95;
         return fallback;
       }),
     };
@@ -278,7 +277,6 @@ describe('AttendanceProcessor', () => {
         embedding: [0.1],
         realScore: 0.99,
         maskScore: 0.1,
-        sunglassesScore: 0.1,
         isReal: true,
       } as any);
       faceRecognition.verifyStudentFace.mockResolvedValue({
@@ -363,28 +361,6 @@ describe('AttendanceProcessor', () => {
       );
     });
 
-    it('should fail Layer 3a with SUNGLASSES_DETECTED if AI service rejects with SunglassesDetectedException', async () => {
-      networkService.isIpAllowed.mockResolvedValue(true);
-      geofencingService.isStudentInRoomRange.mockResolvedValue({
-        isWithinRange: true,
-        distanceMetres: 10,
-      } as any);
-      aiClient.verifyFace.mockRejectedValue(
-        new SunglassesDetectedException(0.95),
-      );
-
-      const result = await processor.process(mockJob(defaultJobData));
-
-      expect(result.failureReason).toBe('SUNGLASSES_DETECTED');
-      expect(prismaService.attendance.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            status: AttendanceStatus.pending,
-            note: expect.stringContaining('SUNGLASSES_DETECTED'),
-          }),
-        }),
-      );
-    });
 
     it('should fail Layer 3a with MASK_DETECTED if AI service rejects with MaskDetectedException', async () => {
       networkService.isIpAllowed.mockResolvedValue(true);
@@ -443,7 +419,7 @@ describe('AttendanceProcessor', () => {
       aiClient.verifyFace.mockResolvedValue({
         embedding: [0.1],
         realScore: 0.99,
-        maskScore: 0.85,
+        maskScore: 0.95,
       } as any);
       faceRecognition.verifyStudentFace.mockResolvedValue({
         isMatch: false,
@@ -464,6 +440,36 @@ describe('AttendanceProcessor', () => {
       );
     });
 
+    it('should preserve face mismatch reason just below the mask threshold', async () => {
+      networkService.isIpAllowed.mockResolvedValue(true);
+      geofencingService.isStudentInRoomRange.mockResolvedValue({
+        isWithinRange: true,
+        distanceMetres: 10,
+      } as any);
+      aiClient.verifyFace.mockResolvedValue({
+        embedding: [0.1],
+        realScore: 0.99,
+        maskScore: 0.9499,
+      } as any);
+      faceRecognition.verifyStudentFace.mockResolvedValue({
+        isMatch: false,
+        failureReason: 'FACE_RECOGNITION_BELOW_THRESHOLD',
+        similarity: 0.4,
+      });
+
+      const result = await processor.process(mockJob(defaultJobData));
+
+      expect(result.failureReason).toBe('FACE_RECOGNITION_BELOW_THRESHOLD');
+      expect(prismaService.attendance.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: AttendanceStatus.pending,
+            note: expect.stringContaining('FACE_RECOGNITION_BELOW_THRESHOLD'),
+          }),
+        }),
+      );
+    });
+
     it('should mark as present if face matches even when maskScore is elevated (soft check)', async () => {
       networkService.isIpAllowed.mockResolvedValue(true);
       geofencingService.isStudentInRoomRange.mockResolvedValue({
@@ -473,7 +479,7 @@ describe('AttendanceProcessor', () => {
       aiClient.verifyFace.mockResolvedValue({
         embedding: [0.1],
         realScore: 0.99,
-        maskScore: 0.75,
+        maskScore: 0.98,
         isReal: true,
       } as any);
       faceRecognition.verifyStudentFace.mockResolvedValue({
@@ -509,7 +515,6 @@ describe('AttendanceProcessor', () => {
         embedding: new Array(512).fill(0.1),
         realScore: 0.98,
         maskScore: 0.05,
-        sunglassesScore: 0.05,
         isReal: true,
       } as any);
       prismaService.attendance.update.mockResolvedValue({
@@ -559,7 +564,6 @@ describe('AttendanceProcessor', () => {
         embedding: [0.1],
         realScore: 0.99,
         maskScore: 0.1,
-        sunglassesScore: 0.1,
         isReal: true,
       } as any);
       faceRecognition.verifyStudentFace.mockResolvedValue({
@@ -598,7 +602,6 @@ describe('AttendanceProcessor', () => {
         embedding: [0.1],
         realScore: 0.99,
         maskScore: 0.1,
-        sunglassesScore: 0.1,
         isReal: true,
       } as any);
       faceRecognition.verifyStudentFace.mockResolvedValue({

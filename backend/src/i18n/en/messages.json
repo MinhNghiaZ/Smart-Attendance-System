@@ -31,7 +31,6 @@
     "ALREADY_CHECKED_IN": "You have already checked in for this class session",
     "LOCKED_BY_MANUAL": "Attendance has been manually recorded by lecturer",
     "MASK_DETECTED": "Face mask detected. Please remove your mask and try again.",
-    "SUNGLASSES_DETECTED": "Sunglasses detected. Please remove sunglasses and try again.",
     "NOT_ENROLLED": "You are not enrolled in this class",
     "IP_NOT_ALLOWED": "Not connected to campus Wi-Fi",
     "OUT_OF_RANGE": "Outside classroom GPS range",
@@ -51,7 +50,6 @@
     "MULTIPLE_FACES_DETECTED": "Multiple faces detected — exactly 1 face required",
     "LIVENESS_FAILED": "Liveness verification failed (spoof attempt detected)",
     "MASK_DETECTED": "Face mask detected. Please remove your mask before registering.",
-    "SUNGLASSES_DETECTED": "Sunglasses detected. Please remove sunglasses before registering.",
     "ALREADY_REGISTERED": "Biometric data already exists for this student",
     "NOT_FOUND": "No biometric data found for this student"
   }

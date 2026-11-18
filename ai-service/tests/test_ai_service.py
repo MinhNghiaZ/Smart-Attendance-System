@@ -3,12 +3,11 @@
 Covers:
   1. GET /health (default & feature-flag permutations)
   2. POST /api/faces/verify (200 live, 400 NO_FACE_DETECTED, 400 MULTIPLE_FACES_DETECTED,
-     400 SUNGLASSES_DETECTED, 400 MASK_DETECTED, 403 SPOOF_DETECTED, 422 missing file)
+     400 MASK_DETECTED, 403 SPOOF_DETECTED, 422 missing file)
   3. Removed legacy routes and authentication covered in test_security.py
   4. Engine unit & edge-case tests:
      - antispoof_engine (ONNX inference, _softmax 1D/2D, _crop_face clamping, uninit error)
      - face_engine (_bytes_to_cv2 EXIF/RGBA/corrupted bytes, extract_embedding largest bbox, compare)
-     - occlusion_engine (empty image, keypoints vs bbox fallback)
 """
 
 import io
@@ -38,7 +37,6 @@ from app import (
     config,
     face_engine,
     mask_engine,
-    occlusion_engine,
 )
 import main
 
@@ -112,8 +110,9 @@ class TestAiServiceEndpoints(unittest.TestCase):
                 fas.assert_not_called()
 
     def test_verify_success_live_face(self):
-        """200 OK: Single live face without mask or sunglasses returns 512-d embedding."""
+        """200 OK: Single live face without mask returns 512-d embedding."""
         dummy_img = np.full((320, 320, 3), 180, dtype=np.uint8)
+        dummy_img[100:140, 90:210] = 0
         emb = _make_unit_embedding(1)
         fake_faces = [
             {
@@ -136,16 +135,6 @@ class TestAiServiceEndpoints(unittest.TestCase):
                 return_value={"mask_score": 0.012, "no_mask_score": 0.988},
             ),
             patch.object(
-                occlusion_engine,
-                "predict_sunglasses",
-                return_value={
-                    "is_sunglasses": False,
-                    "sunglasses_score": 0.05,
-                    "dark_pixel_ratio": 0.02,
-                    "luminance_ratio": 0.98,
-                },
-            ),
-            patch.object(
                 antispoof_engine,
                 "predict",
                 return_value={"is_real": True, "real_score": 0.945, "fake_score": 0.055},
@@ -161,7 +150,7 @@ class TestAiServiceEndpoints(unittest.TestCase):
         self.assertTrue(data["is_real"])
         self.assertAlmostEqual(data["real_score"], 0.945, places=3)
         self.assertAlmostEqual(data["mask_score"], 0.012, places=3)
-        self.assertAlmostEqual(data["sunglasses_score"], 0.05, places=3)
+        self.assertEqual(set(data), {"is_real", "real_score", "fake_score", "mask_score", "embedding", "bbox"})
         self.assertEqual(len(data["embedding"]), 512)
         self.assertEqual(data["bbox"], {"x1": 60, "y1": 60, "x2": 260, "y2": 260})
 
@@ -199,44 +188,8 @@ class TestAiServiceEndpoints(unittest.TestCase):
         detail = res.json()["detail"]
         self.assertEqual(detail["error_code"], "MULTIPLE_FACES_DETECTED")
 
-    def test_verify_400_sunglasses_detected(self):
-        """400 Bad Request: Returns error_code SUNGLASSES_DETECTED when dark eye occlusion found."""
-        dummy_img = np.zeros((320, 320, 3), dtype=np.uint8)
-        one_face = [
-            {"bbox": [50, 50, 250, 250], "det_score": 0.98, "embedding": _make_unit_embedding(3), "kps": [[110, 120], [190, 120], [150, 160], [120, 200], [180, 200]]}
-        ]
-        with (
-            patch.object(
-                face_engine, "detect_faces_with_image", return_value=(dummy_img, one_face)
-            ),
-            patch.object(
-                mask_engine,
-                "predict",
-                return_value={"mask_score": 0.01, "no_mask_score": 0.99},
-            ),
-            patch.object(
-                occlusion_engine,
-                "predict_sunglasses",
-                return_value={
-                    "is_sunglasses": True,
-                    "sunglasses_score": 0.84,
-                    "dark_pixel_ratio": 0.42,
-                    "luminance_ratio": 0.65,
-                },
-            ),
-        ):
-            res = self.client.post(
-                "/api/faces/verify",
-                files={"file": ("sunglasses.jpg", _make_jpeg_bytes(), "image/jpeg")},
-            )
-
-        self.assertEqual(res.status_code, 400)
-        detail = res.json()["detail"]
-        self.assertEqual(detail["error_code"], "SUNGLASSES_DETECTED")
-        self.assertAlmostEqual(detail["sunglasses_score"], 0.84, places=2)
-
     def test_verify_400_mask_detected_prioritized_over_spoof(self):
-        """400 Bad Request: When FAS fails AND mask_score >= 0.70, returns MASK_DETECTED (400)."""
+        """400 Bad Request: When FAS fails AND mask_score >= 0.95, returns MASK_DETECTED (400)."""
         dummy_img = np.zeros((320, 320, 3), dtype=np.uint8)
         one_face = [
             {"bbox": [50, 50, 250, 250], "det_score": 0.98, "embedding": _make_unit_embedding(4), "kps": [[110, 120], [190, 120], [150, 160], [120, 200], [180, 200]]}
@@ -248,12 +201,7 @@ class TestAiServiceEndpoints(unittest.TestCase):
             patch.object(
                 mask_engine,
                 "predict",
-                return_value={"mask_score": 0.92, "no_mask_score": 0.08},
-            ),
-            patch.object(
-                occlusion_engine,
-                "predict_sunglasses",
-                return_value={"is_sunglasses": False, "sunglasses_score": 0.05},
+                return_value={"mask_score": 0.95, "no_mask_score": 0.05},
             ),
             patch.object(
                 antispoof_engine,
@@ -269,10 +217,10 @@ class TestAiServiceEndpoints(unittest.TestCase):
         self.assertEqual(res.status_code, 400)
         detail = res.json()["detail"]
         self.assertEqual(detail["error_code"], "MASK_DETECTED")
-        self.assertAlmostEqual(detail["mask_score"], 0.92, places=2)
+        self.assertAlmostEqual(detail["mask_score"], 0.95, places=2)
 
     def test_verify_403_spoof_detected(self):
-        """403 Forbidden: Returns error_code SPOOF_DETECTED when anti-spoof fails without mask."""
+        """403 Forbidden: Returns error_code SPOOF_DETECTED when anti-spoof fails just below the mask threshold."""
         dummy_img = np.zeros((320, 320, 3), dtype=np.uint8)
         one_face = [
             {"bbox": [50, 50, 250, 250], "det_score": 0.98, "embedding": _make_unit_embedding(5), "kps": [[110, 120], [190, 120], [150, 160], [120, 200], [180, 200]]}
@@ -284,12 +232,7 @@ class TestAiServiceEndpoints(unittest.TestCase):
             patch.object(
                 mask_engine,
                 "predict",
-                return_value={"mask_score": 0.05, "no_mask_score": 0.95},
-            ),
-            patch.object(
-                occlusion_engine,
-                "predict_sunglasses",
-                return_value={"is_sunglasses": False, "sunglasses_score": 0.04},
+                return_value={"mask_score": 0.9499, "no_mask_score": 0.0501},
             ),
             patch.object(
                 antispoof_engine,
@@ -316,7 +259,7 @@ class TestAiServiceEndpoints(unittest.TestCase):
 
 
 class TestAiServiceEnginesUnit(unittest.TestCase):
-    """Unit & edge-case tests for antispoof_engine, face_engine, occlusion_engine."""
+    """Unit & edge-case tests for antispoof_engine, face_engine."""
 
     def test_antispoof_engine_real_onnx_inference_and_helpers(self):
         """Tests MiniFASNetV2 ONNX model loading, _preprocess, _softmax (1D/2D), and predict."""
@@ -377,22 +320,6 @@ class TestAiServiceEnginesUnit(unittest.TestCase):
         v = _make_unit_embedding(30)
         self.assertAlmostEqual(face_engine.compare(v, v), 1.0, places=5)
         self.assertAlmostEqual(face_engine.compare(v, -v), -1.0, places=5)
-
-    def test_occlusion_engine_edge_cases(self):
-        """Tests empty image handling and keypoints (kps) branch in occlusion_engine."""
-        # Empty image
-        empty_res = occlusion_engine.predict_sunglasses(
-            np.array([], dtype=np.uint8), [0, 0, 10, 10]
-        )
-        self.assertFalse(empty_res["is_sunglasses"])
-        self.assertEqual(empty_res["sunglasses_score"], 0.0)
-
-        # Keypoints (kps) branch with bright eyes
-        bright_img = np.full((300, 300, 3), 200, dtype=np.uint8)
-        kps = [[110, 120], [190, 120], [150, 160], [120, 200], [180, 200]]
-        kps_res = occlusion_engine.predict_sunglasses(bright_img, [50, 50, 250, 250], kps=kps)
-        self.assertFalse(kps_res["is_sunglasses"])
-
 
 if __name__ == "__main__":
     unittest.main()

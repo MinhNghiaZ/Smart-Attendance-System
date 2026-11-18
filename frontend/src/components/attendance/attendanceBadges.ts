@@ -24,7 +24,6 @@ export type BadgeIconKey =
   | 'user_plus'
   | 'clock'
   | 'mask'
-  | 'sunglasses'
   | 'map_pin'
   | 'wifi_slash'
   | 'shield_warning'
@@ -77,7 +76,6 @@ const FACE_FAILURE_CODES = [
   'FACE_NOT_FRONTAL',
   'MULTIPLE_FACES',
   'MASK_DETECTED',
-  'SUNGLASSES_DETECTED',
   'LIVENESS_FAILED',
   'LOW_SIMILARITY',
   'FACE_RECOGNITION_BELOW_THRESHOLD',
@@ -242,13 +240,6 @@ const STATIC_NOTE_RULES: StaticBadgeRule[] = [
     labelKey: 'reasonMaskDetected',
     tone: 'rose',
     icon: 'mask',
-  },
-  {
-    key: 'SUNGLASSES_DETECTED',
-    matches: (t) => t.includes('SUNGLASSES_DETECTED'),
-    labelKey: 'reasonSunglassesDetected',
-    tone: 'purple',
-    icon: 'sunglasses',
   },
   {
     key: 'FACE_NOT_FRONTAL',
@@ -551,7 +542,7 @@ export function computeAttendanceMethodBadges(
       sourceForReason('LOW_SIMILARITY').includes('LOW_SIMILARITY') ||
       sourceForReason('FACE_RECOGNITION_BELOW_THRESHOLD').includes('FACE_RECOGNITION_BELOW_THRESHOLD');
 
-    // Insert static rules; place LOW_SIMILARITY right after sunglasses if matched
+    // Insert static rules; place LOW_SIMILARITY after the matching failure reason
     for (const rule of STATIC_NOTE_RULES) {
       if (rule.key === 'FACE_NOT_FOUND' && isFaceMismatch && !seenKeys.has('LOW_SIMILARITY')) {
         seenKeys.add('LOW_SIMILARITY');
@@ -668,7 +659,6 @@ export function computeAttendanceMethodBadges(
 
 export const FACE_NOTE_BADGE_KEYS = new Set<string>([
   'MASK_DETECTED',
-  'SUNGLASSES_DETECTED',
   'LOW_SIMILARITY',
   'FACE_NOT_FOUND',
   'FACE_NOT_FRONTAL',

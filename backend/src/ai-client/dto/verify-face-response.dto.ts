@@ -27,8 +27,6 @@ export interface VerifyFaceResponse {
   /** Mask probability [0.0, 1.0] from MobileNetV2 ONNX classifier. */
   readonly maskScore: number;
 
-  /** Sunglasses probability [0.0, 1.0]. */
-  readonly sunglassesScore: number;
 
   /**
    * 512-dimensional ArcFace embedding vector.

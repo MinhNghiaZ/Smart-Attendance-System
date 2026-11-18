@@ -31,7 +31,6 @@
     "ALREADY_CHECKED_IN": "Bạn đã được ghi nhận có mặt trong buổi học này",
     "LOCKED_BY_MANUAL": "Kết quả điểm danh đã được giảng viên ghi nhận thủ công",
     "MASK_DETECTED": "Phát hiện đeo khẩu trang. Vui lòng tháo khẩu trang và thử lại.",
-    "SUNGLASSES_DETECTED": "Phát hiện đeo kính râm. Vui lòng tháo kính râm và thử lại.",
     "NOT_ENROLLED": "Bạn không có trong danh sách lớp",
     "IP_NOT_ALLOWED": "Chưa kết nối Wi-Fi nội bộ trường",
     "OUT_OF_RANGE": "Vị trí nằm ngoài phạm vi phòng học",
@@ -51,7 +50,6 @@
     "MULTIPLE_FACES_DETECTED": "Có nhiều hơn một khuôn mặt trong khung hình",
     "LIVENESS_FAILED": "Ảnh không hợp lệ (cần chụp trực tiếp khuôn mặt)",
     "MASK_DETECTED": "Phát hiện đeo khẩu trang. Vui lòng tháo khẩu trang trước khi đăng ký.",
-    "SUNGLASSES_DETECTED": "Phát hiện đeo kính râm. Vui lòng tháo kính râm trước khi đăng ký.",
     "ALREADY_REGISTERED": "Khuôn mặt đã được đăng ký trước đó",
     "NOT_FOUND": "Chưa đăng ký dữ liệu khuôn mặt"
   }

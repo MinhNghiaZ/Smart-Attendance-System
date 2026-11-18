@@ -11,7 +11,6 @@ import {
   AiServiceUnavailableException,
   LivenessFailedException,
   MaskDetectedException,
-  SunglassesDetectedException,
   MultipleFacesDetectedException,
   NoFaceDetectedException,
 } from '../ai-client/exceptions/ai-client.exceptions';
@@ -75,7 +74,7 @@ describe('BiometricsService', () => {
 
     mockConfigService = {
       get: jest.fn().mockImplementation((key: string, defaultVal?: any) => {
-        if (key === 'maskDetection.registerThreshold') return 0.8;
+        if (key === 'maskDetection.registerThreshold') return 0.95;
         return defaultVal;
       }),
     };
@@ -259,21 +258,6 @@ describe('BiometricsService', () => {
       }
     });
 
-    it('should reject registration if sunglasses are detected (sunglassesScore >= 0.65)', async () => {
-      mockPrisma.studentProfile.findUnique.mockResolvedValue({
-        encryptedImagePath: null,
-      });
-      mockAiClient.verifyFace.mockResolvedValue({
-        embedding: Array(512).fill(0.05),
-        realScore: 0.985,
-        maskScore: 0.02,
-        sunglassesScore: 0.88,
-      });
-
-      await expect(
-        service.registerFace(STUDENT_ID, createJpegBuffer(), 'image/jpeg'),
-      ).rejects.toThrow(SunglassesDetectedException);
-    });
 
     it('should reject registration if mask is detected (maskScore >= registerThreshold)', async () => {
       mockPrisma.studentProfile.findUnique.mockResolvedValue({
@@ -282,12 +266,27 @@ describe('BiometricsService', () => {
       mockAiClient.verifyFace.mockResolvedValue({
         embedding: Array(512).fill(0.05),
         realScore: 0.985,
-        maskScore: 0.85,
+        maskScore: 0.95,
       });
 
       await expect(
         service.registerFace(STUDENT_ID, createJpegBuffer(), 'image/jpeg'),
       ).rejects.toThrow(MaskDetectedException);
+    });
+
+    it('should allow registration just below the mask threshold', async () => {
+      mockPrisma.studentProfile.findUnique.mockResolvedValue({
+        encryptedImagePath: null,
+      });
+      mockAiClient.verifyFace.mockResolvedValue({
+        embedding: Array(512).fill(0.05),
+        realScore: 0.985,
+        maskScore: 0.9499,
+      });
+
+      await expect(
+        service.registerFace(STUDENT_ID, createJpegBuffer(), 'image/jpeg'),
+      ).resolves.toBeDefined();
     });
 
     it('should map AiServiceUnavailableException to 500 InternalServerErrorException', async () => {

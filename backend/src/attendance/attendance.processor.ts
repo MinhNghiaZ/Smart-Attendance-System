@@ -13,7 +13,6 @@ import {
   NoFaceDetectedException,
   MultipleFacesDetectedException,
   MaskDetectedException,
-  SunglassesDetectedException,
   FaceNotFrontalException,
   LivenessFailedException,
 } from '../ai-client/exceptions/ai-client.exceptions';
@@ -512,13 +511,11 @@ export class AttendanceProcessor extends WorkerHost {
       let embedding: number[];
       let livenessScore = 0.0;
       let maskScore = 0.0;
-      let sunglassesScore = 0.0;
       try {
         const aiResult = await this.aiClient.verifyFace({ imageBuffer });
         embedding = aiResult.embedding;
         livenessScore = aiResult.realScore;
         maskScore = aiResult.maskScore;
-        sunglassesScore = aiResult.sunglassesScore;
         this.logger.log(
           `[Job ${job.id}] 🛡️ Layer 3a (AI Service Liveness) PASSED: is_real=${aiResult.isReal}, real_score=${(aiResult.realScore * 100).toFixed(1)}% (fake_score=${(aiResult.fakeScore * 100).toFixed(1)}%), mask_score=${(aiResult.maskScore * 100).toFixed(1)}%, bbox=[${aiResult.bbox?.x1}, ${aiResult.bbox?.y1}, ${aiResult.bbox?.x2}, ${aiResult.bbox?.y2}]`,
         );
@@ -551,11 +548,6 @@ export class AttendanceProcessor extends WorkerHost {
           err?.constructor?.name === 'MaskDetectedException'
         ) {
           reason = 'MASK_DETECTED';
-        } else if (
-          err instanceof SunglassesDetectedException ||
-          err?.constructor?.name === 'SunglassesDetectedException'
-        ) {
-          reason = 'SUNGLASSES_DETECTED';
         } else if (
           err instanceof LivenessFailedException ||
           err?.constructor?.name === 'LivenessFailedException'
@@ -616,7 +608,7 @@ export class AttendanceProcessor extends WorkerHost {
       // Step 3b: Branch based on First-Time Registration vs. Existing Profile Match
       if (isFirstTimeRegistration) {
         // Enforce anti-spoof checks on first-time registration
-        if (maskScore >= 0.8) {
+        if (maskScore >= 0.95) {
           this.logger.warn(
             `[Job ${job.id}] 😷 Mask detected during auto-registration: mask_score=${maskScore}`,
           );
@@ -640,32 +632,6 @@ export class AttendanceProcessor extends WorkerHost {
             attendanceId: attendance.attendanceId,
             status: attendance.status,
             failureReason: 'MASK_DETECTED',
-          };
-        }
-        if (sunglassesScore >= 0.65) {
-          this.logger.warn(
-            `[Job ${job.id}] 🕶️ Sunglasses detected during auto-registration: sunglasses_score=${sunglassesScore}`,
-          );
-          attendance = await this.prisma.attendance.update({
-            where: { attendanceId: attendance.attendanceId },
-            data: {
-              status: AttendanceStatus.pending,
-              note: `[AUTO] SUNGLASSES_DETECTED${gpsFailureReason ? ` | ${gpsFailureReason}` : ''}`,
-              verificationSummary: toSummaryJson({
-                network: networkOutcome,
-                gps: gpsOutcome,
-                face: 'failed',
-                faceStatus: 'failed',
-                gpsReason: gpsFailureReason,
-                failureReason: 'SUNGLASSES_DETECTED',
-              }),
-            },
-            select: { attendanceId: true, status: true },
-          });
-          return {
-            attendanceId: attendance.attendanceId,
-            status: attendance.status,
-            failureReason: 'SUNGLASSES_DETECTED',
           };
         }
 
@@ -739,7 +705,7 @@ export class AttendanceProcessor extends WorkerHost {
         );
       } else if (job.data.isReRegistration) {
         // Enforce anti-spoof checks on re-registration
-        if (maskScore >= 0.8) {
+        if (maskScore >= 0.95) {
           this.logger.warn(
             `[Job ${job.id}] 😷 Mask detected during face re-registration: mask_score=${maskScore}`,
           );
@@ -763,32 +729,6 @@ export class AttendanceProcessor extends WorkerHost {
             attendanceId: attendance.attendanceId,
             status: attendance.status,
             failureReason: 'MASK_DETECTED',
-          };
-        }
-        if (sunglassesScore >= 0.65) {
-          this.logger.warn(
-            `[Job ${job.id}] 🕶️ Sunglasses detected during face re-registration: sunglasses_score=${sunglassesScore}`,
-          );
-          attendance = await this.prisma.attendance.update({
-            where: { attendanceId: attendance.attendanceId },
-            data: {
-              status: AttendanceStatus.pending,
-              note: `[AUTO] SUNGLASSES_DETECTED${gpsFailureReason ? ` | ${gpsFailureReason}` : ''}`,
-              verificationSummary: toSummaryJson({
-                network: networkOutcome,
-                gps: gpsOutcome,
-                face: 'failed',
-                faceStatus: 'failed',
-                gpsReason: gpsFailureReason,
-                failureReason: 'SUNGLASSES_DETECTED',
-              }),
-            },
-            select: { attendanceId: true, status: true },
-          });
-          return {
-            attendanceId: attendance.attendanceId,
-            status: attendance.status,
-            failureReason: 'SUNGLASSES_DETECTED',
           };
         }
 
@@ -824,7 +764,7 @@ export class AttendanceProcessor extends WorkerHost {
           // Soft Check: If recognition failed, check if the student was wearing a mask
           const checkInThreshold = this.configService.get<number>(
             'maskDetection.checkInThreshold',
-            0.7,
+            0.95,
           );
           let effectiveFailureReason =
             faceResult.failureReason ?? 'FACE_RECOGNITION_BELOW_THRESHOLD';

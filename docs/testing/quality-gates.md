@@ -11,9 +11,18 @@
 | Lỗi camera | Phân loại permission/hardware/busy/unknown, có nội dung VI/EN hướng dẫn xử lý. | `camera-guards.test.ts` |
 | Lỗi chụp/gửi | Hiện inline, dừng tự chụp, không gọi toast toàn cục. | `checkin-camera-error.test.tsx`, `checkin-inline-errors.test.ts` |
 | 3/3, 2/3, 1/3 | Hiển thị bản tóm tắt do server trả về; không dùng số bước đạt để tự quyết định có mặt/vắng. | Attendance processor/relay/SSE/polling tests và Playwright |
-| Phát hiện kính râm | Luồng verify truyền bbox và landmarks vào bộ kiểm tra. Unit test dùng dữ liệu tổng hợp; ảnh cá nhân chỉ là fixture bổ sung ở máy có sẵn ảnh. | `ai-service/tests/test_occlusion_engine.py` |
 
-Không giảm ngưỡng nhận diện hoặc thay đổi quyết định điểm danh chỉ để làm test xanh. Test ảnh kính râm cũ bỏ landmarks và dùng vùng mắt ước lượng theo bbox, khác dữ liệu của luồng verify. Fixture nay có tâm hai mắt được chú thích; nhánh bbox-only vẫn được test riêng bằng ảnh tổng hợp. Điều này **không khẳng định đã sửa độ chính xác của fallback trên mọi ảnh thực tế**.
+
+Không giảm ngưỡng nhận diện hoặc thay đổi quyết định điểm danh chỉ để làm test xanh.
+
+## Ngưỡng khẩu trang hiện tại (2026-11-18)
+
+- Đăng ký qua BiometricsService: chặn khi `maskScore >= MASK_THRESHOLD_REGISTER` (mặc định `0.95`).
+- Đăng ký tự động / đăng ký lại trong AttendanceProcessor: chặn khi `maskScore >= 0.95` (cố định).
+- Điểm danh thông thường: khi nhận diện không khớp và `maskScore >= MASK_THRESHOLD_CHECKIN` (mặc định `0.95`), trả lý do `MASK_DETECTED`. Nếu nhận diện khớp và liveness đạt thì không chặn riêng vì điểm khẩu trang.
+- AI service: khi liveness thất bại và `mask_score >= 0.95` (cố định), ưu tiên lỗi `MASK_DETECTED`; thấp hơn trả `SPOOF_DETECTED`.
+- `MASK_DETECTION_ENABLED` mặc định `true`; khi tắt, AI trả điểm khẩu trang `0.0`.
+- Kiểm tra kính râm đã gỡ khỏi AI, backend và frontend. Test verify dùng vùng mắt tối để bảo vệ luồng liveness và hợp đồng phản hồi hiện tại.
 
 ## CI
 
