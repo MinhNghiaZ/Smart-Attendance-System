@@ -103,6 +103,30 @@ describe('verification-summary.util', () => {
   });
 
   describe('resolveVerificationSummary', () => {
+    it('retains historical verification errors after a manual override', () => {
+      const stored = buildVerificationSummary({
+        validations: allEnabled,
+        network: 'passed',
+        gps: 'warning',
+        face: 'failed',
+        faceStatus: 'failed',
+        gpsReason: 'OUT_OF_RANGE',
+        failureReason: 'MASK_DETECTED',
+      });
+      const resolved = resolveVerificationSummary(
+        {
+          status: 'present',
+          checkInMethod: 'MANUAL',
+          note: 'MASK_DETECTED',
+          verificationSummary: stored,
+        },
+        null,
+        allEnabled,
+      );
+      expect(resolved?.failureReason).toBe('MASK_DETECTED');
+      expect(resolved?.gpsReason).toBe('OUT_OF_RANGE');
+    });
+
     it('returns null for MANUAL or null checkInMethod', () => {
       expect(
         resolveVerificationSummary(

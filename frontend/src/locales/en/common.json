@@ -484,6 +484,7 @@
       "reasonNotRegistered": "Face not registered",
       "reasonAiError": "AI service error",
       "reasonLockedByManual": "Locked manually",
+      "reasonCheckinExpired": "Check-in window closed",
       "reasonLateExceeded": "Check-in deadline passed",
       "reasonLate": "Late by {minutes} minutes",
       "markAllPresentHint": "Mark all students in the filtered list as present",

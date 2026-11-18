@@ -21,6 +21,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import FaceReviewQueueModal, { type FaceReviewItem } from './FaceReviewQueueModal';
 import AttendanceMethodBadges from '@/components/attendance/AttendanceMethodBadges';
 import {
+  filterActiveFaceReviewQueue,
   isPendingFaceReviewRecord,
   sortStudentsWithPendingReviewFirst,
 } from '@/components/attendance/attendanceBadges';
@@ -97,6 +98,8 @@ export default function AttendanceTable({
             };
           });
           setFaceReviewQueue(normalized);
+        } else {
+          setFaceReviewQueue([]);
         }
       })
       .catch((err) => {
@@ -165,9 +168,25 @@ export default function AttendanceTable({
             checkedInAt?: string;
             checkInMethod?: 'SELF_CHECKIN' | 'MANUAL';
             attendanceId?: string;
+            note?: string;
           };
 
           if (update && update.studentId) {
+            if (update.checkInMethod === 'MANUAL') {
+              setFaceReviewQueue((prev) => {
+                const nextQueue = prev.filter(
+                  (item) =>
+                    item.studentId !== update.studentId &&
+                    (!update.attendanceId || item.attendanceId !== update.attendanceId)
+                );
+                if (nextQueue.length === 0) {
+                  setIsReviewModalOpen(false);
+                  setReviewModalIndex(0);
+                }
+                return nextQueue;
+              });
+            }
+
             setRecentlyUpdatedIds((prev) => [...prev, update.studentId]);
             setTimeout(() => {
               setRecentlyUpdatedIds((prev) => prev.filter((id) => id !== update.studentId));
@@ -180,38 +199,30 @@ export default function AttendanceTable({
                 const studentExists = old.students.some((s) => s.studentId === update.studentId);
                 if (!studentExists) return old;
 
-                const prevStudent = old.students.find((s) => s.studentId === update.studentId);
-                const wasPresent = prevStudent?.status === 'present';
-                const isNowPresent = update.status === 'present';
+                const nextStudents = old.students.map((st) =>
+                  st.studentId === update.studentId
+                    ? {
+                        ...st,
+                        status: update.status,
+                        checkedInAt: update.checkedInAt || new Date().toISOString(),
+                        checkInMethod: update.checkInMethod || 'SELF_CHECKIN',
+                        attendanceId: update.attendanceId || st.attendanceId,
+                        note: update.note ?? st.note,
+                      }
+                    : st
+                );
 
                 return {
                   ...old,
                   summary: {
                     ...old.summary,
-                    presentCount:
-                      !wasPresent && isNowPresent
-                        ? old.summary.presentCount + 1
-                        : old.summary.presentCount,
-                    pendingCount: Math.max(
-                      0,
-                      old.summary.pendingCount - (prevStudent?.status === 'pending' ? 1 : 0)
-                    ),
-                    absentCount:
-                      prevStudent?.status === 'absent' && isNowPresent
-                        ? Math.max(0, old.summary.absentCount - 1)
-                        : old.summary.absentCount,
+                    presentCount: nextStudents.filter((st) => st.status === 'present').length,
+                    lateCount: nextStudents.filter((st) => st.status === 'late').length,
+                    absentCount: nextStudents.filter((st) => st.status === 'absent').length,
+                    excusedCount: nextStudents.filter((st) => st.status === 'excused').length,
+                    pendingCount: nextStudents.filter((st) => st.status === 'pending').length,
                   },
-                  students: old.students.map((st) =>
-                    st.studentId === update.studentId
-                      ? {
-                          ...st,
-                          status: update.status,
-                          checkedInAt: update.checkedInAt || new Date().toISOString(),
-                          checkInMethod: update.checkInMethod || 'SELF_CHECKIN',
-                          attendanceId: update.attendanceId || st.attendanceId,
-                        }
-                      : st
-                  ),
+                  students: nextStudents,
                 };
               }
             );
@@ -227,6 +238,11 @@ export default function AttendanceTable({
       setConnectionStatus('idle');
     };
   }, [sessionId, queryClient]);
+
+  const activeFaceReviewQueue = useMemo(
+    () => filterActiveFaceReviewQueue(faceReviewQueue, students),
+    [faceReviewQueue, students]
+  );
 
   const counts = useMemo(() => {
     const c = { all: students.length, present: 0, late: 0, absent: 0, excused: 0, pending: 0 };
@@ -299,11 +315,12 @@ export default function AttendanceTable({
       toast.success(t('faceReviewApproveSuccess'));
       setFaceReviewQueue((prev) => {
         const nextQueue = prev.filter((item) => item.attendanceId !== attendanceId);
-        if (nextQueue.length === 0) {
+        const nextActive = filterActiveFaceReviewQueue(nextQueue, students);
+        if (nextActive.length === 0) {
           setIsReviewModalOpen(false);
           setReviewModalIndex(0);
-        } else if (reviewModalIndex >= nextQueue.length) {
-          setReviewModalIndex(Math.max(0, nextQueue.length - 1));
+        } else if (reviewModalIndex >= nextActive.length) {
+          setReviewModalIndex(Math.max(0, nextActive.length - 1));
         }
         return nextQueue;
       });
@@ -354,11 +371,12 @@ export default function AttendanceTable({
       toast.error(t('faceReviewRejectSuccess'));
       setFaceReviewQueue((prev) => {
         const nextQueue = prev.filter((item) => item.attendanceId !== attendanceId);
-        if (nextQueue.length === 0) {
+        const nextActive = filterActiveFaceReviewQueue(nextQueue, students);
+        if (nextActive.length === 0) {
           setIsReviewModalOpen(false);
           setReviewModalIndex(0);
-        } else if (reviewModalIndex >= nextQueue.length) {
-          setReviewModalIndex(Math.max(0, nextQueue.length - 1));
+        } else if (reviewModalIndex >= nextActive.length) {
+          setReviewModalIndex(Math.max(0, nextActive.length - 1));
         }
         return nextQueue;
       });
@@ -402,7 +420,8 @@ export default function AttendanceTable({
   };
 
   const handleOpenFaceReviewForStudent = (student: StudentAttendanceRecord) => {
-    const idx = faceReviewQueue.findIndex(
+    if (student.checkInMethod === 'MANUAL') return;
+    const idx = activeFaceReviewQueue.findIndex(
       (item) => item.attendanceId === student.attendanceId || item.studentId === student.studentId
     );
     if (idx !== -1) {
@@ -421,7 +440,7 @@ export default function AttendanceTable({
           hasCheckInPhoto: true,
         },
       ]);
-      setReviewModalIndex(0);
+      setReviewModalIndex(activeFaceReviewQueue.length);
     }
     setIsReviewModalOpen(true);
   };
@@ -482,7 +501,7 @@ export default function AttendanceTable({
                 </button>
 
                 {/* Nút mở hàng đợi duyệt ảnh khuôn mặt */}
-                {faceReviewQueue.length > 0 && (
+                {activeFaceReviewQueue.length > 0 && (
                   <button
                     type="button"
                     onClick={() => {
@@ -492,7 +511,7 @@ export default function AttendanceTable({
                     className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-xs animate-pulse transition-all cursor-pointer"
                   >
                     <PiClockCountdown size={13} />
-                    <span>{t('reviewNewPhotosBtn', { count: faceReviewQueue.length })}</span>
+                    <span>{t('reviewNewPhotosBtn', { count: activeFaceReviewQueue.length })}</span>
                   </button>
                 )}
               </div>
@@ -794,10 +813,10 @@ export default function AttendanceTable({
       {selectedPhoto && (
         <ImageViewer attendanceId={selectedPhoto} onClose={() => setSelectedPhoto(null)} />
       )}
-      {isReviewModalOpen && faceReviewQueue.length > 0 && (
+      {isReviewModalOpen && activeFaceReviewQueue.length > 0 && (
         <FaceReviewQueueModal
-          queue={faceReviewQueue}
-          currentIndex={reviewModalIndex}
+          queue={activeFaceReviewQueue}
+          currentIndex={Math.min(reviewModalIndex, activeFaceReviewQueue.length - 1)}
           onClose={() => setIsReviewModalOpen(false)}
           onApprove={handleApproveFaceReview}
           onReject={handleRejectFaceReview}

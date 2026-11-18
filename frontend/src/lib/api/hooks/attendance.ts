@@ -209,6 +209,12 @@ export function useSessionAttendance(sessionId: string | null) {
       return response.data;
     },
     enabled: !!sessionId,
+    // Scheduled finalization does not originate from a student BullMQ/SSE event.
+    // Refresh unresolved rosters while this screen is visible.
+    refetchInterval: (query) =>
+      query.state.data?.students.some((student) => student.status === 'pending')
+        ? 60_000
+        : false,
   });
 }
 

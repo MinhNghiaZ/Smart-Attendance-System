@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   computeAttendanceMethodBadges,
+  filterActiveFaceReviewQueue,
   formatAttendanceRecordForExport,
   isPendingFaceReviewRecord,
   sortStudentsWithPendingReviewFirst,
@@ -34,6 +35,48 @@ function makeRecord(
 }
 
 describe('computeAttendanceMethodBadges', () => {
+  it.each(['present', 'late', 'absent', 'excused'] as const)('preserves historical errors and the manual %s decision', (status) => {
+    const record = makeRecord({
+      status, checkInMethod: 'MANUAL', note: '[AUTO] MASK_DETECTED | CHECKIN_EXPIRED',
+      verificationSummary: {
+        passedSteps: 1, totalSteps: 3,
+        layers: { network: 'passed', gps: 'warning', face: 'pending_review' },
+        faceStatus: 'pending_review', faceSimilarity: null, gpsReason: 'OUT_OF_RANGE',
+        gpsDistanceMetres: 200, failureReason: null,
+      },
+    });
+    const result = computeAttendanceMethodBadges(record);
+    expect(result.noteBadges.map((badge) => badge.key)).toEqual(expect.arrayContaining(['MASK_DETECTED', 'CHECKIN_EXPIRED', 'OUT_OF_RANGE']));
+    expect(result.stepBadge).toBeNull();
+    expect(isPendingFaceReviewRecord(record)).toBe(false);
+    expect(formatAttendanceRecordForExport(record, undefined, (key) => key).statusLabel).toBe(status);
+  });
+
+  it('shows an expiry tag without inventing verification for a student who never checked in', () => {
+    const record = makeRecord({ status: 'absent', checkInMethod: null, checkedInAt: null, note: '[AUTO] CHECKIN_EXPIRED' });
+    const result = computeAttendanceMethodBadges(record);
+    expect(result.stepBadge).toBeNull();
+    expect(result.faceBadge).toBeNull();
+    expect(result.noteBadges).toContainEqual(expect.objectContaining({
+      key: 'CHECKIN_EXPIRED', labelKey: 'reasonCheckinExpired', icon: 'clock',
+    }));
+    const exported = formatAttendanceRecordForExport(record, undefined, (key) => key);
+    expect(exported.badgesSummary).toContain('reasonCheckinExpired');
+  });
+
+  it('keeps the face failure badge alongside the expiry tag', () => {
+    const result = computeAttendanceMethodBadges(makeRecord({
+      status: 'absent', note: '[AUTO] MASK_DETECTED | CHECKIN_EXPIRED',
+      verificationSummary: {
+        passedSteps: 2, totalSteps: 3,
+        layers: { network: 'passed', gps: 'passed', face: 'failed' },
+        faceStatus: 'failed', faceSimilarity: null, gpsReason: null,
+        gpsDistanceMetres: null, failureReason: 'MASK_DETECTED',
+      },
+    }));
+    expect(result.noteBadges.map((b) => b.key)).toEqual(expect.arrayContaining(['MASK_DETECTED', 'CHECKIN_EXPIRED']));
+  });
+
   it('returns null stepBadge and faceBadge for MANUAL or null checkInMethod', () => {
     const manual = computeAttendanceMethodBadges(
       makeRecord({ checkInMethod: 'MANUAL', note: 'Xin phép' }),
@@ -432,5 +475,88 @@ describe('stale verification notes', () => {
       },
     }));
     expect(result.noteBadges.map(b => b.key)).toEqual(['LOW_SIMILARITY']);
+  });
+});
+
+describe('filterActiveFaceReviewQueue', () => {
+  it('drops manually overridden records even when historical PENDING_FACE_REVIEW remains', () => {
+    const queue = [
+      { attendanceId: 'att-manual', studentId: 'stu-manual' },
+      { attendanceId: 'att-pending', studentId: 'stu-pending' },
+      { attendanceId: 'att-approved', studentId: 'stu-approved' },
+      { attendanceId: 'att-new-sse', studentId: 'stu-new-sse' },
+      { attendanceId: 'att-unloaded', studentId: 'stu-unloaded' },
+    ];
+
+    const records = [
+      makeRecord({
+        attendanceId: 'att-manual',
+        studentId: 'stu-manual',
+        status: 'present',
+        checkInMethod: 'MANUAL',
+        note: '[AUTO] PENDING_FACE_REVIEW',
+        verificationSummary: {
+          passedSteps: 2,
+          totalSteps: 3,
+          layers: { network: 'passed', gps: 'passed', face: 'pending_review' },
+          faceStatus: 'pending_review',
+          faceSimilarity: null,
+          gpsReason: null,
+          failureReason: null,
+        },
+      }),
+      makeRecord({
+        attendanceId: 'att-pending',
+        studentId: 'stu-pending',
+        status: 'pending',
+        checkInMethod: 'SELF_CHECKIN',
+        note: '[AUTO] PENDING_FACE_REVIEW',
+        verificationSummary: {
+          passedSteps: 2,
+          totalSteps: 3,
+          layers: { network: 'passed', gps: 'passed', face: 'pending_review' },
+          faceStatus: 'pending_review',
+          faceSimilarity: null,
+          gpsReason: null,
+          failureReason: null,
+        },
+      }),
+      makeRecord({
+        attendanceId: 'att-approved',
+        studentId: 'stu-approved',
+        status: 'present',
+        checkInMethod: 'SELF_CHECKIN',
+        note: '[AUTO] FACE_APPROVED',
+        verificationSummary: {
+          passedSteps: 3,
+          totalSteps: 3,
+          layers: { network: 'passed', gps: 'passed', face: 'passed' },
+          faceStatus: 'approved',
+          faceSimilarity: null,
+          gpsReason: null,
+          failureReason: null,
+        },
+      }),
+      makeRecord({
+        attendanceId: 'att-new-sse',
+        studentId: 'stu-new-sse',
+        status: 'pending',
+        checkInMethod: 'SELF_CHECKIN',
+        note: '[AUTO] PENDING_FACE_REVIEW',
+        verificationSummary: {
+          passedSteps: 2,
+          totalSteps: 3,
+          layers: { network: 'passed', gps: 'passed', face: 'failed' },
+          faceStatus: 'failed',
+          faceSimilarity: null,
+          gpsReason: null,
+          failureReason: 'LOW_SIMILARITY',
+        },
+      }),
+    ];
+
+    expect(
+      filterActiveFaceReviewQueue(queue, records).map((item) => item.attendanceId),
+    ).toEqual(['att-pending', 'att-new-sse', 'att-unloaded']);
   });
 });

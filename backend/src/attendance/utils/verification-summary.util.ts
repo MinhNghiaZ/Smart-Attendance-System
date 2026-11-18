@@ -209,7 +209,7 @@ export function resolveVerificationSummary(
   } | null,
   validations: SessionValidationFlags,
 ): VerificationSummary | null {
-  if (!attendance || attendance.checkInMethod !== 'SELF_CHECKIN') {
+  if (!attendance) {
     return null;
   }
 
@@ -238,6 +238,8 @@ export function resolveVerificationSummary(
       failureReason: stored.failureReason ?? null,
     };
   }
+
+  if (attendance.checkInMethod !== 'SELF_CHECKIN') return null;
 
   const note = attendance.note ?? '';
   const ipFailed = note.includes('IP_NOT_ALLOWED');

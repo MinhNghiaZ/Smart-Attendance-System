@@ -24,6 +24,25 @@ Không giảm ngưỡng nhận diện hoặc thay đổi quyết định điểm
 - `MASK_DETECTION_ENABLED` mặc định `true`; khi tắt, AI trả điểm khẩu trang `0.0`.
 - Kiểm tra kính râm đã gỡ khỏi AI, backend và frontend. Test verify dùng vùng mắt tối để bảo vệ luồng liveness và hợp đồng phản hồi hiện tại.
 
+## Tự chốt vắng sau hạn điểm danh (2026-11-18)
+
+- `AttendanceFinalizationJob` chạy mỗi phút, dùng khóa Redis có heartbeat để tránh nhiều instance chạy đồng thời.
+- Hạn là giờ bắt đầu buổi học theo UTC+7 + `maxLateMinutes` (ưu tiên buổi học → lớp → mặc định 30 phút). Giữ mở toàn bộ phút cuối giống API submit; ví dụ hạn 08:00 thì bắt đầu xét hết hạn lúc 08:01.
+- Tạo bản ghi `absent` cho sinh viên chưa gửi điểm danh; chuyển bản ghi `pending` đủ điều kiện sang `absent`. Gắn note `CHECKIN_EXPIRED`, hiển thị tag **Hết giờ điểm danh** trên bảng và bản xuất Excel.
+- Giữ nguyên `present`, `late`, `excused`, `absent`, bản ghi `MANUAL` và lượt chờ duyệt khuôn mặt. Lượt vừa gửi chờ tối thiểu 2 phút để AI xử lý. Không tự tạo vắng cho sinh viên tham gia lớp sau hạn điểm danh.
+- Bảo toàn lý do xác thực thất bại, ảnh và verification summary. Bản ghi không hề check-in không được gán phương thức hoặc thời điểm check-in giả.
+- Mỗi buổi dùng transaction Serializable, kiểm tra lại lịch và cập nhật có điều kiện; lỗi/conflict được ghi log và thử lại ở lần cron tiếp theo. Chạy bù cả các buổi cũ khi backend hoạt động trở lại; buổi hủy được bỏ qua.
+- Bảng giảng viên/admin đang mở tự tải lại mỗi phút khi còn bản ghi pending; không cần gửi điểm danh mới để thấy kết quả chốt.
+- Unit tests: `attendance-expiry.util.spec.ts`, `attendance-finalization.job.spec.ts`, `attendanceBadges.test.ts`. Chưa xác minh cron với PostgreSQL/Redis thật trong phiên này vì Docker daemon không chạy.
+
+## Chỉnh tay điểm danh và giữ lại tag lỗi cũ (2026-11-18)
+
+- `overrideSingleAttendance` và `batchOverrideAttendance` không ghi đè `attendance.note`, giữ nguyên mã/tag lỗi lịch sử trong `note` và `verification_summary`, lưu lý do chỉnh tay vào `payload_details` của `audit_log` (`ATTENDANCE_OVERRIDE` / `ATTENDANCE_BATCH_OVERRIDE`), và ghi đúng trạng thái giảng viên/admin chọn (`present`, `late`, `absent`, `excused`).
+- Luồng realtime SSE (`AttendanceRealtimeService` và bảng giảng viên `AttendanceTable`) phát và áp dụng nguyên trạng thái đã chọn cùng `note` hiện có, đồng thời cập nhật lại toàn bộ bộ đếm trạng thái trên bảng mà không phát `face-reregister-pending` cho bản ghi `MANUAL`.
+- `resolveVerificationSummary` giữ `verificationSummary` đã lưu cho bản ghi `MANUAL`; phía frontend vẫn hiển thị các `noteBadges` lỗi lịch sử trên bảng và khi xuất Excel/PDF trong khi giữ `stepBadge`/`faceBadge`/`gpsBadge` ở trạng thái rỗng.
+- Bản ghi có `checkInMethod === 'MANUAL'` không được đưa vào `getPendingFaceReviews`, bị từ chối ở `approveFaceReview`/`rejectFaceReview`, không mở nút duyệt khuôn mặt (`isPendingFaceReviewRecord` trả `false`), và được lọc khỏi hàng đợi duyệt trên UI qua `filterActiveFaceReviewQueue`.
+- Unit tests: `attendance.service.spec.ts`, `attendance-realtime.service.spec.ts`, `verification-summary.util.spec.ts`, `attendanceBadges.test.ts`.
+
 ## CI
 
 `.github/workflows/ci.yml` chạy khi push lên main, mở/cập nhật PR, hoặc chạy thủ công:

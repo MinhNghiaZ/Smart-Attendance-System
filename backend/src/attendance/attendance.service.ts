@@ -790,12 +790,16 @@ export class AttendanceService {
         data: {
           status: dto.status,
           checkInMethod: 'MANUAL',
-          note: dto.reason,
           updatedBy: actorId,
           updatedAt: now,
           checkedInAt: now,
         },
-        select: { attendanceId: true, status: true, updatedAt: true },
+        select: {
+          attendanceId: true,
+          status: true,
+          updatedAt: true,
+          note: true,
+        },
       });
 
       await tx.auditLog.create({
@@ -827,11 +831,8 @@ export class AttendanceService {
       studentId: attendance.enrollment.studentId,
       sessionId: attendance.sessionId,
       attendanceId,
-      // Map to the 3 supported realtime statuses
-      status:
-        dto.status === 'present' || dto.status === 'late'
-          ? 'present'
-          : 'pending',
+      status: dto.status,
+      note: updated.note ?? undefined,
       checkInMethod: 'MANUAL',
       checkedInAt: now.toISOString(),
     };
@@ -887,7 +888,9 @@ export class AttendanceService {
     const overrideResults: {
       attendanceId: string;
       studentId: string;
-      status: string;
+      status: SingleAttendanceOverrideDto['status'];
+      reason: string;
+      note: string | null;
     }[] = [];
     const failed: string[] = [];
 
@@ -917,7 +920,6 @@ export class AttendanceService {
             sessionId,
             status: item.status,
             checkInMethod: 'MANUAL',
-            note: item.reason,
             updatedBy: actorId,
             updatedAt: now,
             checkedInAt: now,
@@ -925,18 +927,19 @@ export class AttendanceService {
           update: {
             status: item.status,
             checkInMethod: 'MANUAL',
-            note: item.reason,
             updatedBy: actorId,
             updatedAt: now,
             checkedInAt: now,
           },
-          select: { attendanceId: true, status: true },
+          select: { attendanceId: true, status: true, note: true },
         });
 
         overrideResults.push({
           attendanceId: attendance.attendanceId,
           studentId: item.studentId,
           status: item.status,
+          reason: item.reason,
+          note: attendance.note,
         });
       }
 
@@ -955,6 +958,7 @@ export class AttendanceService {
               attendanceId: r.attendanceId,
               studentId: r.studentId,
               newStatus: r.status,
+              reason: r.reason,
               method: 'MANUAL',
             })),
           },
@@ -972,10 +976,8 @@ export class AttendanceService {
         studentId: result.studentId,
         sessionId,
         attendanceId: result.attendanceId,
-        status:
-          result.status === 'present' || result.status === 'late'
-            ? 'present'
-            : 'pending',
+        status: result.status,
+        note: result.note ?? undefined,
         checkInMethod: 'MANUAL',
         checkedInAt: now.toISOString(),
       };
@@ -1266,6 +1268,7 @@ export class AttendanceService {
       where: {
         sessionId,
         note: { contains: 'PENDING_FACE_REVIEW' },
+        checkInMethod: 'SELF_CHECKIN',
       },
       include: {
         enrollment: {
@@ -1362,7 +1365,10 @@ export class AttendanceService {
       );
     }
 
-    if (!attendance.note?.includes('PENDING_FACE_REVIEW')) {
+    if (
+      attendance.checkInMethod === 'MANUAL' ||
+      !attendance.note?.includes('PENDING_FACE_REVIEW')
+    ) {
       throw new BadRequestException(
         'Attendance record is not awaiting face review',
       );
@@ -1563,7 +1569,10 @@ export class AttendanceService {
       );
     }
 
-    if (!attendance.note?.includes('PENDING_FACE_REVIEW')) {
+    if (
+      attendance.checkInMethod === 'MANUAL' ||
+      !attendance.note?.includes('PENDING_FACE_REVIEW')
+    ) {
       throw new BadRequestException(
         'Attendance record is not awaiting face review',
       );

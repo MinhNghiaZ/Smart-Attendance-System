@@ -7,6 +7,8 @@ export type AttendanceRealtimeStatus =
   | 'present'
   | 'late'
   | 'pending'
+  | 'absent'
+  | 'excused'
   | 'failed';
 
 /** Wire contract between AttendanceEventRelay (publisher) and the hub. */

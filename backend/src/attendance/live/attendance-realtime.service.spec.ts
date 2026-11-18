@@ -204,6 +204,40 @@ describe('AttendanceRealtimeService', () => {
     });
   });
 
+  it.each(['present', 'late', 'absent', 'excused'])(
+    'keeps manual %s status and historical tags without reopening face review',
+    async (status) => {
+      prisma.classSession.findUnique.mockResolvedValue({
+        schedule: { sectionId: 'sec-1' },
+      });
+      prisma.enrollment.findMany.mockResolvedValue([]);
+      prisma.enrollment.findFirst.mockResolvedValue({
+        enrollmentId: 'e-1',
+        student: { fullName: 'Student', username: 'stu_a' },
+      });
+      const events: any[] = [];
+      const subscription = service
+        .sessionEvents('sess-1')
+        .subscribe((event) => events.push(event));
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      emitEnvelope({
+        status,
+        checkInMethod: 'MANUAL',
+        note: 'MASK_DETECTED | CHECKIN_EXPIRED | PENDING_FACE_REVIEW',
+      });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      subscription.unsubscribe();
+      expect(events.map((event) => event.type)).toEqual([
+        'snapshot',
+        'attendance-update',
+      ]);
+      expect(events[1].data).toMatchObject({
+        status,
+        note: 'MASK_DETECTED | CHECKIN_EXPIRED | PENDING_FACE_REVIEW',
+      });
+    },
+  );
+
   it('rejects a session the lecturer does not teach', async () => {
     prisma.classSession.findFirst.mockResolvedValue(null);
     await expect(

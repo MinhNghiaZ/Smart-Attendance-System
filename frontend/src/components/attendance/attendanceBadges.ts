@@ -100,16 +100,50 @@ function extractDistanceFromNote(note: string): number | null {
 }
 
 export function isPendingFaceReviewRecord(
-  record: Pick<StudentAttendanceRecord, 'note' | 'verificationSummary'>,
+  record: Pick<StudentAttendanceRecord, 'note' | 'verificationSummary'> & Partial<Pick<StudentAttendanceRecord, 'checkInMethod'>>,
 ): boolean {
+  if (record.checkInMethod === 'MANUAL') return false;
   if (record.verificationSummary) {
     return record.verificationSummary.faceStatus === 'pending_review';
   }
   return Boolean(record.note?.includes('PENDING_FACE_REVIEW'));
 }
 
+/**
+ * Filters queued face-review items against loaded roster records so manual
+ * overrides and already-resolved reviews never stay open in the modal queue.
+ */
+export function filterActiveFaceReviewQueue<
+  TItem extends { attendanceId: string; studentId: string },
+>(
+  queue: readonly TItem[],
+  records: readonly Pick<
+    StudentAttendanceRecord,
+    'attendanceId' | 'studentId' | 'checkInMethod' | 'note' | 'verificationSummary'
+  >[],
+): TItem[] {
+  return queue.filter((item) => {
+    const record = records.find(
+      (r) =>
+        (item.attendanceId && r.attendanceId === item.attendanceId) ||
+        r.studentId === item.studentId,
+    );
+    if (!record) return true;
+    if (record.checkInMethod === 'MANUAL') return false;
+    if (
+      record.note?.includes('FACE_APPROVED') ||
+      record.note?.includes('FACE_REJECTED')
+    ) {
+      return false;
+    }
+    if (record.note?.includes('PENDING_FACE_REVIEW')) return true;
+    return isPendingFaceReviewRecord(record);
+  });
+}
+
 export function sortStudentsWithPendingReviewFirst<
-  T extends Pick<StudentAttendanceRecord, 'note' | 'verificationSummary'>,
+  T extends Pick<StudentAttendanceRecord, 'note' | 'verificationSummary'> &
+    Partial<Pick<StudentAttendanceRecord, 'checkInMethod'>>,
 >(records: readonly T[]): T[] {
   return [...records].sort((a, b) => {
     const aPending = isPendingFaceReviewRecord(a) ? 0 : 1;
@@ -336,6 +370,13 @@ const STATIC_NOTE_RULES: StaticBadgeRule[] = [
     icon: 'clock',
   },
   {
+    key: 'CHECKIN_EXPIRED',
+    matches: (t) => t.includes('CHECKIN_EXPIRED'),
+    labelKey: 'reasonCheckinExpired',
+    tone: 'red',
+    icon: 'clock',
+  },
+  {
     key: 'LOCKED_BY_MANUAL',
     matches: (t) => t.includes('LOCKED_BY_MANUAL'),
     labelKey: 'reasonLockedByManual',
@@ -503,6 +544,8 @@ export function computeAttendanceMethodBadges(
     record.note ?? '',
     summary?.failureReason ?? '',
     summary?.gpsReason ?? '',
+    record.checkInMethod === 'MANUAL' ? record.verificationSummary?.failureReason ?? '' : '',
+    record.checkInMethod === 'MANUAL' ? record.verificationSummary?.gpsReason ?? '' : '',
   ]
     .filter(Boolean)
     .join(' | ');
@@ -625,6 +668,7 @@ export function computeAttendanceMethodBadges(
           'ROOM_NOT_FOUND',
           'INVALID_COORDS',
           'LATE_EXCEEDED',
+          'CHECKIN_EXPIRED',
           'LOCKED_BY_MANUAL',
         ].includes(b.key),
       );

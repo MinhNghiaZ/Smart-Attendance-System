@@ -7,6 +7,7 @@ import { RedisLockService } from './services/redis-lock.service';
 import { SessionGenerationJob } from './tasks/session-generation.job';
 import { AttendanceImageCleanupJob } from './tasks/attendance-image-cleanup.job';
 import { SessionStatusUpdateJob } from './tasks/session-status-update.job';
+import { AttendanceFinalizationJob } from './tasks/attendance-finalization.job';
 
 /**
  * JobsModule — registers all automated scheduled jobs and supporting services.
@@ -30,6 +31,7 @@ import { SessionStatusUpdateJob } from './tasks/session-status-update.job';
     SessionGenerationJob,
     AttendanceImageCleanupJob,
     SessionStatusUpdateJob,
+    AttendanceFinalizationJob,
   ],
 })
 export class JobsModule {}

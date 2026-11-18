@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import clsx from 'clsx';
 import {
   PiUsers,
@@ -24,6 +24,7 @@ import FaceReviewQueueModal, {
 } from '@/app/(desktop)/lecturer/classes/[id]/_components/FaceReviewQueueModal';
 import AttendanceMethodBadges from '@/components/attendance/AttendanceMethodBadges';
 import {
+  filterActiveFaceReviewQueue,
   isPendingFaceReviewRecord,
   sortStudentsWithPendingReviewFirst,
 } from '@/components/attendance/attendanceBadges';
@@ -108,6 +109,11 @@ export default function AttendanceTable({
       });
   }, [sessionId]);
 
+  const activeFaceReviewQueue = useMemo(
+    () => filterActiveFaceReviewQueue(faceReviewQueue, records),
+    [faceReviewQueue, records]
+  );
+
   const filteredRecords = sortStudentsWithPendingReviewFirst(
     records.filter((rec) => {
       if (!searchQuery) return true;
@@ -121,7 +127,8 @@ export default function AttendanceTable({
   );
 
   const handleOpenFaceReviewForStudent = (student: StudentAttendanceRecord) => {
-    const idx = faceReviewQueue.findIndex(
+    if (student.checkInMethod === 'MANUAL') return;
+    const idx = activeFaceReviewQueue.findIndex(
       (item) => item.attendanceId === student.attendanceId || item.studentId === student.studentId
     );
     if (idx !== -1) {
@@ -140,7 +147,7 @@ export default function AttendanceTable({
         hasCheckInPhoto: true,
       };
       setFaceReviewQueue((prev) => [...prev, fallbackItem]);
-      setReviewModalIndex(faceReviewQueue.length);
+      setReviewModalIndex(activeFaceReviewQueue.length);
     }
     setIsReviewModalOpen(true);
   };
@@ -155,11 +162,12 @@ export default function AttendanceTable({
       toast.success(t('faceReviewApproveSuccess'));
       setFaceReviewQueue((prev) => {
         const nextQueue = prev.filter((item) => item.attendanceId !== attendanceId);
-        if (nextQueue.length === 0) {
+        const nextActive = filterActiveFaceReviewQueue(nextQueue, records);
+        if (nextActive.length === 0) {
           setIsReviewModalOpen(false);
           setReviewModalIndex(0);
-        } else if (reviewModalIndex >= nextQueue.length) {
-          setReviewModalIndex(Math.max(0, nextQueue.length - 1));
+        } else if (reviewModalIndex >= nextActive.length) {
+          setReviewModalIndex(Math.max(0, nextActive.length - 1));
         }
         return nextQueue;
       });
@@ -219,11 +227,12 @@ export default function AttendanceTable({
       toast.error(t('faceReviewRejectSuccess'));
       setFaceReviewQueue((prev) => {
         const nextQueue = prev.filter((item) => item.attendanceId !== attendanceId);
-        if (nextQueue.length === 0) {
+        const nextActive = filterActiveFaceReviewQueue(nextQueue, records);
+        if (nextActive.length === 0) {
           setIsReviewModalOpen(false);
           setReviewModalIndex(0);
-        } else if (reviewModalIndex >= nextQueue.length) {
-          setReviewModalIndex(Math.max(0, nextQueue.length - 1));
+        } else if (reviewModalIndex >= nextActive.length) {
+          setReviewModalIndex(Math.max(0, nextActive.length - 1));
         }
         return nextQueue;
       });
@@ -483,10 +492,10 @@ export default function AttendanceTable({
         />
       )}
 
-      {isReviewModalOpen && faceReviewQueue.length > 0 && (
+      {isReviewModalOpen && activeFaceReviewQueue.length > 0 && (
         <FaceReviewQueueModal
-          queue={faceReviewQueue}
-          currentIndex={reviewModalIndex}
+          queue={activeFaceReviewQueue}
+          currentIndex={Math.min(reviewModalIndex, activeFaceReviewQueue.length - 1)}
           onClose={() => setIsReviewModalOpen(false)}
           onNavigate={setReviewModalIndex}
           onApprove={handleApproveFaceReview}

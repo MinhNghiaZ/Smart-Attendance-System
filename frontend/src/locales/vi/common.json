@@ -484,6 +484,7 @@
       "reasonNotRegistered": "Chưa đăng ký khuôn mặt",
       "reasonAiError": "Lỗi dịch vụ AI",
       "reasonLockedByManual": "Đã khóa thủ công",
+      "reasonCheckinExpired": "Hết giờ điểm danh",
       "reasonLateExceeded": "Đã quá hạn điểm danh",
       "reasonLate": "Đi trễ {minutes} phút",
       "markAllPresentHint": "Ghi nhận có mặt cho tất cả sinh viên trong danh sách đang lọc",

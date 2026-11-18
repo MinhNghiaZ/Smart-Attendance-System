@@ -201,7 +201,9 @@ export class AttendanceRealtimeService
         fullName: identity.student.fullName,
         username: identity.student.username,
         status:
-          envelope.status === 'present' || envelope.status === 'late'
+          envelope.status === 'present' ||
+          envelope.status === 'late' ||
+          envelope.status === 'excused'
             ? envelope.status
             : 'absent',
         failureReason: envelope.failureReason,
@@ -212,7 +214,10 @@ export class AttendanceRealtimeService
     };
     for (const subject of set) {
       subject.next(event);
-      if (envelope.note?.includes('PENDING_FACE_REVIEW')) {
+      if (
+        envelope.checkInMethod !== 'MANUAL' &&
+        envelope.note?.includes('PENDING_FACE_REVIEW')
+      ) {
         subject.next({
           type: 'face-reregister-pending',
           data: {

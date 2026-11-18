@@ -539,6 +539,34 @@ describe('AttendanceService', () => {
       expect(mockRedis.publish).toHaveBeenCalled();
     });
 
+    it('keeps old error tags and stores the manual reason separately in audit', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue(sampleAttendance);
+      const update = jest.fn().mockResolvedValue({
+        attendanceId: ATTENDANCE_ID,
+        status: 'late',
+        updatedAt: new Date(),
+        note: '[AUTO] MASK_DETECTED | CHECKIN_EXPIRED',
+      });
+      const audit = jest.fn();
+      mockPrisma.$transaction.mockImplementation(async (fn: any) =>
+        fn({ attendance: { update }, auditLog: { create: audit } }),
+      );
+      await service.overrideSingleAttendance(
+        ATTENDANCE_ID,
+        { status: 'late', reason: 'Verified by lecturer' },
+        LECTURER_ID,
+        'lecturer',
+      );
+      expect(update.mock.calls[0][0].data).not.toHaveProperty('note');
+      expect(update.mock.calls[0][0].data.status).toBe('late');
+      expect(audit.mock.calls[0][0].data.payloadDetails.reason).toBe(
+        'Verified by lecturer',
+      );
+      expect(JSON.parse(mockRedis.publish.mock.calls[0][1]).status).toBe(
+        'late',
+      );
+    });
+
     it('should throw ForbiddenException if lecturer does not own the attendance session', async () => {
       mockPrisma.attendance.findUnique.mockResolvedValue(sampleAttendance);
       await expect(
@@ -555,6 +583,56 @@ describe('AttendanceService', () => {
   // ── batchOverrideAttendance ────────────────────────────────────────────────
 
   describe('batchOverrideAttendance', () => {
+    it('preserves tags for batch updates and audits each manual reason', async () => {
+      mockPrisma.classSession.findUnique.mockResolvedValue({
+        sessionId: SESSION_ID,
+        schedule: {
+          sectionId: SECTION_ID,
+          section: { lecturerId: LECTURER_ID },
+        },
+      });
+      const upsert = jest.fn().mockResolvedValue({
+        attendanceId: ATTENDANCE_ID,
+        status: 'excused',
+        note: '[AUTO] CHECKIN_EXPIRED',
+      });
+      const audit = jest.fn();
+      mockPrisma.$transaction.mockImplementation(async (fn: any) =>
+        fn({
+          enrollment: {
+            findFirst: jest.fn().mockResolvedValue({
+              enrollmentId: ENROLLMENT_ID,
+              studentId: STUDENT_ID,
+            }),
+          },
+          attendance: { upsert },
+          auditLog: { create: audit },
+        }),
+      );
+      await service.batchOverrideAttendance(
+        SESSION_ID,
+        {
+          records: [
+            {
+              studentId: STUDENT_ID,
+              status: 'excused',
+              reason: 'Approved leave',
+            },
+          ],
+        },
+        LECTURER_ID,
+        'lecturer',
+      );
+      expect(upsert.mock.calls[0][0].update).not.toHaveProperty('note');
+      expect(upsert.mock.calls[0][0].create).not.toHaveProperty('note');
+      expect(audit.mock.calls[0][0].data.payloadDetails.records[0].reason).toBe(
+        'Approved leave',
+      );
+      expect(JSON.parse(mockRedis.publish.mock.calls[0][1]).status).toBe(
+        'excused',
+      );
+    });
+
     it('should batch override multiple student records in transaction', async () => {
       mockPrisma.classSession.findUnique.mockResolvedValue({
         sessionId: SESSION_ID,
@@ -862,6 +940,35 @@ describe('AttendanceService', () => {
         ),
       ).rejects.toThrow(BadRequestException);
     });
+
+    it('rejects approveFaceReview and rejectFaceReview when checkInMethod is MANUAL even if note retains PENDING_FACE_REVIEW', async () => {
+      mockPrisma.attendance.findUnique.mockResolvedValue({
+        attendanceId: ATTENDANCE_ID,
+        sessionId: SESSION_ID,
+        checkInMethod: 'MANUAL',
+        session: { schedule: { section: { lecturerId: LECTURER_ID } } },
+        enrollment: { student: { userId: STUDENT_ID } },
+        note: '[AUTO] PENDING_FACE_REVIEW',
+      });
+
+      await expect(
+        service.approveFaceReview(
+          SESSION_ID,
+          ATTENDANCE_ID,
+          LECTURER_ID,
+          'lecturer',
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.rejectFaceReview(
+          SESSION_ID,
+          ATTENDANCE_ID,
+          LECTURER_ID,
+          'lecturer',
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
   });
 
   // ── getStudentAttendanceHistory ──────────────────────────────────────────
@@ -957,6 +1064,14 @@ describe('AttendanceService', () => {
       expect(result[0].studentCode).toBe('210001');
       expect(result[0].hasOriginalFace).toBe(true);
       expect(result[0].hasCheckInPhoto).toBe(true);
+      expect(mockPrisma.attendance.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            sessionId: SESSION_ID,
+            checkInMethod: 'SELF_CHECKIN',
+          }),
+        }),
+      );
     });
 
     it('should return hasOriginalFace=false when student has no face embedding', async () => {
