@@ -13,6 +13,7 @@ import {
   NoFaceDetectedException,
   MultipleFacesDetectedException,
   MaskDetectedException,
+  FaceTooCloseException,
   FaceNotFrontalException,
   LivenessFailedException,
 } from '../ai-client/exceptions/ai-client.exceptions';
@@ -536,6 +537,8 @@ export class AttendanceProcessor extends WorkerHost {
           err?.constructor?.name === 'NoFaceDetectedException'
         ) {
           reason = 'FACE_NOT_FOUND';
+        } else if (err instanceof FaceTooCloseException) {
+          reason = 'FACE_TOO_CLOSE';
         } else if (err instanceof FaceNotFrontalException) {
           reason = 'FACE_NOT_FRONTAL';
         } else if (

@@ -10,6 +10,7 @@ import {
   LivenessFailedException,
   MultipleFacesDetectedException,
   MaskDetectedException,
+  FaceTooCloseException,
   FaceNotFrontalException,
   NoFaceDetectedException,
 } from './exceptions/ai-client.exceptions';
@@ -139,6 +140,11 @@ describe('AiServiceClient', () => {
   });
 
   // ── 4xx non-retryable errors ────────────────────────────────────────────────
+
+  it('preserves FACE_TOO_CLOSE for a new capture', async () => {
+    httpService.post.mockReturnValue(throwError(() => mockAxiosError(400, { error_code: 'FACE_TOO_CLOSE' })));
+    await expect(service.verifyFace(fakeRequest)).rejects.toThrow(FaceTooCloseException);
+  });
 
   it('preserves FACE_NOT_FRONTAL as a non-retryable validation error', async () => {
     (httpService.post as jest.Mock).mockReturnValue(

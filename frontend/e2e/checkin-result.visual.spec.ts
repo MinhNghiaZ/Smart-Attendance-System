@@ -20,6 +20,15 @@ test.afterAll(() => {
   fs.rmdirSync(route);
 });
 
+test("student sees close-up guidance and can retry", async ({ page, context }) => {
+  await context.addCookies([{ name: "NEXT_LOCALE", value: "vi", domain: "localhost", path: "/" }]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/checkin-result-review?case=face-too-close");
+  await expect(page.getByTestId("layer-face")).toContainText("Khuôn mặt quá gần, vui lòng lùi lại");
+  await page.getByRole("button", { name: "Thử lại", exact: true }).click();
+  await expect(page.getByTestId("action")).toHaveText("retry");
+});
+
 for (const width of [390, 360]) {
   for (const scenario of [
     "all-pass",

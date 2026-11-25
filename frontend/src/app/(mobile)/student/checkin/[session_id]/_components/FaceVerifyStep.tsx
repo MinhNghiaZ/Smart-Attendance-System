@@ -295,7 +295,7 @@ export default function FaceVerifyStep({
       // Cắt 1:1 nếu có boundingBox, ngược lại chụp full
       if (lastBoundingBoxRef.current) {
         console.log('[FaceVerify Camera] 📸 Cropping face 1:1 from boundingBox:', lastBoundingBoxRef.current);
-        imageSrc = cropFaceToSquare(videoRef.current, lastBoundingBoxRef.current, 1.0, true);
+        imageSrc = cropFaceToSquare(videoRef.current, lastBoundingBoxRef.current, 'camera-frame', true);
       }
 
       // Fallback nếu không có box hoặc lỗi cắt

@@ -73,6 +73,11 @@ async def verify_face(
         )
 
     best_face = faces[0]
+    if best_face.get("too_close"):
+        raise HTTPException(status_code=400, detail={
+            "error_code": "FACE_TOO_CLOSE",
+            "message": "Khuôn mặt quá gần, vui lòng lùi lại",
+        })
     if not is_facing_camera(best_face.get("kps")):
         raise HTTPException(
             status_code=400,

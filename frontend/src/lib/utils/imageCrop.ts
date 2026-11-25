@@ -1,5 +1,7 @@
 import { BoundingBox } from '@mediapipe/tasks-vision';
 
+export const MIN_FACE_CROP_PADDING = 1.1;
+
 /**
  * Cắt khuôn mặt từ video gốc thành một bức ảnh hình vuông (1:1) xung quanh khuôn mặt.
  * Hỗ trợ tự động lật ảnh (mirror) vì thường camera trước sẽ bị ngược.
@@ -18,7 +20,7 @@ import { BoundingBox } from '@mediapipe/tasks-vision';
 export function cropFaceToSquare(
   video: HTMLVideoElement,
   boundingBox: BoundingBox,
-  paddingRatio: number = 1.0,
+  paddingRatio: number | 'camera-frame' = 1.0,
   mirror: boolean = true
 ): string | null {
   const canvas = document.createElement('canvas');
@@ -45,9 +47,11 @@ export function cropFaceToSquare(
 
   // Kích thước cạnh hình vuông mong muốn (tối thiểu 2.1x kích thước box của MediaPipe)
   const faceSize = Math.max(width, height);
-  const effectivePadding = Math.max(paddingRatio, 1.1);
-  const cropSize = faceSize * (1 + effectivePadding);
   const minEdge = Math.min(videoW, videoH);
+  // Preserve face size relative to the camera's short edge during check-in.
+  const cropSize = paddingRatio === 'camera-frame'
+    ? minEdge
+    : faceSize * (1 + Math.max(paddingRatio, MIN_FACE_CROP_PADDING));
 
   // Giới hạn vùng lấy mẫu thực tế từ video không vượt quá kích thước nhỏ nhất của video
   const actualCropSize = Math.min(cropSize, minEdge);

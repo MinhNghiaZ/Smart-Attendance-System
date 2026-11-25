@@ -24,6 +24,7 @@ export default function Fixture({
     "all-pass": { status: "present" },
     "gps-warning": { status: "present", note: "[AUTO] [WARNING] OUT_OF_RANGE" },
     "gps-missing": { status: "present", note: "[AUTO] [WARNING] GPS_MISSING" },
+    "face-too-close": { status: "absent", failureReason: "FACE_TOO_CLOSE" },
     "face-failed": {
       status: "absent",
       failureReason: "LOW_SIMILARITY",
@@ -38,7 +39,7 @@ export default function Fixture({
   };
   const hasSummary = !["locked", "timeout", "legacy"].includes(key);
   const gpsWarning = ["gps-warning", "gps-missing", "one-pass"].includes(key);
-  const faceFailed = ["face-failed", "one-pass"].includes(key);
+  const faceFailed = ["face-too-close", "face-failed", "one-pass"].includes(key);
   const summary: Result["verificationSummary"] = hasSummary
     ? {
         passedSteps:
@@ -73,7 +74,7 @@ export default function Fixture({
             ? "GPS_MISSING"
             : "OUT_OF_RANGE"
           : null,
-        failureReason: faceFailed ? "LOW_SIMILARITY" : null,
+        failureReason: faceFailed ? cases[key].failureReason ?? null : null,
       }
     : undefined;
   return (

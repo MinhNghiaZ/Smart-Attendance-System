@@ -17,6 +17,8 @@ const MODEL_URL =
 const MIN_DETECTION_CONFIDENCE = 0.5;
 const AUTO_CAPTURE_DURATION_MS = 1500; // 1.5 seconds
 
+import { MIN_FACE_CROP_PADDING } from '@/lib/utils/imageCrop';
+
 export type FaceStatus = 'good' | 'too_close' | 'too_far' | 'not_centered' | 'not_facing_camera' | 'none';
 
 export interface FaceDetectionResult {
@@ -39,7 +41,7 @@ const EMPTY_RESULT: FaceDetectionResult = {
  * - BoundingBox của MediaPipe BlazeFace (short-range) chỉ bao quanh vùng mặt trong
  *   (từ chân mày đến cằm), nhỏ hơn ~1.35x so với toàn bộ phần đầu mà InsightFace SCRFD
  *   cần nhận diện ở Backend.
- * - Do đó nếu faceRatio > 0.52 (tức toàn bộ đầu đã chiếm >70-75% khung hình) hoặc
+ * - Khi vùng cắt có đệm vượt quá cạnh ngắn của khung hình hoặc
  *   mép trên/dưới bị sát viền khi mặt lớn (faceRatio >= 0.40), cần báo 'too_close'
  *   để tránh trường hợp vượt qua Frontend nhưng bị Backend trả về NO_FACE_DETECTED.
  */
@@ -62,7 +64,7 @@ export function evaluateFacePosition(
   const minEdge = Math.min(videoW, videoH);
   const faceRatio = faceSize / minEdge;
 
-  if (faceRatio > 0.52) {
+  if (faceSize * (1 + MIN_FACE_CROP_PADDING) > minEdge) {
     return 'too_close';
   }
   if (faceRatio < 0.25) {

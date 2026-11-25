@@ -15,6 +15,7 @@ import {
   AiServiceUnavailableException,
   LivenessFailedException,
   MaskDetectedException,
+  FaceTooCloseException,
   FaceNotFrontalException,
   MultipleFacesDetectedException,
   NoFaceDetectedException,
@@ -155,6 +156,7 @@ export class AiServiceClient {
 
         // ── 4xx — non-retryable validation failures ───────────────────────
         if (status === 400) {
+          if (errorCode === 'FACE_TOO_CLOSE') throw new FaceTooCloseException();
           if (errorCode === 'FACE_NOT_FRONTAL') throw new FaceNotFrontalException();
           if (errorCode === 'MULTIPLE_FACES_DETECTED') {
             throw new MultipleFacesDetectedException();

@@ -154,6 +154,16 @@ class TestAiServiceEndpoints(unittest.TestCase):
         self.assertEqual(len(data["embedding"]), 512)
         self.assertEqual(data["bbox"], {"x1": 60, "y1": 60, "x2": 260, "y2": 260})
 
+    def test_verify_400_face_too_close(self):
+        with patch.object(face_engine, "detect_faces_with_image", return_value=(
+            np.zeros((400, 400, 3), dtype=np.uint8), [{"too_close": True}]
+        )):
+            res = self.client.post("/api/faces/verify", files={
+                "file": ("close.jpg", _make_jpeg_bytes(), "image/jpeg")
+            })
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json()["detail"]["error_code"], "FACE_TOO_CLOSE")
+
     def test_verify_400_no_face_detected(self):
         """400 Bad Request: Returns error_code NO_FACE_DETECTED when 0 faces found."""
         dummy_img = np.zeros((320, 320, 3), dtype=np.uint8)

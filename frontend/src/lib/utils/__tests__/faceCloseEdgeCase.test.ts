@@ -22,6 +22,14 @@ describe('Close-up Face Edge Case (Frontend -> Backend NO_FACE_DETECTED preventi
   });
 
   describe('evaluateFacePosition', () => {
+    it('rejects a centered face when the required crop exceeds the camera frame', () => {
+      expect(evaluateFacePosition(
+        { originX: 120, originY: 200, width: 240, height: 240, angle: 0 },
+        480,
+        640
+      )).toBe('too_close');
+    });
+
     it('marks faceRatio between 0.53 and 0.65 as too_close (previously slipped through as good)', () => {
       // 290px on a 480x640 video -> faceRatio = 290/480 = 0.604
       // MediaPipe inner face box of 60.4% means full head is ~85% of frame width -> too close!

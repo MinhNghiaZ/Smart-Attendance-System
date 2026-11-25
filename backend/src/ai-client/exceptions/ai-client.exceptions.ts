@@ -82,6 +82,16 @@ export class AiServiceUnavailableException extends Error {
 }
 
 /** Non-retryable image quality failure; shared by registration and check-in. */
+export class FaceTooCloseException extends HttpException {
+  constructor() {
+    super({
+      code: 'FACE_TOO_CLOSE',
+      errorCode: 'FACE_TOO_CLOSE',
+      message: 'Khuôn mặt quá gần, vui lòng lùi lại',
+    }, HttpStatus.BAD_REQUEST);
+  }
+}
+
 export class FaceNotFrontalException extends HttpException {
   constructor() {
     super({ code: 'FACE_NOT_FRONTAL', errorCode: 'FACE_NOT_FRONTAL',

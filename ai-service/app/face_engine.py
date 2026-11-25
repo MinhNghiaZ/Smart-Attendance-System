@@ -110,6 +110,7 @@ def detect_faces_with_image(image_bytes: bytes) -> tuple[np.ndarray, list[dict]]
     """
     img = _bytes_to_cv2(image_bytes)
     engine = get_engine()
+    source_h, source_w = img.shape[:2]
     faces = engine.get(img)
 
     if not faces and img.size > 0:
@@ -137,17 +138,21 @@ def detect_faces_with_image(image_bytes: bytes) -> tuple[np.ndarray, list[dict]]
                     if rot_faces:
                         rot_img = rot_padded
                 if rot_faces:
+                    source_h, source_w = source_w, source_h
                     img = rot_img
                     faces = rot_faces
                     break
 
     faces = _filter_dominant_foreground_face(faces)
 
+    too_close = False
     if len(faces) == 1 and img.size > 0:
         h, w = img.shape[:2]
         b = faces[0].bbox
         bw = float(b[2] - b[0])
         bh = float(b[3] - b[1])
+        # Measure against the uploaded frame before any detector padding.
+        too_close = max(bw / source_w, bh / source_h) >= 0.85
         near_border = (
             b[0] < w * 0.06
             or b[1] < h * 0.06
@@ -172,6 +177,7 @@ def detect_faces_with_image(image_bytes: bytes) -> tuple[np.ndarray, list[dict]]
     for face in faces:
         kps = getattr(face, "kps", None)
         results.append({
+            "too_close": too_close,
             "bbox": face.bbox.astype(int).tolist(),
             "det_score": float(face.det_score),
             "embedding": face.normed_embedding,
