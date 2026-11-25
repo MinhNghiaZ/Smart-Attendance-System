@@ -1,3 +1,4 @@
+import { apiMessage, LocalizedBadRequestException } from '../errors/api-message';
 import {
   ExceptionFilter,
   Catch,
@@ -56,13 +57,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
     ) {
       status = HttpStatus.PAYLOAD_TOO_LARGE;
       code = 'PAYLOAD_TOO_LARGE';
-      message =
-        'Dữ liệu tải lên vượt quá kích thước cho phép. Vui lòng thử lại với kích thước nhỏ hơn.';
+      message = apiMessage('UPLOAD_TOO_LARGE');
     } else {
       console.error('Unhandled server exception:', exception);
     }
 
-    if (code === 'VALIDATION_ERROR') {
+    if (code === 'VALIDATION_ERROR' && !(exception instanceof LocalizedBadRequestException)) {
       message = i18n
         ? i18n.t('messages.validation.INVALID_DATA', {
             defaultValue: 'Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.' as any,

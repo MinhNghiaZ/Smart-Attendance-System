@@ -1,3 +1,5 @@
+import { resolveLocale } from '../i18n/locale';
+
 /**
  * 🛡️ Error Types & Codes — Hệ thống phân loại lỗi chuẩn hóa
  *
@@ -92,7 +94,7 @@ export const ERROR_MESSAGES_EN: Record<ErrorCode, string> = {
 export function getCurrentLocale(): 'vi' | 'en' {
   if (typeof document !== 'undefined') {
     const match = document.cookie.match(new RegExp('(^| )NEXT_LOCALE=([^;]+)'));
-    if (match && match[2] === 'en') return 'en';
+    return resolveLocale(match?.[2]);
   }
   return 'vi';
 }

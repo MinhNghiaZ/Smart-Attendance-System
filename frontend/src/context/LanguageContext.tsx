@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { resolveLocale } from '@/i18n/locale';
 import { useRouter } from 'next/navigation';
 
 export type Language = 'vi' | 'en';
@@ -18,11 +19,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const match = document.cookie.match(new RegExp('(^| )NEXT_LOCALE=([^;]+)'));
-    const cookieLang = match ? (match[2] as Language) : null;
-    const savedLang = localStorage.getItem('app_lang') as Language;
+    const cookieLang = match?.[2];
+    const savedLang = localStorage.getItem('app_lang');
     
-    const initialLang = cookieLang || savedLang || 'vi';
-    if ((initialLang === 'vi' || initialLang === 'en') && initialLang !== 'vi') {
+    const initialLang = resolveLocale(cookieLang ?? savedLang);
+    if (initialLang !== 'vi') {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLanguageState(initialLang);
     }

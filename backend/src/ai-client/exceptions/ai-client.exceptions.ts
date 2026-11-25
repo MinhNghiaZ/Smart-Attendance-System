@@ -1,3 +1,4 @@
+import { apiMessage } from '../../common/errors/api-message';
 import { HttpException, HttpStatus } from '@nestjs/common';
 
 /**
@@ -87,7 +88,7 @@ export class FaceTooCloseException extends HttpException {
     super({
       code: 'FACE_TOO_CLOSE',
       errorCode: 'FACE_TOO_CLOSE',
-      message: 'Khuôn mặt quá gần, vui lòng lùi lại',
+      message: apiMessage('FACE_TOO_CLOSE'),
     }, HttpStatus.BAD_REQUEST);
   }
 }
@@ -95,7 +96,7 @@ export class FaceTooCloseException extends HttpException {
 export class FaceNotFrontalException extends HttpException {
   constructor() {
     super({ code: 'FACE_NOT_FRONTAL', errorCode: 'FACE_NOT_FRONTAL',
-      message: 'Vui lòng nhìn thẳng vào camera và giữ đầu ngay ngắn.',
+      message: apiMessage('FACE_NOT_FRONTAL'),
     }, HttpStatus.BAD_REQUEST);
   }
 }

@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { LocalizedBadRequestException, apiMessage } from '../../common/errors/api-message';
+import { Injectable, Logger } from '@nestjs/common';
 import * as ExcelJS from 'exceljs';
 import { parse as parseCsvSync } from 'csv-parse/sync';
 
@@ -119,9 +120,7 @@ export class ExcelStudentParserService {
    */
   async parseStudentFile(buffer: Buffer): Promise<ParseResult> {
     if (!buffer || buffer.length < 4) {
-      throw new BadRequestException(
-        'Dữ liệu file tải lên không hợp lệ hoặc rỗng.',
-      );
+      throw new LocalizedBadRequestException('INVALID_UPLOAD');
     }
 
     // 1. Inspect Magic Bytes
@@ -140,9 +139,7 @@ export class ExcelStudentParserService {
       buffer[3] === 0xe0;
 
     if (isAncientXls) {
-      throw new BadRequestException(
-        'Hệ thống không hỗ trợ định dạng .xls cũ. Vui lòng mở file trong Excel và lưu lại (Save As) sang định dạng .xlsx hoặc .csv.',
-      );
+      throw new LocalizedBadRequestException('LEGACY_XLS');
     }
 
     if (isZip) {
@@ -152,9 +149,7 @@ export class ExcelStudentParserService {
     // Check if buffer is CSV (no NUL bytes allowed)
     for (let i = 0; i < Math.min(buffer.length, 1024); i++) {
       if (buffer[i] === 0x00) {
-        throw new BadRequestException(
-          'Định dạng file không hợp lệ hoặc chứa nội dung nhị phân không được hỗ trợ.',
-        );
+        throw new LocalizedBadRequestException('INVALID_FORMAT');
       }
     }
 
@@ -172,9 +167,7 @@ export class ExcelStudentParserService {
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       this.logger.error(`ExcelJS load failed: ${errMsg}`);
-      throw new BadRequestException(
-        'Không thể đọc file Excel. File có thể bị hỏng hoặc có mật khẩu bảo vệ.',
-      );
+      throw new LocalizedBadRequestException('UNREADABLE_EXCEL');
     }
 
     // Read first worksheet with data
@@ -182,13 +175,11 @@ export class ExcelStudentParserService {
       workbook.worksheets.find((ws) => ws.actualRowCount > 0) ||
       workbook.worksheets[0];
     if (!worksheet || worksheet.actualRowCount === 0) {
-      throw new BadRequestException('File Excel không có dữ liệu.');
+      throw new LocalizedBadRequestException('EMPTY_EXCEL');
     }
 
     if (worksheet.actualRowCount > this.MAX_COARSE_ROW_LIMIT) {
-      throw new BadRequestException(
-        `File Excel vượt quá giới hạn hàng cho phép (tối đa ${this.MAX_COARSE_ROW_LIMIT} dòng tổng thể). Vui lòng chia nhỏ file.`,
-      );
+      throw new LocalizedBadRequestException('EXCEL_ROW_LIMIT', { limit: this.MAX_COARSE_ROW_LIMIT });
     }
 
     // Scan top 25 rows to identify the student table header row
@@ -235,9 +226,7 @@ export class ExcelStudentParserService {
     }
 
     if (headerRowNumber === -1) {
-      throw new BadRequestException(
-        'Không tìm thấy dòng tiêu đề hợp lệ trong file Excel. Vui lòng đảm bảo file có các cột: Mã SV, Họ lót, Tên (hoặc Họ và tên), Email.',
-      );
+      throw new LocalizedBadRequestException('EXCEL_HEADER');
     }
 
     // Extract student rows
@@ -280,9 +269,7 @@ export class ExcelStudentParserService {
     }
 
     if (rowsRaw.length > this.MAX_STUDENT_ROWS) {
-      throw new BadRequestException(
-        `File vượt quá giới hạn tối đa ${this.MAX_STUDENT_ROWS} sinh viên mỗi lần import (tìm thấy ${rowsRaw.length} dòng). Vui lòng chia nhỏ file.`,
-      );
+      throw new LocalizedBadRequestException('STUDENT_LIMIT', { limit: this.MAX_STUDENT_ROWS, count: rowsRaw.length });
     }
 
     return this.validateAndClassifyRows(rowsRaw);
@@ -294,9 +281,7 @@ export class ExcelStudentParserService {
     // Check UTF-8 validity & replacement character
     const rawContent = buffer.toString('utf-8');
     if (rawContent.includes('\uFFFD')) {
-      throw new BadRequestException(
-        'File CSV không đúng bảng mã UTF-8 (có thể do lưu dạng ANSI trên Windows). Vui lòng lưu lại dưới dạng "CSV UTF-8 (Comma delimited) (*.csv)" hoặc sử dụng file .xlsx.',
-      );
+      throw new LocalizedBadRequestException('CSV_ENCODING');
     }
 
     // Strip UTF-8 BOM if present
@@ -309,7 +294,7 @@ export class ExcelStudentParserService {
       .filter((l) => l.trim().length > 0)
       .slice(0, 15);
     if (sampleLines.length === 0) {
-      throw new BadRequestException('File CSV không có dữ liệu.');
+      throw new LocalizedBadRequestException('EMPTY_CSV');
     }
 
     const delimiters = [',', ';', '\t'];
@@ -338,11 +323,11 @@ export class ExcelStudentParserService {
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       this.logger.error(`CSV parse failed: ${errMsg}`);
-      throw new BadRequestException(`Lỗi đọc file CSV: ${errMsg}`);
+      throw new LocalizedBadRequestException('CSV_READ', { reason: errMsg });
     }
 
     if (records.length === 0) {
-      throw new BadRequestException('File CSV không có dữ liệu.');
+      throw new LocalizedBadRequestException('EMPTY_CSV');
     }
 
     // Scan top 25 lines for header
@@ -387,9 +372,7 @@ export class ExcelStudentParserService {
     }
 
     if (headerRowIndex === -1) {
-      throw new BadRequestException(
-        'Không tìm thấy dòng tiêu đề hợp lệ trong file CSV. Vui lòng đảm bảo file có các cột: Mã SV, Họ lót, Tên (hoặc Họ và tên), Email.',
-      );
+      throw new LocalizedBadRequestException('CSV_HEADER');
     }
 
     const rowsRaw: Array<{
@@ -426,9 +409,7 @@ export class ExcelStudentParserService {
     }
 
     if (rowsRaw.length > this.MAX_STUDENT_ROWS) {
-      throw new BadRequestException(
-        `File vượt quá giới hạn tối đa ${this.MAX_STUDENT_ROWS} sinh viên mỗi lần import (tìm thấy ${rowsRaw.length} dòng). Vui lòng chia nhỏ file.`,
-      );
+      throw new LocalizedBadRequestException('STUDENT_LIMIT', { limit: this.MAX_STUDENT_ROWS, count: rowsRaw.length });
     }
 
     return this.validateAndClassifyRows(rowsRaw);
@@ -477,8 +458,7 @@ export class ExcelStudentParserService {
           fullName,
           email,
           isValid: false,
-          validationError:
-            'Mã SV bị lưu dưới dạng số khoa học (scientific notation), đã mất các chữ số cuối. Vui lòng định dạng cột Mã SV thành kiểu Text/Chuỗi trong Excel.',
+          validationError: apiMessage('SCIENTIFIC_ID'),
         });
         continue;
       }
@@ -491,7 +471,7 @@ export class ExcelStudentParserService {
           fullName,
           email,
           isValid: false,
-          validationError: 'Mã SV không được để trống.',
+          validationError: apiMessage('MISSING_ID'),
         });
         continue;
       }
@@ -503,7 +483,7 @@ export class ExcelStudentParserService {
           fullName,
           email,
           isValid: false,
-          validationError: 'Họ và tên không được để trống.',
+          validationError: apiMessage('MISSING_NAME'),
         });
         continue;
       }
@@ -515,7 +495,7 @@ export class ExcelStudentParserService {
           fullName,
           email,
           isValid: false,
-          validationError: 'Email không hợp lệ hoặc để trống.',
+          validationError: apiMessage('INVALID_EMAIL'),
         });
         continue;
       }
@@ -530,8 +510,7 @@ export class ExcelStudentParserService {
           fullName,
           email,
           isValid: false,
-          validationError:
-            'Email sinh viên phải có đuôi trường học @eiu.edu.vn.',
+          validationError: apiMessage('EMAIL_DOMAIN'),
         });
         continue;
       }
@@ -544,8 +523,7 @@ export class ExcelStudentParserService {
           fullName,
           email,
           isValid: false,
-          validationError:
-            'Dòng dữ liệu mẫu từ file mẫu (không được nhập vào hệ thống). Vui lòng điền thông tin sinh viên thật.',
+          validationError: apiMessage('SAMPLE_ROW'),
         });
         continue;
       }
@@ -559,7 +537,7 @@ export class ExcelStudentParserService {
           fullName,
           email,
           isValid: false,
-          validationError: `Trùng lặp Mã SV '${mssv}' với dòng ${prevRow} trong file.`,
+          validationError: apiMessage('DUPLICATE_ID', { value: mssv, row: prevRow! }),
         });
         continue;
       }
@@ -572,7 +550,7 @@ export class ExcelStudentParserService {
           fullName,
           email,
           isValid: false,
-          validationError: `Trùng lặp Email '${email}' với dòng ${prevRow} trong file.`,
+          validationError: apiMessage('DUPLICATE_EMAIL', { value: email, row: prevRow! }),
         });
         continue;
       }

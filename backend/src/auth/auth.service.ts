@@ -1,3 +1,4 @@
+import { LocalizedBadRequestException, apiMessage } from '../common/errors/api-message';
 ﻿import {
   BadRequestException,
   ForbiddenException,
@@ -429,9 +430,7 @@ export class AuthService {
     const raw = await this.redisService.get(sessionKey);
 
     if (!raw) {
-      throw new UnauthorizedException(
-        'Mã xác thực đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.',
-      );
+      throw new UnauthorizedException(apiMessage('OTP_LOGIN_EXPIRED'));
     }
 
     const session = JSON.parse(raw);
@@ -439,9 +438,7 @@ export class AuthService {
     if (session.attempts >= 5) {
       await this.redisService.del(sessionKey);
       await this.redisService.del('2fa_cooldown:' + dto.tempToken);
-      throw new UnauthorizedException(
-        'Bạn đã nhập sai mã xác thực quá 5 lần. Vui lòng đăng nhập lại.',
-      );
+      throw new UnauthorizedException(apiMessage('OTP_LOGIN_LIMIT'));
     }
 
     const incomingHash = createHash('sha256').update(dto.otp).digest('hex');
@@ -456,11 +453,7 @@ export class AuthService {
       if (ttl > 0) {
         await this.redisService.set(sessionKey, JSON.stringify(session), ttl);
       }
-      throw new UnauthorizedException(
-        'Mã xác thực không chính xác. Bạn còn ' +
-          (5 - session.attempts) +
-          ' lần thử.',
-      );
+      throw new UnauthorizedException(apiMessage('OTP_REMAINING', { count: 5 - session.attempts }));
     }
 
     // Success -> clean up Redis session
@@ -473,9 +466,7 @@ export class AuthService {
     });
 
     if (!user || !user.isActive) {
-      throw new UnauthorizedException(
-        'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa.',
-      );
+      throw new UnauthorizedException(apiMessage('ACCOUNT_UNAVAILABLE'));
     }
 
     await this.completeLogin(
@@ -497,17 +488,13 @@ export class AuthService {
 
     const raw = await this.redisService.get(sessionKey);
     if (!raw) {
-      throw new BadRequestException(
-        'Phiên xác thực đã hết hạn hoặc không tồn tại.',
-      );
+      throw new LocalizedBadRequestException('SESSION_EXPIRED');
     }
 
     const cooldown = await this.redisService.get(cooldownKey);
     if (cooldown) {
       const ttl = await this.redisService.ttl(cooldownKey);
-      throw new BadRequestException(
-        'Vui lòng chờ ' + ttl + 's trước khi yêu cầu gửi lại mã.',
-      );
+      throw new LocalizedBadRequestException('OTP_COOLDOWN', { seconds: ttl });
     }
 
     const session = JSON.parse(raw);
@@ -516,7 +503,7 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new BadRequestException('Người dùng không tồn tại.');
+      throw new LocalizedBadRequestException('USER_MISSING');
     }
 
     const otp = randomInt(100000, 999999).toString();
@@ -660,18 +647,14 @@ export class AuthService {
     const raw = await this.redisService.get(key);
 
     if (!raw) {
-      throw new BadRequestException(
-        'Mã xác thực đã hết hạn hoặc không hợp lệ. Vui lòng gửi lại yêu cầu.',
-      );
+      throw new LocalizedBadRequestException('OTP_RESET_EXPIRED');
     }
 
     const session = JSON.parse(raw);
 
     if (session.attempts >= 5) {
       await this.redisService.del(key);
-      throw new BadRequestException(
-        'Bạn đã nhập sai mã xác thực quá 5 lần. Vui lòng gửi lại yêu cầu.',
-      );
+      throw new LocalizedBadRequestException('OTP_RESET_LIMIT');
     }
 
     const incomingHash = createHash('sha256').update(dto.otp).digest('hex');
@@ -686,11 +669,7 @@ export class AuthService {
       if (ttl > 0) {
         await this.redisService.set(key, JSON.stringify(session), ttl);
       }
-      throw new BadRequestException(
-        'Mã xác thực không chính xác. Bạn còn ' +
-          (5 - session.attempts) +
-          ' lần thử.',
-      );
+      throw new LocalizedBadRequestException('OTP_REMAINING', { count: 5 - session.attempts });
     }
 
     // Success -> hash new password
@@ -756,17 +735,15 @@ export class AuthService {
       picture = data.picture;
     } catch (error) {
       this.logger.error('Google token verification failed', error);
-      throw new UnauthorizedException('Xác thực Google thất bại');
+      throw new UnauthorizedException(apiMessage('GOOGLE_AUTH_FAILED'));
     }
 
     if (!email) {
-      throw new UnauthorizedException('Không thể lấy email từ Google');
+      throw new UnauthorizedException(apiMessage('GOOGLE_EMAIL_MISSING'));
     }
 
     if (!email.toLowerCase().endsWith('@eiu.edu.vn')) {
-      throw new UnauthorizedException(
-        'Vui lòng sử dụng email trường (@eiu.edu.vn)',
-      );
+      throw new UnauthorizedException(apiMessage('SCHOOL_EMAIL'));
     }
 
     let user = await this.prisma.user.findUnique({
@@ -775,9 +752,7 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new UnauthorizedException(
-        'Email chưa được đăng ký trong hệ thống!',
-      );
+      throw new UnauthorizedException(apiMessage('EMAIL_UNREGISTERED'));
     }
 
     if (!user.isActive) {

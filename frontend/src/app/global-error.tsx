@@ -14,7 +14,7 @@ export default function GlobalError({
   useEffect(() => {
     console.error("[GlobalError]", error);
     try {
-      const match = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=(vi|en)/);
+      const match = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=(vi|en)(?:;|$)/);
       if (match?.[1] === "en") {
         setLang("en");
       }

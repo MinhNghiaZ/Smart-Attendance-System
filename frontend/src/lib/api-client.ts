@@ -9,7 +9,7 @@
  */
 
 import axios, { AxiosError, AxiosInstance, AxiosRequestConfig } from 'axios';
-import { ApiError, ErrorCode, parseApiError } from './errors';
+import { ApiError, ErrorCode, getCurrentLocale, parseApiError } from './errors';
 
 // ── Types ──────────────────────────────────────────────────
 export interface ApiResponse<T = unknown> {
@@ -42,10 +42,8 @@ const axiosInstance: AxiosInstance = axios.create({
 
 axiosInstance.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
-    const localeMatch = document.cookie.match(new RegExp('(^| )NEXT_LOCALE=([^;]+)'));
-    const locale = localeMatch ? localeMatch[2] : 'vi';
     if (config.headers) {
-      config.headers['Accept-Language'] = locale;
+      config.headers['Accept-Language'] = getCurrentLocale();
     }
   }
   return config;
