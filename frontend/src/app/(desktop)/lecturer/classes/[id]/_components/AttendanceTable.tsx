@@ -155,7 +155,7 @@ export default function AttendanceTable({
                 },
               ];
             });
-            setIsReviewModalOpen(true);
+            // Collect reviews quietly; only lecturer actions open the modal.
             queryClient.invalidateQueries({ queryKey: ['session-attendance', sessionId] });
           }
         }
@@ -508,7 +508,7 @@ export default function AttendanceTable({
                       setReviewModalIndex(0);
                       setIsReviewModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-xs animate-pulse transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-900 dark:bg-amber-950 dark:hover:bg-amber-900 dark:text-amber-100 border border-amber-200 dark:border-amber-700 transition-colors cursor-pointer"
                   >
                     <PiClockCountdown size={13} />
                     <span>{t('reviewNewPhotosBtn', { count: activeFaceReviewQueue.length })}</span>
@@ -762,7 +762,7 @@ export default function AttendanceTable({
                           <button
                             type="button"
                             onClick={() => handleOpenFaceReviewForStudent(student)}
-                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-xs border border-amber-400/40 cursor-pointer transition-all hover:scale-105 active:scale-95 animate-pulse whitespace-nowrap"
+                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-900 dark:bg-amber-950 dark:hover:bg-amber-900 dark:text-amber-100 border border-amber-200 dark:border-amber-700 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 whitespace-nowrap"
                           >
                             <PiClockCountdown size={14} className="shrink-0" />
                             <span>{t('pendingFaceReviewBtn')}</span>

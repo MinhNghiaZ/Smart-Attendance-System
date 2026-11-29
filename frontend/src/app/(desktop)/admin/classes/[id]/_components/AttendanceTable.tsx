@@ -417,7 +417,7 @@ export default function AttendanceTable({
                         <button
                           type="button"
                           onClick={() => handleOpenFaceReviewForStudent(rec)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-xs border border-amber-400/40 cursor-pointer transition-all hover:scale-105 active:scale-95 animate-pulse whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-900 dark:bg-amber-950 dark:hover:bg-amber-900 dark:text-amber-100 border border-amber-200 dark:border-amber-700 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 whitespace-nowrap"
                         >
                           <PiClockCountdown size={14} className="shrink-0" />
                           <span>{t('pendingFaceReviewBtn')}</span>
