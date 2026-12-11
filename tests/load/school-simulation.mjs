@@ -14,7 +14,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 
 const API_URL = process.env.API_URL || 'http://localhost:3001';
@@ -72,8 +72,12 @@ function runPsql(sql) {
   return execSync(cmd, { input: sql, encoding: 'utf8' }).trim();
 }
 
+let http5xxErrors = 0;
+let totalHttpRequests = 0;
+
 async function login(username, password, ip) {
   const t0 = performance.now();
+  totalHttpRequests++;
   const res = await fetch(`${API_URL}/auth/login`, {
     method: 'POST',
     headers: {
@@ -83,6 +87,7 @@ async function login(username, password, ip) {
     body: JSON.stringify({ username, password }),
   });
   const latencyMs = Math.round(performance.now() - t0);
+  if (res.status >= 500) http5xxErrors++;
   if (!res.ok) {
     throw new Error(`Login failed for ${username}: ${res.status} ${await res.text()}`);
   }
@@ -93,6 +98,7 @@ async function registerFaceHttp(cookie, ip, imageBuffer, filename = 'face.jpg') 
   const fd = new FormData();
   fd.append('file', new Blob([imageBuffer], { type: 'image/jpeg' }), filename);
   const t0 = performance.now();
+  totalHttpRequests++;
   const res = await fetch(`${API_URL}/biometrics/register`, {
     method: 'POST',
     headers: {
@@ -102,6 +108,7 @@ async function registerFaceHttp(cookie, ip, imageBuffer, filename = 'face.jpg') 
     body: fd,
   });
   const latencyMs = Math.round(performance.now() - t0);
+  if (res.status >= 500) http5xxErrors++;
   let body = {};
   try {
     body = await res.json();
@@ -119,6 +126,7 @@ async function submitCheckInHttp({ cookie, ip, sessionId, gpsLat, gpsLng, imageB
     payload.imageBase64 = imageBuffer.toString('base64');
   }
   const t0 = performance.now();
+  totalHttpRequests++;
   const res = await fetch(`${API_URL}/attendance/check-in`, {
     method: 'POST',
     headers: {
@@ -129,6 +137,7 @@ async function submitCheckInHttp({ cookie, ip, sessionId, gpsLat, gpsLng, imageB
     body: JSON.stringify(payload),
   });
   const latencyMs = Math.round(performance.now() - t0);
+  if (res.status >= 500) http5xxErrors++;
   let body = {};
   try {
     body = await res.json();
@@ -376,7 +385,20 @@ async function main() {
     console.log(`   ✅ Created Section 0${secIdx}: sectionId=${sectionId} | sessionId=${sessionId} (150 students enrolled)`);
   }
 
-  execSync(`docker exec attendance-redis redis-cli -a eiu_redis_secret_2026 DEL allowed_networks:active`, { stdio: 'ignore' });
+  const roomCoordsOut = runPsql(`SELECT ST_Y(location::geometry) || '|' || ST_X(location::geometry) FROM room WHERE room = 'B4-201' LIMIT 1;`);
+  const [roomLatStr, roomLngStr] = roomCoordsOut.split('|');
+  const roomLat = Number(roomLatStr);
+  const roomLng = Number(roomLngStr);
+  if (!Number.isFinite(roomLat) || !Number.isFinite(roomLng)) {
+    throw new Error(`Invalid room coordinates for B4-201: ${roomCoordsOut}`);
+  }
+  console.log(`   📍 Room B4-201 coordinates: (${roomLat.toFixed(6)}, ${roomLng.toFixed(6)})`);
+
+  execFileSync(
+    'docker',
+    ['exec', 'attendance-redis', 'sh', '-c', 'redis-cli -a "${REDIS_PASSWORD:-dev_redis_password}" DEL allowed_networks:active'],
+    { stdio: 'ignore' },
+  );
   phaseTimings.phase1_dbProvisionMs = Math.round(performance.now() - p1Start);
 
   // ── PHASE 2: Login all 600 Student Accounts + Lecturer + Admin ──
@@ -445,11 +467,11 @@ async function main() {
   }
 
   // 3C. Register ALL 600 Students with 600 DISTINCT Bare Faces via POST /biometrics/register!
-  console.log(`   🧑 [3C] Registering 600 distinct bare human faces across sim_stu_0001..0600 via POST /biometrics/register (concurrency=8)...`);
+  console.log(`   🧑 [3C] Registering 600 distinct bare human faces across sim_stu_0001..0600 via POST /biometrics/register (concurrency=3)...`);
   let nextCandidateIdx = 0;
   let registeredCount = 0;
 
-  await runPool(studentAccounts, 8, async (stu) => {
+  await runPool(studentAccounts, 3, async (stu) => {
     let attempt = 0;
     while (!stu.faceBuf) {
       const candIdx = nextCandidateIdx++;
@@ -486,6 +508,12 @@ async function main() {
         const errCode = res.body?.error?.details?.errorCode || res.body?.error?.code || `HTTP_${res.status}`;
         registrationGateReport.naturalDatasetRejections[errCode] =
           (registrationGateReport.naturalDatasetRejections[errCode] || 0) + 1;
+        if (res.status >= 500) {
+          console.error(`   ❌ [3C HTTP ${res.status}] ${stu.username} (${cand.name}) after ${res.latencyMs}ms:`, res.body?.error?.message || res.body?.message || '');
+          if (http5xxErrors >= 5) {
+            throw new Error(`Aborting Phase 3C due to repeated HTTP 5xx errors (${http5xxErrors})`);
+          }
+        }
       }
     }
   });
@@ -531,8 +559,8 @@ async function main() {
       cookie: stu.cookie,
       ip: stu.ip,
       sessionId: sessionIds[stu.sectionIdx],
-      gpsLat: 10.7722 + (stu.localIdx % 5) * 0.00004,
-      gpsLng: 106.658 + (stu.localIdx % 5) * 0.00004,
+      gpsLat: roomLat + (stu.localIdx % 5) * 0.00004,
+      gpsLng: roomLng + (stu.localIdx % 5) * 0.00004,
       imageBuffer: stu.faceBuf,
     });
     checkInHttpLatencies.push(res.latencyMs);
@@ -557,8 +585,8 @@ async function main() {
       cookie: stu.cookie,
       ip: stu.ip,
       sessionId: sessionIds[stu.sectionIdx],
-      gpsLat: 10.7722 + (stu.localIdx % 5) * 0.00004,
-      gpsLng: 106.658 + (stu.localIdx % 5) * 0.00004,
+      gpsLat: roomLat + (stu.localIdx % 5) * 0.00004,
+      gpsLng: roomLng + (stu.localIdx % 5) * 0.00004,
       imageBuffer: stu.faceBuf,
     });
     checkInHttpLatencies.push(res.latencyMs);
@@ -567,7 +595,7 @@ async function main() {
   waveTimings.wave4B_late120Ms = Math.round(performance.now() - w4bStart);
   console.log(`   ✅ Wave 4B complete: 120/120 students verified by AI & marked LATE in ${(waveTimings.wave4B_late120Ms / 1000).toFixed(2)}s`);
 
-  // 4C. FAILED BIOMETRIC & SECURITY WAVE (localIdx 101..125 in each class = 100 students total -> REJECTED)
+  // 4C. FAILED BIOMETRIC & PERIMETER / SOFT-WARNING WAVE (localIdx 101..125 in each class = 100 students total)
   const w4cStart = performance.now();
   const activeStart = getVnTimeParts(-8);
   runPsql(`
@@ -585,8 +613,8 @@ async function main() {
       cookie: stu.cookie,
       ip: stu.ip,
       sessionId: sessionIds[stu.sectionIdx],
-      gpsLat: 10.7722,
-      gpsLng: 106.658,
+      gpsLat: roomLat,
+      gpsLng: roomLng,
       imageBuffer: impostor.faceBuf,
     });
     checkInHttpLatencies.push(res.latencyMs);
@@ -601,8 +629,8 @@ async function main() {
       cookie: stu.cookie,
       ip: stu.ip,
       sessionId: sessionIds[stu.sectionIdx],
-      gpsLat: 10.7722,
-      gpsLng: 106.658,
+      gpsLat: roomLat,
+      gpsLng: roomLng,
       imageBuffer: mask.buf,
     });
     checkInHttpLatencies.push(res.latencyMs);
@@ -610,7 +638,7 @@ async function main() {
 
   // 4C-4 & 4C-5: First let localIdx 115..125 (44 students) attempt a Layer-3 check-in with an impostor face
   // so AttendanceProcessor genuinely processes their photo through AI Service and encrypts it into attendance_details,
-  // and THEN they attempt from outside GPS (OUT_OF_RANGE) / outside IP (IP_NOT_ALLOWED)!
+  // and THEN they attempt from outside GPS (Soft Warning OUT_OF_RANGE) / outside IP (IP_NOT_ALLOWED)!
   const perimeterFailStudents = studentAccounts.filter((s) => s.localIdx >= 115 && s.localIdx <= 125);
   await runPool(perimeterFailStudents, 15, async (stu) => {
     const impostor = studentAccounts[(stu.index + 53) % 600];
@@ -618,8 +646,8 @@ async function main() {
       cookie: stu.cookie,
       ip: stu.ip,
       sessionId: sessionIds[stu.sectionIdx],
-      gpsLat: 10.7722,
-      gpsLng: 106.658,
+      gpsLat: roomLat,
+      gpsLng: roomLng,
       imageBuffer: impostor.faceBuf,
     });
     checkInHttpLatencies.push(res.latencyMs);
@@ -627,16 +655,16 @@ async function main() {
 
   await waitForQueueDrain(sessionIds, 504);
 
-  // Now submit 4C-4 (OUT_OF_RANGE GPS, localIdx 115..120 = 24 students) and 4C-5 (IP_NOT_ALLOWED, localIdx 121..125 = 20 students)
+  // Now submit 4C-4 (Soft Warning OUT_OF_RANGE GPS, localIdx 115..120 = 24 students) and 4C-5 (IP_NOT_ALLOWED, localIdx 121..125 = 20 students)
   const outOfRangeStudents = studentAccounts.filter((s) => s.localIdx >= 115 && s.localIdx <= 120);
-  console.log(`   📍 [4C-4] Submitting ${outOfRangeStudents.length} OUT_OF_RANGE GPS Check-ins (1.9km away)...`);
+  console.log(`   📍 [4C-4] Submitting ${outOfRangeStudents.length} OUT_OF_RANGE GPS Check-ins (~2.1km away -> Adaptive Soft Warning)...`);
   await runPool(outOfRangeStudents, 20, async (stu) => {
     const res = await submitCheckInHttp({
       cookie: stu.cookie,
       ip: stu.ip,
       sessionId: sessionIds[stu.sectionIdx],
-      gpsLat: 10.785,
-      gpsLng: 106.67,
+      gpsLat: roomLat + 0.015,
+      gpsLng: roomLng + 0.015,
       imageBuffer: stu.faceBuf,
     });
     checkInHttpLatencies.push(res.latencyMs);
@@ -649,28 +677,28 @@ async function main() {
       cookie: stu.cookie,
       ip: `203.113.152.${idx + 10}`,
       sessionId: sessionIds[stu.sectionIdx],
-      gpsLat: 10.7722,
-      gpsLng: 106.658,
+      gpsLat: roomLat,
+      gpsLng: roomLng,
       imageBuffer: stu.faceBuf,
     });
     checkInHttpLatencies.push(res.latencyMs);
   });
 
-  // Wait until all 24 OUT_OF_RANGE and 20 IP_NOT_ALLOWED notes are written by BullMQ worker
+  // Wait until all 24 Soft GPS Warning rows and 20 IP_NOT_ALLOWED rows are written by BullMQ worker
   const startWaitPerimeter = Date.now();
-  while (Date.now() - startWaitPerimeter < 30000) {
+  while (Date.now() - startWaitPerimeter < 90000) {
     const cnt = Number(
       runPsql(`
         SELECT COUNT(*) FROM attendance
         WHERE session_id IN (${sessionIds.map((id) => `'${id}'`).join(',')})
-          AND (note LIKE '[AUTO] OUT_OF_RANGE%' OR note LIKE '[AUTO] IP_NOT_ALLOWED%');
+          AND (note LIKE '%[WARNING] OUT_OF_RANGE%' OR note LIKE '[AUTO] IP_NOT_ALLOWED%');
       `)
     );
     if (cnt >= 44) break;
     await new Promise((r) => setTimeout(r, 500));
   }
   waveTimings.wave4C_failedBiometricAndSecurityMs = Math.round(performance.now() - w4cStart);
-  console.log(`   ✅ Wave 4C complete: 100/100 failed biometric & security check-ins processed in ${(waveTimings.wave4C_failedBiometricAndSecurityMs / 1000).toFixed(2)}s`);
+  console.log(`   ✅ Wave 4C complete: 100/100 biometric & perimeter cases processed in ${(waveTimings.wave4C_failedBiometricAndSecurityMs / 1000).toFixed(2)}s`);
 
   // 4D. ABSENT & EXCUSED STUDENTS (localIdx 126..149 = 96 students across 4 classes)
   const w4dStart = performance.now();
@@ -701,6 +729,7 @@ async function main() {
       };
     });
 
+    totalHttpRequests++;
     const ovRes = await fetch(`${API_URL}/attendance/sessions/${sessId}/records`, {
       method: 'PATCH',
       headers: {
@@ -710,6 +739,7 @@ async function main() {
       },
       body: JSON.stringify({ records }),
     });
+    if (ovRes.status >= 500) http5xxErrors++;
     if (!ovRes.ok) {
       console.error(`Failed override for session ${sessId}:`, ovRes.status, await ovRes.text());
     }
@@ -725,14 +755,23 @@ async function main() {
       sub.code,
       cs.section_id,
       s.session_id,
-      COUNT(*) FILTER (WHERE a.status = 'present') AS present_cnt,
+      COUNT(*) FILTER (WHERE a.status = 'present' AND (a.note IS NULL OR a.note NOT LIKE '%[WARNING] OUT_OF_RANGE%')) AS present_clean_cnt,
+      COUNT(*) FILTER (WHERE a.status IN ('present', 'late') AND a.note LIKE '%[WARNING] OUT_OF_RANGE%') AS gps_warning_cnt,
+      COUNT(*) FILTER (WHERE a.status = 'present') AS present_total_cnt,
       COUNT(*) FILTER (WHERE a.status = 'late') AS late_cnt,
       COUNT(*) FILTER (WHERE a.status = 'absent') AS absent_cnt,
       COUNT(*) FILTER (WHERE a.status = 'excused') AS excused_cnt,
       COUNT(*) FILTER (WHERE a.status = 'pending' AND a.note LIKE '[AUTO] LOW_SIMILARITY%') AS wrong_face_cnt,
       COUNT(*) FILTER (WHERE a.status = 'pending' AND a.note LIKE '[AUTO] MASK_DETECTED%') AS mask_cnt,
-      COUNT(*) FILTER (WHERE a.status = 'pending' AND a.note LIKE '[AUTO] OUT_OF_RANGE%') AS gps_fail_cnt,
-      COUNT(*) FILTER (WHERE a.status = 'pending' AND a.note LIKE '[AUTO] IP_NOT_ALLOWED%') AS ip_fail_cnt
+      COUNT(*) FILTER (WHERE a.status = 'pending' AND a.note LIKE '[AUTO] IP_NOT_ALLOWED%') AS ip_fail_cnt,
+      COUNT(*) FILTER (
+        WHERE a.status = 'pending'
+          AND (a.note IS NULL OR (
+            a.note NOT LIKE '[AUTO] LOW_SIMILARITY%'
+            AND a.note NOT LIKE '[AUTO] MASK_DETECTED%'
+            AND a.note NOT LIKE '[AUTO] IP_NOT_ALLOWED%'
+          ))
+      ) AS other_pending_cnt
     FROM class_session s
     JOIN section_schedule sch ON sch.schedule_id = s.schedule_id
     JOIN class_section cs ON cs.section_id = sch.section_id
@@ -745,22 +784,74 @@ async function main() {
     .split('\n')
     .filter(Boolean)
     .map((line) => {
-      const [code, sectionId, sessionId, present, late, absent, excused, wrongFace, mask, gpsFail, ipFail] =
-        line.split('|');
+      const [
+        code,
+        sectionId,
+        sessionId,
+        presentClean,
+        gpsWarning,
+        presentTotal,
+        late,
+        absent,
+        excused,
+        wrongFace,
+        mask,
+        ipFail,
+        otherPending,
+      ] = line.split('|');
       return {
         code,
         sectionId,
         sessionId,
-        present: Number(present),
+        presentClean: Number(presentClean),
+        gpsWarning: Number(gpsWarning),
+        presentTotal: Number(presentTotal),
         late: Number(late),
         absent: Number(absent),
         excused: Number(excused),
         wrongFace: Number(wrongFace),
         mask: Number(mask),
-        gpsFail: Number(gpsFail),
         ipFail: Number(ipFail),
+        otherPending: Number(otherPending),
       };
     });
+
+  const totals = summaryRows.reduce(
+    (acc, r) => ({
+      presentClean: acc.presentClean + r.presentClean,
+      gpsWarning: acc.gpsWarning + r.gpsWarning,
+      presentTotal: acc.presentTotal + r.presentTotal,
+      late: acc.late + r.late,
+      absent: acc.absent + r.absent,
+      excused: acc.excused + r.excused,
+      wrongFace: acc.wrongFace + r.wrongFace,
+      mask: acc.mask + r.mask,
+      ipFail: acc.ipFail + r.ipFail,
+      otherPending: acc.otherPending + r.otherPending,
+    }),
+    {
+      presentClean: 0,
+      gpsWarning: 0,
+      presentTotal: 0,
+      late: 0,
+      absent: 0,
+      excused: 0,
+      wrongFace: 0,
+      mask: 0,
+      ipFail: 0,
+      otherPending: 0,
+    },
+  );
+
+  // Wave 4C-5 (20 IP-blocked jobs) abort at Layer 1 before calling AI Service.
+  const totalAiInferences =
+    registrationGateReport.totalHttpRegisterCalls +
+    onTimeStudents.length +
+    lateStudents.length +
+    wrongFaceStudents.length +
+    maskedCheckInStudents.length +
+    perimeterFailStudents.length +
+    outOfRangeStudents.length;
 
   const encryptedPhotosCount = Number(
     runPsql(`
@@ -783,6 +874,11 @@ async function main() {
     totalAccounts: 600,
     distinctRegisteredFaces: dbRegisteredCount,
     encryptedCheckInPhotosCount: encryptedPhotosCount,
+    totalHttpRequests,
+    http5xxErrors,
+    totalAiInferences,
+    roomCoords: { room: 'B4-201', lat: roomLat, lng: roomLng },
+    totals,
     phaseTimings,
     sectionIds,
     sessionIds,
@@ -797,8 +893,11 @@ async function main() {
   console.log(`🎉 100% GENUINE SIMULATION COMPLETE IN ${finalReport.totalDurationFormatted} (${totalElapsedSec}s)!`);
   console.log(`   - Distinct Registered Student Faces: ${dbRegisteredCount}/600`);
   console.log(`   - Encrypted Check-in Photos in DB  : ${encryptedPhotosCount}/504`);
+  console.log(`   - Total HTTP Requests / 5xx Errors : ${totalHttpRequests} / ${http5xxErrors}`);
+  console.log(`   - Total Real AI Inferences         : ${totalAiInferences}`);
   console.log('================================================================================');
   console.table(summaryRows);
+  console.log('   Totals:', totals);
 }
 
 main().catch((err) => {

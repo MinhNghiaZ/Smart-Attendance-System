@@ -7,6 +7,7 @@ from pathlib import Path
 MODEL_NAME: str = "buffalo_l"          # buffalo_l (accurate) | buffalo_sc (fast/light)
 DET_SIZE: tuple[int, int] = (640, 640) # Detection input size
 CTX_ID: int = -1                       # -1 = CPU, 0 = first GPU
+ORT_INTRA_OP_NUM_THREADS: int = int(os.getenv("ORT_INTRA_OP_NUM_THREADS", "0"))
 
 # ──────────────────────────────────────────────
 # Recognition settings

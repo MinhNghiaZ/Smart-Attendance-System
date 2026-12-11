@@ -68,8 +68,12 @@ def init(model_path: str | None = None, force_reload: bool = False) -> None:
         )
 
     # 3. Create ONNX Runtime Session
+    sess_options = ort.SessionOptions()
+    if config.ORT_INTRA_OP_NUM_THREADS > 0:
+        sess_options.intra_op_num_threads = config.ORT_INTRA_OP_NUM_THREADS
     _session = ort.InferenceSession(
         str(path),
+        sess_options=sess_options,
         providers=["CPUExecutionProvider"],
     )
 

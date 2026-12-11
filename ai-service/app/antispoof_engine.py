@@ -36,8 +36,12 @@ def init(model_path: str | None = None) -> None:
         return
 
     path = model_path or str(config.FAS_MODEL_PATH)
+    sess_options = ort.SessionOptions()
+    if config.ORT_INTRA_OP_NUM_THREADS > 0:
+        sess_options.intra_op_num_threads = config.ORT_INTRA_OP_NUM_THREADS
     _session = ort.InferenceSession(
         path,
+        sess_options=sess_options,
         providers=["CPUExecutionProvider"],
     )
 

@@ -20,6 +20,7 @@ HTTP Status Code Contract (enforced for single-retry-layer policy):
 
 import logging
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
 from app import antispoof_engine, config, face_engine, mask_engine
 from app.schemas import BBox, VerifyResponse
@@ -30,21 +31,8 @@ logger = logging.getLogger("ai_service")
 router = APIRouter(prefix="/api/faces", tags=["faces"])
 
 
-@router.post("/verify", response_model=VerifyResponse, summary="Liveness + embedding extraction")
-async def verify_face(
-    file: UploadFile = File(..., description="Cropped 1:1 face image (JPEG/PNG)"),
-) -> VerifyResponse:
-    """Run mask scoring, liveness detection, and extract a 512-dim ArcFace embedding.
-
-    Returns the embedding + liveness + mask_score to NestJS for verification.
-    Never stores anything to disk.
-    """
-    image_bytes = await file.read(5 * 1024 * 1024 + 1)
-    if len(image_bytes) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Image exceeds 5 MB")
-    if not image_bytes:
-        raise HTTPException(status_code=400, detail="Empty image")
-    logger.info(f"[AI-Service:Verify] Received image: {len(image_bytes)} bytes | filename={file.filename}")
+def _verify_face_sync(image_bytes: bytes, filename: str | None) -> VerifyResponse:
+    logger.info(f"[AI-Service:Verify] Received image: {len(image_bytes)} bytes | filename={filename}")
 
     # ── 1. Detect faces ───────────────────────────────────────────────────────
     try:
@@ -144,3 +132,21 @@ async def verify_face(
         embedding=embedding,
         bbox=bbox,
     )
+
+
+@router.post("/verify", response_model=VerifyResponse, summary="Liveness + embedding extraction")
+async def verify_face(
+    file: UploadFile = File(..., description="Cropped 1:1 face image (JPEG/PNG)"),
+) -> VerifyResponse:
+    """Run mask scoring, liveness detection, and extract a 512-dim ArcFace embedding.
+
+    Offloads CPU-bound ONNX inference to FastAPI's threadpool so healthchecks and
+    concurrent multipart reads do not block the event loop. Never stores to disk.
+    """
+    image_bytes = await file.read(5 * 1024 * 1024 + 1)
+    if len(image_bytes) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image exceeds 5 MB")
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Empty image")
+
+    return await run_in_threadpool(_verify_face_sync, image_bytes, file.filename)

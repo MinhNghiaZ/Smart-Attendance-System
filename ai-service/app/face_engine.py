@@ -18,9 +18,17 @@ def init() -> None:
     if _engine is not None:
         return
 
-    _engine = FaceAnalysis(name=config.MODEL_NAME)
+    _engine = FaceAnalysis(
+        name=config.MODEL_NAME,
+        allowed_modules=["detection", "recognition"],
+        providers=["CPUExecutionProvider"],
+    )
     _engine.prepare(ctx_id=config.CTX_ID, det_size=config.DET_SIZE)
-    print(f"[FaceEngine] Model '{config.MODEL_NAME}' loaded  (ctx_id={config.CTX_ID})")
+    loaded_modules = list(_engine.models.keys()) if hasattr(_engine, "models") else []
+    print(
+        f"[FaceEngine] Model '{config.MODEL_NAME}' loaded "
+        f"(ctx_id={config.CTX_ID}, modules={loaded_modules})"
+    )
 
 
 def get_engine() -> FaceAnalysis:
