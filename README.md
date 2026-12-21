@@ -1,136 +1,152 @@
+> 🌐 Language: **English** | [Tiếng Việt](README.vi.md)
+
 # Smart Attendance System
 
 [![CI](https://github.com/MinhNghiaZ/Smart-Attendance-System/actions/workflows/ci.yml/badge.svg)](https://github.com/MinhNghiaZ/Smart-Attendance-System/actions/workflows/ci.yml)
 
-Đồ án hệ thống điểm danh thông minh tại EIU, phục vụ sinh viên, giảng viên và quản trị viên. Luồng điểm danh kết hợp xác minh khuôn mặt, kiểm tra mạng và vị trí GPS; backend quyết định kết quả và trả cập nhật theo thời gian thực.
+**Smart Attendance System** is an adaptive multi-factor university attendance platform developed at Eastern International University (EIU) for students, lecturers, and administrators. It combines campus IP/CIDR verification, PostGIS GPS geofencing, stateless biometric face verification (liveness, mask detection, ArcFace 512-d embeddings), asynchronous BullMQ processing, and real-time Server-Sent Events (SSE).
 
-## Chức năng và trạng thái
+This repository is packaged with standardized bilingual documentation (`EN` / `VI`) for **v1.0 handover and Phase 2 continuation**. Start with the [Handover Guide](docs/HANDOVER.md) and [Phase-2 Roadmap](docs/ROADMAP.md) if you are taking over the project.
 
-- **Sinh viên:** đăng ký khuôn mặt, điểm danh bằng camera, xem kết quả từng bước và lịch sử điểm danh.
-- **Giảng viên:** quản lý phiên điểm danh, theo dõi kết quả trực tiếp và xuất Excel.
-- **Quản trị viên:** quản lý dữ liệu đào tạo, tài khoản và cấu hình liên quan.
-- **Xác minh AI:** trích xuất embedding khuôn mặt, chống giả mạo và kiểm tra che khuất khuôn mặt.
-- **Trải nghiệm điểm danh:** phân biệt trạng thái 3/3, 2/3, 1/3; lỗi chụp ảnh/gửi yêu cầu hiển thị ngay trên giao diện, có thao tác thử lại.
-- **Ngôn ngữ:** tiếng Việt và tiếng Anh.
+---
 
-Dự án đang phát triển. Một số màn hình còn dùng dữ liệu mẫu; không nên xem toàn bộ giao diện là chức năng đã tích hợp hoàn chỉnh. Số bước xác minh đạt không tự quyết định có mặt/vắng: giao diện dùng kết quả do server trả về. Thiếu GPS không làm frontend tự chặn yêu cầu; backend tiếp tục đánh giá theo quy tắc phiên điểm danh.
+## System Architecture
 
-## Kiến trúc
+```mermaid
+flowchart LR
+    Client["Student Mobile PWA /<br/>Lecturer & Admin Web"] -->|HTTPS / Cookie Auth| Proxy["Nginx + Cloudflare<br/>(Real IP + SSE Unbuffered)"]
+    Proxy --> FE["attendance-frontend<br/>Next.js 16 (:3000)<br/>/api/* Rewrite Proxy"]
+    FE -->|REST + SSE| BE["attendance-backend<br/>NestJS 11 + Prisma 7 (:3001)"]
+    BE -->|Queues / Locks /<br/>SSE PubSub / Cache| Redis["attendance-redis<br/>Redis 7 Alpine (:6379)"]
+    BE -->|PostGIS + pgvector<br/>17 UUIDv7 Tables| DB["vector-geo-db<br/>PostgreSQL 18 (:5432)"]
+    BE -->|inference-net<br/>X-AI-Service-Key| AI["smart-attendance-ai<br/>FastAPI + ONNX CPU (:8000)"]
+```
 
-| Thành phần | Công nghệ | Cổng mặc định |
-|---|---|---|
-| `frontend/` | Next.js 16, React 19, Tailwind CSS v4, next-intl | 3000 |
-| `backend/` | NestJS 11, Prisma 7, BullMQ | 3001 |
-| `ai-service/` | FastAPI, InsightFace, MiniFASNetV2/ONNX | 8000, nội bộ Docker |
-| Database | PostgreSQL 18, PostGIS, pgvector | 5432 |
-| Queue và pub/sub | Redis 7 | 6379 |
+| Service | Container | Stack | Default Port | Network |
+| --- | --- | --- | --- | --- |
+| [`frontend/`](frontend/README.md) | `attendance-frontend` | Next.js 16 (App Router, standalone, Turbopack), React 19, Tailwind CSS v4, `next-intl` (`vi`/`en`), Zustand, TanStack Query, ExcelJS, MediaPipe BlazeFace | `3000` (proxies `/api/*` → backend) | `internal-net` |
+| [`backend/`](backend/README.md) | `attendance-backend` | NestJS 11, Prisma 7 (`prisma-client`, `cjs`), BullMQ (`smart-attendance`, concurrency `2`), `nestjs-i18n` (fallback `vi`), Swagger `/api/docs`, Helmet | `3001` | `internal-net`, `inference-net` |
+| [`ai-service/`](ai-service/README.md) | `smart-attendance-ai` | FastAPI (Python 3.10), ONNX Runtime CPU, InsightFace `buffalo_l` (`detection`, `recognition`), `MiniFASNetV2.onnx`, `mask_detector.onnx` (MobileNetV2), `run_in_threadpool` | `8000` *(internal only; `127.0.0.1:8000` in dev override)* | `inference-net` |
+| Database | `vector-geo-db` | PostgreSQL 18 + PostGIS 3.6 + pgvector 0.8.3 (custom Dockerfile), native `uuidv7()` PKs | `5432` | `internal-net` |
+| Queue & Pub/Sub | `attendance-redis` | Redis 7 Alpine (`--requirepass`), BullMQ, JWT blacklist, 2FA OTPs, distributed cron locks, config cache, SSE channel `smart-attendance:attendance:events` | `6379` | `internal-net` |
 
-Frontend gửi ảnh và dữ liệu vị trí tới backend. Backend kiểm tra quyền, điều phối tác vụ qua BullMQ và gọi AI service để suy luận. Kết quả được phát qua Redis pub/sub và SSE; sinh viên có polling dự phòng khi cần.
+## Key Capabilities
 
-JWT được lưu bằng cookie HttpOnly. Student ID được lấy từ phiên đăng nhập; các ngưỡng xác minh được kiểm tra phía server. AI service dùng khóa nội bộ và không được public ra host trong Compose mặc định. Xem [thiết kế bảo mật và dữ liệu AI](docs/architecture/local-data-and-ai-security.md).
+- **Adaptive 3-Layer Check-In:**
+  1. **Layer 1 — Strict Campus Network/IP:** Matches extracted client IP against active `allowed_network` CIDR ranges (Redis-cached). Off-campus IPs are rejected (`IP_NOT_ALLOWED`).
+  2. **Layer 2 — PostGIS GPS Geofencing (Soft Warning):** Uses `ST_DWithin` server-side (room coordinates/radius are never exposed to clients). If IP and face match but GPS drifts outside radius or times out indoors, the record is accepted with `[WARNING] OUT_OF_RANGE` (`2/3` layers) and client guidance (`LocationGuideModal`).
+  3. **Layer 3 — Biometric Verification:** Client crops 1:1 via MediaPipe BlazeFace with `VirtualCameraGuard` → stateless FastAPI runs SCRFD `640×640`, dominant foreground face filter (`>= 2.5×`), `FACE_TOO_CLOSE` (`>= 0.85`), 5-point frontal check, MobileNetV2 mask scoring (`th = 0.95`), MiniFASNetV2 liveness (`th = 0.45`), and ArcFace 512-d embedding → NestJS transforms via `OrthogonalTransformService` (`matrix_v1.bin`) and verifies 1:1 via pgvector cosine distance (`<=>`, DB threshold `0.70`, code fallback `0.65`).
+- **Zero-Friction Auto-Registration & Face Review Queue:** First check-in with `face_embedding IS NULL` auto-enrolls after passing liveness, mask, and frontal checks. Repeated mismatches (`attempt >= 2`) support `isReRegistration=true` (`PENDING_FACE_REVIEW`) routed via SSE to the lecturer's `FaceReviewQueueModal`.
+- **Roles & Workflows:**
+  - **Student (Mobile PWA):** Check-in, face registration, daily schedule, attendance history, dispute submission, real-time SSE feedback (with polling fallback).
+  - **Lecturer (Desktop):** Live SSE attendance dashboard, session validation toggles & configurable windows, manual overrides preserving historical error tags, pending face reviews, weekly timetable (reschedule/cancel/makeup), dispute approval (`excused`), Excel student import & client-side ExcelJS export.
+  - **Admin (Desktop):** Master data CRUD (users, subjects, semesters, PostGIS rooms, CIDR networks, class sections/schedules), global dashboard, and audit logs.
+- **Security & Automation:** `HttpOnly` JWT cookies (`access_token` / `refresh_token`) with refresh rotation and Redis blacklist, optional Email 2FA & Google OAuth, `AES-256-GCM` encrypted images on disk, `X-AI-Service-Key` internal authentication, and 4 Redis-locked cron jobs (session generation, status sync, attendance finalization, and closed-semester encrypted photo cleanup).
+- **Note on Sunglasses Check:** The sunglasses occlusion heuristic was **removed on 2026-11-18** from AI, backend, and frontend after field pilot testing showed false positives on clear prescription eyewear.
 
-## Chạy bằng Docker
+## Quick Start
 
-Cần Docker Engine/Docker Desktop có Compose. Lần đầu cần Internet để cài dependency và tải model InsightFace. Hai model ONNX nhỏ được lưu trong `ai-service/models/`.
+### Option A — Full Stack with Docker Compose
 
-1. Tạo `backend/.env` từ [backend/.env.example](backend/.env.example) và `ai-service/.env` từ [ai-service/.env.example](ai-service/.env.example). Không ghi đè file môi trường đang dùng.
-2. Điền các giá trị bắt buộc:
-   - `JWT_SECRET` và `JWT_REFRESH_SECRET`: khác nhau, mỗi giá trị ít nhất 32 ký tự.
-   - `BIOMETRIC_ENCRYPTION_KEY`: 64 ký tự hexadecimal; `EMBEDDING_TRANSFORM_SECRET`: ít nhất 32 ký tự.
-   - `REDIS_PASSWORD`: đặt rõ giá trị cho Redis và backend.
-   - `ALLOWED_ORIGIN`: địa chỉ frontend, mặc định local là `http://localhost:3000`.
-   - Cấu hình SMTP nếu sử dụng các luồng gửi email.
-3. Đặt cùng một `AI_SERVICE_API_KEY` ngẫu nhiên, ít nhất 32 ký tự, trong hai file môi trường. Có thể đồng bộ bằng script sau nếu máy có Python:
+Requires Docker Engine 24+ and Docker Compose v2. Internet access is needed on the first build/start to pull packages and download InsightFace `buffalo_l` (~300 MB) into the `insightface-models` volume.
+
+1. Copy environment templates and generate/sync the shared AI service key:
 
    ```sh
+   cp backend/.env.example backend/.env
+   cp ai-service/.env.example ai-service/.env
    python scripts/setup_ai_service_key.py
    ```
 
-4. Tại thư mục gốc, chạy:
+2. Fill in required variables in `backend/.env`:
+   - `JWT_SECRET` and `JWT_REFRESH_SECRET` (distinct, ≥ 32 chars each)
+   - `BIOMETRIC_ENCRYPTION_KEY` (64 hex chars = 32 bytes)
+   - `EMBEDDING_TRANSFORM_SECRET` (≥ 32 chars)
+   - `REDIS_PASSWORD` (strong password for Redis & backend)
+   - `ALLOWED_ORIGIN` (e.g., `http://localhost:3000` locally or your HTTPS domain)
+   - Optional SMTP settings for 2FA and password-reset emails
+
+3. Build and start all 5 containers:
 
    ```sh
    docker compose up --build -d
    docker compose logs -f backend ai-service
    ```
 
-Mở **http://localhost:3000**. Backend tự chạy migration và seed khi DB trống. Compose tự đổi host DB/Redis/AI sang tên service nội bộ. Có thể đặt `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` trong file `.env` ở thư mục gốc để thay giá trị DB mặc định.
+4. Open **http://localhost:3000** (Swagger API docs: **http://localhost:3001/api/docs**). On first boot with an empty database, `backend/docker-entrypoint.sh` runs `prisma migrate deploy` and seeds demo data.
 
-Khi triển khai ngoài máy cá nhân, đổi thông tin mặc định, cấu hình origin đúng địa chỉ truy cập và dùng HTTPS để camera/GPS hoạt động. Cấu hình Compose hiện vẫn publish cổng DB/Redis; cần giới hạn truy cập mạng phù hợp trước khi triển khai.
+> [!CAUTION]
+> The base `docker-compose.yml` publishes host ports `3001`, `5432`, and `6379` for convenience. For production deployment, **firewall or remove those host port bindings** and change default seeded passwords (`SeedPass@2025`). See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-## Phát triển trên máy
+### Option B — Hybrid Local Development (Hot-Reload)
 
-Dùng Node.js 22.12+ trong dòng 22. Chạy lệnh npm trong từng service; `package.json` ở thư mục gốc không có script chạy ứng dụng.
-
-Sau khi cấu hình các file môi trường như trên, khởi động hạ tầng và AI:
+Requires **Node.js 22.12+**. Keep DB, Redis, and AI running in Docker while running backend and frontend on your host:
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db redis ai-service
 ```
 
-Bản override chỉ mở AI tại `127.0.0.1:8000`. Trong `backend/.env`, đặt `DATABASE_URL` trỏ tới DB local với đúng thông tin đăng nhập, `REDIS_HOST=localhost`, `AI_SERVICE_URL=http://localhost:8000`.
-
-**Backend** — terminal riêng:
+This override exposes the AI service on `127.0.0.1:8000` only. Set `DATABASE_URL`, `REDIS_HOST=localhost`, and `AI_SERVICE_URL=http://localhost:8000` in `backend/.env`.
 
 ```sh
+# Terminal 1 — Backend (http://localhost:3001)
 cd backend
 npm ci
 npx prisma generate
 npx prisma migrate dev
 npx prisma db seed
 npm run start:dev
-```
 
-**Frontend** — terminal riêng:
-
-```sh
+# Terminal 2 — Frontend (http://localhost:3000)
 cd frontend
 npm ci
 npm run dev
 ```
 
-Frontend mặc định gọi `/api`, được Next.js proxy tới `http://localhost:3001`. Có thể đặt `BACKEND_URL` trong `frontend/.env.local` nếu backend chạy ở địa chỉ khác. Google OAuth là cấu hình riêng; xem [frontend/.env.example](frontend/.env.example).
+## Testing & CI
 
-Nếu chạy AI trực tiếp thay vì Docker, dùng môi trường Python riêng và `ai-service/requirements.txt`; Docker production hiện dùng Python 3.10. InsightFace cần công cụ biên dịch C++. Bộ dependency test bên dưới không thay thế runtime AI đầy đủ.
-
-## Kiểm thử và CI
-
-[Workflow CI](.github/workflows/ci.yml) chạy khi push lên `main`, khi mở/cập nhật pull request hoặc kích hoạt thủ công:
-
-| Job | Kiểm tra |
-|---|---|
-| Backend | Jest unit tests và Nest build |
-| Frontend | Vitest và Next production build |
-| Check-in browser | Playwright cho camera/CheckinResult, lưu ảnh và report trong artifact 7 ngày |
-| AI | Unittest với dependency test riêng và model ONNX trong repo |
-
-Lệnh chạy tại từng thư mục:
+[GitHub Actions CI](.github/workflows/ci.yml) runs on push to `main`, pull requests, and manual dispatch across 4 jobs: Backend Jest + Nest build, Frontend Vitest + Next build, Playwright visual/camera regressions, and AI Service `unittest` (with `requirements-test.txt` and mocked InsightFace).
 
 ```sh
-# backend/
-node node_modules/jest/bin/jest.js --runInBand
-npm run build
+# Backend unit tests & build
+cd backend && node node_modules/jest/bin/jest.js --runInBand && npm run build
 
-# frontend/
-npm test
-npm run build
-npx playwright install chrome
+# Backend E2E (requires live PostgreSQL 18 + Redis 7 with seeded data)
+cd backend && npm run test:e2e
+
+# Frontend unit tests, build & CI visual/camera specs
+cd frontend && npm test && npm run build
 npx playwright test e2e/checkin-result.visual.spec.ts e2e/checkin-camera.visual.spec.ts
 
-# ai-service/ — môi trường Python 3.13 riêng cho test
-python -m pip install -r requirements-test.txt
-python -m unittest discover -s tests -v
+# AI service unit tests (use a separate Python 3.13 or 3.10 venv)
+cd ai-service && python -m pip install -r requirements-test.txt && python -m unittest discover -s tests -v
 ```
 
-Kết quả kiểm tra local ngày **17/11/2026**: backend **524/524**, frontend **101/101**, AI **33/33**, Playwright **25/25**; build frontend/backend thành công. Đây là kết quả tại máy phát triển, không thay thế trạng thái workflow GitHub ở badge đầu trang.
+**Verified HEAD Baseline:** `770` core automated tests (`555` Backend Jest at `83.48%` lines, `72` live DB/Redis E2E, `115` Frontend Vitest, `28` AI unittest specs — 3 local-photo tests skip without `ai-service/data/`) + `26` Playwright CI visual/camera test cases. Full test, benchmark, simulation, and pilot figures are in [`docs/testing/TEST_REPORT.md`](docs/testing/TEST_REPORT.md).
 
-CI chưa bao gồm E2E với Postgres/Redis thật, lint toàn repo, kiểm thử tải hoặc đánh giá độ chính xác AI trên tập dữ liệu thực tế. InsightFace được mock trong unit test; ba test ảnh cá nhân có thể skip khi checkout sạch. Không commit ảnh sinh trắc hoặc ảnh kiểm thử sinh ra. Quy tắc chi tiết và giới hạn kiểm chứng nằm trong [quality gates](docs/testing/quality-gates.md).
+## Documentation Index
 
-## Tài liệu
+| Topic | English | Tiếng Việt |
+| --- | --- | --- |
+| Overview & Quick Start | [`README.md`](README.md) | [`README.vi.md`](README.vi.md) |
+| **Handover Guide (Start Here)** | [`docs/HANDOVER.md`](docs/HANDOVER.md) | [`docs/vi/HANDOVER.md`](docs/vi/HANDOVER.md) |
+| **Deployment & Operations Runbook** | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | [`docs/vi/DEPLOYMENT.md`](docs/vi/DEPLOYMENT.md) |
+| **Phase-2 Roadmap** | [`docs/ROADMAP.md`](docs/ROADMAP.md) | [`docs/vi/ROADMAP.md`](docs/vi/ROADMAP.md) |
+| System Architecture | [`docs/architecture/architecture.md`](docs/architecture/architecture.md) | [`docs/vi/architecture.md`](docs/vi/architecture.md) |
+| Security Plan & Threat Model | [`docs/architecture/security_plan.md`](docs/architecture/security_plan.md) | [`docs/vi/security_plan.md`](docs/vi/security_plan.md) |
+| Local Data & AI Security Boundary | [`docs/architecture/local-data-and-ai-security.md`](docs/architecture/local-data-and-ai-security.md) | [`docs/vi/local-data-and-ai-security.md`](docs/vi/local-data-and-ai-security.md) |
+| API Specification (REST + SSE + AI) | [`docs/api/api_design.md`](docs/api/api_design.md) | [`docs/vi/api_design.md`](docs/vi/api_design.md) |
+| Test, Benchmark & Pilot Report | [`docs/testing/TEST_REPORT.md`](docs/testing/TEST_REPORT.md) | [`docs/vi/TEST_REPORT.md`](docs/vi/TEST_REPORT.md) |
+| Quality Gates & Business Rules | [`docs/testing/quality-gates.md`](docs/testing/quality-gates.md) | [`docs/vi/quality-gates.md`](docs/vi/quality-gates.md) |
+| 600-Student Full-AI Simulation | [`docs/testing/LIVE_SIMULATION_REPORT.md`](docs/testing/LIVE_SIMULATION_REPORT.md) | [`docs/vi/LIVE_SIMULATION_REPORT.md`](docs/vi/LIVE_SIMULATION_REPORT.md) |
+| Backend Service Guide | [`backend/README.md`](backend/README.md) | [`docs/vi/services/backend.md`](docs/vi/services/backend.md) |
+| Frontend Service Guide | [`frontend/README.md`](frontend/README.md) | [`docs/vi/services/frontend.md`](docs/vi/services/frontend.md) |
+| AI Service Guide | [`ai-service/README.md`](ai-service/README.md) | [`docs/vi/services/ai-service.md`](docs/vi/services/ai-service.md) |
+| UI Copy Glossary (VI ↔ EN) | [`docs/ui-copy-guidelines.md`](docs/ui-copy-guidelines.md) | [`docs/ui-copy-guidelines.md`](docs/ui-copy-guidelines.md) |
+| Coding Agent Guidelines | [`AGENTS.md`](AGENTS.md) | — |
+| Archived Historical Records | [`docs/archive/README.md`](docs/archive/README.md) | [`docs/archive/README.md`](docs/archive/README.md) |
 
-- [Kiến trúc hệ thống](docs/architecture/architecture.md)
-- [Thiết kế API](docs/api/api_design.md)
-- [Quy tắc nghiệp vụ và kiểm thử](docs/testing/quality-gates.md)
-- [Bảo mật, lưu trữ và ranh giới AI service](docs/architecture/local-data-and-ai-security.md)
-- [Kế hoạch bảo mật](docs/architecture/security_plan.md)
-- [Kế hoạch triển khai](docs/master_plan.md) — tài liệu kế hoạch; đối chiếu code và quality gates để biết trạng thái hiện tại.
-- [Quy ước đóng góp cho coding agent](AGENTS.md)
+## Contributors (EIU Capstone v1.0)
+
+- **Team:** Tran Minh Nghia, Do Nguyen Quang Hung, Trinh Nguyen Huy Hoang
+- **Supervisor:** MSc. Ha Minh Ngoc — School of Computing and Information Technology, Eastern International University (EIU)

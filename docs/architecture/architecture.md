@@ -1,158 +1,86 @@
-# 🏗️ Kiến trúc Hệ thống (Architecture Blueprint)
+> 🌐 Language: **English** | [Tiếng Việt](../vi/architecture.md)
 
-## 1. Kiến trúc Công nghệ (Tech Stack)
-- **Framework**: Next.js 15 (App Router) với TypeScript để quản lý mã nguồn chặt chẽ.
-- **Styling**: Tailwind CSS v4 (Vanilla — không dùng Shadcn/UI)
-  - *Admin & Teacher*: Thiết kế riêng kế thừa DNA từ dự án SmartPresence. Bo góc 20px, Font `Oswald` (Heading) + `Inter` (Body). Tối ưu hóa cho màn hình lớn (PC/Tablet).
-  - *Student*: Triển khai theo bản thiết kế UI Mockup có sẵn tại `plans/Screen_Plan/`. Mobile-first.
-- **Icons**: Lucide React (`react-icons/lu`) — đồng bộ toàn bộ giao diện.
-- **Quản lý trạng thái**: 
-  - `Zustand`: Global State (UI state, current user, theme).
-  - `TanStack Query`: Server State (Fetching, caching, mutations) — *chưa tích hợp, đang dùng mock data*.
-- **Theme**: Hệ thống Dark/Light Mode hoàn chỉnh qua biến CSS `data-theme="dark"` + `localStorage`.
-- **Xác thực (SSO 100% Google Login)**: Đăng nhập bằng Google (chỉ cho phép đuôi `@eiu.edu.vn`). JWT lưu trữ trong HttpOnly Cookie để đảm bảo an toàn tối đa. 
-  - *JIT Provisioning (Cấp phát tài khoản tự động)*: Khi đăng nhập lần đầu, hệ thống tự động tạo tài khoản trong Database (role mặc định `student`).
-  - *Onboarding*: Bắt buộc người dùng nhập Mã Số Sinh Viên (MSSV) để hoàn thiện hồ sơ ở lần đăng nhập đầu tiên.
-- **Xử lý dữ liệu**: 
-  - Ảnh khuôn mặt: Định dạng `multipart/form-data` và sử dụng `Zod` để validate dữ liệu đầu vào.
-  - Excel (.xlsx): Thống nhất sử dụng thư viện **exceljs** (cho cả Frontend và Backend) để đọc và xuất file Excel.
-- **Face Detection (Frontend)**: **Hệ thống kiểm tra khuôn mặt** chạy trải nghiệm trên trình duyệt để phát hiện khuôn mặt real-time trước khi chụp. Chỉ kiểm tra sự hiện diện — không check danh tính hay liveness.
-- **Liveness Check (AI Service)**: **MiniFASNetV2** (Silent-Face-Anti-Spoofing, ONNX ~1.7MB) chạy trên server để kiểm tra ảnh thật/giả (chống ảnh in, ảnh màn hình).
-- **Triển khai**: Docker để nhất quán môi trường phát triển và vận hành.
+# System Architecture
 
-## 2. Cấu trúc Thư mục Admin (Đã tái cấu trúc)
-Mỗi route (đường dẫn) được tổ chức theo pattern module hóa:
-```
-src/app/(desktop)/admin/
-├── dashboard/
-│   ├── page.tsx              # Orchestrator (import + compose)
-│   ├── _types/index.ts       # StatCard, ClassItem
-│   ├── _utils/index.ts       # STATS, ACTIVE_CLASSES (mock data)
-│   └── _components/
-│       ├── StatsGrid.tsx     # Thẻ thống kê gradient
-│       └── ClassMonitorTable.tsx # Bảng giám sát lớp học
-│
-├── classes/
-│   ├── page.tsx
-│   ├── _types/index.ts       # ClassListItem
-│   ├── _utils/index.ts       # ALL_CLASSES, sortClasses
-│   ├── _components/
-│   │   └── ClassesTable.tsx  # Bảng danh sách lớp
-│   └── [id]/
-│       ├── page.tsx
-│       ├── _types/index.ts   # Student
-│       ├── _utils/index.ts   # MOCK_STUDENTS
-│       ├── _hooks/index.ts   # useAttendance
-│       └── _components/
-│           └── AttendanceTable.tsx  # Điểm danh Radio (SmartPresence DNA)
-│
-├── users/
-│   ├── page.tsx
-│   ├── _types/index.ts       # User
-│   ├── _utils/index.ts       # daysAgo, faceStatus, MOCK_USERS
-│   ├── _hooks/index.ts       # useUserPanel, useUserFilter
-│   └── _components/
-│       ├── UsersTable.tsx    # Bảng danh sách người dùng
-│       └── UserDetailPanel.tsx # Slide-over panel chỉnh sửa
-│
-└── layout.tsx                # Admin layout wrapper
-```
-Prefix `_` trên thư mục (`_components`, `_types`...) để Next.js không nhận diện chúng là route.
+This document reflects the verified **v1.0 `main` codebase** of **Smart Attendance System**. For historical design drafts, see [`docs/archive/`](../archive/README.md).
 
-## 2b. Cấu trúc Thư mục Student Mobile (Đã triển khai)
-Áp dụng cùng pattern module hóa như Admin:
-```
-src/app/(mobile)/student/
-├── layout.tsx                 # StudentLayoutWrapper + BottomTabBar
-├── dashboard/
-│   ├── page.tsx              # Orchestrator
-│   ├── _types/index.ts       # TodaySession, StudentUser
-│   ├── _utils/index.ts       # MOCK_USER, MOCK_TODAY_SESSIONS, helpers
-│   └── _components/
-│       ├── DashboardHeader.tsx    # Header gradient + avatar
-│       ├── TimeStatusCard.tsx     # Ngày/giờ + trạng thái buổi học
-│       ├── LocationGuide.tsx      # Hướng dẫn bật GPS + animation
-│       └── TodaySchedule.tsx      # Danh sách buổi học hôm nay
-│
-├── checkin/[session_id]/
-│   ├── page.tsx              # Orchestrator (3 bước: face → location → success)
-│   ├── _types/index.ts       # CheckinStep, FaceResult, LocationResult, SessionInfo
-│   ├── _utils/
-│   │   ├── index.ts          # simulateFaceVerify, GPS constants
-│   │   └── cameraErrors.ts   # parseCameraError, CameraErrorDetail
-│   ├── _hooks/index.ts       # useCheckin (state machine face→location→success)
-│   └── _components/
-│       ├── StepIndicator.tsx      # Progress bar 2 bước
-│       ├── FaceVerifyStep.tsx     # Camera + capture + verify
-│       ├── LocationVerifyStep.tsx # GPS auto-detect
-│       ├── SuccessResult.tsx      # Kết quả thành công
-│       └── CameraErrorState.tsx   # Xử lý lỗi camera
-│
-├── face-register/
-│   ├── page.tsx              # Orchestrator (đã refactor)
-│   ├── _types/index.ts       # FaceRegisterStep, FaceRegisterState
-│   ├── _utils/index.ts       # REGISTER_STEPS (1 bước: thẳng), CAPTURE_DELAY_MS
-│   ├── _hooks/index.ts       # useFaceRegister (state machine 1 bước)
-│   └── _components/
-│       ├── StepProgress.tsx       # Thanh tiến trình
-│       ├── CameraFrame.tsx        # Khung camera + MediaPipe face detection + nút chụp
-│       └── SuccessState.tsx       # Kết quả thành công + actions
-│
-└── history/
-    ├── page.tsx              # Orchestrator
-    ├── _types/index.ts       # AttendanceRecord, AttendanceSummaryStats, FilterStatus
-    ├── _utils/index.ts       # MOCK_ATTENDANCE_RECORDS, computeSummaryStats, helpers
-    └── _components/
-        ├── AttendanceSummary.tsx   # Thẻ thống kê (Có mặt/Trễ/Vắng)
-        └── HistoryList.tsx        # Danh sách + bộ lọc theo trạng thái
+---
+
+## 1. High-Level Multi-Service Architecture
+
+```mermaid
+flowchart LR
+    Client["Student Mobile PWA /<br/>Lecturer & Admin Desktop"] -->|HTTPS + HttpOnly Cookie| Proxy["Nginx + Cloudflare<br/>(Real IP + Unbuffered SSE)"]
+    Proxy --> FE["attendance-frontend<br/>Next.js 16 (:3000)<br/>src/proxy.ts + /api/* Rewrite"]
+    FE -->|REST + SSE| BE["attendance-backend<br/>NestJS 11 + Prisma 7 (:3001)<br/>Guards + BullMQ"]
+    BE -->|Queues / Locks / Cache /<br/>SSE PubSub| Redis["attendance-redis<br/>Redis 7 Alpine (:6379)"]
+    BE -->|PostGIS + pgvector<br/>17 UUIDv7 Tables| DB["vector-geo-db<br/>PostgreSQL 18 (:5432)"]
+    BE -->|inference-net only<br/>X-AI-Service-Key| AI["smart-attendance-ai<br/>FastAPI + ONNX CPU (:8000)"]
+    BE -.->|AES-256-GCM .enc<br/>+ matrix_v1.bin| Vol["biometric-storage<br/>/app/storage"]
 ```
 
-## 3. Cấu trúc Components dùng chung
+### Container & Network Isolation (`docker-compose.yml`)
+- **`internal-net`:** Connects `frontend`, `backend`, `db`, and `redis`.
+- **`inference-net`:** Dedicated bridge connecting only `backend` and `ai-service`. The AI container uses `expose: ["8000"]` (no host port in production).
+- **Persistent volumes:** `pgdata`, `redisdata`, `insightface-models` (`/root/.insightface`), and `biometric-storage` (`/app/storage/biometrics` + `/app/storage/attendance`).
+
+## 2. Adaptive 3-Layer Check-In, Auto-Registration & Face Review Workflow
+
+```mermaid
+flowchart TD
+    S["Student Mobile PWA<br/>MediaPipe 1:1 Crop + VirtualCameraGuard + GPS"] -->|POST /attendance/check-in| Q["202 Accepted + jobId<br/>BullMQ Queue (concurrency=2)"]
+    Q --> L1{"Layer 1: Campus IP<br/>allowed_network CIDR"}
+    L1 -->|Fail| R1["Reject Immediately<br/>[AUTO] IP_NOT_ALLOWED"]
+    L1 -->|Pass| P{"face_embedding exists<br/>in student_profile?"}
+
+    P -->|NULL: 1st Check-In| AR["AI: Frontal + Mask (<0.95) + Liveness (>=0.45)<br/>Encrypt AES-256-GCM + M*e<br/>Mark Present/Late [FIRST_TIME_AUTO_REGISTER]"]
+
+    P -->|Exists| L3["Layer 3: AI /api/faces/verify<br/>SCRFD + Mask + MiniFASNetV2 + ArcFace 512-d<br/>pgvector <=> vs min_confidence (0.70* / 0.65)"]
+    L3 -->|Match| L2{"Layer 2: PostGIS ST_DWithin<br/>Room Geography vs GPS"}
+    L2 -->|Inside Radius| OK3["Present / Late (3/3)"]
+    L2 -->|Outside / Missing| OK2["Present / Late (2/3)<br/>[WARNING] OUT_OF_RANGE + LocationGuideModal"]
+
+    L3 -->|Mismatch < threshold| M{"attempt >= 2 &<br/>isReRegistration=true?"}
+    M -->|No| FAIL["Pending/Fail: LOW_SIMILARITY<br/>Prompt Retry"]
+    M -->|Yes + Prior Fail Guard| REV["Temp Present/Late<br/>[AUTO] PENDING_FACE_REVIEW"]
+    REV -->|Redis Pub/Sub → SSE| UI["Lecturer FaceReviewQueueModal"]
+    UI -->|Approve| APP["Overwrite Reference Profile<br/>[FACE_APPROVED]"]
+    UI -->|Reject| REJ["Mark Absent<br/>[FACE_REJECTED]"]
 ```
-src/components/
-└── layout/
-    ├── admin/
-    │   ├── AdminLayoutWrapper.tsx  # Client wrapper (sidebar + header + theme)
-    │   ├── Sidebar.tsx             # Navigation sidebar (Lucide icons)
-    │   └── Header.tsx              # Top header + theme toggle
-    └── student/
-        ├── StudentLayoutWrapper.tsx # Mobile layout wrapper
-        ├── MobileHeader.tsx         # Sticky header with back button
-        └── BottomTabBar.tsx         # Bottom navigation tabs
 
-src/context/
-└── LanguageContext.tsx             # i18n context (VN/EN)
-```
+*`*` `face_recognition.min_confidence` is stored in `system_configurations` (`0.70` seeded; code fallback `0.65`; cached 5 min in Redis).*
 
-## 4. Chiến lược xử lý Dữ liệu Đặc thù & Bảo mật
-- **Bảo mật Tọa độ GPS (Server-only Validation)**:
-  - Client chỉ thu thập raw `{latitude, longitude, accuracy}` từ browser → gửi nguyên bản lên server.
-  - Server tự truy vấn tọa độ phòng học + radius từ DB → tính khoảng cách (Haversine) → accept/reject.
-  - ⚠️ Client **KHÔNG ĐƯỢC** biết tọa độ phòng hay bán kính cho phép (tránh reverse engineering).
-  - ⚠️ Client **KHÔNG ĐƯỢC** tự tính distance hay validate withinRange (tránh Console inject bypass).
-- **Tối ưu Băng thông**: Tự động nén ảnh và crop ảnh ở client-side (square ratio 1:1) trước khi truyền tải qua request `multipart/form-data`.
-- **Bảo mật Phân quyền**: Sử dụng Next.js Middleware chặn/chuyển hướng các request truy cập trái phép dựa trên `role_id` trích xuất từ JWT token ở HttpOnly Cookie.
-- **Virtual Camera Guard (Frontend)**:
-  - Utility `VirtualCameraGuard.ts` quét `enumerateDevices()` + stream track label để phát hiện virtual camera.
-  - Blacklist 20+ từ khóa: OBS, ManyCam, CamTwist, XSplit, Snap Camera, DroidCam, FaceRig, ...
-  - Nếu phát hiện → dừng stream ngay lập tức → hiển thị overlay cảnh báo → block chụp ảnh.
-  - Tích hợp vào cả 2 luồng: **Checkin** (`FaceVerifyStep.tsx`) và **Face Register** (`CameraFrame.tsx`).
-  - ⚠️ Hạn chế: Attacker có thể rename device (cần kết hợp server-side liveness).
-- **Face Detection (Frontend — Hệ thống kiểm tra khuôn mặt)**:
-  - Sử dụng thư viện chạy trực tiếp trên trình duyệt.
-  - Tải Model phù hợp từ CDN.
-  - Chạy ở chế độ `VIDEO` để detect real-time trên camera stream.
-  - Chỉ kiểm tra **sự hiện diện khuôn mặt** (face detected + confidence) — KHÔNG kiểm tra danh tính hay liveness.
-  - Cho phép chụp ảnh khi confidence > 0.5.
-- **Liveness Check (AI Service — MiniFASNetV2)**:
-  - Chạy trên AI Service (FastAPI + ONNX Runtime).
-  - Kiểm tra ảnh thật/giả (chống ảnh in, ảnh màn hình) trước khi nhận diện khuôn mặt.
-  - Nếu FAKE → reject 403 Forbidden.
-- **Nguyên tắc bảo mật cốt lõi**:
-  - ⚠️ Mọi validation logic (GPS, face match, liveness) PHẢI chạy trên server. Client chỉ là UI.
-  - ⚠️ KHÔNG BAO GIỜ tin tưởng dữ liệu từ client mà không verify ở server.
-  - ⚠️ Student ID trích xuất từ JWT token, KHÔNG nhận từ request body (chống impersonation).
-- **Tách biệt Xử lý File Excel (.xlsx)**:
-  - *Xuất báo cáo (Export)*: Xử lý trực tiếp ở Client-side (Frontend) thông qua thư viện `exceljs` để giảm tải cho server. Dữ liệu thô JSON nhận từ API sẽ được định dạng đẹp mắt (tô màu theo chuyên cần, căn chỉnh độ rộng cột, tạo tiêu đề) và lưu về máy khách hàng.
-  - *Nhập dữ liệu (Import)*: Bỏ chức năng Import User. Admin chỉ cần Import Danh sách lớp (Class Enrollment) gồm `Mã Lớp` và `MSSV`. Khi sinh viên login và khai báo MSSV qua màn hình Onboarding, hệ thống tự động khớp MSSV vào lớp học.
+### Key Pipeline Guarantees
+- **Layer 1 (Network):** Strict enforcement via `getClientIp(req)` (`cf-connecting-ip` → `x-forwarded-for` → `x-real-ip` → `req.ip`) matched against active CIDRs in Redis via `ipaddr.js`.
+- **Layer 2 (Geofencing):** Server-side PostGIS `ST_DWithin` only. Room latitude, longitude, and radius are **never returned** to the client. Soft warning avoids falsely locking indoor students when GPS drifts or times out.
+- **Layer 3 (Biometrics):** Stateless AI checks run inside `run_in_threadpool` (InsightFace `buffalo_l` pruned to `["detection", "recognition"]`, dominant foreground face filter `>= 2.5×`, `FACE_TOO_CLOSE >= 0.85`, 5-point frontal check, MobileNetV2 mask `th=0.95`, MiniFASNetV2 liveness `th=0.45`, `2.7×` crop). **Sunglasses detection was removed on 2026-11-18.**
+- **BullMQ Retry Policy:** Up to `3` attempts (`2000 ms` delay) **only** for `AiServiceUnavailableException` (5xx/network fault). Validation, IP, mask, spoof, and mismatch failures never retry blindly.
+- **Realtime Fan-Out:** `AttendanceEventRelay` publishes terminal job outcomes to Redis channel `smart-attendance:attendance:events`. `AttendanceRealtimeService` streams SSE to `GET /attendance/jobs/:jobId/events` (student, 45s auto-close) and `GET /attendance/sessions/:sessionId/live` (lecturer). `GET /attendance/jobs/:jobId/status` remains as a student polling fallback.
 
+## 3. Data Layer (PostgreSQL 18 + PostGIS 3.6 + pgvector 0.8.3)
+
+Source of truth: [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma). All primary keys use native `uuidv7()` (except `system_configurations.config_id` which is `VARCHAR(500)`). Static ERD references are in [`docs/database/`](../database/).
+
+| Domain | Tables (17 total) | Special Types / Indexes |
+| --- | --- | --- |
+| Identity & Access | `role`, `user`, `student_profile`, `lecturer_profile` | `student_profile.face_embedding vector(512)` with HNSW (`m=16, ef_construction=64`), `matrix_version` (default `1`) |
+| Academic Structure | `semester`, `subject`, `class_section`, `section_schedule`, `enrollment` | Unique `(student_id, section_id)`, `CHECK (credit > 0)`, date/time order checks |
+| Campus Infrastructure | `room`, `allowed_network` | `room.location geography(Point,4326)` with GiST index, `CHECK (radius > 0)` |
+| Attendance & Lifecycle | `class_session`, `attendance`, `attendance_details`, `attendance_dispute` | `attendance.verification_summary JSONB`, `attendance_details.student_location geography(Point,4326)` GiST |
+| Config & Audit | `system_configurations`, `audit_logs` | `audit_logs.payload_details JSONB`; `system_configurations` currently has no HTTP CRUD API |
+
+## 4. Background Automation (`Asia/Ho_Chi_Minh`)
+
+All 4 NestJS cron jobs use distributed locking via `RedisLockService`:
+- **`SessionGenerationJob`** (`0 2 * * *`): Nightly session creation from `section_schedule`.
+- **`AttendanceImageCleanupJob`** (`0 3 * * 0`): Deletes AES-256-GCM `.enc` check-in photos for closed semesters (`semesterEndDate < today - graceDays AND isActive = false`), marking `image_path = '[PURGED_BY_RETENTION_POLICY]'`. Never deletes `storage/biometrics/`.
+- **`SessionStatusUpdateJob`** (`*/5 * * * *`): Transitions `scheduled → ongoing → completed` (recovers missed windows after downtime; leaves `cancelled` immutable).
+- **`AttendanceFinalizationJob`** (`* * * * *`): Auto-finalizes expired sessions past `startTime + maxLateMinutes` as `absent` (`CHECKIN_EXPIRED`) using Serializable transactions while preserving `present`, `late`, `excused`, `MANUAL`, and pending face reviews.
+
+## 5. Frontend Architecture Summary
+
+- **Route groups:** `(desktop)/admin` (10 pages), `(desktop)/lecturer` (7 pages), `(mobile)/student` (6 pages), plus `/`, `/login`, `/forgot-password`, `/unauthorized`.
+- **Auth proxy:** `frontend/src/proxy.ts` (Next.js 16 convention, exports `proxy as middleware`) checks cookie presence and redirects cross-role requests.
+- **Data access:** Single-origin `/api/*` rewrite in `frontend/next.config.ts` → `BACKEND_URL`, Axios `withCredentials`, automatic silent refresh on `401`.
+- **Edge & Reporting:** MediaPipe BlazeFace detects face presence and crops 1:1 square images prior to upload; ExcelJS builds `.xlsx` reports strictly client-side.
+- **Localization:** `next-intl` (`NEXT_LOCALE` cookie, `vi`/`en`) on frontend; `nestjs-i18n` (`Accept-Language`, fallback `vi`) on backend.

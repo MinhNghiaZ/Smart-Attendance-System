@@ -1,3 +1,5 @@
+> 🌐 Language: **English & Tiếng Việt** | Back to: [README](../README.md) · [README (VI)](../README.vi.md)
+
 # Thuật ngữ và câu chữ giao diện
 
 Áp dụng cho giao diện quản trị viên, giảng viên, sinh viên và báo cáo xuất từ giao diện.

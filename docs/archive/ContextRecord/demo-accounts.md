@@ -1,3 +1,5 @@
+> **[ARCHIVED / LƯU TRỮ LỊCH SỬ]:** This file is a historical development record superseded by [`docs/DEPLOYMENT.md`](../../DEPLOYMENT.md) and [`docs/vi/DEPLOYMENT.md`](../../vi/DEPLOYMENT.md). Do not rely on this file for current production configuration.
+
 # Danh Sách Tài Khoản & Mật Khẩu Hệ Thống (Demo Accounts)
 
 > **Tài liệu:** Tổng hợp toàn bộ tài khoản đăng nhập kiểm thử (Seed Data)  
@@ -48,7 +50,7 @@
 
 | Username | Password | Họ và tên | Email sinh viên |
 |---|---|---|---|
-| `stu_minhnghia` | `SeedPass@2025` | **Minh Nghĩa** | `nghia.tran@student.eiu.edu.vn` |
+| `stu_minhnghia` | `SeedPass@2025` | **Minh Nghĩa** | `<redacted-demo-email>` |
 | `stu_2211001` | `SeedPass@2025` | **Phạm Văn Hùng** | `hung.pham@student.eiu.edu.vn` |
 | `stu_2211002` | `SeedPass@2025` | **Nguyễn Thị Lan** | `lan.nguyen@student.eiu.edu.vn` |
 | `stu_2211003` | `SeedPass@2025` | **Trần Văn Minh** | `minh.tran@student.eiu.edu.vn` |

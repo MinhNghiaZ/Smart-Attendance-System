@@ -1,3 +1,5 @@
+> **[ARCHIVED / LƯU TRỮ LỊCH SỬ]:** This file is a historical development record superseded by [`docs/DEPLOYMENT.md`](../../DEPLOYMENT.md) and [`docs/vi/DEPLOYMENT.md`](../../vi/DEPLOYMENT.md). Do not rely on this file for current production configuration.
+
 # System Test Endpoints & Access Guide
 
 > **Document:** Quick Access & Testing URL Directory  
